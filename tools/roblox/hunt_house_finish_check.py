@@ -243,3 +243,13 @@ if __name__ == '__main__':
         sum(1 for R in kr for (_, w) in R['ends'] if w == 'corner'), len(lone)))
     for (R, e) in lone:
         print('  OPEN CORNER %s %s line %.1f end %.2f' % (R['room'], R['ax'], R['line'], e))
+
+# ------------------------------------------------------------- HuntConfig.HOUSE_ROOMS (client/HuntLights) = the layout
+if __name__ == '__main__':
+    import re
+    src = open(os.path.join(HERE, '..', '..', 'roblox', 'src', 'shared', 'HuntConfig.luau'), encoding='utf-8').read()
+    got = {m.group(1): (m.group(2),) + tuple(float(v) for v in m.group(3, 4, 5, 6))
+           for m in re.finditer(r'\{ "(\w+)", "([GU])", (-?[\d.]+), (-?[\d.]+), (-?[\d.]+), (-?[\d.]+) \}', src)}
+    want = {r['id']: (r['lv'],) + tuple(r['r']) for r in L.ROOMS}
+    diff = sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))
+    print('HOUSE_ROOMS in HuntConfig: %d rooms, %s' % (len(got), 'equal to the layout' if not diff else 'DIFFER: %s' % diff))

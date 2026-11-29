@@ -116,8 +116,10 @@ local function switches(root: Instance, sf: Instance)
 		local room = s:GetAttribute("Room")
 		if type(room) ~= "string" then continue end
 		on[room] = true
+		root:SetAttribute("Light_" .. room, true) -- (client/HuntLights darkens the room for anyone inside it while off)
 		prompt(s, "LIGHTS", 7).Triggered:Connect(function()
 			on[room] = not on[room]
+			root:SetAttribute("Light_" .. room, on[room])
 			for _, lm in (if lights then lights:GetChildren() else {}) do
 				if lm:GetAttribute("Room") == room then
 					for _, l in lm:GetChildren() do if l:IsA("Light") then l.Enabled = on[room] end end

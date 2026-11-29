@@ -210,11 +210,12 @@ local function props(H: any, O: Vector3, tf: Folder, into: Folder): string
 		end
 	end
 	for _, f in H.fridges do -- the fridge's upper door: hinged at its front edge (the fridge's local -x side)
-		local at = turnCF(f[1], f[2], f[3], f[4], O) * CF(-2.85, 6.8, 2.2)
+		local fs = B.FRIDGE_SY -- (28 Nov: the fridge brought down to 8.5 studs, the layout's SQUASH; its door with it)
+		local at = turnCF(f[1], f[2], f[3], f[4], O) * CF(-2.85, 6.8 * fs, 2.2)
 		local m = Instance.new("Model"); m.Name = "Fridge"
 		local hinge = part(m, "Hinge", at, V3(0.4, 0.4, 0.4))
 		m.PrimaryPart = hinge
-		local leaf = part(m, "Leaf", at * CF(2.85, 2.5, 0.16), V3(5.7, 5.0, 0.32), true)
+		local leaf = part(m, "Leaf", at * CF(2.85, 2.5 * fs, 0.16), V3(5.7, 5.0 * fs, 0.32), true)
 		leaf.Anchored = false; leaf.Massless = true
 		local w = Instance.new("WeldConstraint"); w.Part0 = hinge; w.Part1 = leaf; w.Parent = leaf
 		hang(tf, "hx_fridgedoor", at, m, hinge)
@@ -299,6 +300,7 @@ end
 -- WITHOUT clearing it (W.import clears the kit first)
 B.ARCH = 113950542566812
 B.FURN = 122591663387126 -- (hunt_furn13, 27 Nov: the garage car is the web hatchback, vehicle_port.hunt_car)
+B.FRIDGE_SY = 8.5 / 12 -- (tools/roblox/hunt_house_layout.py SQUASH.fridge: keep the two equal)
 local MAT = { plastic = Enum.Material.SmoothPlastic, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = Enum.Material.SmoothPlastic }
 local SEE = { glass = 0.35, water = 0.25 }
 function B.importExtra(id: number?): string

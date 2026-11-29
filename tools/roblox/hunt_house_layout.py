@@ -113,7 +113,7 @@ door('garage', 'int', 'z', 59, -9, -3, 'G', 'a1', 1, rooms=('kitchen', 'garage')
 # ---------------------------------------------------------------- ground floor, inside (1 thick)
 W_('z', -13, -12, -40, 40, 'G', 12, [D(14, 32, 'arch', 10.0), D(-24, -18)], 'plaster')       # centre | west wing
 door('family', 'int', 'z', -12.5, -24, -18, 'G', 'a0', -1, rooms=('backhall', 'family'))
-W_('z', 12, 13, -40, 40, 'G', 12, [D(6, 15, 'arch', 10.0), D(-27, -19, 'arch', 10.0)], 'plaster')   # (judge round 5: framed view)          # centre | east wing
+W_('z', 12, 13, -40, 40, 'G', 12, [D(31, 39, 'arch', 10.0), D(-27, -19, 'arch', 10.0)], 'plaster')   # (28 Nov: the arch to the dining room by the front door: the moved stair's side covers 11.8..30)   # (judge round 5: framed view)          # centre | east wing
 W_('x', 1, 2, -58, -13, 'G', 12, [D(-48, -28, 'arch', 10.0)], 'plaster')                     # living | family
 W_('x', 3.5, 4.5, 13, 58, 'G', 12, [D(18, 46, 'open', 10.5)], 'plaster')                      # dining | kitchen
 # the middle: the cloakroom WC (west), the coat closet (east), the hallway between them
@@ -161,23 +161,27 @@ GARAGE_DOOR = dict(a0=66.0, a1=98.0, y0=PATIO, y1=11.0, z=41.0)       # the roll
 slab(60, GZ0, 104, Z1, 13, 14, 'garageroof')
 
 # ================================================================ floors, ceilings, the stair, the roof
-VOID = (4.0, 17.8, 12.0, 31.0)       # the stairwell's hole in the upper floor (x0, z0, x1, z1)
+# (owner, 28 Nov: "The stairs by the door are really close to the door") the stair's foot 6 back from the front door's
+# wall (z 36 -> 30): the hall breathes; its well, rails and trims follow these numbers
+STAIR_BOTTOM = 30.0
+STAIR_TOP = STAIR_BOTTOM - 1.4 * 13                 # (13 steps of 1.4: 11.8)
+VOID = (4.0, STAIR_TOP, 12.0, STAIR_BOTTOM - 5.0)   # the stairwell's hole in the upper floor (x0, z0, x1, z1)
 slab(X0, Z0, X1, Z1, -1.5, 0.0, 'slab')                               # the ground floor
 slab(60, GZ0, 102, Z1 - 2, -1.5, PATIO, 'garagefloor')                 # the garage, a step down
 slab(X0 + 2, Z0 + 2, X1 - 2, Z1 - 2, 12.0, 13.0, 'slab', holes=[VOID])  # the upper floor
 slab(X0 + 2, Z0 + 2, X1 - 2, Z1 - 2, 25.0, 26.0, 'slab')               # the upper ceiling (the roof sits on it)
 
-STAIR = dict(x0=4.0, x1=12.0, z_bottom=36.0, run=1.4, n=13)     # 13 steps from z 36 (y 0) up toward -z to 17.8 (y 13)
+STAIR = dict(x0=4.0, x1=12.0, z_bottom=STAIR_BOTTOM, run=1.4, n=13)     # 13 steps from the foot (y 0) up toward -z (y 13)
 for k in range(1, 14):
-    z_hi, z_lo = 36.0 - 1.4 * (k - 1), 36.0 - 1.4 * k
+    z_hi, z_lo = STAIR_BOTTOM - 1.4 * (k - 1), STAIR_BOTTOM - 1.4 * k
     box(4.0, max(0.0, k - 3.0), z_lo, 12.0, float(k), z_hi, 'stair')
 # under the stair from the 3rd step: a wall to the floor along its open side (the closet behind it is under the treads)
 for k in range(3, 14):
-    z_hi, z_lo = 36.0 - 1.4 * (k - 1), 36.0 - 1.4 * k
+    z_hi, z_lo = STAIR_BOTTOM - 1.4 * (k - 1), STAIR_BOTTOM - 1.4 * k
     box(3.5, 0.0, z_lo, 4.0, k - 2.0, z_hi, 'plaster')
 # the stair's balustrade (solid, 3.4 over the step line) and the gallery's round the hole
 for k in range(1, 14, 2):
-    z_hi, z_lo = 36.0 - 1.4 * (k - 1), max(17.8, 36.0 - 1.4 * (k + 1))
+    z_hi, z_lo = STAIR_BOTTOM - 1.4 * (k - 1), max(STAIR_TOP, STAIR_BOTTOM - 1.4 * (k + 1))
     box(3.5, k, z_lo, 4.0, k + 3.4, z_hi, 'rail')
 box(3.5, U0, VOID[1], 4.0, U0 + 3.4, VOID[3], 'rail')
 box(4.0, U0, VOID[3], 12.0, U0 + 3.4, VOID[3] + 0.5, 'rail')
@@ -365,11 +369,19 @@ KINDS = {
     'board':      ((14, 8, 0.6), None),            # the round board on the hall wall
 }
 FURN = []         # (kind, cx, y, cz, turn) turn: quarter turns (0 faces +z, 1 faces +x, 2 -z, 3 -x)
+# (owner, 28 Nov: "a lot of furniture is super tall") the tall pieces brought down against the avatar (about 5.3 studs): the
+# house is built 1.5x, so 12-stud bookcases and fridges stood over twice a player's height. Each kind's model and hit
+# boxes scale by this in y (hunt_house_props.draw; the fridge's moving door in HuntBuild by FRIDGE_SY)
+SQUASH = {'bookcase': 8.0 / 12, 'fridge': 8.5 / 12, 'pantry': 8.5 / 12, 'tallcab': 8.5 / 12, 'wardrobe': 8.0 / 11,
+          'shelving': 8.0 / 11, 'shelfwide': 7.0 / 9, 'lamp': 6.5 / 9, 'coatrack': 6.5 / 9, 'rail': 7.0 / 9, 'piano': 6.5 / 8}
+FRIDGE_SY = SQUASH['fridge']
 def F(kind, cx, cz, y=0.0, turn=0, solid=True):
     FURN.append((kind, float(cx), float(y), float(cz), turn))
     hb = KINDS[kind][1]
     if not solid or not hb: return
+    sy = SQUASH.get(kind, 1.0)
     for (a0, b0, c0, a1, b1, c1) in hb:
+        b0, b1 = b0 * sy, b1 * sy
         pts = [rq(a0, c0, turn), rq(a1, c1, turn)]
         xs, zs = [p[0] for p in pts], [p[1] for p in pts]
         box(cx + min(xs), y + b0, cz + min(zs), cx + max(xs), y + b1, cz + max(zs), 'furn_' + kind)
@@ -397,7 +409,7 @@ F('pingpong', -24, -30, turn=1)
 F('toychest', -55.5, -36, turn=1)
 F('plant', -16, -3)
 # ---------------------------------------------------------------- the hall (x -12..12, z 4..40) and the middle
-F('bench', -10.7, 36, turn=1); F('coatrack', 11.2, 38, y=1.5, turn=3)
+F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 30.5, y=1.5, turn=1)   # (28 Nov: off the moved dining arch's way)
 F('rugsmall', -2, 24, turn=1)
 F('toilet', -9.5, -10.8, turn=1); F('basin', -10.5, 1, turn=1)
 F('coatrack', 11.2, -3, y=1.5, turn=3)
@@ -412,7 +424,7 @@ for dx in (-6, 0, 6):
     F('chair', 34 + dx, 27.6, turn=2); F('chair', 34 + dx, 16.4, turn=0)
 F('chair', 23.8, 22, turn=1); F('chair', 44.2, 22, turn=3)
 F('sideboard', 56.2, 22, turn=3)
-F('plant', 15.5, 37.5); F('plant', 55.5, 37.5)
+F('plant', 15.5, 8.0); F('plant', 55.5, 37.5)   # (28 Nov: where the old arch was; the new one is at z 31..39)
 # ---------------------------------------------------------------- the kitchen (x 13..58, z -40..3.5)
 for zc in (-36, -32, -28, -24, -16, -12):              # the east wall's run of counters, the stove in it
     F('counter', 56, zc, turn=3)
@@ -521,7 +533,7 @@ F('bins', 106, 46, y=GROUND, turn=3)
 
 # ================================================================ the markers HuntBuild reads (roblox/docs/HUNT.md)
 SPAWNS = []       # (x, y, z, face x, face z): inside, round the hall, the living room, the family room and the dining room
-for (x, z) in ((-4, 30), (4, 13), (-6, 18), (-2, 10)): SPAWNS.append((x, G0, z, 0, -1))
+for (x, z) in ((-4, 30), (-8, 8), (-6, 18), (-2, 10)): SPAWNS.append((x, G0, z, 0, -1))   # (28 Nov: (4, 13) stood against the moved stair)
 for (x, z) in ((-26, 30), (-26, 12), (-50, 28), (-50, 14)): SPAWNS.append((x, G0, z, -1, 0))
 for (x, z) in ((-30, -10), (-50, -32), (-18, -14), (-34, -36)): SPAWNS.append((x, G0, z, 0, 1))
 for (x, z) in ((24, 34), (46, 34), (24, 10), (46, 10)): SPAWNS.append((x, G0, z, 0, -1))
@@ -532,7 +544,7 @@ def sw(rid, x, z, fx, fz):
     lv = [r for r in ROOMS if r['id'] == rid][0]['lv']
     SWITCHES.append((rid, float(x), LVY[lv] + (4.6 if rid != 'garage' else 3.6), float(z), fx, fz))
 sw('entry', 6.0, 39.9, 0, -1); sw('living', -13.1, 11.0, -1, 0); sw('family', -13.1, -15.5, -1, 0); sw('wc', -4.6, -1.5, -1, 0)
-sw('coats', 4.6, -1.5, 1, 0); sw('backhall', -5.5, -39.9, 0, 1); sw('dining', 13.1, 17.8, 1, 0); sw('kitchen', 13.1, -15.4, 1, 0)
+sw('coats', 4.6, -1.5, 1, 0); sw('backhall', -5.5, -39.9, 0, 1); sw('dining', 13.1, 29.5, 1, 0); sw('kitchen', 13.1, -15.4, 1, 0)
 sw('garage', 60.1, 0.5, 1, 0)
 sw('gallery', -11.9, 15, 1, 0); sw('mainbed', -13.1, 27.5, -1, 0); sw('ensuite', -45.5, 8.9, 0, -1); sw('closet', -19.5, 8.9, 0, -1)
 sw('kidsbed', -13.1, -14, -1, 0); sw('guestbed', 13.1, 31.5, 1, 0); sw('study', 13.1, 3.5, 1, 0); sw('playroom', 13.1, -14.5, 1, 0)

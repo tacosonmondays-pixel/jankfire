@@ -11,6 +11,33 @@ local H = {}
 -- the experience, so everything carries over)
 H.PLACE_ID = nil :: number?
 H.HUB_PLACE_ID = 96891323589901 -- (the start place, for the way back once it's split)
+-- THE HOUSE's rooms (tools/roblox/hunt_house_layout.py ROOMS: id, storey, x0, z0, x1, z1 in the house's own studs; the
+-- ground floor's top at y 0, the upper's at 13). The light switches' darkness reads them (client/HuntLights); the
+-- finish check (tools/roblox/hunt_house_finish_check.py) keeps them equal to the layout's
+H.HOUSE_ROOMS = {
+	{ "entry", "G", -12, 4, 12, 40 },
+	{ "living", "G", -58, 2, -13, 40 },
+	{ "family", "G", -58, -40, -13, 1 },
+	{ "passage", "G", -3.5, -12, 3.5, 4 },
+	{ "wc", "G", -12, -12, -4.5, 3 },
+	{ "coats", "G", 4.5, -12, 12, 3 },
+	{ "backhall", "G", -12, -40, 12, -13 },
+	{ "dining", "G", 13, 4.5, 58, 40 },
+	{ "kitchen", "G", 13, -40, 58, 3.5 },
+	{ "garage", "G", 60, -10, 102, 40 },
+	{ "gallery", "U", -12, -23, 12, 40 },
+	{ "mainbed", "U", -58, 10, -13, 40 },
+	{ "ensuite", "U", -58, -8, -36, 9 },
+	{ "closet", "U", -35, -8, -13, 9 },
+	{ "kidsbed", "U", -58, -40, -13, -9 },
+	{ "guestbed", "U", 13, 12, 58, 40 },
+	{ "study", "U", 13, -8, 58, 11 },
+	{ "playroom", "U", 13, -40, 58, -9 },
+	{ "bath", "U", -12, -40, 12, -24 },
+}
+-- a room whose lights are off, seen from inside it (owner, 28 Nov: "doesn't actually connect to the lights they're
+-- always on": in the afternoon sun a few ceiling spots going out barely showed)
+H.DARK_ROOM = { brightness = -0.2, contrast = 0.05, saturation = -0.3, tint = Color3.fromRGB(196, 202, 218), fade = 0.35 }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)
 H.TITLE = "HOUSE HUNT" -- (the owner's pick, 27 Nov: the mode's on-screen name, one constant; internal ids stay "hunt")
 H.HOUSE_TITLE = "THE HOUSE"

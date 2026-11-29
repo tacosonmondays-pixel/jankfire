@@ -150,10 +150,10 @@ def ceilings():
         if r['id'] == 'garage': continue
         # the cornice: a two-step moulding where the ceiling meets the walls (it runs over the openings: they stop at 10.5)
         for (a, b, c, d) in ((x0, z0, x1, z0 + 1.0), (x0, z1 - 1.0, x1, z1), (x0, z0, x0 + 1.0, z1), (x1 - 1.0, z0, x1, z1)):
-            if r['id'] == 'entry' and a < 12 and c > 4 and b < 31 and d > 17.8: continue
+            if r['id'] == 'entry' and a < 12 and c > 4 and b < L.VOID[3] and d > L.VOID[1]: continue
             K.B('hh_trim', TRIM, a, yb - 1.0, b, c, yb, d, bev=0.2, segs=1)
         for (a, b, c, d) in ((x0, z0, x1, z0 + 1.7), (x0, z1 - 1.7, x1, z1), (x0, z0, x0 + 1.7, z1), (x1 - 1.7, z0, x1, z1)):
-            if r['id'] == 'entry' and a < 12 and c > 4 and b < 31 and d > 17.8: continue
+            if r['id'] == 'entry' and a < 12 and c > 4 and b < L.VOID[3] and d > L.VOID[1]: continue
             K.B('hh_trim', TRIM, a, yb - 0.45, b, c, yb, d, bev=0.12, segs=1)
     # the living room's beamed ceiling: three walnut beams across it
     for bx in (-52.0, -35.5, -19.0):                                   # (round 5: the two lights centred in coffers)
@@ -174,8 +174,9 @@ def ceilings():
     for bx in (33.0, 46.0):                                           # (judge round 5: the kitchen's front half)
         K.B('hh_trim', TRIM, bx - 1.0, 10.6, -11.0, bx + 1.0, 12.0, 3.5, bev=0.3)
     # the stairwell's edge: a white fascia where the upper floor stops over the hall
-    K.B('hh_trim', TRIM, 3.4, 11.6, 31.0, 12.0, 13.0, 31.6, bev=0.12)
-    K.B('hh_trim', TRIM, 3.4, 11.6, 17.8, 4.0, 13.0, 31.6, bev=0.12)
+    V = L.VOID
+    K.B('hh_trim', TRIM, 3.4, 11.6, V[3], 12.0, 13.0, V[3] + 0.6, bev=0.12)
+    K.B('hh_trim', TRIM, 3.4, 11.6, V[1], 4.0, 13.0, V[3] + 0.6, bev=0.12)
 
 # (owner, 27 Nov, playing it live: "indoor skirting that just ends, I think at one part of the house it's even floating")
 # a run is laid only where a wall stands right behind it (the passage's open mouths had boards across bare floor), its
@@ -264,8 +265,8 @@ def skirting():
         y = lv_y(r['lv'])
         for (ax, line, a0, a1, inward) in (('x', z0, x0, x1, +1), ('x', z1, x0, x1, -1), ('z', x0, z0, z1, +1), ('z', x1, z0, z1, -1)):
             holes = storey_holes(ax, line, inward, y)
-            if r['id'] == 'entry' and ax == 'z' and inward < 0: holes.append((17.0, 36.5))       # (the stair's side)
-            if r['id'] == 'gallery': holes.append((17.0, 31.5) if ax == 'z' else (-99, -98))
+            if r['id'] == 'entry' and ax == 'z' and inward < 0: holes.append((L.VOID[1] - 0.8, L.STAIR_BOTTOM + 0.5))   # (the stair's side)
+            if r['id'] == 'gallery': holes.append((L.VOID[1] - 0.8, L.VOID[3] + 0.5) if ax == 'z' else (-99, -98))
             wruns = [bb for (r0, r1) in run_minus(a0, a1, holes) for bb in backed(ax, line, inward, y, r0, r1)]
             for (s0, s1) in wruns:
                 def bx(u0, v0, w0, u1, v1, w1, col, bev=0.06):
@@ -518,30 +519,31 @@ def door_frames():
 # ================================================================ the stair
 def stair():
     n, run = 13, 1.4
+    SB, ST, V = L.STAIR_BOTTOM, L.STAIR_TOP, L.VOID     # (28 Nov: its foot 6 back from the front door)
     for k in range(1, n + 1):
-        zf = 36.0 - run * (k - 1)        # the step's front (its nosing side)
-        zb = 36.0 - run * k
+        zf = SB - run * (k - 1)        # the step's front (its nosing side)
+        zb = SB - run * k
         K.B('hh_stair', OAKFLOOR, 4.0, k - 0.4, zb, 12.0, float(k), zf + 0.3, bev=0.12, segs=1)     # the tread (+ nosing)
         K.B('hh_stair', TRIM, 4.1, k - 1.0, zf - 0.2, 11.9, k - 0.4, zf, bev=0.05, segs=1)          # the riser
     # the side under the stair (a white triangle, the closet behind it) and the balustrade over the steps
-    tri = [(36.0, 0.0), (17.8, 0.0), (17.8, 13.0)]
+    tri = [(SB, 0.0), (ST, 0.0), (ST, 13.0)]
     M = Tr(4.0, 0, 0) @ Ry(-math.pi / 2)
     K.plate('hh_stair', PLASTER, [(u, v) for (u, v) in tri], 0.5, M, bev=0.06)
-    def yn(z): return (36.0 - z) / run
-    panel = [(35.2, yn(35.2) + 0.3), (17.8, 13.3), (17.8, 16.3), (35.2, yn(35.2) + 3.3)]
+    def yn(z): return (SB - z) / run
+    panel = [(SB - 0.8, yn(SB - 0.8) + 0.3), (ST, 13.3), (ST, 16.3), (SB - 0.8, yn(SB - 0.8) + 3.3)]
     K.plate('hh_stair', TRIM, panel, 0.45, Tr(3.98, 0, 0) @ Ry(-math.pi / 2), bev=0.08)
-    rail = [(35.6, yn(35.6) + 3.2), (17.8, 16.2), (17.8, 16.85), (35.6, yn(35.6) + 3.85)]
+    rail = [(SB - 0.4, yn(SB - 0.4) + 3.2), (ST, 16.2), (ST, 16.85), (SB - 0.4, yn(SB - 0.4) + 3.85)]
     K.plate('hh_stair', WALNUT, rail, 0.8, Tr(4.15, 0, 0) @ Ry(-math.pi / 2), bev=0.15)
     # the newels: at the foot, at the top, and the gallery's corners
-    for (x, z, y0, y1) in ((3.75, 35.9, 0.0, 4.4), (3.75, 17.5, 13.0, 17.4), (3.75, 31.25, 13.0, 17.4), (11.7, 31.25, 13.0, 17.4)):
+    for (x, z, y0, y1) in ((3.75, SB - 0.1, 0.0, 4.4), (3.75, ST - 0.3, 13.0, 17.4), (3.75, V[3] + 0.25, 13.0, 17.4), (11.7, V[3] + 0.25, 13.0, 17.4)):
         K.B('hh_stair', TRIM, x - 0.7, y0, z - 0.7, x + 0.7, y1, z + 0.7, bev=0.15)
         K.B('hh_stair', WALNUT, x - 0.9, y1, z - 0.9, x + 0.9, y1 + 0.5, z + 0.9, bev=0.18)
         K.B('hh_stair', TRIM, x - 0.85, y0, z - 0.85, x + 0.85, y0 + 0.8, z + 0.85, bev=0.12)
     # the gallery's balustrade round the stairwell
-    K.B('hh_stair', TRIM, 3.5, 13.0, 17.8, 4.0, 16.4, 31.0, bev=0.08)
-    K.B('hh_stair', WALNUT, 3.35, 16.4, 17.8, 4.15, 16.95, 31.25, bev=0.15)
-    K.B('hh_stair', TRIM, 4.0, 13.0, 31.0, 12.0, 16.4, 31.5, bev=0.08)
-    K.B('hh_stair', WALNUT, 3.6, 16.4, 30.85, 12.0, 16.95, 31.65, bev=0.15)
+    K.B('hh_stair', TRIM, 3.5, 13.0, V[1], 4.0, 16.4, V[3], bev=0.08)
+    K.B('hh_stair', WALNUT, 3.35, 16.4, V[1], 4.15, 16.95, V[3] + 0.25, bev=0.15)
+    K.B('hh_stair', TRIM, 4.0, 13.0, V[3], 12.0, 16.4, V[3] + 0.5, bev=0.08)
+    K.B('hh_stair', WALNUT, 3.6, 16.4, V[3] - 0.15, 12.0, 16.95, V[3] + 0.65, bev=0.15)
     # the balcony's parapet and posts; the porch's columns
     for (a, b, c, d) in ((14, -56, 50, -55.4), (14, -56, 14.6, -42), (49.4, -56, 50, -42)):
         K.B('hh_ext', TRIM, a, 13.0, b, c, 16.4, d, bev=0.1)
@@ -895,8 +897,9 @@ def templates():
     K.sphere(T, 'b26a40', 0, 0, 0, 1.2, 20, 12)
     K.B(T, '3a2c24', -1.22, -0.06, -1.22, 1.22, 0.06, 1.22, bev=0.0, segs=1) if False else None
     T = 'hx_fridgedoor'
-    K.B(T, APPLIANCE, 0.05, 0, 0, 5.75, 5.0, 0.32, bev=0.15)
-    K.B(T, STEEL, 5.0, 0.6, 0.32, 5.3, 3.6, 0.55, bev=0.05, segs=1)
+    fs = L.FRIDGE_SY                                       # (28 Nov: the fridge brought down; its door with it)
+    K.B(T, APPLIANCE, 0.05, 0, 0, 5.75, 5.0 * fs, 0.32, bev=0.15)
+    K.B(T, STEEL, 5.0, 0.6 * fs, 0.32, 5.3, 3.6 * fs, 0.55, bev=0.05, segs=1)
     T = 'hx_switch'
     K.B(T, 'f5f2eb', -0.35, -0.55, 0, 0.35, 0.55, 0.12, bev=0.05, segs=1)
     K.B(T, 'e3ded3', -0.15, -0.25, 0.1, 0.15, 0.25, 0.2, bev=0.04, segs=1)

@@ -758,6 +758,10 @@ DRAW = {
 
 def draw(kind, cx, y, cz, turn, tab=None):
     M = Tr(cx, y, cz) @ Ry(turn * math.pi / 2)
+    import hunt_house_layout as L
+    if kind in L.SQUASH:                                  # (28 Nov: the tall pieces against the avatar, y only)
+        from mathutils import Matrix
+        M = M @ Matrix.Diagonal((1.0, L.SQUASH[kind], 1.0, 1.0))
     if kind == 'storetable': storetable(M, tab); return
     if kind == 'umbrella': umbrella(M, tab); return
     fn = DRAW.get(kind)
