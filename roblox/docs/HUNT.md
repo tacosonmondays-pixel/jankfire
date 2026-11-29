@@ -642,12 +642,12 @@ its own session.
   net), plus the `hx_mug` template; the beanbag is 3.3 tall. HuntFun: the washer's dome is 2.4 across, 0.5 out of the
   kit washer's face (just proud of the ring's lip; my own ring part is gone), and the mug is `hx_mug`. The garage car
   goes back to the web port (`VP.hunt_car`; the owner on the toy hatchback of f3c1cce: "Web port car looked better").
-  The vehicles session switches props2's `DRAW2['car']` back; then the furniture kit is rebuilt.
-- Kits to upload: **hunt_arch14** (arch15 is the same file) and the next furniture kit, built once the car is the web
-  port again (**hunt_furn18 has the rejected toy hatchback: don't upload it**); the items kit is the notes folder's `holdout/hunt_items2.glb` (60.8k triangles, hiT_ / hiH_ / hiP_, final).
+  Back on it since 00edcce (props2's DRAW2 has no car; the toy hatchback only behind `--toy-car`).
+- Kits to upload: **hunt_arch14** (arch15 is the same file) and **hunt_furn19** (202.7k triangles, the remodel, the mug
+  and the web-port car; the same file as hunt_furn17; **hunt_furn18 has the rejected toy hatchback: don't upload it**); the items kit is the notes folder's `holdout/hunt_items2.glb` (60.8k triangles, hiT_ / hiH_ / hiP_, final).
 
 **Waiting on Studio:**
-- Upload both kit halves (hunt_arch14, the furniture kit after hunt_furn18), set HuntBuild's ARCH/FURN, push, then W.import > B.importExtra >
+- Upload both kit halves (hunt_arch14, hunt_furn19), set HuntBuild's ARCH/FURN, push, then W.import > B.importExtra >
   W.build > B.build > B.check > B.ambience.
 - Import the remodel's items kit (`holdout/hunt_items2.glb`: hiT_ / hiH_ / hiP_) into ReplicatedStorage.JankfireHuntIntro
   without wiping its rooms; one Play photo of a held item on a real body (the weld is unverified), and one of the
