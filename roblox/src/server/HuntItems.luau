@@ -581,11 +581,37 @@ local function itemModel(id: string): Model
 	m.PrimaryPart = m:FindFirstChildWhichIsA("BasePart")
 	return m
 end
-local function makeTables(g: any)
-	pickPrompts = {}
-	if not (HC.PICKS and HC.PICKS.on) then return end
-	local T = HuntItems.tableCF(g.def, g.origin)
-	local folder = Instance.new("Folder"); folder.Name = "HuntPicks"; folder.Parent = g.map
+-- (29 Nov, the owner's live note of 27 Nov: "Outside the new items aren't there": the pick tables were only built for a
+-- round's hide, in the round's own copy of the map) a padlock and price badge over a lobby table's item: icons, not words
+local function lockBadge(at: BasePart, price: number)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "LockBadge"; bb.Size = UDim2.fromOffset(if price > 0 then 74 else 34, 34); bb.StudsOffset = Vector3.new(0, 1.9, 0)
+	bb.LightInfluence = 0; bb.MaxDistance = 45; bb.AlwaysOnTop = false; bb.ResetOnSpawn = false
+	local pill = Instance.new("Frame")
+	pill.Size = UDim2.fromScale(1, 1); pill.BackgroundColor3 = Color3.fromRGB(16, 17, 21); pill.BackgroundTransparency = 0.18
+	pill.BorderSizePixel = 0; pill.Parent = bb
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = pill
+	local soft = Color3.fromRGB(226, 228, 232)
+	-- the padlock, drawn: a body and a shackle ring (as the loadout's lock badge)
+	local body = Instance.new("Frame")
+	body.AnchorPoint = Vector2.new(0.5, 0); body.Position = UDim2.fromOffset(17, 15); body.Size = UDim2.fromOffset(14, 10)
+	body.BackgroundColor3 = soft; body.BorderSizePixel = 0; body.Parent = pill
+	local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0, 2); bc.Parent = body
+	local shackle = Instance.new("Frame")
+	shackle.AnchorPoint = Vector2.new(0.5, 1); shackle.Position = UDim2.fromOffset(17, 18); shackle.Size = UDim2.fromOffset(9, 10)
+	shackle.BackgroundTransparency = 1; shackle.Parent = pill
+	local sc = Instance.new("UICorner"); sc.CornerRadius = UDim.new(1, 0); sc.Parent = shackle
+	local st = Instance.new("UIStroke"); st.Color = soft; st.Thickness = 2; st.Parent = shackle
+	if price > 0 then
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1; t.Position = UDim2.fromOffset(30, 0); t.Size = UDim2.new(1, -36, 1, 0)
+		t.Font = Enum.Font.GothamBold; t.TextSize = 16; t.TextColor3 = Color3.fromRGB(240, 206, 112)
+		t.Text = ("$%d"):format(price); t.TextXAlignment = Enum.TextXAlignment.Center; t.Parent = pill
+	end
+	bb.Parent = at
+end
+-- the pick tables at T into folder: live = a round's hide (TAKE), else the lobby's (shown, locked till a round's hide)
+local function buildTables(T: CFrame, folder: Instance, live: boolean)
 	-- (the house kit's chunky table and items: hunt_intro_models.py's hiT_ pieces in the intro kit; else plain parts)
 	local kit = ReplicatedStorage:FindFirstChild(HC.INTRO and HC.INTRO.kit or "")
 	local function kitPiece(name: string, at: CFrame, sc: number?): Model?
@@ -637,6 +663,16 @@ local function makeTables(g: any)
 		end
 		local pt = part({ Size = Vector3.new(2.6, 2.6, 2.6), Transparency = 1, CFrame = at * CFrame.new(0, 1.3, 0) }, folder)
 		pt.Name = "Pick_" .. it.id
+		if not live then
+			lockBadge(pt, it.price or 0)
+			local lp = Instance.new("ProximityPrompt")
+			lp.ActionText = "IN THE HIDE"; lp.ObjectText = it.name; lp.HoldDuration = 0
+			lp.KeyboardKeyCode = Enum.KeyCode.F; lp.GamepadKeyCode = Enum.KeyCode.ButtonX
+			lp.MaxActivationDistance = 7; lp.RequiresLineOfSight = false
+			lp.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+			lp.Parent = pt
+			continue
+		end
 		local pr = Instance.new("ProximityPrompt")
 		pr.ActionText = if it.price > 0 then ("TAKE  $%d"):format(it.price) else "TAKE"
 		pr.ObjectText = it.name; pr.HoldDuration = 0.25
@@ -649,6 +685,35 @@ local function makeTables(g: any)
 		pr.Triggered:Connect(function(who: Player) HuntItems.pick(who, it.id) end)
 		table.insert(pickPrompts, pr)
 	end
+end
+local function makeTables(g: any)
+	pickPrompts = {}
+	if not (HC.PICKS and HC.PICKS.on) then return end
+	local folder = Instance.new("Folder"); folder.Name = "HuntPicks"; folder.Parent = g.map
+	buildTables(HuntItems.tableCF(g.def, g.origin), folder, true)
+end
+-- THE HOUSE lobby's copy of the house map's pick tables, where a round lays them (its `tables` spot), locked: in the
+-- house's Hunt folder, so a round's copy of the house (strip "Hunt") never carries it
+function HuntItems.lobby(house: Model): string
+	if not (HC.PICKS and HC.PICKS.on) then return "picks off" end
+	local hf = house:FindFirstChild("Hunt")
+	if not hf then return "no Hunt folder" end
+	local def
+	for _, d in HC.MAPS or {} do if d.source == house.Name then def = d end end
+	if not def or not def.tables then return "no tables spot" end
+	local old = hf:FindFirstChild("LobbyPicks")
+	if old then old:Destroy() end
+	local folder = Instance.new("Folder"); folder.Name = "LobbyPicks"
+	buildTables(HuntItems.tableCF(def, house:GetPivot()), folder, false)
+	folder.Parent = hf
+	return ("lobby pick tables: %d items"):format(#HC.PICKS.items)
+end
+-- (Studio tests) forget p's pick this round, so a test can take every one in one hide
+function HuntItems.testRepick(p: Player): string
+	local s = st[p]
+	if not s then return "no state" end
+	s.picked = nil
+	return "repick ok"
 end
 -- take one (the hide only; once a round; the paid ones from the round's cash)
 function HuntItems.pick(p: Player, id: string): string

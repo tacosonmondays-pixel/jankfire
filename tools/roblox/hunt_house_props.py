@@ -476,6 +476,25 @@ def storetable(M, tab='vip'):
         B('5f6468', -1.9, 6.3, -1.5, 1.9, 6.7, 1.5, M, bev=0.1)
         B(acc, -0.4, 6.0, 1.35, 0.4, 7.0, 1.55, M, bev=0.1)
 
+def storegoods(M, tab, top):
+    # (29 Nov, main: the patio's tables are the Robux store again, VIP / COINS / CASES) each one's marker on its top: the
+    # crown, the coin stacks, the case (as before 27 Nov), on the avatar-scale table's top (hunt_house_props2.STORE_TOP)
+    acc = '8a6f50'
+    d = top - 5.2
+    if tab == 'vip':
+        B('7c6a4c', -1.6, 5.2 + d, -1.2, 1.6, 6.0 + d, 1.2, M, bev=0.25)
+        C(acc, 0, 6.0 + d, 0, 1.0, 0.5, M, segs=16, bev=0.15)
+        for k in range(5):
+            a = k * 2 * math.pi / 5
+            B(acc, math.cos(a) * 0.8 - 0.18, 6.5 + d, math.sin(a) * 0.8 - 0.18, math.cos(a) * 0.8 + 0.18, 7.2 + d, math.sin(a) * 0.8 + 0.18, M, bev=0.08)
+    elif tab == 'coins':
+        for (x, z, n) in ((-1.6, 0, 5), (0.4, -0.6, 3), (1.8, 0.6, 7)):
+            for i in range(n): C('c7a64e', x, 5.2 + d + i * 0.32, z, 0.75, 0.3, M, segs=16, bev=0.08)
+    elif tab == 'cases':
+        B('8a6f50', -1.8, 5.2 + d, -1.4, 1.8, 7.8 + d, 1.4, M, bev=0.3)
+        B('5f6468', -1.9, 6.3 + d, -1.5, 1.9, 6.7 + d, 1.5, M, bev=0.1)
+        B(acc, -0.4, 6.0 + d, 1.35, 0.4, 7.0 + d, 1.55, M, bev=0.1)
+
 def umbrella(M, tab='vip'):
     acc = CANVAS
     C(WHITE, 0, 0, 0, 0.3, 10.2, M, segs=10, bev=0.08)
@@ -774,7 +793,10 @@ def draw(kind, cx, y, cz, turn, tab=None):
     import hunt_house_layout as L
     # (28 Nov, the vehicles session: the furniture at the avatar's scale, the beanbag, the grill: hunt_house_props2)
     import hunt_house_props2 as P2
-    if kind not in L.SQUASH and P2.draw2(kind, cx, y, cz, turn, tab): return
+    if kind not in L.SQUASH and P2.draw2(kind, cx, y, cz, turn, tab):
+        if kind == 'storetable' and tab in ('vip', 'coins', 'cases'):
+            storegoods(Tr(cx, y, cz) @ Ry(turn * math.pi / 2), tab, P2.STORE_TOP)
+        return
     M = Tr(cx, y, cz) @ Ry(turn * math.pi / 2)
     if kind in L.SQUASH:                                  # (28 Nov: the tall pieces against the avatar, y only)
         from mathutils import Matrix

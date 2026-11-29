@@ -53,6 +53,12 @@ task.spawn(function()
 	local map = workspace:WaitForChild("Map")
 	local house = map:WaitForChild(HC.HOUSE, 60)
 	if house then print("[hunt] " .. HuntProps.wire(house)) end
+	-- (29 Nov: the item tables shown in the lobby, locked till a round's hide: the owner's "the new items aren't there")
+	if house and house:IsA("Model") then
+		local ok, r = pcall(HuntItems.lobby, house)
+		print("[hunt] " .. tostring(r))
+		if not ok then warn("[hunt] lobby picks: " .. tostring(r)) end
+	end
 end)
 
 if RunService:IsStudio() then
@@ -88,6 +94,7 @@ if RunService:IsStudio() then
 		-- (27 Nov, the item tables and the ragdoll) ("pick", p, id) take from the tables; ("use", p, slot, look) use a slot;
 		-- ("rag", p, who, dur, min) down the round member named who (nil = p) as a shove would; ("getup", p)
 		if op == "pick" then return HuntItems.pick(p, args[1]) end
+		if op == "repick" then return HuntItems.testRepick(p) end -- (29 Nov: every pick in one hide)
 		if op == "use" then HuntItems.handle(p, "use", args[1], args[2]); return p:GetAttribute("HuntItems") end
 		if op == "cash" then HuntItems.score(p, tonumber(args[1]) or 0); return p:GetAttribute("HuntPoints") end
 		if op == "getup" then require(script.Parent:WaitForChild("HuntRagdoll")).ask(p); return "asked" end

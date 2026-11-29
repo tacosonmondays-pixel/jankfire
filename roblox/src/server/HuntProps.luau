@@ -247,6 +247,18 @@ end
 -- round starts. The shop stays in the menu
 local SHOW = { { "bandage", "medkit", "spray" }, { "bat", "beartrap" }, { "taser", "propgun" } } -- (west to east)
 local function tables(tf: Instance)
+	-- (29 Nov, main: the patio's three tables are the Robux store again, VIP / COINS / CASES opening the shop on that tab;
+	-- the HOUSE HUNT items are shown on the driveway's lobby pick tables, HuntItems.lobby, where a round lays them)
+	if HC.TABLES then
+		for _, t in tf:GetChildren() do
+			if not t:IsA("BasePart") then continue end
+			local tab = HC.TABLES[t:GetAttribute("Tab")]
+			if not tab then continue end
+			local pr = prompt(t, tab.label, 9)
+			pr:SetAttribute("ShopOpen", tab.open) -- (ShopClient opens the shop on that tab, on the client that pressed it)
+		end
+		return
+	end
 	local kit = game:GetService("ReplicatedStorage"):FindFirstChild(HC.INTRO and HC.INTRO.kit or "")
 	local P = HC.PICKS or {}
 	local byId: { [string]: any } = {}
