@@ -503,3 +503,128 @@ Remote.OnClientEvent:Connect(function(op: string, a: any)
 	cardB.Text = ("HUNTER %s · %d KILLS"):format(tostring(a.gunman or "-"), tonumber(a.kills) or 0)
 	cardUntil = os.clock() + HC.ROUND.results
 end)
+
+-- ------------------------------------------------------------------ the house's match timer (owner, 29 Nov: "can you
+-- also add a counter at the top for house hunt to know how long the current match is? if there is only 1 player it says
+-- waiting for players"). Top centre for everyone in THE HOUSE (the lobby and a round), in dock A's top bar style (its
+-- charcoal pill, the white display face): a round running = its time left (m:ss) and the survivors left beside a
+-- figure; a round starting = the countdown to it; else WAITING FOR PLAYERS. Gone outside the house. It keeps clear of
+-- the top-right bar (below it when they'd meet, a phone) and sits under Roblox's top buttons' row
+do
+	local Look: any = nil
+	local lm = script.Parent:FindFirstChild("HubLook")
+	if lm and lm:IsA("ModuleScript") then
+		local ok, r = pcall(require, lm)
+		if ok then Look = r end
+	end
+	local H = 40
+	local tg = new("ScreenGui", { Name = "HuntTimer", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 6 }, pg)
+	local hold = new("Frame", { Name = "Pill", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.fromOffset(10, H), AutomaticSize = Enum.AutomaticSize.X, Visible = false }, tg)
+	local skinned = false
+	if Look and Look.ready and Look.ready() and Look.nine then
+		local ok = pcall(function() Look.nine(hold, "bar", { Name = "Skin", Size = UDim2.fromScale(1, 1), SliceScale = H / 100 }) end)
+		skinned = ok
+	end
+	if not skinned then
+		hold.BackgroundTransparency = 0.12; hold.BackgroundColor3 = Color3.fromRGB(24, 25, 30); hold.BorderSizePixel = 0
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }, hold)
+	end
+	local row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.fromOffset(10, H), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2 }, hold)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }, row)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+	local function word(name: string, size: number, order: number): TextLabel
+		local t: TextLabel
+		if Look and Look.word then
+			t = Look.word(row, name, "", size, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, H), LayoutOrder = order, ZIndex = 3 })
+		else
+			t = label(row, "", size, Color3.new(1, 1, 1), T.FONT_TITLE)
+			t.AutomaticSize = Enum.AutomaticSize.X; t.Size = UDim2.fromOffset(0, H); t.LayoutOrder = order; t.ZIndex = 3
+		end
+		return t
+	end
+	local timeL = word("Time", 22, 1)
+	local div = new("Frame", { Name = "Div", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0,
+		Size = UDim2.fromOffset(2, 22), LayoutOrder = 2, ZIndex = 3 }, row)
+	local fig: GuiObject
+	if Look and Look.cell then
+		local ok, c = pcall(function() return Look.cell(row, "profile", { Size = UDim2.fromOffset(22, 22), LayoutOrder = 3, ZIndex = 3 }) end)
+		fig = if ok and c then c else new("Frame", { Size = UDim2.fromOffset(0, 0), LayoutOrder = 3 }, row)
+	else
+		-- (a drawn figure: a head and shoulders)
+		fig = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(18, 22), LayoutOrder = 3, ZIndex = 3 }, row)
+		local hd = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1),
+			Size = UDim2.fromOffset(9, 9), ZIndex = 3 }, fig)
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }, hd)
+		local sh = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0),
+			Size = UDim2.fromOffset(16, 9), ZIndex = 3 }, fig)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, sh)
+	end
+	local leftL = word("Left", 22, 4)
+	local function mss(s: number): string
+		s = math.max(0, math.ceil(s))
+		return ("%d:%02d"):format(s // 60, s % 60)
+	end
+	-- the round's own box (role, the hunter's passives) moves under the pill and drops its clock while the pill shows
+	local TOP0, PH0, CL0, RO0, PA0 = top.Position, phaseL.Visible, clockL.Visible, roleL.Position, passL.Position
+	local function placeTop(under: number?)
+		if under then
+			top.Position = UDim2.new(0.5, 0, 0, under); top.Size = UDim2.fromOffset(300, 42)
+			phaseL.Visible = false; clockL.Visible = false
+			roleL.Position = UDim2.fromOffset(0, 6); passL.Position = UDim2.fromOffset(0, 23)
+		else
+			top.Position = TOP0; top.Size = UDim2.fromOffset(300, 92)
+			phaseL.Visible = PH0; clockL.Visible = CL0
+			roleL.Position = RO0; passL.Position = PA0
+		end
+	end
+	local was = false
+	local function tick()
+		local inHouse = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("LoadoutOpen") == nil
+		if not inHouse then
+			if hold.Visible then hold.Visible = false end
+			if was then placeTop(nil); was = false end
+			return
+		end
+		local now = workspace:GetServerTimeNow()
+		local ph = ReplicatedStorage:GetAttribute("HuntPhase")
+		local text, showLeft = "WAITING FOR PLAYERS", false
+		if ph == "round" then
+			local e = tonumber(ReplicatedStorage:GetAttribute("HuntRoundEnd"))
+			text = if e then mss(e - now) else "0:00"
+			showLeft = ReplicatedStorage:GetAttribute("HuntLeft") ~= nil
+		elseif ph == "starting" then
+			local n = tonumber(ReplicatedStorage:GetAttribute("HuntNext"))
+			if n then text = mss(n - now) end
+		end
+		if timeL.Text ~= text then timeL.Text = text end
+		div.Visible = showLeft; fig.Visible = showLeft; leftL.Visible = showLeft
+		if showLeft then
+			local l = tostring(tonumber(ReplicatedStorage:GetAttribute("HuntLeft")) or 0)
+			if leftL.Text ~= l then leftL.Text = l end
+		end
+		-- clear of the top-right bar: below it when they'd meet (a narrow screen)
+		local y = 12
+		local bar = pg:FindFirstChild("JankTopBar")
+		local b = bar and bar:FindFirstChild("Bar", true) :: GuiObject?
+		if b and b.AbsoluteSize.X > 0 then
+			local px0 = tg.AbsoluteSize.X / 2 - hold.AbsoluteSize.X / 2
+			if px0 + hold.AbsoluteSize.X + 8 > b.AbsolutePosition.X then y = b.AbsolutePosition.Y + b.AbsoluteSize.Y + 8 end
+		end
+		if hold.Position.Y.Offset ~= y then hold.Position = UDim2.new(0.5, 0, 0, y) end
+		if not hold.Visible then hold.Visible = true end
+		if me:GetAttribute("Hunt") == "round" then
+			placeTop(y + H + 8); was = true
+		elseif was then
+			placeTop(nil); was = false
+		end
+	end
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.2 then return end
+		acc = 0
+		tick()
+	end)
+end

@@ -493,11 +493,15 @@ F('toychest', 55.5, -36, y=U0, turn=3); F('beanbag', 28, -14, y=U0); F('shelfwid
 # the family bathroom (x -12..12, z -40..-24)
 F('bathtub', 4.5, -36.5, y=U0, turn=1); F('vanity', -10, -30, y=U0, turn=1); F('toilet', -9.5, -38, y=U0, turn=1)
 # ---------------------------------------------------------------- the patio (x -60..52, z -64..-42) and the garden
-STORE = [   # the three store tables: tab, centre x, z (they face +z, the house)
-    ('vip', -46.0, -55.0), ('coins', -31.0, -55.0), ('cases', -16.0, -55.0)]
-for (_, tx, tz) in STORE:
-    F('storetable', tx, tz, y=DECK, turn=0)
-# the pergola over the store tables: six posts, beams and rafters at 10.5..12 (the kit), the posts' hit boxes here
+# (owner, 29 Nov: "can you remove the coins crown and cases from house hunt lobby map?") no store tables: the pergola
+# shades two patio seating groups, a round table and four chairs facing it each (the shop stays in the menu; the
+# HOUSE HUNT items are on the driveway's tables)
+STORE = []
+for gx in (-44.0, -19.0):
+    F('patiotable', gx, -54.0, y=DECK)
+    F('patiochair', gx - 4.5, -54.0, y=DECK, turn=1); F('patiochair', gx + 4.5, -54.0, y=DECK, turn=3)
+    F('patiochair', gx, -58.5, y=DECK, turn=0); F('patiochair', gx, -49.5, y=DECK, turn=2)
+# the pergola over the patio: six posts, beams and rafters at 10.5..12 (the kit), the posts' hit boxes here
 PERGOLA = dict(x0=-57.0, x1=-6.0, z0=-63.0, z1=-45.5, top=12.0)
 for px in (PERGOLA['x0'], (PERGOLA['x0'] + PERGOLA['x1']) / 2, PERGOLA['x1']):
     for pz in (PERGOLA['z0'], PERGOLA['z1']):
@@ -650,7 +654,7 @@ FRONT_OPEN = {'washer', 'stove', 'fridge', 'media', 'tvwall', 'wardrobe', 'dress
               'vanity', 'grill', 'storetable', 'bookcase', 'shelving', 'shelfwide', 'sideboard', 'nightstand', 'filing',
               'workbench', 'freezer', 'pantry', 'piano', 'counter', 'hearth', 'toychest', 'console', 'bins'}
 BEDS_SIDE = {'bunk', 'bedking', 'beddouble'}   # (a bed is got into from a long side: one of them open)
-SEATS_FACE = {'sofa3', 'sofa2', 'armchair', 'chair', 'officechair', 'banquette'}
+SEATS_FACE = {'sofa3', 'sofa2', 'armchair', 'chair', 'officechair', 'banquette', 'patiochair'}
 FACE_TARGETS = ('furn_coffee', 'furn_diningtable', 'furn_nooktable', 'furn_desk', 'furn_media', 'furn_tvwall',
                 'furn_patiotable', 'furn_pooltable', 'furn_island', 'furn_pingpong', 'furn_hearth', 'furn_firepit',
                 'furn_sectional', 'furn_sofa3', 'furn_sofa2')
