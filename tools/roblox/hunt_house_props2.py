@@ -727,6 +727,9 @@ DRAW2 = {
     'workbench': workbench, 'freezer': freezer, 'washer': washer, 'golfbag': golfbag, 'bins': bins,
     'grill': grill, 'patiotable': patiotable, 'patiochair': patiochair, 'lounger': lounger, 'treebench': treebench,
     'firepit': firepit, 'hoop': hoop, 'coffeemaker': coffeemaker, 'toaster': toaster,
+    # (28 Nov, main: the garage car rebuilt from scratch in Rivals' language: toy_cars.hatch, same footprint and hit boxes;
+    # it won two blind critics 7 vs 4 on every view. The old web port stays as hunt_house_props.car)
+    'car': lambda M: __import__('toy_cars').hatch(M, M_),
 }
 # storetable and umbrella take a tab: draw2() routes them
 DRAW2_TAB = {'storetable': storetable, 'umbrella': umbrella}
