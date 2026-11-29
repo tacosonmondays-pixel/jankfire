@@ -239,6 +239,35 @@ H.PICKS = {
 		{ id = "propgun", name = "PROP GUN", price = 40 },
 	},
 }
+-- HOUSE HUNT's unlocks (owner, 29 Nov: "Some items are coins, but you can buy them permanently with robux and the
+-- upgraded versions are only robux push you can get with coins super push and punch are robux"; THE ROBUX RULE's one
+-- exception). Owned for good in shop-gui's Purchases ledger (Purchases.huntOwns; the player attribute HuntOwn; prices
+-- in Shop.MONEY.hunt). With `on`: a paid pick costs `pick` coins a round unless you own it, an owned "+" gives the
+-- upgrade instead, and the moves need owning (a player with none still hides, runs, uses items and gets up). Off:
+-- everything as before (the round's cash, every move free). Studio tests: ReplicatedStorage attribute HuntShopTest
+H.SHOP = {
+	on = false, -- (off until shop-gui's products exist and the owner says yes)
+	pick = 15, -- coins a round for a paid pick you don't own
+	items = { medkit = "hunt_medkit", taser = "hunt_taser", propgun = "hunt_propgun" }, -- an item's unlock ("_plus" = its upgrade)
+	moves = { push = "hunt_push", super = "hunt_superpush", punch = "hunt_punch" },
+	-- the upgrades: a modest step, the base stays fully useful (heals in 1.8 s, not 2.5; stuns 2.5 s, not 2; two disguises)
+	plus = { medkit = { time = 1.8 }, taser = { stun = 2.5 }, propgun = { uses = 2 } },
+}
+function H.shopOn(): boolean
+	if H.SHOP.on then return true end
+	return game:GetService("RunService"):IsStudio() and game:GetService("ReplicatedStorage"):GetAttribute("HuntShopTest") == true
+end
+-- (clients) does this player's HuntOwn list hold id, or (base = true) its "+"
+function H.ownsAttr(p: Player, id: string, base: boolean?): boolean
+	if not H.shopOn() then return true end
+	local list = p:GetAttribute("HuntOwn")
+	if type(list) ~= "string" then return false end
+	for w in string.gmatch(list, "[^,]+") do
+		if w == id or (base and w == id .. "_plus") then return true end
+	end
+	return false
+end
+
 -- the FIGHT BACK weapons (a search spot's find): held in your right hand, swung with the punch (the server judges it)
 H.WEAPONS = {
 	knife = { name = "KITCHEN KNIFE", dmg = 35, reach = 6.5, cone = 45, cd = 0.45, kb = 10, up = 4 },

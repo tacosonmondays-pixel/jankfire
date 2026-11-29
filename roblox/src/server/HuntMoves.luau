@@ -31,6 +31,7 @@ HuntMoves.extra = function(_p: Player): { any } return {} end
 -- the weapon in your hand (a FIGHT BACK find: HuntItems), and what happens when a hit lands on a fighter (points)
 HuntMoves.weaponOf = function(_p: Player): any return nil end
 HuntMoves.landed = function(_p: Player, _f: any, _kind: string) end
+HuntMoves.owns = function(_p: Player, _id: string): boolean return true end -- (Hunt: HuntItems.owns)
 -- (HuntItems: a prop gun's disguise breaks when its wearer attacks, or is downed)
 HuntMoves.onAct = function(_p: Player) end
 HuntMoves.onDowned = function(_f: any) end
@@ -194,6 +195,14 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 	if not root or not hum then return end
 	local s = stOf(p)
 	local attack = op == "jab" or op == "hay" or op == "push" or op == "super"
+	-- (owner, 29 Nov: PUSH for coins, SUPER PUSH and PUNCH for Robux, owned for good) a move you don't own does nothing;
+	-- a FIGHT BACK weapon still swings on FIRE (it's an item, not the punch)
+	if attack then
+		local SM = HC.SHOP and HC.SHOP.moves
+		local need = if SM then (if (op == "jab" or op == "hay") and not HuntMoves.weaponOf(p) then SM.punch
+			elseif op == "push" then SM.push elseif op == "super" then SM.super else nil) else nil
+		if need and not HuntMoves.owns(p, need) then return end
+	end
 	if attack then
 		if os.clock() < (s.lock or 0) then return end -- (one move, then a breath: no chaining all three)
 		HuntMoves.onAct(p)

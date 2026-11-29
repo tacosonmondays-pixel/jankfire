@@ -95,6 +95,16 @@ if RunService:IsStudio() then
 		-- ("rag", p, who, dur, min) down the round member named who (nil = p) as a shove would; ("getup", p)
 		if op == "pick" then return HuntItems.pick(p, args[1]) end
 		if op == "repick" then return HuntItems.testRepick(p) end -- (29 Nov: every pick in one hide)
+		-- (29 Nov, the owner's unlocks) ("own", p, id, true | false | nil) give / take / forget an unlock for this test;
+		-- ("shop", p, true | false) the shop's rules on or off for the test (ReplicatedStorage HuntShopTest)
+		if op == "own" then return HuntItems.testOwn(p, args[1], args[2]) end
+		if op == "shop" then
+			game:GetService("ReplicatedStorage"):SetAttribute("HuntShopTest", if args[1] then true else nil)
+			local map = workspace:FindFirstChild("Map")
+			local house = map and map:FindFirstChild(HC.HOUSE)
+			local r = if house and house:IsA("Model") then HuntItems.lobby(house) else "no house"
+			return "shop test " .. tostring(args[1]) .. "; " .. tostring(r)
+		end
 		if op == "use" then HuntItems.handle(p, "use", args[1], args[2]); return p:GetAttribute("HuntItems") end
 		if op == "cash" then HuntItems.score(p, tonumber(args[1]) or 0); return p:GetAttribute("HuntPoints") end
 		if op == "getup" then require(script.Parent:WaitForChild("HuntRagdoll")).ask(p); return "asked" end

@@ -180,11 +180,18 @@ Keys.began(function(io: any, gp: boolean)
 	local _, hum = body()
 	if not hum then return end
 	if Binds.is("fire", io) then
+		-- (29 Nov: PUNCH needs owning while HuntConfig.SHOP is on; a FIGHT BACK weapon swings regardless)
+		if not me:GetAttribute("HuntWeapon") and not HC.ownsAttr(me, HC.SHOP.moves.punch) then
+			me:SetAttribute("HuntLockedTap", os.clock()); return
+		end
 		if not punchReady() or os.clock() < nextAny or punchDown then return end
 		punchDown, punchT = true, os.clock()
 		Remote:FireServer("wind")
 		if not lying then windPose(hum) end
 	elseif Binds.is("grapple", io) then
+		if not HC.ownsAttr(me, HC.SHOP.moves.push) and not HC.ownsAttr(me, HC.SHOP.moves.super) then
+			me:SetAttribute("HuntLockedTap", os.clock()); return
+		end
 		if pushDown then return end
 		pushDown, pushT = true, os.clock()
 		Remote:FireServer("hold")
@@ -218,6 +225,9 @@ Keys.ended(function(io: any)
 		if not hum or not inMode() then return end
 		local held = os.clock() - pushT
 		local super = held >= MV.super.hold and os.clock() >= nextSuper
+		-- (owned or not: a super push you don't own is a push if you own that; a push you don't own is nothing)
+		if super and not HC.ownsAttr(me, HC.SHOP.moves.super) then super = false end
+		if not super and not HC.ownsAttr(me, HC.SHOP.moves.push) then me:SetAttribute("HuntLockedTap", os.clock()); return end
 		if os.clock() < nextAny or ragOn then return end
 		if not super and os.clock() < nextPush then return end
 		if not lying then local s = HuntAnims.track(hum, "shove"); if s then s:Play(0.05, 1, if super then 0.85 else 1.1) end end

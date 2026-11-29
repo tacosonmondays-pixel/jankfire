@@ -30,7 +30,7 @@ local HuntItems = {}
 local TRAP: { [string]: any } = {}
 for _, t in HC.TRAPS do TRAP[t.id] = t end
 
-type St = { points: number, items: { { id: string, uses: number } }, weapon: string?, nextAlive: number, prop: Model?,
+type St = { points: number, items: { { id: string, uses: number, plus: boolean? } }, weapon: string?, nextAlive: number, prop: Model?,
 	picked: string?, healing: { untilT: number, rate: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any }?, nextUse: number?, flash: Model? }
 local st: { [Player]: St } = {}
 local world: { any } = {} -- (the live traps in the map: bear traps, spills, decoys, clouds)
@@ -675,17 +675,21 @@ local function buildTables(T: CFrame, folder: Instance, live: boolean)
 		local pt = part({ Size = Vector3.new(2.6, 2.6, 2.6), Transparency = 1, CFrame = at * CFrame.new(0, 1.3, 0) }, folder)
 		pt.Name = "Pick_" .. it.id
 		if not live then
-			lockBadge(pt, it.price or 0)
+			local own = HC.shopOn() and SH.items[it.id] or nil
+			lockBadge(pt, if HC.shopOn() then 0 else (it.price or 0))
+			pt:SetAttribute("HuntItem", it.id)
 			local lp = Instance.new("ProximityPrompt")
-			lp.ActionText = "IN THE HIDE"; lp.ObjectText = it.name; lp.HoldDuration = 0
+			lp.ActionText = if own then "OWN" else "IN THE HIDE"; lp.ObjectText = it.name; lp.HoldDuration = 0
+			if own then lp:SetAttribute("ShopOpen", own) end -- (shop-gui's offer: own it for good)
 			lp.KeyboardKeyCode = Enum.KeyCode.F; lp.GamepadKeyCode = Enum.KeyCode.ButtonX
 			lp.MaxActivationDistance = 7; lp.RequiresLineOfSight = false
 			lp.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 			lp.Parent = pt
 			continue
 		end
+		pt:SetAttribute("HuntItem", it.id) -- (29 Nov: each client badges its own price / owned over it, HuntClient)
 		local pr = Instance.new("ProximityPrompt")
-		pr.ActionText = if it.price > 0 then ("TAKE  $%d"):format(it.price) else "TAKE"
+		pr.ActionText = if it.price > 0 and not HC.shopOn() then ("TAKE  $%d"):format(it.price) else "TAKE"
 		pr.ObjectText = it.name; pr.HoldDuration = 0.25
 		pr.KeyboardKeyCode = Enum.KeyCode.F; pr.GamepadKeyCode = Enum.KeyCode.ButtonX
 		pr.MaxActivationDistance = 7; pr.RequiresLineOfSight = false
@@ -719,6 +723,52 @@ function HuntItems.lobby(house: Model): string
 	folder.Parent = hf
 	return ("lobby pick tables: %d items"):format(#HC.PICKS.items)
 end
+-- ------------------------------------------------------------------ owning (HC.SHOP: shop-gui's Purchases ledger)
+local SH = HC.SHOP
+local Purch: any = nil
+local testOwn: { [Player]: { [string]: boolean } } = {} -- (Studio tests: JankHuntTest "own")
+-- does p own the unlock id for good (a base item counts when its "+" is owned)? true for everything while SHOP is off
+function HuntItems.owns(p: Player, id: string): boolean
+	if not HC.shopOn() then return true end
+	local t = testOwn[p]
+	if t then
+		if t[id] ~= nil then return t[id] end
+		if t[id .. "_plus"] then return true end
+	end
+	if Purch == nil then
+		local m = script.Parent:FindFirstChild("Purchases")
+		local ok, q = pcall(function() return if m then require(m) else nil end)
+		Purch = if ok and q then q else false
+	end
+	if Purch and Purch.huntOwns then
+		local ok, r = pcall(Purch.huntOwns, p, id)
+		return ok and r == true
+	end
+	return false
+end
+-- (Studio tests) give (true), take (false) or forget the test's word on (nil) an unlock for p; the client's HuntOwn too
+function HuntItems.testOwn(p: Player, id: string, v: boolean?): string
+	testOwn[p] = testOwn[p] or {}
+	testOwn[p][id] = v
+	local list = {}
+	for k, on in testOwn[p] do if on then table.insert(list, k) end end
+	table.sort(list)
+	p:SetAttribute("HuntOwn", if #list > 0 then table.concat(list, ",") else nil)
+	return ("%s %s: %s"):format(id, tostring(v), if #list > 0 then table.concat(list, ",") else "none")
+end
+local Quests2: any = nil
+local function spendCoins(p: Player, n: number, why: string, key: string): (boolean, string?)
+	if Quests2 == nil then
+		local m = script.Parent:FindFirstChild("Quests")
+		local ok, q = pcall(function() return if m then require(m) else nil end)
+		Quests2 = if ok and q then q else false
+	end
+	if not (Quests2 and Quests2.spendBrass) then return false, "the wallet isn't open" end
+	local ok, a, b = pcall(Quests2.spendBrass, p, n, why, key)
+	if not ok then return false, tostring(a) end
+	return a == true, b
+end
+
 -- (Studio tests) forget p's pick this round, so a test can take every one in one hide
 function HuntItems.testRepick(p: Player): string
 	local s = st[p]
@@ -736,14 +786,27 @@ function HuntItems.pick(p: Player, id: string): string
 	local m = g.byF[fOf(p)]
 	if not m or m.role ~= "hider" or not m.alive then return "no" end
 	if s.picked then return "taken" end
-	if s.points < (it.price or 0) then return "cash" end
-	s.points -= (it.price or 0)
+	local own = HC.shopOn() and SH.items[id] or nil
+	local plus = false
+	if own then
+		-- (owner, 29 Nov) owned for good: free every round, the "+" if that's owned; else SH.pick coins this round
+		plus = HuntItems.owns(p, own .. "_plus")
+		if not HuntItems.owns(p, own) then
+			g.key = g.key or (game.JobId .. ":" .. tostring(os.clock()))
+			local ok, why = spendCoins(p, SH.pick, "hunt pick " .. id, ("huntpick:%s:%d"):format(g.key, p.UserId))
+			if not ok then return if why == "already" then "taken" else "coins" end
+		end
+	else
+		if s.points < (it.price or 0) then return "cash" end
+		s.points -= (it.price or 0)
+	end
 	s.picked = id
 	if it.weapon then
 		equip(p, it.weapon)
 	else
 		local T = TRAP[id]
-		table.insert(s.items, 1, { id = id, uses = (T and T.uses) or 1 })
+		local up = plus and SH.plus[id] or nil
+		table.insert(s.items, 1, { id = id, uses = (up and up.uses) or (T and T.uses) or 1, plus = if plus then true else nil })
 		while #s.items > PTS.carry do table.remove(s.items) end
 	end
 	publish(p)
@@ -879,8 +942,16 @@ function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 		local look = if typeof(b) == "Vector3" and b.Magnitude > 0.1 and b.Magnitude < 2 then b.Unit else root.CFrame.LookVector
 		local fn = USE[it.id]
 		if it.id ~= "propgun" then HuntItems.unprop(p) end -- (using anything else breaks a disguise)
-		if fn and fn(p, root, look, TRAP[it.id]) then
-			local T = TRAP[it.id]
+		-- (an owned "+": the same item with the upgrade's numbers over its own)
+		local T0 = TRAP[it.id]
+		local up = it.plus and SH.plus[it.id] or nil
+		if up and T0 then
+			local merged = table.clone(T0)
+			for k, v in up do merged[k] = v end
+			T0 = merged
+		end
+		if fn and fn(p, root, look, T0) then
+			local T = T0
 			flashHeld(p, it.id, if it.id == "medkit" and T and T.time then T.time else 0.9)
 			it.uses -= 1
 			if it.uses <= 0 then table.remove(s.items, slot) end

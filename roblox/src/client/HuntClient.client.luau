@@ -104,15 +104,58 @@ new("UICorner", { CornerRadius = UDim.new(0, T.RADIUS) }, row)
 new("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, row)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 16),
 	SortOrder = Enum.SortOrder.LayoutOrder }, row)
-local function item(i: number, key: string, what: string)
+-- (29 Nov: the owner's unlocks) a drawn padlock, and a price chip: coins (a drawn coin) or Robux (the font's glyph)
+local function padlock(parent: Instance, order: number, col: Color3)
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(14, 18), LayoutOrder = order }, parent)
+	local body = new("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1),
+		Size = UDim2.fromOffset(12, 9) }, f)
+	new("UICorner", { CornerRadius = UDim.new(0, 2) }, body)
+	local sh = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(8, 11) }, f)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, sh)
+	new("UIStroke", { Color = col, Thickness = 2 }, sh)
+	return f
+end
+local function priceChip(parent: Instance, order: number, coins: number?, robux: number?)
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(10, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order }, parent)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4) }, f)
+	if coins then
+		local c = new("Frame", { BackgroundColor3 = Color3.fromRGB(226, 188, 92), BorderSizePixel = 0, Size = UDim2.fromOffset(13, 13), LayoutOrder = 1 }, f)
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }, c)
+		new("UIStroke", { Color = Color3.fromRGB(150, 116, 46), Thickness = 1.5 }, c)
+		local t = label(f, tostring(coins), 14, Color3.fromRGB(240, 206, 112), T.FONT_BOLD)
+		t.Size = UDim2.fromOffset(10, 24); t.AutomaticSize = Enum.AutomaticSize.X; t.LayoutOrder = 2
+	elseif robux then
+		local t = label(f, utf8.char(0xE002) .. " " .. tostring(robux), 14, Color3.fromRGB(236, 238, 242), T.FONT_BOLD)
+		t.Size = UDim2.fromOffset(10, 24); t.AutomaticSize = Enum.AutomaticSize.X; t.LayoutOrder = 2
+	end
+	return f
+end
+local function shopPrice(id: string?): (number?, number?)
+	if not id then return nil, nil end
+	local ok, Shop = pcall(function() return require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Shop", 2)) end)
+	local row = ok and Shop and Shop.MONEY and Shop.MONEY.hunt and Shop.MONEY.hunt[id]
+	if not row then return nil, nil end
+	return tonumber(row.coins), tonumber(row.robux)
+end
+-- a key and what it does; `need` = the unlock it needs (HuntConfig.SHOP): not owned, the cap dims under a padlock and
+-- its price shows
+local function item(i: number, key: string, what: string, need: string?)
 	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(10, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i }, row)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 7) }, f)
+	local locked = need ~= nil and not HC.ownsAttr(me, need)
 	local cap = new("TextLabel", { BackgroundColor3 = T.CARD, BorderSizePixel = 0, Text = key, TextSize = 13, TextColor3 = T.TEXT, FontFace = T.FONT_BOLD,
-		Size = UDim2.fromOffset(10, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1 }, f)
+		Size = UDim2.fromOffset(10, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1,
+		TextTransparency = if locked then 0.6 else 0, BackgroundTransparency = if locked then 0.5 else 0 }, f)
 	new("UICorner", { CornerRadius = UDim.new(0, 4) }, cap)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) }, cap)
 	local w = label(f, what, 14, T.SOFT, T.FONT_BOLD)
 	w.Size = UDim2.fromOffset(10, 24); w.AutomaticSize = Enum.AutomaticSize.X; w.LayoutOrder = 2
+	if locked then
+		w.TextTransparency = 0.5
+		padlock(f, 3, T.SOFT)
+		local coins, robux = shopPrice(need)
+		if coins or robux then priceChip(f, 4, coins, robux) end
+	end
 end
 local function keyOf(id: string, fallback: string): string
 	local ok, l = pcall(function() return Binds.label(id) end)
@@ -120,9 +163,18 @@ local function keyOf(id: string, fallback: string): string
 end
 local function fillStrip()
 	for _, c in row:GetChildren() do if c:IsA("Frame") then c:Destroy() end end
-	item(1, keyOf("fire", "CLICK"), "PUNCH · HOLD TO WIND UP")
-	item(2, keyOf("grapple", "E"), "PUSH · HOLD FOR SUPER PUSH")
-	item(3, keyOf("reel", "X"), "LIE DOWN")
+	local SM = HC.SHOP and HC.SHOP.on ~= nil and HC.SHOP.moves or nil
+	if SM and HC.shopOn() then
+		-- (29 Nov: each move on its own, locked or owned)
+		item(1, keyOf("fire", "CLICK"), "PUNCH", SM.punch)
+		item(2, keyOf("grapple", "E"), "PUSH", SM.push)
+		item(3, keyOf("grapple", "E") .. " HOLD", "SUPER PUSH", SM.super)
+		item(4, keyOf("reel", "X"), "LIE DOWN")
+	else
+		item(1, keyOf("fire", "CLICK"), "PUNCH · HOLD TO WIND UP")
+		item(2, keyOf("grapple", "E"), "PUSH · HOLD FOR SUPER PUSH")
+		item(3, keyOf("reel", "X"), "LIE DOWN")
+	end
 end
 local showUntil = 0
 local function update()
@@ -131,6 +183,9 @@ local function update()
 	pcall(function() held = Binds.down("keys") end)
 	strip.Enabled = inMode and (os.clock() < showUntil or held) and me:GetAttribute("LoadoutOpen") == nil
 end
+-- (an owned move or a locked tap: the strip again, as it is now)
+me:GetAttributeChangedSignal("HuntOwn"):Connect(function() if me:GetAttribute("Hunt") ~= nil then fillStrip() end end)
+me:GetAttributeChangedSignal("HuntLockedTap"):Connect(function() fillStrip(); showUntil = os.clock() + 4 end)
 me:GetAttributeChangedSignal("Hunt"):Connect(function()
 	if me:GetAttribute("Hunt") ~= nil then
 		fillStrip()
@@ -148,6 +203,63 @@ me:GetAttributeChangedSignal("Hunt"):Connect(function()
 end)
 RunService.RenderStepped:Connect(update)
 _ = UIS
+
+-- ------------------------------------------------------------------ the pick tables' price / owned badges (29 Nov)
+-- (HuntConfig.SHOP on) over each paid pick, on the lobby's tables and a round's, for you: owned for good = a tick; else
+-- its coins a round and its Robux to own. Icons and numbers only (the owner: no flavour text)
+local badges: { [BasePart]: BillboardGui } = {}
+local function tickMark(parent: Instance, order: number)
+	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(18, 18), LayoutOrder = order }, parent)
+	local col = Color3.fromRGB(132, 214, 150)
+	new("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(6, 11),
+		Size = UDim2.fromOffset(7, 3), Rotation = 45 }, f)
+	new("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(11, 9),
+		Size = UDim2.fromOffset(12, 3), Rotation = -52 }, f)
+	return f
+end
+local function badgeFor(pt: BasePart)
+	local old = badges[pt]
+	if old then old:Destroy(); badges[pt] = nil end
+	local id = pt:GetAttribute("HuntItem")
+	local own = if type(id) == "string" then HC.SHOP.items[id] else nil
+	if not own or not HC.shopOn() or not pt:IsDescendantOf(workspace) then return end
+	local bb = new("BillboardGui", { Name = "HuntPrice", Adornee = pt, Size = UDim2.fromOffset(160, 30), StudsOffset = Vector3.new(0, 3.3, 0),
+		LightInfluence = 0, MaxDistance = 40, ResetOnSpawn = false }, pg)
+	local f = new("Frame", { BackgroundColor3 = Color3.fromRGB(16, 17, 21), BackgroundTransparency = 0.18, BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 28), AutomaticSize = Enum.AutomaticSize.X }, bb)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10) }, f)
+	if HC.ownsAttr(me, own, true) then
+		tickMark(f, 1)
+	else
+		priceChip(f, 1, HC.SHOP.pick, nil)
+		local _, rbx = shopPrice(own)
+		if rbx then priceChip(f, 2, nil, rbx) end
+	end
+	badges[pt] = bb
+end
+local function badgeAll()
+	for pt in badges do badgeFor(pt) end
+	local map = workspace:FindFirstChild("Map")
+	if map then
+		for _, d in map:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("HuntItem") ~= nil and not badges[d] then badgeFor(d) end
+		end
+	end
+end
+workspace.DescendantAdded:Connect(function(d)
+	if d:IsA("BasePart") and d.Name:sub(1, 5) == "Pick_" then
+		task.defer(function() if d.Parent and d:GetAttribute("HuntItem") ~= nil then badgeFor(d) end end)
+	end
+end)
+workspace.DescendantRemoving:Connect(function(d)
+	local bb = badges[d :: any]
+	if bb then bb:Destroy(); badges[d :: any] = nil end
+end)
+me:GetAttributeChangedSignal("HuntOwn"):Connect(badgeAll)
+ReplicatedStorage:GetAttributeChangedSignal("HuntShopTest"):Connect(function() badgeAll(); if me:GetAttribute("Hunt") ~= nil then fillStrip() end end)
+task.delay(5, badgeAll)
 
 -- ------------------------------------------------------------------ the round (stage 2)
 -- top centre: the phase and its clock; under it your role (the gunman's gun by name) and his two passives, which

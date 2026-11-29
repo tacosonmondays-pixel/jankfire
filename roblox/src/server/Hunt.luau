@@ -99,6 +99,7 @@ HuntMoves.canShove = HuntRound.canShove
 HuntMoves.knockScale = HuntRound.knockScale
 local HuntItems = require(script.Parent:WaitForChild("HuntItems")) :: any
 HuntMoves.weaponOf = HuntItems.weaponOf
+HuntMoves.owns = HuntItems.owns -- (29 Nov: the moves need owning while HuntConfig.SHOP is on)
 HuntMoves.onAct = HuntItems.unprop -- (a prop gun's disguise breaks when its wearer attacks or is downed)
 HuntMoves.onDowned = function(f: any) if f.kind == "player" then HuntItems.unprop(f.ref) end end
 local Quests: any = nil -- (29 Nov: the quest "Catch the hunter with a trap, taser or shove")
