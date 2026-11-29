@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
+local SH = HC.SHOP -- (29 Nov: up here, before buildTables and HuntItems.lobby use it: further down it was a nil global to them, and the lobby's tables failed with the shop on)
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 local Remote = Remotes:WaitForChild("Hunt") :: RemoteEvent
@@ -785,7 +786,6 @@ function HuntItems.lobby(house: Model): string
 	return ("lobby pick tables: %d items"):format(#HC.PICKS.items)
 end
 -- ------------------------------------------------------------------ owning (HC.SHOP: shop-gui's Purchases ledger)
-local SH = HC.SHOP
 local Purch: any = nil
 local testOwn: { [Player]: { [string]: boolean } } = {} -- (Studio tests: JankHuntTest "own")
 -- does p own the unlock id for good (a base item counts when its "+" is owned)? true for everything while SHOP is off
