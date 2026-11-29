@@ -22,6 +22,7 @@
 -- that many s into the cut); the player attribute FinisherT shows where it is
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local STUDIO = RunService:IsStudio() -- (the test knobs below - FinisherSpeed, FinisherFreeze, FinisherStamp - read in Studio only)
 local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -666,7 +667,7 @@ local function stepScene(s: any)
 	-- the take's first. A black lead of the first 3 frames (50 ms, as a cut from the game reads), then the film)
 	s.sceneN = (s.sceneN or 0) + 1
 	fadeF.BackgroundTransparency = if s.sceneN <= 3 then 0 else 1 - endK
-	local stampOn = workspace:GetAttribute("FinisherStamp") == true
+	local stampOn = STUDIO and workspace:GetAttribute("FinisherStamp") == true
 	stampF.Visible = stampOn
 	if stampOn then
 		local v = math.clamp(math.floor(s.w * 1000 + 0.5), 0, 65535)
@@ -686,10 +687,10 @@ function F._step(dt: number)
 	if not s then return end
 	if Replay.isPlaying() then F.stop(true, "a replay started"); return end
 	dt = math.min(dt, 0.1)
-	-- (test knobs: slow the whole cut, or hold it at a moment, for photos)
-	local speed = workspace:GetAttribute("FinisherSpeed")
+	-- (test knobs: slow the whole cut, or hold it at a moment, for photos - Studio only, never a live game's)
+	local speed = if STUDIO then workspace:GetAttribute("FinisherSpeed") else nil
 	if type(speed) == "number" then dt *= math.clamp(speed, 0, 1) end
-	local freeze = workspace:GetAttribute("FinisherFreeze")
+	local freeze = if STUDIO then workspace:GetAttribute("FinisherFreeze") else nil
 	local before = s.w
 	s.w += dt
 	if type(freeze) == "number" then s.w = math.min(s.w, freeze) end

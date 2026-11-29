@@ -6,6 +6,7 @@
 -- scene's folder, pooled, gone with it.
 -- Fx.step(sc, s, fi, w, dt, katCF, L)   fi = the take's frame on screen (fractional), w = the scene's seconds
 local Players = game:GetService("Players")
+local STUDIO = game:GetService("RunService"):IsStudio() -- (the FinisherSpeed test knob reads in Studio only)
 
 local Fx = {}
 
@@ -396,7 +397,7 @@ end
 -- effects run on real time - the falls' beam flow, particles, trails - so they slow with it, or the film shows them 4x
 -- fast. Nothing happens without the knob)
 local function slowKnob(sc: any): number
-	local k = workspace:GetAttribute("FinisherSpeed")
+	local k = if STUDIO then workspace:GetAttribute("FinisherSpeed") else nil -- (Studio only: speed 1 in a live game)
 	k = if type(k) == "number" then math.clamp(k, 0.02, 1) else 1
 	if k == 1 and not sc.slowEver then return 1 end
 	sc.slowEver = true

@@ -351,7 +351,7 @@ rotating angles strong leg perspective" and "instead of lightning, theyre petals
   - Cues: swings at 127/136/138, `round_end` and the sakura hit at 140. Shake RUSH 0.6 / WHIP 1.8, bump at 140.
     The scene is 16.74 s. Offline previews: `tide_fk_render.py --timeline=<lens json> --hidev=120-141`.
   - In Studio v1657 (push F). Cold-run film at 60 fps, worst frame 36 ms, prewarm 81 assets in 0.29 s.
-  - **The ribbon off at the cut (push G, 115965732210479):** the v1657 film showed the sakura ribbon lying over the
+  - **The ribbon off at the cut (push H 98243031831582, with the film stamp; G was never applied):** the v1657 film showed the sakura ribbon lying over the
     whole colour hit-stop. THE SLICE's lens sits on the blade's own path, so the trail's last half-second ran through
     it. The trail now ends at f139 (it still sweeps the rush as she swings) and is cleared on the cut (`Trail:Clear`).
   - The pale frames out of the ink are the scene's designed white flash (`Finisher.luau`: a hit ending sets `flashT`,
@@ -361,6 +361,13 @@ rotating angles strong leg perspective" and "instead of lightning, theyre petals
   - **Trap, focus:** Studio renders ~15 fps when it is not the foreground window. If another app (a busy Chrome)
     takes focus back within a second, the film comes out at ~13 fps. Check the scene's mean frame time in the trigger
     call (16.7 ms is 60 fps, 66.7 ms is throttled) before keeping a take.
+  - **Films without focus (8092e10):** play the scene slowed (workspace `FinisherSpeed` 0.22; `FinisherProFx`
+    `slowKnob` slows the set's beam flow, particles and trails with it) and stamped (workspace `FinisherStamp = true`:
+    `Finisher.luau` draws the scene time in ms as 16 bits after a white marker, 10 px squares in the bottom bar's
+    corner). Studio's unfocused ~13 fps then holds ~59 frames per scene second. Record in segments that end on shot
+    cuts (`FinisherFreeze` holds the cut while the capture is swapped). Dump the frames with `vid_all.py <mp4> <dir> 100`,
+    then `film_stamp.py pick` takes the nearest stamped frame for each 60 fps output frame, with the corner blacked.
+    Its Blender mode lays a normal-speed take's own sound under the frames.
 - **The effects (FinisherProFx `coilAndDash`):**
   - petals gathering into a slow swirl round him as he sinks, on take time so the slow motion slows them;
   - a gold glint along the blade at the held breath;
