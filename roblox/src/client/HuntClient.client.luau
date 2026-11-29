@@ -206,6 +206,12 @@ local function fillStrip()
 	end
 end
 local showUntil = 0
+local KeysMod: any = nil
+do
+	local m = script.Parent:FindFirstChild("Keys")
+	if m and m:IsA("ModuleScript") then local ok, r = pcall(require, m); if ok then KeysMod = r end end
+end
+local function touchNow(): boolean return KeysMod ~= nil and KeysMod.isTouch() end
 -- (29 Nov, Studio v1696: in the house's lobby the hub's dock sat over the strip) the strip rides above the dock's
 -- buttons (HubStack marks them Docked) while they show; a second's look, only while the strip is up
 local dockAt = 0
@@ -235,7 +241,8 @@ end
 local function update()
 	local inMode = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
 	-- (29 Nov: the move bar stays up in the house, the lobby and a round; the loadout menu and a seat at the piano hide it)
-	strip.Enabled = inMode and me:GetAttribute("LoadoutOpen") == nil and pg:FindFirstChild("HuntPianoKeys") == nil
+	-- (ui-mocks, v1705: a phone has its own PUNCH / PUSH / SUPER PUSH buttons, so the keyboard's strip stays off there)
+	strip.Enabled = inMode and me:GetAttribute("LoadoutOpen") == nil and pg:FindFirstChild("HuntPianoKeys") == nil and not touchNow()
 	if strip.Enabled then
 		overDock()
 		local now = os.clock()
@@ -667,13 +674,16 @@ do
 			local l = tostring(tonumber(ReplicatedStorage:GetAttribute("HuntLeft")) or 0)
 			if leftL.Text ~= l then leftL.Text = l end
 		end
-		-- clear of the top-right bar: below it when they'd meet (a narrow screen)
+		-- clear of the hub's top bar wherever it sits (top right on a PC, top left on a phone: ui-mocks, v1705): below it
+		-- when their spans across the screen meet
 		local y = 12
 		local bar = pg:FindFirstChild("JankTopBar")
 		local b = bar and bar:FindFirstChild("Bar", true) :: GuiObject?
-		if b and b.AbsoluteSize.X > 0 then
+		if b and b.AbsoluteSize.X > 0 and b.Visible then
 			local px0 = tg.AbsoluteSize.X / 2 - hold.AbsoluteSize.X / 2
-			if px0 + hold.AbsoluteSize.X + 8 > b.AbsolutePosition.X then y = b.AbsolutePosition.Y + b.AbsoluteSize.Y + 8 end
+			local px1 = px0 + hold.AbsoluteSize.X
+			local bx0, bx1 = b.AbsolutePosition.X - 8, b.AbsolutePosition.X + b.AbsoluteSize.X + 8
+			if px1 > bx0 and px0 < bx1 then y = b.AbsolutePosition.Y + b.AbsoluteSize.Y + 8 end
 		end
 		if hold.Position.Y.Offset ~= y then hold.Position = UDim2.new(0.5, 0, 0, y) end
 		if not hold.Visible then hold.Visible = true end
