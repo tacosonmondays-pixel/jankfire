@@ -357,12 +357,63 @@ def freezer(M):
     B(STEEL, -1.0, 2.55, 2.3, 1.0, 2.7, 2.45, M, bev=0.04)
 
 WASHER_TOP = 3.3
-def washer(M):
-    # a front loader, 3.3 tall: HuntFun's glass dome sits on its door (the anchor's middle, 0.1 up: 1.75)
-    B(APPLIANCE, -2.5, 0, -2.5, 2.5, WASHER_TOP, 2.5, M, bev=0.3)
-    B('dcdad3', -2.4, 2.75, 2.4, 2.4, 3.2, 2.55, M, bev=0.07)                           # the control strip
-    B('c9ccce', -1.25, 0.6, 2.45, 1.25, 2.6, 2.6, M, bev=0.55)                          # the door's ring
-    B('3f4246', -0.9, 0.95, 2.55, 0.9, 2.25, 2.66, M, bev=0.4)                           # its glass
+def _rod(model, col, a, b, r, M, segs=6, bev=0.0, kind='plastic'):
+    from mathutils import Vector
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    q = Vector((0, 1, 0)).rotation_difference(d.normalized())
+    K.cyl(model, col, 0, 0, 0, r, d.length, segs=segs, bev=bev, kind=kind, M=M @ Tr(*a) @ q.to_matrix().to_4x4())
+
+def _ring(model, col, R, r, M, seg=28, rseg=8, kind='plastic'):
+    """a torus round +y (in the x-z plane)"""
+    import bmesh
+    bm = bmesh.new()
+    rings = [[bm.verts.new(((R + r * math.cos(2 * math.pi * j / rseg)) * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * j / rseg),
+                            (R + r * math.cos(2 * math.pi * j / rseg)) * math.sin(2 * math.pi * i / seg))) for j in range(rseg)] for i in range(seg)]
+    for i in range(seg):
+        A_, B_ = rings[i], rings[(i + 1) % seg]
+        for j in range(rseg): bm.faces.new((A_[j], A_[(j + 1) % rseg], B_[(j + 1) % rseg], B_[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(model, kind, col, bm, M)
+
+def _lathe(model, col, prof, M, segs=24, kind='plastic'):
+    import bmesh
+    bm = bmesh.new()
+    rings = []
+    for r, h in prof:
+        if r < 1e-5: rings.append([bm.verts.new((0, h, 0))])
+        else: rings.append([bm.verts.new((r * math.cos(2 * math.pi * i / segs), h, r * math.sin(2 * math.pi * i / segs))) for i in range(segs)])
+    for a_, b_ in zip(rings, rings[1:]):
+        for i in range(segs):
+            j = (i + 1) % segs
+            if len(a_) > 1 and len(b_) > 1: bm.faces.new((a_[i], a_[j], b_[j], b_[i]))
+            elif len(a_) > 1: bm.faces.new((a_[i], a_[j], b_[0]))
+            elif len(b_) > 1: bm.faces.new((a_[0], b_[j], b_[i]))
+    if len(rings[0]) > 1: bm.faces.new(rings[0][::-1])
+    if len(rings[-1]) > 1: bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(model, kind, col, bm, M)
+
+def washer(M, h=WASHER_TOP, model=None):
+    # a front loader: a rounded cabinet on four feet, a round door (a chunky grey ring round a domed glass, a handle),
+    # a detergent drawer, a backsplash with a dial and two buttons. HuntFun's glass dome sits on the door's middle: the
+    # anchor's middle, 0.1 up (h / 2 + 0.1)
+    mdl = model or M_
+    W_ = APPLIANCE
+    K.B(mdl, W_, -2.45, 0.18, -2.45, 2.45, h, 2.4, bev=0.35, M=M)
+    for (x, z) in ((-2.0, -2.0), (2.0, -2.0), (-2.0, 2.0), (2.0, 2.0)): K.cyl(mdl, '8f9499', x, 0, z, 0.22, 0.2, segs=10, bev=0.05, M=M)
+    cy = h / 2 + 0.1
+    dr = min(1.5, cy - 0.35)                                     # the door ring's outer radius
+    Md = M @ Tr(0, cy, 2.4) @ Rx(D(90))                          # (the ring round +y turned to face +z)
+    _ring(mdl, 'aeb3b8', dr - 0.17, 0.17, Md, seg=30, rseg=8)
+    _lathe(mdl, '9fb6c2', [(0.0, 0.16), (dr * 0.55, 0.12), (dr - 0.3, 0.02), (dr - 0.3, -0.05), (0.0, -0.05)], Md, segs=28, kind='glass')
+    K.B(mdl, '8f9499', dr - 0.12, cy - 0.45, 2.45, dr + 0.18, cy + 0.45, 2.75, bev=0.1, M=M)   # the handle on its right
+    K.B(mdl, 'dcdad3', -2.2, h - 0.75, 2.3, -0.8, h - 0.25, 2.5, bev=0.08, M=M)        # the drawer
+    K.B(mdl, '8f9499', -1.85, h - 0.58, 2.48, -1.15, h - 0.45, 2.56, bev=0.04, M=M)    # its pull
+    K.B(mdl, W_, -2.45, h - 0.05, -2.45, 2.45, h + 0.55, -1.85, bev=0.2, M=M)        # the backsplash
+    K.B(mdl, '3e4247', -1.9, h + 0.12, -1.88, 1.3, h + 0.42, -1.8, bev=0.05, M=M)      # its dark display strip
+    K.cyl(mdl, 'c9ccce', 0, 0, 0, 0.24, 0.14, segs=16, bev=0.05, M=M @ Tr(1.75, h + 0.27, -1.85) @ Rx(D(90)))   # the dial
+    for x in (-1.3, -0.7): K.cyl(mdl, '8f9499', 0, 0, 0, 0.1, 0.08, segs=10, bev=0.03, M=M @ Tr(x, h + 0.27, -1.8) @ Rx(D(90)))
 
 def golfbag(M):
     C('3f5a4c', 0, 0, 0, 0.75, 3.0, M, segs=14, bev=0.18)
@@ -374,6 +425,83 @@ def bins(M):
     for x in (-1.8, 1.8):
         B('4f5d55', x - 1.45, 0.15, -1.45, x + 1.45, 3.3, 1.45, M, bev=0.3); B('44514a', x - 1.6, 3.3, -1.6, x + 1.6, 3.6, 1.6, M, bev=0.18)
         for sx in (-1, 1): C(DARK, 0, 0, 0, 0.32, 0.3, M @ Tr(x + sx * 1.0, 0.32, -1.3) @ Rz(D(90)) @ Tr(0, -0.15, 0), segs=12, bev=0.06)   # wheels
+
+# ---------------------------------------------------------------- the worktop's fun props (hunt-mode, 28 Nov: HuntFun)
+def coffeemaker(M):
+    # 1.6 x 2.4 x 1.6 on the worktop: a rounded dark tower at the back with a pale water window, an overhanging head
+    # with its spout, a warming plate on the base and a glass carafe with a dark handle and lid, a small lit button
+    DK, DK2 = '33363b', '4a4e55'
+    K.B(M_, DK, -0.8, 0, -0.8, 0.8, 0.22, 0.8, bev=0.08, M=M)                       # the base
+    K.B(M_, DK, -0.8, 0.2, -0.8, 0.8, 2.25, -0.25, bev=0.18, M=M)                   # the tower
+    K.B(M_, 'a9b8c0', -0.5, 0.8, -0.82, 0.5, 1.9, -0.7, bev=0.05, kind='glass', M=M)   # its water window (the back)
+    K.B(M_, DK, -0.8, 1.85, -0.8, 0.8, 2.4, 0.72, bev=0.2, M=M)                     # the head
+    K.cyl(M_, DK2, 0, 1.68, 0.25, 0.18, 0.2, segs=12, bev=0.04, M=M)                 # the spout
+    K.cyl(M_, '1f2023', 0, 0.22, 0.25, 0.55, 0.05, segs=20, bev=0.02, M=M)           # the warming plate
+    _lathe(M_, 'b7c8d0', [(0.0, 0.27), (0.42, 0.27), (0.5, 0.45), (0.48, 0.9), (0.36, 1.15), (0.3, 1.3), (0.0, 1.3)], M @ Tr(0, 0, 0.25), segs=20, kind='glass')
+    _lathe(M_, '3a2a20', [(0.0, 0.3), (0.44, 0.3), (0.5, 0.45), (0.49, 0.72), (0.0, 0.72)], M @ Tr(0, 0, 0.25), segs=20)   # the coffee
+    K.cyl(M_, DK, 0, 1.24, 0.25, 0.33, 0.12, segs=16, bev=0.04, M=M)                  # the carafe's lid
+    _rod(M_, DK, (0.0, 1.05, 0.72), (0.0, 1.05, 0.95), 0.06, M); _rod(M_, DK, (0.0, 1.05, 0.95), (0.0, 0.55, 0.95), 0.07, M)
+    _rod(M_, DK, (0.0, 0.55, 0.95), (0.0, 0.55, 0.74), 0.06, M)                         # its handle
+    K.cyl(M_, 'c8572e', 0, 0, 0, 0.07, 0.04, segs=10, bev=0.01, kind='neon', M=M @ Tr(0.5, 0.11, 0.8) @ Rx(D(90)))   # the button
+
+def toaster(M):
+    # 2 x 1.3 x 1.2: a rounded cream body on a dark foot, two slots on top along x at +-0.4, a lever and a dial on the side
+    BODY_, DK = 'e4ddd0', '3a3c40'
+    K.B(M_, DK, -0.95, 0, -0.55, 0.95, 0.12, 0.55, bev=0.05, M=M)
+    K.B(M_, BODY_, -1.0, 0.1, -0.6, 1.0, 1.2, 0.6, bev=0.32, M=M)
+    for x in (-0.4, 0.4):
+        K.B(M_, DK, x - 0.15, 1.12, -0.44, x + 0.15, 1.23, 0.44, bev=0.05, M=M)          # the slots
+        K.B(M_, 'c9ccce', x - 0.2, 1.17, -0.5, x + 0.2, 1.21, 0.5, bev=0.04, M=M)       # their rims
+    K.B(M_, DK, 0.98, 0.2, -0.25, 1.06, 1.0, -0.1, bev=0.02, M=M)                        # the lever's track
+    K.B(M_, DK, 0.98, 0.75, -0.32, 1.22, 0.9, -0.03, bev=0.05, M=M)                      # the lever
+    K.cyl(M_, 'c9ccce', 0, 0, 0, 0.13, 0.1, segs=12, bev=0.03, M=M @ Tr(1.0, 0.45, 0.25) @ Rz(D(-90)))   # the dial
+
+def mug(model='hx_mug', M=None):
+    """hx_mug: 0.55 wide, 0.7 tall, its foot on y 0 at the origin (a cream cup, a sage band, a round handle on +x)"""
+    M = M if M is not None else Tr(0, 0, 0)
+    _lathe(model, 'e9e3d7', [(0.0, 0.0), (0.2, 0.0), (0.235, 0.04), (0.25, 0.65), (0.27, 0.7), (0.23, 0.7), (0.22, 0.12), (0.0, 0.12)], M, segs=18)
+    K.cyl(model, '7d9a84', 0, 0.42, 0, 0.255, 0.12, segs=18, bev=0.02, M=M)
+    _ring(model, 'e9e3d7', 0.14, 0.04, M @ Tr(0.32, 0.37, 0) @ Rx(D(90)), seg=14, rseg=6)
+    K.cyl(model, '4a3226', 0, 0.55, 0, 0.21, 0.04, segs=16, bev=0.0, M=M)                     # the coffee
+
+def hoop(M):
+    # on the garage's front over the door: a wall plate and two struts, a framed backboard with a painted target square
+    # (raised strips, nothing written), the orange rim on its mount with twelve hooks, and a real net: a diamond lattice
+    # of off-white cord hanging from the hooks, tapering and sagging a little
+    BOARD, FRAME, RIM, NET = 'f2f0ea', '4a4d52', 'c4673a', 'efeae0'
+    B(FRAME, -1.9, 12.2, -0.25, 1.9, 13.0, 0.05, M, bev=0.08)                         # the wall plate
+    for x in (-1.5, 1.5):
+        _rod(M_, STEEL, (x, 12.6, 0.0), (x * 0.9, 13.4, 2.0), 0.14, M, segs=8, bev=0.03)
+        _rod(M_, STEEL, (x, 12.6, 0.0), (x * 0.9, 15.8, 2.0), 0.12, M, segs=8, bev=0.03)
+    B(BOARD, -3.0, 12.9, 2.0, 3.0, 17.0, 2.35, M, bev=0.12)                           # the board
+    for (x0, y0, x1, y1) in ((-3.0, 16.75, 3.0, 17.0), (-3.0, 12.9, 3.0, 13.15), (-3.0, 12.9, -2.75, 17.0), (2.75, 12.9, 3.0, 17.0)):
+        B(FRAME, x0, y0, 2.3, x1, y1, 2.45, M, bev=0.05)                               # its frame
+    for (x0, y0, x1, y1) in ((-1.0, 15.05, 1.0, 15.2), (-1.0, 13.6, -0.85, 15.2), (0.85, 13.6, 1.0, 15.2)):
+        B('c4673a', x0, y0, 2.34, x1, y1, 2.39, M, bev=0.02)                           # the target square
+    B(FRAME, -0.55, 13.35, 2.35, 0.55, 14.0, 2.55, M, bev=0.06)                        # the rim's mount
+    _rod(M_, RIM, (0.0, 13.75, 2.5), (0.0, 13.75, 2.65), 0.12, M, segs=8)
+    cz, ry, R = 4.1, 13.75, 1.45
+    _ring(M_, RIM, R, 0.08, M @ Tr(0, ry, cz), seg=32, rseg=8)                        # the rim
+    n, rows = 12, 6
+    pts = []
+    for k in range(rows + 1):
+        u = k / rows
+        rr = R - 0.02 - 0.55 * u - 0.05 * math.sin(math.pi * u)                       # (tapering, a slight belly)
+        yy = ry - 0.12 - 2.15 * u - 0.06 * math.sin(math.pi * u)
+        off = 0.5 * (k % 2)
+        pts.append([(rr * math.cos(2 * math.pi * (i + off) / n), yy, cz + rr * math.sin(2 * math.pi * (i + off) / n)) for i in range(n)])
+    for i in range(n):                                                                  # the hooks under the rim
+        a = 2 * math.pi * i / n
+        _rod(M_, RIM, (R * math.cos(a), ry - 0.05, cz + R * math.sin(a)), pts[0][i], 0.04, M, segs=5)
+    for k in range(rows):
+        for i in range(n):
+            a = pts[k][i]
+            b1 = pts[k + 1][i]
+            b2 = pts[k + 1][(i - 1) % n] if k % 2 == 0 else pts[k + 1][(i + 1) % n]
+            _rod(M_, NET, a, b1, 0.045, M, segs=5)
+            _rod(M_, NET, a, b2, 0.045, M, segs=5)
+    for i in range(n):                                                                  # the bottom loop
+        _rod(M_, NET, pts[rows][i], pts[rows][(i + 1) % n], 0.045, M, segs=5)
 
 # ---------------------------------------------------------------- the patio and the garden
 STORE_TOP = 3.1
@@ -577,10 +705,11 @@ def grill_ember(model, M=None):
             lump(model, 'e2753a', cx + 0.1 * (k % 3 - 1), -0.34 + dy, cz, 0.15, Mb, kind='neon')
     K.B(model, 'c8572e', x0 + 0.3, -0.5, -0.6, x1 - 0.3, -0.42, 0.6, bev=0.04, kind='neon', M=Mb)
 
-GRILL_TEMPLATES = ('hx_grilllid', 'hx_grillember')
+GRILL_TEMPLATES = ('hx_grilllid', 'hx_grillember', 'hx_mug')
 def templates2():
     grill_lid('hx_grilllid')
     grill_ember('hx_grillember')
+    mug('hx_mug')
 
 # ---------------------------------------------------------------- the table of kinds, the hit boxes, the data
 DRAW2 = {
@@ -593,7 +722,7 @@ DRAW2 = {
     'officechair': officechair, 'filing': filing, 'shoeisland': shoeisland, 'pooltable': pooltable, 'bench': bench,
     'workbench': workbench, 'freezer': freezer, 'washer': washer, 'golfbag': golfbag, 'bins': bins,
     'grill': grill, 'patiotable': patiotable, 'patiochair': patiochair, 'lounger': lounger, 'treebench': treebench,
-    'firepit': firepit,
+    'firepit': firepit, 'hoop': hoop, 'coffeemaker': coffeemaker, 'toaster': toaster,
 }
 # storetable and umbrella take a tab: draw2() routes them
 DRAW2_TAB = {'storetable': storetable, 'umbrella': umbrella}

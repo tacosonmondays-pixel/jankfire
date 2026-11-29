@@ -224,27 +224,28 @@ def spray(m, M):
     box(m, STEEL, -0.07, -0.28, 0.19, 0.07, -0.22, 0.25, M, bev=0.02)
 
 def taser(m, M):
-    # a chunky stun gun held like a pistol: a dark body with big yellow panels on its flanks, a yellow cartridge front with
-    # two steel probe tips, a dark ridged grip raked back through the fist, a trigger in a guard
-    Mg = M @ Rx(D(-14))                               # (the grip rakes back: its butt toward +z)
-    box(m, TDARK, -0.19, -0.68, -0.2, 0.19, 0.55, 0.2, Mg, bev=0.1)      # the grip
-    for k in range(4):                                # its finger ridges (the front)
-        y = -0.42 + k * 0.22
-        box(m, '3a3b40', -0.16, y - 0.05, -0.24, 0.16, y + 0.05, -0.18, Mg, bev=0.03)
-    box(m, TBODY, -0.27, 0.45, -0.95, 0.27, 1.15, 0.42, M, bev=0.14)     # the body
-    for sx in (-1, 1):                                # the yellow panels on its flanks
-        x0, x1 = (0.25, 0.3) if sx > 0 else (-0.3, -0.25)
-        box(m, TYELLOW, x0, 0.56, -0.86, x1, 1.04, 0.28, M, bev=0.04)
-    box(m, TYELLOW, -0.29, 0.47, -1.32, 0.29, 1.13, -0.92, M, bev=0.1)   # the cartridge (the front)
-    box(m, TDARK, -0.24, 0.53, -1.36, 0.24, 1.07, -1.3, M, bev=0.04)      # its face
-    for y in (0.66, 0.94):
-        rod(m, STEEL, (0, y, -1.35), (0, y, -1.5), 0.05, M, segs=10)       # the probe tips
-        cyl(m, STEEL, 0.07, 0.0, 0.03, M @ Tr(0, y, -1.5) @ Rx(D(-90)), segs=10, bev=0.01)
-    box(m, TDARK, -0.12, 1.15, 0.0, 0.12, 1.24, 0.3, M, bev=0.03)         # the safety on top
-    box(m, TDARK, -0.1, 0.36, -1.0, 0.1, 0.47, -0.62, M, bev=0.03)        # a lamp under the front
-    # the guard and the trigger
-    f = SD.tube([(0.0, 0.48, -0.66), (0.0, 0.06, -0.62), (0.0, 0.0, -0.36), (0.0, 0.08, -0.2)], [0.055, 0.055, 0.055, 0.055], k=0.1)
-    sdf_put(m, TDARK, SD.mesh(f, (-0.15, -0.15, -0.8), (0.15, 0.6, -0.05), h=0.012, tris=500, name='tz_guard'), M)
+    # a chunky stun gun held like a pistol, moulded as ONE skin (sdf_kit): a body that flares into a wide yellow head with
+    # two steel probe tips, big yellow panels moulded into its flanks, a raked dark grip with three finger grooves, a
+    # trigger in its guard, a safety on top
+    body = SD.slab([(0.42, 0.5), (0.42, 1.1), (-0.9, 1.14), (-1.02, 1.24), (-1.34, 1.22), (-1.34, 0.36), (-1.02, 0.36), (-0.9, 0.46)], 0.27, 0.08, grow=0.02)
+    grip = SD.slab([(0.22, 0.58), (-0.2, 0.58), (-0.02, -0.66), (0.42, -0.66)], 0.2, 0.09, grow=0.02)
+    for y in (-0.36, -0.08, 0.2):                                      # finger grooves down the grip's front
+        grip = SD.carve(grip, SD.capsule((-0.25, y, -0.12 - 0.13 * (0.2 - y)), (0.25, y, -0.12 - 0.13 * (0.2 - y)), 0.09), k=0.05)
+    f = SD.union(body, grip, k=0.12)
+    def cls(p):
+        import numpy as np
+        head = p[:, 2] < -0.99
+        panel = (np.abs(p[:, 0]) > 0.21) & (p[:, 2] > -0.86) & (p[:, 2] < 0.3) & (p[:, 1] > 0.58) & (p[:, 1] < 1.02)
+        return np.where(head | panel, 1, np.where(p[:, 1] < 0.48, 2, 0))
+    pieces = SD.mesh_paint(f, cls, ['body', 'yellow', 'grip'], (-0.45, -0.8, -1.5), (0.45, 1.4, 0.6), h=0.02, tris=2600, name='tz')
+    sdf_put(m, TBODY, pieces['body'], M); sdf_put(m, TYELLOW, pieces['yellow'], M); sdf_put(m, TDARK, pieces['grip'], M)
+    for y in (0.64, 0.96):                                             # the probe tips, each in a dark cup
+        cyl(m, TDARK, 0.1, 0.0, 0.05, M @ Tr(0, y, -1.34) @ Rx(D(-90)), segs=12, bev=0.02)
+        rod(m, STEEL, (0, y, -1.36), (0, y, -1.52), 0.045, M, segs=10)
+        cyl(m, STEEL, 0.065, 0.0, 0.03, M @ Tr(0, y, -1.52) @ Rx(D(-90)), segs=10, bev=0.01)
+    box(m, TDARK, -0.1, 1.12, 0.0, 0.1, 1.24, 0.28, M, bev=0.04)              # the safety
+    f2 = SD.tube([(0.0, 0.48, -0.62), (0.0, 0.08, -0.6), (0.0, 0.0, -0.36), (0.0, 0.1, -0.22)], [0.055, 0.055, 0.055, 0.055], k=0.1)
+    sdf_put(m, TDARK, SD.mesh(f2, (-0.15, -0.15, -0.8), (0.15, 0.6, -0.05), h=0.012, tris=500, name='tz_guard'), M)
     box(m, '5b5e63', -0.05, 0.18, -0.4, 0.05, 0.47, -0.3, M @ Tr(0, 0.32, -0.35) @ Rx(D(18)) @ Tr(0, -0.32, 0.35), bev=0.03)
 
 def propgun(m, M):
@@ -273,43 +274,71 @@ def propgun(m, M):
 
 # ---------------------------------------------------------------- the bear trap (its own frame: lying on y 0, the jaws'
 # hinge line along x)
+def band(m, col, R, hh, hw, M, a0=0.0, a1=math.pi, seg=24, bev=0.25):
+    """a curved band (a jaw): a rounded-rectangle section hh tall and hw thick swept round +y at radius R, from angle a0
+       to a1 (toward +z from +x), its ends capped"""
+    # (a rounded rectangle: a superellipse through eight points)
+    sec = [(hw * math.cos(ang) / max(abs(math.cos(ang)), abs(math.sin(ang))) ** 0.35, hh * math.sin(ang) / max(abs(math.cos(ang)), abs(math.sin(ang))) ** 0.35)
+           for ang in [math.pi / 8 + k * math.pi / 4 for k in range(8)]]
+    bm = bmesh.new()
+    rings = []
+    for i in range(seg + 1):
+        t_ = a0 + (a1 - a0) * i / seg
+        c, s = math.cos(t_), math.sin(t_)
+        rings.append([bm.verts.new(((R + u) * c, v, (R + u) * s)) for (u, v) in sec])
+    n = len(sec)
+    for i in range(seg):
+        A_, B_ = rings[i], rings[i + 1]
+        for j in range(n): bm.faces.new((A_[j], A_[(j + 1) % n], B_[(j + 1) % n], B_[j]))
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(m, 'plastic', col, bm, M)
+
+def coil(m, col, x0, x1, rc, rt, turns, M, y=0.0, z=0.0, seg=10):
+    """a coiled spring along x from x0 to x1: coil radius rc, wire radius rt"""
+    n = int(turns * seg)
+    pts = [Vector((x0 + (x1 - x0) * k / n, y + rc * math.sin(2 * math.pi * turns * k / n), z + rc * math.cos(2 * math.pi * turns * k / n))) for k in range(n + 1)]
+    for k in range(n):
+        rod(m, col, tuple(pts[k]), tuple(pts[k + 1] + (pts[k + 1] - pts[k]) * 0.08), rt, M, segs=6, bev=0.0)
+
 def beartrap(m, M, shut=False, chain=True, stake='down', links=4):
-    R, HY = 0.95, 0.14                                # the jaws' radius, the hinge line's height
-    box(m, TRAPD, -1.25, 0.0, -0.13, 1.25, 0.12, 0.13, M, bev=0.04)       # the frame bar
-    for sx in (-1, 1):                                # the hinge posts and the leaf springs (flat loops off each end)
-        box(m, TRAPD, sx * R - 0.09, 0.0, -0.11, sx * R + 0.09, HY + 0.08, 0.11, M, bev=0.04)
-        torus(m, TRAP2, 0.2, 0.06, M @ Tr(sx * 1.75, 0.08, 0), seg=20, rseg=8, arc=(D(-90), D(90)) if sx > 0 else (D(90), D(270)))
-        for sz in (-1, 1):
-            rod(m, TRAP2, (sx * 1.0, 0.08, sz * 0.2), (sx * 1.75, 0.08, sz * 0.2), 0.06, M, segs=10)
-    # the pan (the trigger plate) and its dog, in the one accent
-    cyl(m, RUST, 0.36, 0.06, 0.16, M, segs=24, bev=0.03)
-    box(m, TRAPD, -0.04, 0.1, -0.05, 0.5, 0.17, 0.05, M, bev=0.02)
-    # the two jaws: half rings with teeth standing up; shut, each turns 90 degrees up about the hinge line and they meet
+    R, HY = 0.95, 0.16                                                # the jaws' radius, the hinge line's height
+    # the frame: a chamfered bar with round bosses at the hinges
+    box(m, TRAPD, -1.15, 0.0, -0.16, 1.15, 0.16, 0.16, M, bev=0.06)
+    for sx in (-1, 1):
+        cyl(m, TRAPD, 0.17, -0.12, 0.12, M @ Tr(sx * R, HY, 0) @ Rz(D(90)), segs=14, bev=0.04)
+        # a coiled spring off each end, its far end on a round eye
+        coil(m, TRAP2, sx * 1.12, sx * 1.75, 0.16, 0.045, 4.5, M, y=0.17)
+        torus(m, TRAP2, 0.17, 0.05, M @ Tr(sx * 1.92, 0.12, 0) @ Rx(D(90)), seg=16, rseg=7)
+    # the pan (the round trigger plate): a rimmed disc in the one accent, its dog bar
+    cyl(m, RUST, 0.4, 0.04, 0.17, M, segs=24, bev=0.04)
+    torus(m, '8a5236', 0.37, 0.045, M @ Tr(0, 0.17, 0), seg=24, rseg=6)
+    box(m, TRAPD, -0.05, 0.12, -0.06, 0.55, 0.2, 0.06, M, bev=0.03)
+    # the two jaws: solid curved bands with a row of chunky teeth; shut, each turns 90 degrees up about the hinge line
     for sz in (-1, 1):
         J = M @ Tr(0, HY, 0) @ (Rx(D(-90) if sz > 0 else D(90)) if shut else I4)
         a0, a1 = (0.0, math.pi) if sz > 0 else (math.pi, 2 * math.pi)
-        torus(m, TRAP, R, 0.09, J, seg=24, rseg=8, arc=(a0, a1))
-        # a flat band under the ring (the jaw's body)
-        torus(m, TRAP2, R, 0.065, J @ Tr(0, -0.06, 0), seg=24, rseg=6, arc=(a0, a1))
-        n = 9
+        band(m, TRAP, R, 0.075, 0.075, J, a0, a1, seg=26)
+        n = 7
         for k in range(n):
-            t = a0 + (a1 - a0) * (k + (0.5 if sz > 0 else 1.0)) / (n + 0.5)
-            x, z = R * math.cos(t), R * math.sin(t)
-            T = J @ Tr(x, 0.04, z) @ Ry(-t + math.pi / 2)
-            plate(m, STEEL, [(-0.085, 0.0), (0.085, 0.0), (0.0, 0.24)], 0.06, T, bev=0.012)
+            t_ = a0 + (a1 - a0) * (k + (0.6 if sz > 0 else 1.1)) / (n + 0.7)
+            x, z = R * math.cos(t_), R * math.sin(t_)
+            T = J @ Tr(x, 0.05, z) @ Ry(-t_ + math.pi / 2)
+            plate(m, STEEL, [(-0.12, 0.0), (0.12, 0.0), (0.035, 0.27), (-0.035, 0.27)], 0.1, T, bev=0.02)
     if chain:
-        # a short chain off the right spring to a ring and the stake
-        x = 2.05
-        for k in range(links):                         # (every other link stood on edge)
-            torus(m, TRAP2, 0.13, 0.042, M @ Tr(x + k * 0.24, 0.14 if k % 2 == 0 else 0.045, 0.0) @ (Rx(D(90)) if k % 2 == 0 else I4), seg=14, rseg=7)
-        xe = x + links * 0.24 + 0.1
-        torus(m, TRAPD, 0.18, 0.045, M @ Tr(xe, 0.05, 0.0), seg=16, rseg=7)
-        if stake == 'down':                            # driven into the ground: its head and a little shank showing
-            cyl(m, TRAPD, 0.06, 0.0, 0.32, M, x=xe + 0.14, z=0.0, segs=10, bev=0.02)
-            cyl(m, TRAPD, 0.11, 0.3, 0.38, M, x=xe + 0.14, z=0.0, segs=12, bev=0.02)
-        else:                                          # lying on the table beside it
-            rod(m, TRAPD, (xe + 0.1, 0.06, 0.0), (xe + 0.1, 0.06, 0.9), 0.06, M, r2=0.02, segs=10)
-            cyl(m, TRAPD, 0.11, 0.0, 0.1, M @ Tr(xe + 0.1, 0.06, -0.02) @ Rx(D(90)), segs=12, bev=0.02)
+        # stretched oval links off the right spring's eye to a ring and the stake
+        x = 2.15
+        for k in range(links):
+            T = M @ Tr(x + k * 0.3, 0.12 if k % 2 == 0 else 0.05, 0.0) @ (Rx(D(90)) if k % 2 == 0 else I4) @ Matrix.Diagonal((1.5, 1.0, 1.0, 1.0))
+            torus(m, TRAP2, 0.11, 0.045, T, seg=14, rseg=7)
+        xe = x + links * 0.3 + 0.1
+        torus(m, TRAPD, 0.19, 0.05, M @ Tr(xe, 0.06, 0.0), seg=16, rseg=7)
+        if stake == 'down':                                            # driven into the ground: its head and a little shank
+            cyl(m, TRAPD, 0.07, 0.0, 0.34, M, x=xe + 0.16, z=0.0, segs=10, bev=0.02)
+            cyl(m, TRAPD, 0.13, 0.32, 0.42, M, x=xe + 0.16, z=0.0, segs=12, bev=0.03)
+        else:                                                          # lying beside it
+            rod(m, TRAPD, (xe + 0.12, 0.07, 0.0), (xe + 0.12, 0.07, 0.95), 0.07, M, r2=0.02, segs=10)
+            cyl(m, TRAPD, 0.13, 0.0, 0.1, M @ Tr(xe + 0.12, 0.07, -0.02) @ Rx(D(90)), segs=12, bev=0.03)
 
 # ---------------------------------------------------------------- how each sits on the pick table (its HOLD frame -> the
 # table: feet on y 0, its middle over the origin) and its scale (the old hiT_ pieces' size class)
