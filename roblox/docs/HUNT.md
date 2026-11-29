@@ -615,6 +615,23 @@ its own session.
 5. **The intro's snap sound:** the explosion-like `boom` goes; a recorded suspense sting takes its place (a rising swell
    into a deep sub-thump or string stab), from the licensed libraries.
 
+**Built offline, 28 Nov (Studio was signed out):**
+- The finish pass (498233d), the stairs, the furniture's heights and the real light switches (1f8b702).
+- The hub (9141a6b): HuntHost.server (markers named HuntHostSpot), HuntTravel.goGroup, the board's round state.
+- The fun props (3b65a6b): server/HuntFun, client/HuntFun, the coffee maker and toaster on the worktop.
+- New kits built: hunt_arch14 and hunt_furn15.
+
+**Waiting on Studio:**
+- Upload both kit halves, set HuntBuild's ARCH/FURN, push, then W.import > B.importExtra > W.build > B.build >
+  B.check > B.ambience.
+- Clip and ZFight, the walk-through photos (before and after).
+- Place a HuntHostSpot in the Grand Rotunda.
+- Search the libraries for the sting (`/toolbox-service/v2/assets:search`).
+- Test every fun prop in Play, two clients for "others see it".
+- The vehicles session's models: the beanbag, the grill with its lid, the washer's porthole, the coffee maker, the
+  toaster.
+- The owner creates the place; its id goes in `HuntConfig.PLACE_ID`.
+
 ## Built so far (26 Nov 2026, hunt-mode session)
 
 ### The house's kit and layout (stage 1)
