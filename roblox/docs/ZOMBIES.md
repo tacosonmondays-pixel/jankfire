@@ -886,3 +886,25 @@ segments and a faint emission; boxes pre-filled with :Emit so nothing fades up).
   Shutter against its wall cut, which a game never draws now (clients hide closed shutters and draw recessed slats).
   The rest are real: upper-floor wall finishes in one plane at (-98..-100, 28.5..28.8, 0) and (63, 15.4..16.5, -21..-25)
   local, and a ground-floor fitting flush on a wall at (-108, 6.5, 12.8): a school_models.py kit pass (and an upload).
+
+### 4.22 The lab was an island in the nav (29 Nov; place version 1703)
+- **Why bots let a friend bleed out deep in the lab (4.21's open item):** the nav had no ground-floor cell in the lab
+  doorway's column, so the lab's 273 cells joined nothing: no field into the lab got out of it, no field from outside got
+  in. A bot outside had no field value, so walkTo's fallback walked it straight at the body: into the boys' restroom's
+  first stall, against the lab's north wall (the stall at -97, -33 local). The near-door revives in 4.21 worked by luck
+  (the straight line went through the doorway). The cause, in ZombieNav.build: a wall's top under a slab (the upper
+  floor's at 15, the roof's at 31: each slab's underside lies on it) read as a floor of its own, inside the slab (the
+  head-room probe starts a stud up, above the slab), and with the basement wall's top at -1 the doorway's column had 6
+  "floors"; the top 4 were kept, the ground (0) dropped. Now a floor also needs open air just over it (a point-sized
+  probe 0.25..0.55 up; inside a slab it isn't) and a column keeps up to 6 (KEEP; 12 casts a column, was 8). The
+  school's grid: 14,507 cells (469 phantoms gone), a field from the deep lab reaches 10,629 (the whole school). Tested in
+  a game: a down at the lab's west window (w13's In) revived by a bot in 12.1 s (it bled out 3 of 3 before). Every
+  zombies map's nav is built the same way, so any doorway over a basement wall had the same hole.
+- **The school's flicker (4.21's list) is zfightfix stopping early:** after its 10 passes the v2B kit still had 23
+  coplanar pairs (36.2 sq studs), and they are the upper-floor finishes Studio's ZFight found (d2cec7 band vs the
+  b8bab9 wall at -99, 29.6, 0.2: 14.7 sq studs; 8a8f78 vs b8bab9 at 64, 15.4..16.4, -24 and -13). Four more passes take
+  it to 0. The ground-floor "fitting" at (-108, 6.5, 12.8) is the girls' restroom mirror, and it is not a fight: the
+  mirror stands 0.35 off the wall (its back at z 12.5, the hit box's face; the v2B wall's finish is at 12.15). Kit pass
+  queued: more z-fix passes for the school and the mirrors (and anything else hung on a wall's hit-box face) onto the
+  finish; upload through `rooftop-models\school2b` (the vehicles session's route: open_cloud_invoke POST
+  /assets/v1/assets, creator 2833796200, then GET the operation).

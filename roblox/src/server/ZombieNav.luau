@@ -1,7 +1,7 @@
 --!strict
 -- ZOMBIES: the nav grid and the flow fields (web server/zombies.js buildNav / flow / downhill). 3-stud cells over a
--- map's ZM/NavBounds box; every floor in each column (up to 4 stacked: a basement, the ground, upstairs, a roof) found
--- by casting down; a cell is walkable if a zombie fits standing on it. links go to the 8 neighbours: at most a step up
+-- map's ZM/NavBounds box; every floor in each column (up to 6 stacked: a basement, the ground, upstairs, a roof, a
+-- table or two) found by casting down; a cell is walkable if a zombie fits standing on it. links go to the 8 neighbours: at most a step up
 -- or down, nothing solid in the way at knee or chest height, no cutting corners. a cell a door's shutter covers is
 -- gated by that door (walkable once it's bought open). one flow field per player says how far each cell is from them
 -- on foot, so every zombie just walks downhill toward whoever is closest. the map contract: roblox/docs/ZOMBIES.md
@@ -55,6 +55,16 @@ function ZombieNav.build(bounds: BasePart, shutters: { BasePart }, skip: { Insta
 	probe.Name = "ZMNavProbe"; probe.Anchored = true; probe.CanCollide = false; probe.CanQuery = false; probe.CanTouch = false
 	probe.Transparency = 1; probe.Size = Vector3.new(1.8, HEAD - 1.0, 1.8)
 	probe.Parent = workspace
+	-- (29 Nov 2026, zombies-fix: bots let a downed friend bleed out deep in the school's lab, and nothing pathed in or out
+	-- of it: its doorway's column had no ground floor. the tops of the walls under the upper floor's slab and the roof's
+	-- (each slab's underside lies on them) read as floors of their own, inside the slab, and with the basement wall's
+	-- top the column had 6 "floors": the top 4 were kept, the ground dropped. a floor needs open air just over it now (a
+	-- point-sized probe a few tenths up: inside a slab it isn't), and a column keeps up to 6)
+	local low = Instance.new("Part")
+	low.Name = "ZMNavProbeLow"; low.Anchored = true; low.CanCollide = false; low.CanQuery = false; low.CanTouch = false
+	low.Transparency = 1; low.Size = Vector3.new(0.1, 0.3, 0.1)
+	low.Parent = workspace
+	local KEEP = 6
 	local nav: Nav = { x0 = lo.X, z0 = lo.Z, W = W, D = D, L = 1, WD = WD, N = WD, floor = {}, door = {}, links = {}, params = params, cells = 0, built = 0 }
 	-- every floor in each column, lowest first
 	local cols: { [number]: { number } } = {}
@@ -65,7 +75,7 @@ function ZombieNav.build(bounds: BasePart, shutters: { BasePart }, skip: { Insta
 			local x, z = lo.X + (i + 0.5) * CELL, lo.Z + (j + 0.5) * CELL
 			local ys = {}
 			local from = hi.Y
-			for _ = 1, 8 do
+			for _ = 1, 12 do
 				if from <= lo.Y then break end
 				local h = workspace:Raycast(Vector3.new(x, from, z), Vector3.new(0, -(from - lo.Y + 2), 0), params)
 				if not h then break end
@@ -73,12 +83,13 @@ function ZombieNav.build(bounds: BasePart, shutters: { BasePart }, skip: { Insta
 				if h.Normal.Y > 0.7 then
 					-- a zombie fits standing on it: nothing solid from its knees to its head (the knees: steps don't count)
 					probe.CFrame = CFrame.new(x, y + 1.0 + (HEAD - 1.0) / 2, z)
-					if #workspace:GetPartsInPart(probe, over) == 0 then table.insert(ys, y) end
+					low.CFrame = CFrame.new(x, y + 0.4, z)
+					if #workspace:GetPartsInPart(probe, over) == 0 and #workspace:GetPartsInPart(low, over) == 0 then table.insert(ys, y) end
 				end
 				from = y - 0.05 -- (a ray from inside a part goes straight through it: on down to the next floor)
 			end
 			table.sort(ys)
-			if #ys > 4 then ys = { ys[#ys - 3], ys[#ys - 2], ys[#ys - 1], ys[#ys] } end
+			if #ys > KEEP then ys = table.move(ys, #ys - KEEP + 1, #ys, 1, {}) end
 			cols[j * W + i] = ys
 			if #ys > L then L = #ys end
 			n += 1
@@ -86,6 +97,7 @@ function ZombieNav.build(bounds: BasePart, shutters: { BasePart }, skip: { Insta
 		end
 	end
 	probe:Destroy()
+	low:Destroy()
 	nav.L, nav.N = L, WD * L
 	for col, ys in cols do
 		for l, y in ys do nav.floor[(l - 1) * WD + col] = y end
