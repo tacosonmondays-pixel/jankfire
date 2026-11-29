@@ -38,20 +38,22 @@ def stamp_ok(px, geo):
 
 
 def find_marker(im):
-    """the white marker square in the bottom-left corner: (x0, width, centre y) or None"""
+    """the white marker square in the top-left corner (or the bottom-left, the first stamps of 29 Nov): (x0, width,
+    centre y) or None"""
     w, h = im.size
     px = im.convert('L').load()
-    for y in range(h - 2, max(h - 60, 0), -1):
+    for y in list(range(1, min(60, h))) + list(range(h - 2, max(h - 60, 0), -1)):
         for x in range(0, min(60, w)):
             if px[x, y] > 200:
                 # (walk to its right and top edges)
                 x1 = x
                 while x1 + 1 < w and px[x1 + 1, y] > 200: x1 += 1
-                y0 = y
+                y0, y1 = y, y
                 while y0 - 1 >= 0 and px[x, y0 - 1] > 200: y0 -= 1
+                while y1 + 1 < h and px[x, y1 + 1] > 200: y1 += 1
                 wm = x1 - x + 1
-                if 8 <= wm <= 30 and abs((y - y0 + 1) - wm) <= 3:
-                    geo = (x, wm, (y + y0) / 2.0)
+                if 8 <= wm <= 30 and abs((y1 - y0 + 1) - wm) <= 3:
+                    geo = (x, wm, (y0 + y1) / 2.0)
                     if stamp_ok(px, geo): return geo
     return None
 
@@ -63,7 +65,9 @@ def read_stamp(im, geo):
     v = 0
     for i in range(1, 17):
         if patch(px, int(x0 + i * wm * 1.2 + wm / 2.0), int(cy)) > 128: v |= 1 << (i - 1)
-    return v
+    # (all white is a bright floor in the corner once the scene is over - the hub's cream stone read as 65535 - never a
+    # stamp: no scene runs 65 s)
+    return None if v == 0xFFFF else v
 
 
 def pick(argv):
@@ -84,7 +88,7 @@ def pick(argv):
                 if geo is None: continue
                 print('stamp at x %d, %d px squares, y %.1f' % geo)
             v = read_stamp(im, geo)
-            if v is None: continue
+            if v is None or v > float(fl.get('--tmax', 60)) * 1000: continue
             got.setdefault(v, p)
     if not got: sys.exit('no stamps found')
     ks = sorted(got)
@@ -94,7 +98,10 @@ def pick(argv):
     print('%d stamped frames, scene %.3f-%.3f s; gaps ms: median %d, worst %d' % (
         len(ks), ks[0] / 1000.0, ks[-1] / 1000.0, sorted(gaps)[len(gaps) // 2] if gaps else -1, max(gaps) if gaps else -1))
     x0, wm, cy = geo
-    box = (0, int(cy - wm / 2.0 - 4), int(x0 + 17 * wm * 1.2 + 4), 10 ** 5)
+    box = (0, max(0, int(cy - wm / 2.0 - 3)), int(x0 + 17 * wm * 1.2 + 4), int(cy + wm / 2.0 + 3))
+    # (the scene's black lead is 3 frames, a frame count: slowed it lasts a quarter as long in scene time, so the
+    # frames a 60 fps player sees black are made black here)
+    lead = float(fl.get('--lead', 0.05))
     import bisect
     n = 0
     while t0 + n / fps <= t1 + 1e-6:
@@ -103,7 +110,9 @@ def pick(argv):
         c = [k for k in (ks[j - 1] if j > 0 else None, ks[j] if j < len(ks) else None) if k is not None]
         k = min(c, key=lambda q: abs(q - t))
         im = Image.open(got[k]).convert('RGB')
-        ImageDraw.Draw(im).rectangle((box[0], box[1], box[2], im.size[1]), fill=(0, 0, 0))
+        if t < lead * 1000.0 - 1e-6:
+            im = Image.new('RGB', im.size, (0, 0, 0))
+        ImageDraw.Draw(im).rectangle(box, fill=(0, 0, 0))
         im.save(os.path.join(out, '%06d.jpg' % n), quality=92)
         n += 1
     print('wrote %d frames at %g fps (%.2f s) to %s' % (n, fps, n / fps, out))

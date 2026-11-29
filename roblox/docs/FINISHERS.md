@@ -368,6 +368,20 @@ rotating angles strong leg perspective" and "instead of lightning, theyre petals
     cuts (`FinisherFreeze` holds the cut while the capture is swapped). Dump the frames with `vid_all.py <mp4> <dir> 100`,
     then `film_stamp.py pick` takes the nearest stamped frame for each 60 fps output frame, with the corner blacked.
     Its Blender mode lays a normal-speed take's own sound under the frames.
+  - First run (v1685, push I 105549666587576): speed 0.25 in three segments, 1602 stamped frames, a median 9 ms apart.
+    Studio had focus that time, and a normal-speed take ran at 60 fps in game, but video_capture still encoded only
+    30 fps: the recorder itself tops out near 30. Checked against that real-time take:
+    - the falls' flow matched (frame-to-frame change in the falls crop, slowed/real 1.01);
+    - the hit-stop and ink frames matched;
+    - the pink petal ghost behind her in the rush's last ~0.15 s (9.50-9.65 s) mostly renders pale grey and
+      see-through in the slowed take, where the real-time frames show it solid pink. Its fade is on scene time, so
+      the likely cause is the ghost's Highlight being drawn per real frame. Not resolved.
+  - Traps from that run:
+    - The stamp at the bottom covered the name card's rule (same rows), so it moved to the top bar (in git after
+      v1685; Studio still has the bottom one). That film's last-shot corner was pasted from the real-time take.
+    - The black lead counts frames (3), so a slowed run shows 2 more frames than a 60 fps player sees; `pick`
+      blacks scene t < 0.05 (`--lead`).
+    - The hub's cream floor in the corner after the scene read as an all-white stamp (65535): rejected.
 - **The effects (FinisherProFx `coilAndDash`):**
   - petals gathering into a slow swirl round him as he sinks, on take time so the slow motion slows them;
   - a gold glint along the blade at the held breath;

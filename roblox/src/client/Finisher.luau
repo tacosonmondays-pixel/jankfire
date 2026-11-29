@@ -105,10 +105,10 @@ if skeyT then skeyT.Text = "SPACE"; skeyT.TextSize = 10; skeyT.ZIndex = 6 end
 local fadeF = new("Frame", { Name = "Fade", BorderSizePixel = 0, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
 	Size = UDim2.fromScale(1, 1), ZIndex = 10 }, gui)
 -- (29 Nov, test knob for films: workspace FinisherStamp = true draws the scene time in ms as 16 bits of white/black
--- 10 px squares after one white marker, in the bottom-left corner of the bottom bar. A slowed film (FinisherSpeed)
--- recorded at Studio's unfocused 15 fps is rebuilt at an even 60 fps from it, and the corner blacked out
--- (tools/roblox/film_stamp.py). Hidden without the knob)
-local stampF = new("Frame", { Name = "Stamp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -3),
+-- 10 px squares after one white marker, in the top-left corner of the top bar (the bottom corner hid the name card's
+-- rule, which sits on the same rows). A slowed film (FinisherSpeed) recorded at Studio's unfocused 15 fps is rebuilt at
+-- an even 60 fps from it, and the corner blacked out (tools/roblox/film_stamp.py). Hidden without the knob)
+local stampF = new("Frame", { Name = "Stamp", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 3),
 	Size = UDim2.fromOffset(17 * 12, 10), Visible = false, ZIndex = 11 }, gui)
 local stampBits = {}
 for i = 0, 16 do
