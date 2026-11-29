@@ -130,12 +130,13 @@ local function priceChip(parent: Instance, order: number, coins: number?, robux:
 	end
 	return f
 end
-local function shopPrice(id: string?): (number?, number?)
-	if not id then return nil, nil end
+-- (shop-gui's prices: Shop.MONEY.hunt) -> coins (a coin unlock), robux (to own), perRound (a paid pick's coins a round)
+local function shopPrice(id: string?): (number?, number?, number?)
+	if not id then return nil, nil, nil end
 	local ok, Shop = pcall(function() return require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Shop", 2)) end)
 	local row = ok and Shop and Shop.MONEY and Shop.MONEY.hunt and Shop.MONEY.hunt[id]
-	if not row then return nil, nil end
-	return tonumber(row.coins), tonumber(row.robux)
+	if not row then return nil, nil, nil end
+	return tonumber(row.coins), tonumber(row.robux), tonumber(row.perRound)
 end
 -- a key and what it does; `need` = the unlock it needs (HuntConfig.SHOP): not owned, the cap dims under a padlock and
 -- its price shows
@@ -222,7 +223,15 @@ local function badgeFor(pt: BasePart)
 	if old then old:Destroy(); badges[pt] = nil end
 	local id = pt:GetAttribute("HuntItem")
 	local own = if type(id) == "string" then HC.SHOP.items[id] else nil
+	local move = pt:GetAttribute("HuntOwnId") -- (the lobby's moves table)
+	if type(move) == "string" then own = move end
 	if not own or not HC.shopOn() or not pt:IsDescendantOf(workspace) then return end
+	-- (a buy prompt you own already hides, for you: the F one for the item or move, the R one for its "+")
+	for _, pr in pt:GetChildren() do
+		if pr:IsA("ProximityPrompt") and type(pr:GetAttribute("HuntBuy")) == "string" then
+			pr.Enabled = not HC.ownsAttr(me, pr:GetAttribute("HuntBuy"), false) and not HC.ownsAttr(me, (pr:GetAttribute("HuntBuy") :: string) .. "_plus", false)
+		end
+	end
 	local bb = new("BillboardGui", { Name = "HuntPrice", Adornee = pt, Size = UDim2.fromOffset(160, 30), StudsOffset = Vector3.new(0, 3.3, 0),
 		LightInfluence = 0, MaxDistance = 40, ResetOnSpawn = false }, pg)
 	local f = new("Frame", { BackgroundColor3 = Color3.fromRGB(16, 17, 21), BackgroundTransparency = 0.18, BorderSizePixel = 0,
@@ -230,12 +239,21 @@ local function badgeFor(pt: BasePart)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10) }, f)
+	local coins, rbx, perRound = shopPrice(own)
 	if HC.ownsAttr(me, own, true) then
 		tickMark(f, 1)
 	else
-		priceChip(f, 1, HC.SHOP.pick, nil)
-		local _, rbx = shopPrice(own)
-		if rbx then priceChip(f, 2, nil, rbx) end
+		if perRound then priceChip(f, 1, perRound, nil) end -- (a pick: its coins a round)
+		if coins then priceChip(f, 2, coins, nil) end -- (a coin unlock: PUSH)
+		if rbx then priceChip(f, 3, nil, rbx) end
+	end
+	if move == nil and not HC.ownsAttr(me, own .. "_plus", false) then -- (an item's "+": its own Robux price)
+		local _, prbx = shopPrice(own .. "_plus")
+		if prbx then
+			local pl = label(f, "+", 16, Color3.fromRGB(240, 206, 112), T.FONT_BOLD)
+			pl.Size = UDim2.fromOffset(10, 24); pl.AutomaticSize = Enum.AutomaticSize.X; pl.LayoutOrder = 4
+			priceChip(f, 5, nil, prbx)
+		end
 	end
 	badges[pt] = bb
 end
@@ -244,13 +262,38 @@ local function badgeAll()
 	local map = workspace:FindFirstChild("Map")
 	if map then
 		for _, d in map:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("HuntItem") ~= nil and not badges[d] then badgeFor(d) end
+			if d:IsA("BasePart") and (d:GetAttribute("HuntItem") ~= nil or d:GetAttribute("HuntOwnId") ~= nil) and not badges[d] then badgeFor(d) end
 		end
 	end
 end
+-- the lobby's buy prompts: Robux through shop-gui's ShopBuy (the server checks it's on sale and not owned, then Roblox's
+-- purchase dialog), coins through its Purchases remote ({ ok, why }); a refusal shows its why
+local ProximityPromptService = game:GetService("ProximityPromptService")
+ProximityPromptService.PromptTriggered:Connect(function(pr: ProximityPrompt)
+	local id = pr:GetAttribute("HuntBuy")
+	if type(id) ~= "string" or not HC.shopOn() then return end
+	local coins, rbx = shopPrice(id)
+	local rf = ReplicatedStorage:FindFirstChild("JankfireRemotes")
+	local function say(t: string)
+		local hm = script.Parent:FindFirstChild("Hud")
+		local ok, Hud = pcall(function() return if hm then require(hm) else nil end)
+		if ok and Hud and Hud.note then pcall(Hud.note, string.upper(t), 2.5) end
+	end
+	if coins and not rbx then
+		local r = rf and rf:FindFirstChild("Purchases")
+		if not (r and r:IsA("RemoteFunction")) then say("not open yet"); return end
+		local ok, res = pcall(function() return (r :: RemoteFunction):InvokeServer("hunt", id) end)
+		if not ok or type(res) ~= "table" then say("try again"); return end
+		if not res.ok then say(tostring(res.why or "no")) end
+	elseif rbx then
+		local r = rf and rf:FindFirstChild("ShopBuy")
+		if not (r and r:IsA("RemoteEvent")) then say("not open yet"); return end
+		(r :: RemoteEvent):FireServer(id)
+	end
+end)
 workspace.DescendantAdded:Connect(function(d)
-	if d:IsA("BasePart") and d.Name:sub(1, 5) == "Pick_" then
-		task.defer(function() if d.Parent and d:GetAttribute("HuntItem") ~= nil then badgeFor(d) end end)
+	if d:IsA("BasePart") and (d.Name:sub(1, 5) == "Pick_" or d.Name:sub(1, 5) == "Move_") then
+		task.defer(function() if d.Parent and (d:GetAttribute("HuntItem") ~= nil or d:GetAttribute("HuntOwnId") ~= nil) then badgeFor(d) end end)
 	end
 end)
 workspace.DescendantRemoving:Connect(function(d)

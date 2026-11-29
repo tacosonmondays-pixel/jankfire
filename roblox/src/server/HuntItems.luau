@@ -678,9 +678,20 @@ local function buildTables(T: CFrame, folder: Instance, live: boolean)
 			local own = HC.shopOn() and SH.items[it.id] or nil
 			lockBadge(pt, if HC.shopOn() then 0 else (it.price or 0))
 			pt:SetAttribute("HuntItem", it.id)
+			if own then
+				-- (shop-gui, 29 Nov: buy straight from the lobby) F owns the item, R its "+" (HuntClient sends them on to
+				-- shop-gui's ShopBuy; each client hides what it owns)
+				local plusPr = Instance.new("ProximityPrompt")
+				plusPr.ActionText = "OWN +"; plusPr.ObjectText = it.name .. "+"; plusPr.HoldDuration = 0
+				plusPr.KeyboardKeyCode = Enum.KeyCode.R; plusPr.GamepadKeyCode = Enum.KeyCode.ButtonY
+				plusPr.MaxActivationDistance = 7; plusPr.RequiresLineOfSight = false
+				plusPr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow; plusPr.UIOffset = Vector2.new(0, 64)
+				plusPr:SetAttribute("HuntBuy", own .. "_plus")
+				plusPr.Parent = pt
+			end
 			local lp = Instance.new("ProximityPrompt")
 			lp.ActionText = if own then "OWN" else "IN THE HIDE"; lp.ObjectText = it.name; lp.HoldDuration = 0
-			if own then lp:SetAttribute("ShopOpen", own) end -- (shop-gui's offer: own it for good)
+			if own then lp:SetAttribute("HuntBuy", own); lp.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow end
 			lp.KeyboardKeyCode = Enum.KeyCode.F; lp.GamepadKeyCode = Enum.KeyCode.ButtonX
 			lp.MaxActivationDistance = 7; lp.RequiresLineOfSight = false
 			lp.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
@@ -719,7 +730,44 @@ function HuntItems.lobby(house: Model): string
 	local old = hf:FindFirstChild("LobbyPicks")
 	if old then old:Destroy() end
 	local folder = Instance.new("Folder"); folder.Name = "LobbyPicks"
-	buildTables(HuntItems.tableCF(def, house:GetPivot()), folder, false)
+	local T = HuntItems.tableCF(def, house:GetPivot())
+	buildTables(T, folder, false)
+	-- (29 Nov, the owner's unlocks) the moves table, one more short table at the row's end: PUSH, SUPER PUSH, PUNCH, each
+	-- owned or not for each player (HuntClient's badges), F to own
+	if HC.shopOn() then
+		local P = HC.PICKS
+		local TS = P.tableScale or 0.7
+		local nT = math.ceil(#P.items / 2)
+		local gap = 10 * TS + (P.gap or 2.6)
+		local at = T * CFrame.new((nT + 1 - (nT + 1) / 2) * gap, 0, 0)
+		local kit = ReplicatedStorage:FindFirstChild(HC.INTRO and HC.INTRO.kit or "")
+		local src = kit and kit:FindFirstChild("hiT_table")
+		if src then
+			local m = placeKit(src, at, "MovesTable")
+			for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Size *= TS; d.CFrame = at * (CFrame.new(at:ToObjectSpace(d.CFrame).Position * TS) * at:ToObjectSpace(d.CFrame).Rotation) end end
+			m.Parent = folder
+		end
+		local ids = { SH.moves.push, SH.moves.super, SH.moves.punch }
+		for k, mid in ids do
+			local mp = part({ Size = Vector3.new(2.2, 2.2, 2.2), Transparency = 1, CFrame = at * CFrame.new((k - 2) * 2.3, 3.6 * TS + 1.2, 0) }, folder)
+			mp.Name = "Move_" .. mid
+			mp:SetAttribute("HuntOwnId", mid)
+			local nb = Instance.new("BillboardGui")
+			nb.Name = "MoveName"; nb.Size = UDim2.fromOffset(120, 26); nb.StudsOffset = Vector3.new(0, 0.4, 0); nb.LightInfluence = 0
+			nb.MaxDistance = 45; nb.ResetOnSpawn = false
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1; t.Size = UDim2.fromScale(1, 1); t.Font = Enum.Font.GothamBlack; t.TextSize = 15
+			t.TextColor3 = Color3.fromRGB(236, 238, 242); t.TextStrokeTransparency = 0.6; t.Text = SH.moveNames[mid] or mid; t.Parent = nb
+			nb.Parent = mp
+			local pr = Instance.new("ProximityPrompt")
+			pr.ActionText = "OWN"; pr.ObjectText = SH.moveNames[mid] or mid; pr.HoldDuration = 0
+			pr.KeyboardKeyCode = Enum.KeyCode.F; pr.GamepadKeyCode = Enum.KeyCode.ButtonX
+			pr.MaxActivationDistance = 6; pr.RequiresLineOfSight = false
+			pr.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+			pr:SetAttribute("HuntBuy", mid)
+			pr.Parent = mp
+		end
+	end
 	folder.Parent = hf
 	return ("lobby pick tables: %d items"):format(#HC.PICKS.items)
 end
@@ -789,11 +837,15 @@ function HuntItems.pick(p: Player, id: string): string
 	local own = HC.shopOn() and SH.items[id] or nil
 	local plus = false
 	if own then
-		-- (owner, 29 Nov) owned for good: free every round, the "+" if that's owned; else SH.pick coins this round
+		-- (owner, 29 Nov) owned for good: free every round, the "+" if that's owned; else its coins this round (Shop.MONEY.hunt perRound)
 		plus = HuntItems.owns(p, own .. "_plus")
 		if not HuntItems.owns(p, own) then
+			local Shop = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Shop")) :: any
+			local row = Shop.huntPrice and Shop.huntPrice(own)
+			local cost = row and tonumber(row.perRound)
+			if not cost or cost <= 0 then return "not for sale" end
 			g.key = g.key or (game.JobId .. ":" .. tostring(os.clock()))
-			local ok, why = spendCoins(p, SH.pick, "hunt pick " .. id, ("huntpick:%s:%d"):format(g.key, p.UserId))
+			local ok, why = spendCoins(p, cost, "hunt pick " .. id, ("huntpick:%s:%d"):format(g.key, p.UserId))
 			if not ok then return if why == "already" then "taken" else "coins" end
 		end
 	else

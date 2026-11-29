@@ -70,7 +70,7 @@ Q.LONG = 40 -- m: a long Sniper kill (1 m = 3 studs, Config.S)
 -- ---------------------------------------------------------------- the pool
 -- stat: what the server counts (Quests.luau), goal: how many. max = the best single value counts (a run's score, a
 -- streak), not the sum. sub = which weapons count, shown small under the quest
-export type Quest = { id: string, tier: string, stat: string, goal: number, text: string, max: boolean?, sub: string? }
+export type Quest = { id: string, tier: string, stat: string, goal: number, text: string, max: boolean?, sub: string?, mode: string? }
 local POOL: { Quest } = {
 	-- easy
 	{ id = "e_play", tier = "easy", stat = "play", goal = 3, text = "Play 3 matches" },
@@ -86,8 +86,10 @@ local POOL: { Quest } = {
 	{ id = "e_range", tier = "easy", stat = "range:Easy", goal = 20, max = true, text = "Score 20 on a CHILL range run" },
 	-- (29 Nov, main: HOUSE HUNT earns coins too. Its stats are counted by the mode's own modules, Quests.bump; the name
 	-- must follow HuntConfig.TITLE if it's ever renamed)
-	{ id = "e_huntplay", tier = "easy", stat = "huntplay", goal = 2, text = "Play 2 HOUSE HUNT rounds" },
-	{ id = "e_huntcatch", tier = "easy", stat = "huntcatch", goal = 1, text = "Catch the hunter with a trap, taser or shove" },
+	-- (main, 29 Nov: `mode` quests roll only for a player who played that mode yesterday: Q.roll's mode; everyone else's
+	-- roll is exactly as before)
+	{ id = "e_huntplay", tier = "easy", stat = "huntplay", goal = 2, text = "Play 2 HOUSE HUNT rounds", mode = "hunt" },
+	{ id = "e_huntcatch", tier = "easy", stat = "huntcatch", goal = 1, text = "Catch the hunter with a trap, taser or shove", mode = "hunt" },
 	-- medium
 	{ id = "m_win", tier = "medium", stat = "win", goal = 2, text = "Win 2 matches" },
 	{ id = "m_play", tier = "medium", stat = "play", goal = 5, text = "Play 5 matches" },
@@ -105,7 +107,7 @@ local POOL: { Quest } = {
 	{ id = "m_void", tier = "medium", stat = "voidkill", goal = 3, text = "Knock 3 enemies off the map" },
 	{ id = "m_dmg", tier = "medium", stat = "dmg", goal = 4000, text = "Deal 4,000 damage" },
 	{ id = "m_range", tier = "medium", stat = "range:Medium", goal = 20, max = true, text = "Score 20 on a NORMAL range run" },
-	{ id = "m_huntsurvive", tier = "medium", stat = "huntsurvive", goal = 1, text = "Survive a HOUSE HUNT round" },
+	{ id = "m_huntsurvive", tier = "medium", stat = "huntsurvive", goal = 1, text = "Survive a HOUSE HUNT round", mode = "hunt" },
 	-- hard
 	{ id = "h_win", tier = "hard", stat = "win", goal = 4, text = "Win 4 matches" },
 	{ id = "h_kills", tier = "hard", stat = "kill", goal = 50, text = "Get 50 kills" },
@@ -124,9 +126,15 @@ local POOL: { Quest } = {
 Q.POOL = POOL
 Q.byId = {} :: { [string]: Quest }
 Q.byTier = { easy = {}, medium = {}, hard = {} } :: { [string]: { Quest } }
+Q.byMode = {} :: { [string]: { [string]: { Quest } } } -- (a mode's own quests by tier: rolled only by Q.roll's mode)
 for _, q in POOL do
 	Q.byId[q.id] = q
-	table.insert(Q.byTier[q.tier], q)
+	if q.mode then
+		Q.byMode[q.mode] = Q.byMode[q.mode] or { easy = {}, medium = {}, hard = {} }
+		table.insert(Q.byMode[q.mode][q.tier], q)
+	else
+		table.insert(Q.byTier[q.tier], q)
+	end
 end
 
 -- the weapon names a class quest counts (the small line under it), from Roster names when the caller passes them
@@ -159,8 +167,21 @@ end
 -- a player's quest for one tier on one day: the same every time it's asked (seeded by the player, the day, the tier
 -- and how many times they rerolled), never one of `avoid` (today's others, yesterday's, the one rerolled away)
 local SALT = { easy = 11, medium = 23, hard = 37 }
-function Q.roll(uid: number, day: number, tier: string, n: number, avoid: { [string]: boolean }?): string
+-- mode (main, 29 Nov: "if you played HOUSE HUNT yesterday, your easy slot rolls from the HOUSE HUNT quests"): the easy
+-- slot rolls from that mode's easy quests alone, the other slots from the pool plus that mode's; nil = the pool alone,
+-- exactly as before the mode quests (the same lists, the same seeds)
+function Q.roll(uid: number, day: number, tier: string, n: number, avoid: { [string]: boolean }?, mode: string?): string
 	local list = Q.byTier[tier]
+	local M = if mode then Q.byMode[mode] else nil
+	if M and M[tier] and #M[tier] > 0 then
+		if tier == "easy" then
+			list = M[tier]
+		else
+			local both = table.clone(list)
+			for _, q in M[tier] do table.insert(both, q) end
+			list = both
+		end
+	end
 	local rng = Random.new((math.abs(uid) % 2147483647) * 7919 + day * 104729 + (SALT[tier] or 1) * 1009 + n * 31)
 	local pick = {}
 	for _, q in list do if not (avoid and avoid[q.id]) then table.insert(pick, q.id) end end

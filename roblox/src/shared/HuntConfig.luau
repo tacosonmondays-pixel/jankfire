@@ -247,9 +247,10 @@ H.PICKS = {
 -- everything as before (the round's cash, every move free). Studio tests: ReplicatedStorage attribute HuntShopTest
 H.SHOP = {
 	on = false, -- (off until shop-gui's products exist and the owner says yes)
-	pick = 15, -- coins a round for a paid pick you don't own
+	-- (prices: Shop.MONEY.hunt, shop-gui's: perRound = a paid pick's coins a round, robux = to own, coins = a coin unlock)
 	items = { medkit = "hunt_medkit", taser = "hunt_taser", propgun = "hunt_propgun" }, -- an item's unlock ("_plus" = its upgrade)
 	moves = { push = "hunt_push", super = "hunt_superpush", punch = "hunt_punch" },
+	moveNames = { hunt_push = "PUSH", hunt_superpush = "SUPER PUSH", hunt_punch = "PUNCH" }, -- (the lobby's moves table)
 	-- the upgrades: a modest step, the base stays fully useful (heals in 1.8 s, not 2.5; stuns 2.5 s, not 2; two disguises)
 	plus = { medkit = { time = 1.8 }, taser = { stun = 2.5 }, propgun = { uses = 2 } },
 }

@@ -106,12 +106,15 @@ local function freshDay(uid: number, d: any): boolean
 	local avoid = {}
 	for _, e in d.list do if type(e) == "table" then avoid[e.id] = true end end
 	d.list = {}
+	-- (main, 29 Nov) played HOUSE HUNT yesterday (d.huntDay, set by a counted round: in this save, which every place in
+	-- the universe shares): today's easy quest is a HOUSE HUNT one. Never played it: exactly the old roll
+	local mode = if type(d.huntDay) == "number" and d.huntDay == day - 1 then "hunt" else nil
 	for i, tier in QD.ORDER do
-		local id = QD.roll(uid, day, tier, 0, avoid)
+		local id = QD.roll(uid, day, tier, 0, avoid, mode)
 		avoid[id] = true
 		d.list[i] = { id = id, n = 0, done = false }
 	end
-	d.day, d.rolls, d.avoid = day, 0, {}
+	d.day, d.rolls, d.avoid, d.mode = day, 0, {}, mode
 	d.news = true
 	return true
 end
@@ -212,6 +215,11 @@ local function bump(s: State?, stat: string, n: number)
 	if not d then return end
 	fresh(s)
 	local moved = false
+	-- (a counted HOUSE HUNT round: tomorrow's easy quest is a HOUSE HUNT one, QD.roll's mode)
+	if stat == "huntplay" then
+		local td = QD.day(now())
+		if d.huntDay ~= td then d.huntDay = td; moved = true end
+	end
 	for _, e in d.list do
 		local q = QD.byId[e.id]
 		if q and not e.done and q.stat == stat then
@@ -644,7 +652,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 		if num(d.rolls) >= QD.REROLLS then return { ok = false, why = "no rerolls left today" } end
 		local avoid = table.clone(d.avoid)
 		for _, o in d.list do avoid[o.id] = true end
-		local id = QD.roll(p.UserId, QD.day(now()), q.tier, num(d.rolls) + 1, avoid)
+		local id = QD.roll(p.UserId, QD.day(now()), q.tier, num(d.rolls) + 1, avoid, if type(d.mode) == "string" then d.mode else nil)
 		d.avoid[e.id] = true
 		d.list[slot] = { id = id, n = 0, done = false }
 		d.rolls = num(d.rolls) + 1
@@ -975,6 +983,13 @@ function Quests.test(op: string, a: any, b: any, c: any, d: any, e: any): any
 		return true
 	elseif op == "bump" then
 		bump(s, tostring(b), tonumber(c) or 1)
+		return stateFor(s)
+	elseif op == "huntday" then -- (29 Nov: as if p played HOUSE HUNT yesterday (b ~= false) or never (false), and today's quests rolled again)
+		if not data then return false end
+		data.huntDay = if b == false then nil else QD.day(now()) - 1
+		data.day = -1
+		fresh(s)
+		dirty(s); publish(s); soon(s)
 		return stateFor(s)
 	elseif op == "data" then
 		return data
