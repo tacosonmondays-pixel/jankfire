@@ -562,6 +562,24 @@ local function eject(big: boolean)
 	Fx.brass(CFrame.lookAt(port, port + camera.CFrame.LookVector), big)
 end
 
+-- (gun-models, 28 Nov 2026; the owner: "regular weapons still have ai sounds I believe") every part of a reload or
+-- a cycle plays its own recording (store.json rl_*: Pro Sound Effects gun foley), never one click pitched up and down
+-- to fake the rest (that read as made-up). a part without its recording yet plays the plain click at its own pitch
+local FOLEY: { [string]: string } = {
+	magOut = "rl_mag_out", chargeBack = "rl_charge_back", chargeHome = "rl_charge_home",
+	shell = "rl_shell_drop", shellUp = "rl_shell_drop", shellIn = "rl_shell_in", thumb = "rl_shell_in", loaderIn = "rl_shell_in",
+	pumpBack = "rl_pump_back", pumpHome = "rl_pump_home", boltBack = "rl_bolt_open", boltUp = "rl_bolt_open",
+	boltHome = "rl_bolt_close", boltDown = "rl_bolt_close", leverClack = "rl_lever", ["break"] = "rl_break_open",
+	close = "rl_break_close", cylOut = "rl_cyl_out", cylIn = "rl_cyl_in", spinCyl = "rl_cyl_spin", loaderTwist = "rl_cyl_spin",
+	slideHome = "rl_slide", hkSlap = "rl_slide", cock = "rl_hammer", coverUp = "rl_cover_up", coverSlam = "rl_cover_slam",
+	clunk = "rl_cover_slam", belt = "rl_belt", casings = "rl_casings", eject = "rl_casings",
+}
+local function foley(ev: string, vol: number?): boolean
+	local n = FOLEY[ev]
+	if not n then return false end
+	if not Sfx.play(n, nil, vol) then Sfx.play("click", nil, 0.8) end
+	return true
+end
 VM.onEvent = function(ev: string)
 	Sfx.skinEvent(held, ev) -- (a special skin's own reload / cycle / swing layer: shared/SkinSounds)
 	if ev == "whoosh" then Sfx.play(if W[held] and W[held].swingSnd then W[held].swingSnd :: string else "swing")
@@ -569,24 +587,14 @@ VM.onEvent = function(ev: string)
 	elseif ev == "click" then Sfx.play("click")
 	elseif ev == "glug" then Sfx.play("glug")
 	elseif ev == "revUp" then Sfx.play("rev_up")
-	elseif ev == "rattle" then Sfx.play("marble"); Sfx.play("marble", nil, 0.7, 1.2)
+	elseif ev == "rattle" then Sfx.play("marble"); task.delay(0.05, function() Sfx.play("marble", nil, 0.7) end) -- (the two takes)
 	elseif ev == "boing" then Sfx.play("boing")
 	elseif ev == "thwack" then Sfx.play("thwack")
-	-- the plain guns' reloads (Reloads.luau): mag out, mag in, the charging handle. anything not rendered yet clicks
-	elseif ev == "magOut" then Sfx.play("click", nil, 0.9, 0.8)
 	elseif ev == "magIn" then Sfx.play("reload")
-	elseif ev == "chargeBack" then Sfx.play("click", nil, 0.8, 1.1)
-	elseif ev == "chargeHome" then Sfx.play("click", nil, 1, 1.35)
-	-- batch 3's clips: cases thrown by the pump / bolt / lever, and the clicks and clacks of their moving parts
-	elseif ev == "shellRed" then eject(true)
-	elseif ev == "shell" or ev == "shellUp" then eject(false); Sfx.play("click", nil, 0.7, 1.5)
-	elseif ev == "shellIn" or ev == "thumb" or ev == "loaderIn" then Sfx.play("click", nil, 0.8, 1.25)
-	elseif ev == "pumpBack" or ev == "boltBack" or ev == "boltUp" or ev == "coverUp" or ev == "break" or ev == "cylOut" then Sfx.play("click", nil, 0.9, 0.85)
-	elseif ev == "pumpHome" or ev == "boltHome" or ev == "boltDown" or ev == "leverClack" or ev == "close" or ev == "cylIn"
-		or ev == "slideHome" or ev == "hkSlap" or ev == "cock" then Sfx.play("click", nil, 1, 1.35)
+	elseif ev == "shellRed" then eject(true); foley("shell")
+	elseif ev == "shell" or ev == "shellUp" then eject(false); foley(ev)
 	elseif ev == "clunk" and W[held] and W[held].drawSnd then Sfx.play(W[held].drawSnd :: string) -- (the Minigun's heavy draw)
-	elseif ev == "coverSlam" or ev == "clunk" then Sfx.play("thwack", nil, 0.5, 0.8)
-	elseif ev == "belt" or ev == "casings" or ev == "eject" or ev == "spinCyl" or ev == "loaderTwist" then Sfx.play("marble", nil, 0.5, 1.3)
+	elseif foley(ev) then -- (mag out, charging handle, pump, bolt, lever, break, cylinder, slide, hammer, feed cover, belt, cases)
 	else Sfx.play("click", nil, 0.6) end
 end
 
@@ -1249,9 +1257,9 @@ remote("Callout").OnClientEvent:Connect(function(text: unknown)
 		Sfx.play("burst_ding", nil, 0.8) -- (a real desk-bell ding, the sound session's: no more one clip pitched into a tune)
 	elseif string.sub(text, 1, 7) == "CHAIN x" then -- (the Lever Rifle's chain on one person)
 		local mul = tonumber(string.match(text, "x([%d%.]+)")) or 1.15
-		Sfx.play("ting", nil, 0.7, 1 + 0.25 * (mul - 1) / 0.15)
+		Sfx.play("burst_ding", nil, math.min(1, 0.55 + 0.3 * (mul - 1) / 0.15)) -- (a real bell, louder up the chain: no clip pitched into a tune)
 	elseif text == "QUICK SCOPE" or string.sub(text, 1, 8) == "NO SCOPE" then
-		Sfx.play("ting", nil, 0.9, 0.8)
+		Sfx.play("burst_ding", nil, 0.8)
 	end
 end)
 

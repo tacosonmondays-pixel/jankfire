@@ -3903,6 +3903,290 @@
     "region": null,
     "L": -21
    }
+  ],
+  "rl_mag_out": [
+   {
+    "id": 9113104208,
+    "title": "Ammo Magazine 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.6
+    ],
+    "L": -27
+   }
+  ],
+  "rl_charge_back": [
+   {
+    "id": 9116357348,
+    "title": "Machine Gun Bolt 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.1,
+     0.5
+    ],
+    "L": -33
+   }
+  ],
+  "rl_charge_home": [
+   {
+    "id": 9116357355,
+    "title": "Machine Gun Bolt 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.6
+    ],
+    "L": -24
+   }
+  ],
+  "rl_pump_back": [
+   {
+    "id": 9119115171,
+    "title": "Shotgun Handle 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.58
+    ],
+    "L": -42
+   }
+  ],
+  "rl_pump_home": [
+   {
+    "id": 9119115164,
+    "title": "Shotgun Handle 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.6
+    ],
+    "L": -40
+   }
+  ],
+  "rl_shell_in": [
+   {
+    "id": 9119116176,
+    "title": "Shotgun Shells 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.2,
+     0.8
+    ],
+    "L": -35
+   }
+  ],
+  "rl_shell_drop": [
+   {
+    "id": 9113631067,
+    "title": "Bullet Drops 4 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.7
+    ],
+    "L": -35
+   },
+   {
+    "id": 9113631202,
+    "title": "Bullet Drops 5 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.7
+    ],
+    "L": -41
+   }
+  ],
+  "rl_casings": [
+   {
+    "id": 9113630796,
+    "title": "Bullet Casings Drop 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.25,
+     0.95
+    ],
+    "L": -28
+   }
+  ],
+  "rl_belt": [
+   {
+    "id": 9113102913,
+    "title": "Ammo Box Movement 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.8
+    ],
+    "L": -37
+   }
+  ],
+  "rl_bolt_open": [
+   {
+    "id": 9116357383,
+    "title": "Machine Gun Bolt 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.1,
+     0.7
+    ],
+    "L": -27
+   }
+  ],
+  "rl_bolt_close": [
+   {
+    "id": 9119197326,
+    "title": "Slide Lock 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.85,
+     1.45
+    ],
+    "L": -36
+   }
+  ],
+  "rl_lever": [
+   {
+    "id": 9119197532,
+    "title": "Slide Lock 5 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.8,
+     1.4
+    ],
+    "L": -34
+   }
+  ],
+  "rl_break_open": [
+   {
+    "id": 9119115425,
+    "title": "Shotgun Handle 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.15,
+     0.55
+    ],
+    "L": -22
+   }
+  ],
+  "rl_break_close": [
+   {
+    "id": 9119115425,
+    "title": "Shotgun Handle 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.9,
+     1.5
+    ],
+    "L": -22
+   }
+  ],
+  "rl_cyl_out": [
+   {
+    "id": 9119197255,
+    "title": "Slide Lock 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     1.2,
+     1.7
+    ],
+    "L": -25
+   }
+  ],
+  "rl_cyl_in": [
+   {
+    "id": 9119197255,
+    "title": "Slide Lock 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     2.25,
+     2.85
+    ],
+    "L": -25
+   }
+  ],
+  "rl_cyl_spin": [
+   {
+    "id": 9116784304,
+    "title": "Metal Ratchet Small Ratchet Clicks 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     2.5,
+     3.1
+    ],
+    "L": -36
+   }
+  ],
+  "rl_slide": [
+   {
+    "id": 9119197577,
+    "title": "Slide Lock 6 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     1.25,
+     1.85
+    ],
+    "L": -27
+   }
+  ],
+  "rl_hammer": [
+   {
+    "id": 9117396530,
+    "title": "Pistol Handling 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     0.6
+    ],
+    "L": -39
+   }
+  ],
+  "rl_cover_up": [
+   {
+    "id": 9114004212,
+    "title": "Crossbow Movement Latches 8 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.2,
+     0.75
+    ],
+    "L": -25
+   }
+  ],
+  "rl_cover_slam": [
+   {
+    "id": 9116642648,
+    "title": "Metal Hatch 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.05,
+     0.7
+    ],
+    "L": -17
+   }
+  ],
+  "ice_shatter": [
+   {
+    "id": 9114855626,
+    "title": "Ice Block Drop To Concrete Shatter 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.1,
+     1.0
+    ],
+    "L": -27
+   },
+   {
+    "id": 9114856749,
+    "title": "Ice Block Drop To Concrete Shatter 9 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.4,
+     1.3
+    ],
+    "L": -25
+   }
   ]
  },
  "vol": {
@@ -4140,7 +4424,29 @@
   "zm_ballast": -40,
   "zm_spark": -28,
   "zm_arc": -31,
-  "zm_relay": -33
+  "zm_relay": -33,
+  "rl_mag_out": -27,
+  "rl_charge_back": -27,
+  "rl_charge_home": -27,
+  "rl_shell_drop": -27,
+  "rl_shell_in": -27,
+  "rl_pump_back": -27,
+  "rl_pump_home": -27,
+  "rl_bolt_open": -27,
+  "rl_bolt_close": -27,
+  "rl_lever": -27,
+  "rl_break_open": -27,
+  "rl_break_close": -27,
+  "rl_cyl_out": -27,
+  "rl_cyl_in": -27,
+  "rl_cyl_spin": -27,
+  "rl_slide": -27,
+  "rl_hammer": -27,
+  "rl_cover_up": -27,
+  "rl_cover_slam": -27,
+  "rl_belt": -27,
+  "rl_casings": -27,
+  "ice_shatter": -27
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,

@@ -725,7 +725,7 @@ function Fx.splash(at: Vector3, power: number)
 		Sfx.play("splash", at, math.min(1.5, 0.6 + power * 0.5))
 	else
 		emAt(DROPS_S, at, Vector3.yAxis):Emit(math.floor(4 + 16 * power))
-		if power >= 0.25 then emAt(MIST, at, Vector3.yAxis):Emit(1); Sfx.play("splash", at, 0.35, 1.4) end
+		if power >= 0.25 then emAt(MIST, at, Vector3.yAxis):Emit(1); Sfx.play("splash", at, 0.3) end
 		Fx.ripple(at, "s")
 	end
 end

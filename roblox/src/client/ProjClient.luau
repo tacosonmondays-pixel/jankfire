@@ -314,7 +314,7 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		if root then
 			local at = if root:IsA("Model") then root:GetPivot().Position elseif root:IsA("BasePart") then root.Position else nil
 			if f.s then
-				if at then Sfx.play("bonk", at, 0.6, 1.3) end
+				if at then Sfx.play("bonk", at, 0.6) end
 				root:Destroy() -- (stepped on: gone at once)
 			else
 				-- (its time is up: it fades out, not a pop)
@@ -343,7 +343,7 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		end
 	elseif k == "shatter" and typeof(f.p) == "Vector3" then
 		for _ = 1, 3 do Fx.impact(f.p, Vector3.yAxis, nil, Enum.Material.Ice, { hole = false, scale = 1.6 }) end
-		Sfx.play("ting", f.p, 1, 1.4)
+		if not Sfx.play("ice_shatter", f.p) then Sfx.play("tink", f.p) end -- (real ice breaking, not a pitched ting)
 	elseif k == "bcross" then
 		-- (BloodCrossFx draws it all: the X stuck in them, the spikes, the pop, the X in walls; ProjClient keeps the bolt's
 		-- palette by its id and the sounds)

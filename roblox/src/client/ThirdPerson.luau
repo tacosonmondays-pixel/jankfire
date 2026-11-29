@@ -861,7 +861,7 @@ local function reloadRig(r: Rig, secs: number?, empty: boolean?)
 		local function at(): Vector3 return if r.muzzle and r.muzzle.Parent then r.muzzle.WorldPosition else r.root.Position end
 		local Sfx = sfx()
 		if Sfx then
-			Sfx.play("click", at(), 0.9, 0.8)
+			if not Sfx.play("rl_mag_out", at(), 0.9) then Sfx.play("click", at(), 0.9) end -- (the mag out: its own recording, no pitch trick)
 			task.delay(s * 0.6, function()
 				if r.clip == clip and r.ch.Parent then Sfx.play("reload", at()) end
 			end)

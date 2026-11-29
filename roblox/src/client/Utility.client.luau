@@ -2187,7 +2187,7 @@ local function laptopStep(h: Hand, t: number)
 	local hc = CFrame.new(e.hinge)
 	local swing = hc * CFrame.Angles(th, 0, 0) * hc:Inverse()
 	for _, q in e.parts do q.p.CFrame = base * swing * q.rel end
-	if not e.clicked and u >= 0.55 then e.clicked = true; Sfx.play("click", nil, 0.6, 1.5) end
+	if not e.clicked and u >= 0.55 then e.clicked = true; Sfx.play("click", nil, 0.6) end
 	-- the screen comes on: a white blink, then a pale glow
 	if e.scr and t >= 0.3 then
 		local k = math.clamp((t - 0.3) / 0.12, 0, 1)
@@ -2452,7 +2452,7 @@ local function onFx(m: any)
 		local tm = if typeof(m.tm) == "Instance" then m.tm else nil
 		local r = tm and tm:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if r then confetti(r.Position + Vector3.new(0, 2.5, 0), Vector3.yAxis, 16, 5 * S) end
-		Sfx.play("click", nil, 0.9, 1.4)
+		Sfx.play("click", nil, 0.9)
 		if m.o == me.UserId and m.to ~= me.UserId then Hud.callout("ADS SERVED", 1.2) end
 	elseif k == "flashed" then onFlashed(m)
 	elseif k == "nvflash" then nvflashFx(m)
