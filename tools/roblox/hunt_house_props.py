@@ -129,7 +129,7 @@ def hearth(M):
 
 def rug(M, w=24, d=16, col='b4a893', edge='8e8170'):
     B(edge, -w / 2, 0, -d / 2, w / 2, 0.08, d / 2, M, bev=0.03)
-    B(col, -w / 2 + 0.8, 0.02, -d / 2 + 0.8, w / 2 - 0.8, 0.1, d / 2 - 0.8, M, bev=0.03)
+    B(col, -w / 2 + 0.8, 0.04, -d / 2 + 0.8, w / 2 - 0.8, 0.14, d / 2 - 0.8, M, bev=0.03)   # (29 Nov, ZFight: 0.06 over the edge's top, not 0.02)
 
 def rugsmall(M): rug(M, 12, 8, '6f7373', '5d6162')
 

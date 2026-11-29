@@ -581,7 +581,7 @@ return {
 		-- the TVs (their screen faces the turn's front): x, y, z, turn
 		tvs = { { -57.6, 7, 21, 1 }, { -57.6, 4.5, -10, 1 }, { 13.4, 17.5, -32, 1 } },
 		fridges = { { 55.5, 0, 0.5, 3 } },
-		fun = { { "washer", 9.3, 0, -37, 2 }, { "washer", 9.3, 0, -31.5, 3 }, { "stove", 55.5, 0, -20, 3 }, { "coffeemaker", 56.2, 3.2, -32, 3 }, { "toaster", 56.2, 3.2, -27.5, 3 }, { "grill", 34, 0, -61, 0 } },
+		fun = { { "washer", 9.3, 0, -37, 3 }, { "washer", 9.3, 0, -31.5, 3 }, { "stove", 55.5, 0, -20, 3 }, { "coffeemaker", 56.2, 3.2, -32, 3 }, { "toaster", 56.2, 3.2, -27.5, 3 }, { "grill", 34, 0, -61, 0 } },
 		tramp = { x = -24, z = -104, r = 13, top = 2.6, y = -1.5 },
 		board = { at = {-11.6, 6.4, 9}, face = {1, 0, 0}, size = {9, 6} },
 		exit = { door = "front", at = {0, 0, 46} },
