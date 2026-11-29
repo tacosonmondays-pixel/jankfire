@@ -137,6 +137,15 @@ if RunService:IsStudio() then
 			end
 			return "no such member"
 		end
+		-- (29 Nov) ("hitby", p, dmg?): the round's hunter hits p, as his gun would (the hunt phase: Fight.allow decides)
+		if op == "hitby" then
+			local g = require(script.Parent:WaitForChild("HuntRound")).G
+			if not g or not g.gunman then return "no round" end
+			local Fight = require(script.Parent:WaitForChild("Fight")) :: any
+			local me = Fight.byPlayer[p]
+			if not me then return "no fighter" end
+			return { Fight.hurt(me, tonumber(args[1]) or 10, g.gunman.f, tostring(g.gun or "test"), false, nil), p:GetAttribute("HuntProp") }
+		end
 		if op == "rstate" then
 			local g = require(script.Parent:WaitForChild("HuntRound")).G
 			if not g then return "no round" end
