@@ -5,7 +5,8 @@
 -- then both reset and it loops. Quiet grey and white, one accent (the mover's torso).
 --   HuntMovePreview.mount(parent, move, opts?) -> { destroy: () -> () }
 --     move: "push" | "superpush" | "punch"; opts.freeze = true holds the moment of impact (the product pictures),
---     opts.bg = the backdrop colour, opts.accent = the mover's accent
+--     opts.bg = the backdrop colour, opts.accent = the mover's accent; opts.at = hold the mover's clip at that time
+--     (s) and the reaction at opts.rat (the stills' frame, picked from a contact strip in Studio)
 -- The dummy is ReplicatedStorage.JankfireHuntIntro.MoveDummy: an R15 the engine made from a plain HumanoidDescription,
 -- as the training range's dummies are (server/Dummies.luau), saved there in Edit (HuntBuild.moveDummy). Clips are R15.
 -- Owned-for-good locks are elsewhere (HuntClient); this only draws. Shop-gui's HOUSE HUNT entries can mount it too.
@@ -98,6 +99,21 @@ function P.mount(parent: GuiObject, move: string, opts: any?): { destroy: () -> 
 	if idleA then idleA.Looped = true; idleA.Priority = Enum.AnimationPriority.Idle end
 	if idleB then idleB.Looped = true; idleB.Priority = Enum.AnimationPriority.Idle end
 	local bRoot = b:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if (o.at or o.atFrac) and mover then
+		-- (a still at a chosen moment of the real clips; atFrac = a share of the clip's length)
+		task.spawn(function()
+			mover:Play(0, 1, 0); if react then react:Play(0, 1, 0) end
+			local w0 = os.clock()
+			while mover.Length <= 0 and os.clock() - w0 < 5 do RunService.Heartbeat:Wait() end
+			for _ = 1, 3 do
+				mover.TimePosition = o.at or (o.atFrac * mover.Length)
+				if react then react.TimePosition = o.rat or 0.1 end
+				RunService.Heartbeat:Wait()
+			end
+			if bRoot then bRoot.CFrame = B0 + Vector3.new(o.knock or 0.2, 0, 0) end
+		end)
+		return handle
+	end
 	task.spawn(function()
 		while alive do
 			a:PivotTo(A0); b:PivotTo(B0)
