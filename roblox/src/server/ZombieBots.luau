@@ -518,7 +518,10 @@ local function step(g: any, m: any, dt: number)
 		s.goal = nil
 		local orr = Fight.root(o.f)
 		if orr then
-			local at = X.feetOf(orr)
+			-- (29 Nov 2026, a bleed-out with a bot 8 studs off: a downed body lies 1.1 over the floor, so the feet of its root
+			-- were ~2 studs under it. the field to there seeded nothing (its sight rays ran inside the floor) and the bot walked
+			-- straight at them, into whatever stood between. now the floor spot they stand up on: Zombies' down.at)
+			local at = if o.down and typeof(o.down.at) == "CFrame" then Hitbox.feet((o.down.at :: CFrame).Position) else X.feetOf(orr)
 			if flat(at - pos).Magnitude > 5.4 or math.abs(at.Y - pos.Y) > 5 then
 				wish = walkTo(at, s.goalField)
 			else
@@ -636,6 +639,15 @@ local function step(g: any, m: any, dt: number)
 		if wish.Magnitude > 0.1 and moved < 1.5 then
 			b.stuck += 1; hum.Jump = true; b.sideT = n + 0.6; b.side = -b.side
 			if b.stuck > 6 and s.goal then s.failT[s.goal.kind .. (s.goal.id or "")] = n + 40; s.goal = nil end
+			-- (29 Nov 2026, main: bots must get to a downed friend in reach. one wedged ~9 s on its way in a test) on the way
+			-- to a revive and wedged ~4 s: it steps through, to the point a few cells on along its path
+			if b.stuck >= 4 and b.task and b.task.down then
+				local nxt = Nav.downhill(g.nav, g.open, s.goalField.d, pos)
+				if nxt then
+					r.CFrame = CFrame.new(nxt + Vector3.new(0, Hitbox.ROOT_UP, 0)) * (r.CFrame - r.CFrame.Position)
+					b.stuck = 0
+				end
+			end
 		else
 			b.stuck = 0
 		end

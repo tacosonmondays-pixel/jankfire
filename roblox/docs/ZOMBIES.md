@@ -861,3 +861,28 @@ segments and a faint emission; boxes pre-filled with :Emit so nothing fades up).
   frames, sc_furn_G 0.29 into the lobby's window wall at x 0): needs a school_models.py kit pass. ZFight not run.
   Clips: side notes zombies-window-barrier-planks-29nov.mp4 (dark: night through the window), zombies-box-4th-slot-29nov.mp4;
   sheet 26-zombies-live-fixes-29nov.jpg.
+
+### 4.21 Everything picked at the TV, the dock's LOADOUT, bots that reach you (29 Nov; place version 1700)
+- **The owner: "zombies you select everything you need before the round through the tv!"** The briefing picks the sidearm,
+  the passive and now the GADGET (ZM.BRIEF.gadgets: Frag Grenade, Medkit; a section under SIDEARM, column 4 in the
+  cursor, A/D order sidearm, gadget, passive, READY). Before this the main loadout's gadget rode into every game (zombies
+  never set one). ZombieBrief (server) sets the game's gadget at the start (the first by default), on a pick (bpick
+  `g`; test op "bpick" p "w:p:g") and after a fresh kit; the main loadout's (the player's `Item` at the start) goes back
+  in the stop hook. Tested: frag before, medkit picked, medkit through round 1, frag after the stop. The kit's weapons
+  were already the game's only (f.forced).
+- **ZmLoadoutFocus** (ui-mocks' dock LOADOUT in a game): `PlayerScripts.Jankfire.ZmLoadoutFocus:Invoke()` returns true
+  while the briefing is up (it takes the focus: cursor on the sidearms, the pad's selection), else the lobby terminal's
+  screen position (Vector3; the dock points an arrow at it), nil outside a game. Tested both.
+- **Bots reaching a downed friend:** (1) the revive target was Hitbox.feet of the lying root, ~2 studs under the floor:
+  the field's sight rays ran inside the floor and seeded nothing, so the bot walked straight at the body (the 8-stud
+  bleed-out). Now the floor spot they stand up on (down.at). (2) a bot wedged ~4 s on its way to a revive steps through
+  to Nav.downhill's next point. Tested: whall (125 studs) 9.3 s, lab by its door (136) 18.4 s, west hall (11) 3.7 s,
+  another lab down 15 s. **Open:** a down deep in the lab (the window's In marker, -116, 600, 23936) bled out three times:
+  all three bots headed for it and stalled at (-95..-99, 603, 23967), north of the lab, as if the nav links a way through
+  a wall there (bots' bodies don't touch ZmWinBlock: Default / JFZombies). A nav or layout fix for that spot.
+- **School checks (Edit, Map.JankfieldHighV2B):** Clip: the 12 "prop" overlaps are designed contacts seen on the dumps
+  and photos (the facade band under the upper window frames, the porch roof's rail into the facade, the chain and padlock
+  across the lobby's front doors): no kit rebuild for them. ZFight (tol 0.02): 168 visible hits, almost all a door
+  Shutter against its wall cut, which a game never draws now (clients hide closed shutters and draw recessed slats).
+  The rest are real: upper-floor wall finishes in one plane at (-98..-100, 28.5..28.8, 0) and (63, 15.4..16.5, -21..-25)
+  local, and a ground-floor fitting flush on a wall at (-108, 6.5, 12.8): a school_models.py kit pass (and an upload).

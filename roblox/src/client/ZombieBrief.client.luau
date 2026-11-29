@@ -24,6 +24,7 @@ local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local ZM = require(Shared:WaitForChild("ZM"))
 local Weapons = require(Shared:WaitForChild("Weapons"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
+local Items = require(Shared:WaitForChild("Items"))
 local J = script.Parent
 local T = require(J:WaitForChild("Theme")) :: any
 local Keys = require(J:WaitForChild("Keys")) :: any
@@ -100,15 +101,21 @@ local function sideText(id: string): string
 	local i = table.find(B.sidearms, id) or 0
 	return tostring(i) .. "  " .. string.upper((W[id] and W[id].name) or id)
 end
-local sideHead, sideRows = column("Side", "SIDEARM", 0.05, 0.15, 0.25, 0.30, B.sidearms, sideText)
+local sideHead, sideRows = column("Side", "SIDEARM", 0.05, 0.15, 0.25, 0.24, B.sidearms, sideText)
+-- (29 Nov 2026, the owner: "you select everything you need before the round through the tv") the gadget, under the sidearm
+local function gadText(id: string): string
+	local it = Items.list[id]
+	return string.upper(if it then it.name else id)
+end
+local gadHead, gadRows = column("Gad", "GADGET", 0.05, 0.455, 0.25, 0.10, B.gadgets, gadText)
 local pasHead, pasRows = column("Pas", "PASSIVE", 0.70, 0.15, 0.25, 0.40, B.order, function(id: string): string return B.passives[id].name end)
 local pasDesc = lbl(root, "PasDesc", "", 22, G_DIM, MONO, nil, UDim2.fromScale(0.70, 0.62), UDim2.fromScale(0.25, 0.12))
 pasDesc.TextWrapped = true
 pasDesc.TextYAlignment = Enum.TextYAlignment.Top
 
 -- the squad: a name and READY, then what they picked
-local squadHead = lbl(root, "SquadHead", "SQUAD", 26, G_DIM, MONO_B, nil, UDim2.fromScale(0.05, 0.53), UDim2.fromScale(0.25, 0.04))
-local squadBox = T.new("Frame", { Name = "Squad", BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.58), Size = UDim2.fromScale(0.25, 0.26) }, root)
+local squadHead = lbl(root, "SquadHead", "SQUAD", 26, G_DIM, MONO_B, nil, UDim2.fromScale(0.05, 0.625), UDim2.fromScale(0.25, 0.04))
+local squadBox = T.new("Frame", { Name = "Squad", BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.67), Size = UDim2.fromScale(0.25, 0.18) }, root)
 local squadLines: { { n: TextLabel, s: TextLabel, k: TextLabel } } = {}
 for i = 1, 4 do
 	local y = (i - 1) / 4
@@ -301,15 +308,17 @@ local open, closing = false, false
 local openT = 0
 local mySide = B.sidearms[1]
 local myPas: string? = nil
+local myGad: string = B.gadgets[1]
 local myReady = false
-local col, idx = 1, { 1, 1, 1 } -- (the keyboard's cursor: 1 sidearms, 2 passives, 3 READY)
+local col, idx = 1, { 1, 1, 1, 1 } -- (the keyboard's cursor: 1 sidearms, 2 passives, 3 READY, 4 gadgets)
+local COL_ORDER = { 1, 4, 2, 3 } -- (A / D: sidearm, gadget, passive, READY)
 local promptText = ""
 local lastSquad = ""
 local function say(text: string)
 	promptText = text
 	setTyped(prompt, "> " .. text, 140)
 end
-local function rowsOf(c: number): { Row }? return if c == 1 then sideRows elseif c == 2 then pasRows else nil end
+local function rowsOf(c: number): { Row }? return if c == 1 then sideRows elseif c == 2 then pasRows elseif c == 4 then gadRows else nil end
 local function focusButton(): GuiButton
 	local rs = rowsOf(col)
 	return if rs then rs[idx[col]].b else ready
@@ -330,6 +339,13 @@ local function paint()
 	for i, r in pasRows do
 		local picked = r.id == myPas
 		local focus = col == 2 and idx[2] == i
+		r.b.BackgroundTransparency = if picked then 0.05 elseif focus then 0.86 else 1
+		r.t.TextColor3 = if picked then BG else G
+		r.mark.Visible = focus and not picked
+	end
+	for i, r in gadRows do
+		local picked = r.id == myGad
+		local focus = col == 4 and idx[4] == i
 		r.b.BackgroundTransparency = if picked then 0.05 elseif focus then 0.86 else 1
 		r.t.TextColor3 = if picked then BG else G
 		r.mark.Visible = focus and not picked
@@ -374,6 +390,17 @@ local function pickPas(id: string)
 	col, idx[2] = 2, table.find(B.order, id) or 1
 	paint()
 end
+local function pickGad(id: string)
+	if not open or closing or myReady or not table.find(B.gadgets, id) then return end
+	if myGad ~= id then
+		myGad = id
+		zr:FireServer({ k = "bpick", g = id })
+		sfx("zm_term_sel", 0.8)
+		say("GADGET  " .. gadText(id))
+	end
+	col, idx[4] = 4, table.find(B.gadgets, id) or 1
+	paint()
+end
 local function doReady()
 	if not open or closing or myReady then return end
 	myReady = true
@@ -391,6 +418,10 @@ for _, r in pasRows do
 	r.b.Activated:Connect(function() pickPas(r.id) end)
 	r.b.MouseEnter:Connect(function() if open and not myReady then col, idx[2] = 2, table.find(B.order, r.id) or 1; paint() end end)
 end
+for _, r in gadRows do
+	r.b.Activated:Connect(function() pickGad(r.id) end)
+	r.b.MouseEnter:Connect(function() if open and not myReady then col, idx[4] = 4, table.find(B.gadgets, r.id) or 1; paint() end end)
+end
 ready.Activated:Connect(doReady)
 ready.MouseEnter:Connect(function() if open and not myReady then col = 3; paint() end end)
 
@@ -402,7 +433,8 @@ local function move(d: number)
 	paint()
 end
 local function switchCol(d: number)
-	col = math.clamp(col + d, 1, 3)
+	local at = table.find(COL_ORDER, col) or 1
+	col = COL_ORDER[math.clamp(at + d, 1, #COL_ORDER)]
 	sfx("zm_term_key", 0.45)
 	paint()
 	if GuiService.SelectedObject then GuiService.SelectedObject = focusButton() end
@@ -417,7 +449,8 @@ UIS.InputBegan:Connect(function(io: InputObject, gp: boolean)
 	elseif k == Enum.KeyCode.A or k == Enum.KeyCode.Left then switchCol(-1)
 	elseif k == Enum.KeyCode.D or k == Enum.KeyCode.Right then switchCol(1)
 	elseif k == Enum.KeyCode.Space then
-		if col == 1 then pickSide(B.sidearms[idx[1]]) elseif col == 2 then pickPas(B.order[idx[2]]) else doReady() end
+		if col == 1 then pickSide(B.sidearms[idx[1]]) elseif col == 2 then pickPas(B.order[idx[2]])
+		elseif col == 4 then pickGad(B.gadgets[idx[4]]) else doReady() end
 	else
 		local n = ({ [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 } :: any)[k]
 		if n and B.sidearms[n] then pickSide(B.sidearms[n]) end
@@ -463,7 +496,9 @@ local function show(a: Model)
 	lastSquad = ""
 	mySide = if type(me:GetAttribute("ZmSidearm")) == "string" then me:GetAttribute("ZmSidearm") :: string else B.sidearms[1]
 	myPas = if type(me:GetAttribute("ZmPassive")) == "string" then me:GetAttribute("ZmPassive") :: string else nil
-	col, idx = 1, { table.find(B.sidearms, mySide) or 1, if myPas then table.find(B.order, myPas) or 1 else 1, 1 }
+	local gd = me:GetAttribute("ZmGadget")
+	myGad = if type(gd) == "string" and table.find(B.gadgets, gd) then gd else B.gadgets[1]
+	col, idx = 1, { table.find(B.sidearms, mySide) or 1, if myPas then table.find(B.order, myPas) or 1 else 1, 1, table.find(B.gadgets, myGad) or 1 }
 	MenuCursor.set("zmbrief", true, function() return open end)
 	for _, id in B.sidearms do holoOf(id) end -- (all four now, parked: nothing builds on a click)
 	-- in from the terminal's own picture (the film is already in it: on, no switch). its dark comes up under its words
@@ -480,6 +515,8 @@ local function show(a: Model)
 	typeIn(timer, ON_T + 0.1, 60)
 	typeIn(sideHead, ON_T + 0.2, 60)
 	for i, r in sideRows do typeIn(r.t, ON_T + 0.3 + i * 0.07, 70) end
+	typeIn(gadHead, ON_T + 0.55, 60)
+	for i, r in gadRows do typeIn(r.t, ON_T + 0.62 + i * 0.07, 70) end
 	typeIn(pasHead, ON_T + 0.35, 60)
 	for i, r in pasRows do typeIn(r.t, ON_T + 0.45 + i * 0.07, 70) end
 	typeIn(squadHead, ON_T + 0.7, 60)
@@ -492,7 +529,7 @@ local function show(a: Model)
 		if not open then return end
 		showGun(mySide)
 		showPas(myPas)
-		say(if myPas then "SIDEARM AND PASSIVE SET" else "PICK A SIDEARM AND A PASSIVE")
+		say(if myPas then "SIDEARM, GADGET AND PASSIVE SET" else "PICK A SIDEARM, A GADGET AND A PASSIVE")
 	end)
 	hints()
 	typeIn(hint, ON_T + 1.0, 90)
@@ -516,10 +553,36 @@ me:GetAttributeChangedSignal("ZmSidearm"):Connect(function()
 	local w = me:GetAttribute("ZmSidearm")
 	if open and type(w) == "string" and w ~= mySide then mySide = w; showGun(w); paint() end
 end)
+me:GetAttributeChangedSignal("ZmGadget"):Connect(function()
+	local gd = me:GetAttribute("ZmGadget")
+	if open and type(gd) == "string" and gd ~= myGad and table.find(B.gadgets, gd) then myGad = gd; paint() end
+end)
 me:GetAttributeChangedSignal("ZmPassive"):Connect(function()
 	local p = me:GetAttribute("ZmPassive")
 	if open and type(p) == "string" and p ~= myPas then myPas = p; showPas(p); paint() end
 end)
+
+-- (29 Nov 2026, ui-mocks' dock LOADOUT in a ZOMBIES game: the picks are made here, at the terminal) PlayerScripts.Jankfire
+-- .ZmLoadoutFocus:Invoke(): true when the briefing is up (it takes the focus: the cursor back on the sidearms), else the
+-- lobby terminal's screen position in the world (the dock points at it), nil outside a game
+do
+	local fn = Instance.new("BindableFunction")
+	fn.Name = "ZmLoadoutFocus"
+	fn.OnInvoke = function(): any
+		if open and not closing then
+			if not myReady then col = 1; paint() end
+			if okPad and Pad and (Pad :: any).on and (Pad :: any).on() then GuiService.SelectedObject = focusButton() end
+			sfx("zm_term_key", 0.45)
+			return true
+		end
+		if me:GetAttribute("ZmOn") ~= true then return nil end
+		local a = arena()
+		local t = a and a:FindFirstChild("ZmTerminal", true)
+		local sc = t and t:FindFirstChild("Screen")
+		return if sc and sc:IsA("BasePart") then sc.Position else nil
+	end
+	fn.Parent = J
+end
 
 local yaw = 0
 RunService.RenderStepped:Connect(function(dt: number)
@@ -562,6 +625,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if sel and sel:IsDescendantOf(gui) then
 		for i, r in sideRows do if r.b == sel and (col ~= 1 or idx[1] ~= i) then col, idx[1] = 1, i; paint() end end
 		for i, r in pasRows do if r.b == sel and (col ~= 2 or idx[2] ~= i) then col, idx[2] = 2, i; paint() end end
+		for i, r in gadRows do if r.b == sel and (col ~= 4 or idx[4] ~= i) then col, idx[4] = 4, i; paint() end end
 		if sel == ready and col ~= 3 then col = 3; paint() end
 	end
 	-- the hologram: the picked one turns on the grid; the scan line sweeps up it

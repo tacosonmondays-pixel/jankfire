@@ -449,6 +449,9 @@ ZM.BRIEF = {
 		scrounger = { name = "SCROUNGER", desc = "Every kill puts 2 spare rounds back in the gun you hold.", rounds = 2 },
 	} :: { [string]: any },
 	order = { "bonus", "headpay", "holdon", "mender", "boardup", "scrounger" },
+	-- (29 Nov 2026, the owner: "zombies you select everything you need before the round through the tv!") the gadget too,
+	-- one of these (Items ids, their own names on screen); the main loadout's gadget never rides into a game
+	gadgets = { "frag", "medkit" },
 }
 
 return ZM

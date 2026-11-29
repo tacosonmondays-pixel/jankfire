@@ -488,7 +488,7 @@ local function intro(a: Model)
 			{ "1  REVOLVER", 0.06, 0.25, 0.045 }, { "2  PISTOL", 0.06, 0.32, 0.045 }, { "3  SAWED-OFF", 0.06, 0.39, 0.045 },
 			{ "4  LEFTY & RIGHTY", 0.06, 0.46, 0.045 }, { "BONUS PAY", 0.71, 0.25, 0.045 }, { "HEAD MONEY", 0.71, 0.32, 0.045 },
 			{ "HOLD ON", 0.71, 0.39, 0.045 }, { "MENDER", 0.71, 0.46, 0.045 }, { "BOARD UP", 0.71, 0.53, 0.045 },
-			{ "SCROUNGER", 0.71, 0.60, 0.045 }, { "> PICK A SIDEARM AND A PASSIVE_", 0.05, 0.86, 0.05, true }, { "READY", 0.72, 0.86, 0.06, true } }
+			{ "SCROUNGER", 0.71, 0.60, 0.045 }, { "> PICK A SIDEARM, A GADGET AND A PASSIVE_", 0.05, 0.86, 0.05, true }, { "READY", 0.72, 0.86, 0.06, true } }
 		for _, rw in rows do
 			local l = Instance.new("TextLabel")
 			l.BackgroundTransparency = 1; l.Text = rw[1]; l.FontFace = mono; l.TextScaled = true

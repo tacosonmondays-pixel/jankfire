@@ -21,6 +21,8 @@ local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local ZM = require(Shared:WaitForChild("ZM"))
 local Weapons = require(Shared:WaitForChild("Weapons"))
 
+local Utility = require(script.Parent:WaitForChild("Utility"))
+
 local ZombieBrief = {}
 local W = Weapons.list
 local B = ZM.BRIEF
@@ -63,7 +65,7 @@ function ZombieBrief.install(Z: any)
 		local rows = {}
 		for _, m in g.members do
 			table.insert(rows, {
-				n = m.name, w = m.startGun or (if m.bot then m.bot.gun else ZM.R.startGuns[1]), p = m.passive or "",
+				n = m.name, w = m.startGun or (if m.bot then m.bot.gun else ZM.R.startGuns[1]), p = m.passive or "", g = m.gadget or "",
 				r = m.p == nil or b.ready[m] == true, bot = m.p == nil, id = if m.p then m.p.UserId else 0,
 			})
 		end
@@ -94,9 +96,18 @@ function ZombieBrief.install(Z: any)
 		for _, m in hs do if not b.ready[m] then return end end
 		close(g, "ready")
 	end
-	-- a pick: the sidearm re-kits you (nothing's bought yet: it's before round 1), the passive is a name
-	local function apply(g: any, m: any, w: string?, p: string?)
+	-- the gadget in your hands is the game's (29 Nov 2026): the one picked here, the first by default
+	local function gadget(m: any)
+		if m.p and m.f and m.gadget then pcall(Utility.pick, m.f, m.gadget, true) end
+	end
+	-- a pick: the sidearm re-kits you (nothing's bought yet: it's before round 1), the passive is a name, the gadget goes in
+	local function apply(g: any, m: any, w: string?, p: string?, gd: string?)
 		local changed = false
+		if gd and table.find(B.gadgets, gd) and m.gadget ~= gd then
+			m.gadget = gd
+			gadget(m)
+			changed = true
+		end
 		if w and table.find(B.sidearms, w) and W[w] and m.startGun ~= w then
 			m.startGun = w
 			X.freshKit(m)
@@ -110,6 +121,7 @@ function ZombieBrief.install(Z: any)
 		if m.p then
 			m.p:SetAttribute("ZmSidearm", m.startGun)
 			m.p:SetAttribute("ZmPassive", m.passive)
+			m.p:SetAttribute("ZmGadget", m.gadget)
 		end
 		if changed then squad(g) end
 	end
@@ -123,6 +135,12 @@ function ZombieBrief.install(Z: any)
 			if m.p then
 				m.p:SetAttribute("ZmSidearm", nil)
 				m.p:SetAttribute("ZmPassive", nil)
+				m.p:SetAttribute("ZmGadget", nil)
+				-- (the main loadout's gadget waits outside: put back at the end, the stop hook)
+				local it = m.p:GetAttribute("Item")
+				m.mainItem = if type(it) == "string" then it else nil
+				m.gadget = B.gadgets[1]
+				gadget(m)
 			else
 				m.passive = B.order[math.random(1, #B.order)] -- (a bot picks at random)
 			end
@@ -204,7 +222,8 @@ function ZombieBrief.install(Z: any)
 		if t - (b.last[p] or -math.huge) < 0.08 then return end -- (a re-kit per pick: not every frame)
 		b.last[p] = t
 		if msg.k == "bpick" then
-			apply(g, m, if type(msg.w) == "string" then msg.w else nil, if type(msg.p) == "string" then msg.p else nil)
+			apply(g, m, if type(msg.w) == "string" then msg.w else nil, if type(msg.p) == "string" then msg.p else nil,
+				if type(msg.g) == "string" then msg.g else nil)
 		else
 			b.ready[m] = true
 			squad(g)
@@ -225,6 +244,19 @@ function ZombieBrief.install(Z: any)
 		end
 	end)
 
+	-- the gadget stays the game's through a fresh kit (out and back); the main loadout's comes back at the end
+	chain("fresh", function(_r: any, _g: any, m: any)
+		gadget(m)
+		return nil
+	end)
+	chain("stop", function(_r: any, g: any)
+		for _, m in g.members do
+			if m.p and m.f and m.mainItem then pcall(Utility.pick, m.f, m.mainItem, true) end
+			if m.p then m.p:SetAttribute("ZmGadget", nil) end
+		end
+		return nil
+	end)
+
 	-- ---------------------------------------------------------------- Studio test ops
 	chain("test", function(r: any, op: string, a: any, bArg: any)
 		if r ~= nil then return nil end
@@ -241,9 +273,9 @@ function ZombieBrief.install(Z: any)
 		if not b then return nil end
 		local m = if typeof(a) == "Instance" and a:IsA("Player") then memberOf(g, a) else nil
 		if op == "bpick" and m and type(bArg) == "string" then
-			local w, ps = string.match(bArg, "^([^:]*):?(.*)$")
-			apply(g, m, if w ~= "" then w else nil, if ps ~= "" then ps else nil)
-			return { m.startGun, m.passive }
+			local w, ps, gd = string.match(bArg, "^([^:]*):?([^:]*):?(.*)$")
+			apply(g, m, if w ~= "" then w else nil, if ps ~= "" then ps else nil, if gd ~= "" then gd else nil)
+			return { m.startGun, m.passive, m.gadget }
 		elseif op == "bready" and m then
 			b.ready[m] = true; squad(g); allReady(g); return true
 		elseif op == "bclose" then
