@@ -371,11 +371,21 @@ local function buildBuys(a: Instance?)
 		p.CFrame = cf
 		p.Parent = f
 	end
+	-- (29 Nov 2026, the owner, live: the wall guns "aren't mounted properly and clip into other walls or props") the
+	-- wall's own face from a ray against the school's solid walls (a marker can sit a little off it): the outline lies on
+	-- it, and the gun is seated by its own deepest point a hair off it, whatever the gun's depth
+	local solid = a and a:FindFirstChild("Solid")
+	local wallRay = RaycastParams.new()
+	wallRay.FilterType = Enum.RaycastFilterType.Include
+	wallRay.FilterDescendantsInstances = { solid or a :: Instance }
 	for _, m in wb:GetChildren() do
 		if not m:IsA("BasePart") then continue end
 		local wid = tostring(m:GetAttribute("Weapon") or "")
 		local cf = m.CFrame -- (LookVector out of the wall)
-		local face = cf * CFrame.new(0, 0, -0.07)
+		local n = cf.LookVector
+		local hit = workspace:Raycast(cf.Position + n * 1.2, -n * 2.6, wallRay)
+		if hit and math.abs(hit.Normal:Dot(n)) > 0.9 then cf = cf + (hit.Position - cf.Position) end -- (on the face)
+		local face = cf * CFrame.new(0, 0, -0.04)
 		local w, h, t = 5.2, 2.6, 0.12
 		bar(face * CFrame.new(0, h / 2, 0), Vector3.new(w + t, t, 0.05))
 		bar(face * CFrame.new(0, -h / 2, 0), Vector3.new(w + t, t, 0.05))
@@ -390,6 +400,17 @@ local function buildBuys(a: Instance?)
 			;(g :: Model):PivotTo(CFrame.lookAt(at, at + cf.RightVector)) -- (lying along the wall, side on)
 			local _, size = (g :: Model):GetBoundingBox()
 			if size.Magnitude > 7 then (g :: Model):ScaleTo(math.max(0.3, 6.5 / size.Magnitude)) end -- (a long gun fits the outline)
+			-- seated: its deepest corner 0.06 off the wall's face
+			local deep = math.huge
+			for _, d in (g :: Model):GetDescendants() do
+				if d:IsA("BasePart") then
+					local c, hs = d.CFrame, d.Size / 2
+					for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+						deep = math.min(deep, (c * Vector3.new(sx * hs.X, sy * hs.Y, sz * hs.Z) - cf.Position):Dot(n))
+					end end end
+				end
+			end
+			if deep < math.huge then (g :: Model):PivotTo((g :: Model):GetPivot() + n * (0.06 - deep)) end
 			;(g :: Model).Parent = f
 		end
 		local lampPart = Instance.new("Part")

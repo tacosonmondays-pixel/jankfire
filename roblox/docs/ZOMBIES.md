@@ -850,3 +850,14 @@ segments and a faint emission; boxes pre-filled with :Emit so nothing fades up).
   over for 10 s. Seen: the three bots on three different lobby windows at the start (only the lobby open).
 - **join-load's parked spares:** `source(name)` also returns a school parked in ServerStorage.MapSpares.
 - **Trap, recordings:** Studio empties tmp-capture-storage/mcp when Play stops: copy each MP4 out before stopping.
+- **Turn 2 (v1692):** the wall guns (ZombiesClient buildBuys) now sit on the wall's own face (a ray against the school's
+  Solid, the marker can be off it) with the outline on it and each gun seated by its deepest corner 0.06 off the wall,
+  whatever its depth. A real down (JankTest "hurt") and a bot's revive: the client got Equip(revolver) from standUp and
+  the revolver's shots were taken after (mag 6 -> 3 kept). With the doors open and zombies about, the bots took posts
+  in three rooms away from the player (weights, gym, the court), bought a sawed-off and an SMG and boarded. Trap: with
+  `max 0` no player flow field is built, so bots find no post (they keep with the squad); test posts with zombies about.
+  One down in the test bled out with the bots ~8 studs off (not explained; the next revive took 4 s). Clip on the school:
+  30 doorways clear, 0 doors cutting; 12 overlaps inside the merged kit meshes (sc_extb into hedges / furniture /
+  frames, sc_furn_G 0.29 into the lobby's window wall at x 0): needs a school_models.py kit pass. ZFight not run.
+  Clips: side notes zombies-window-barrier-planks-29nov.mp4 (dark: night through the window), zombies-box-4th-slot-29nov.mp4;
+  sheet 26-zombies-live-fixes-29nov.jpg.
