@@ -9,6 +9,7 @@
 --                   but differnt", of another game's shop; ours in our own form)
 --   pose            a bundle's hero: your avatar posed with its gun over a backdrop (the owner: "like the backdrop they
 --                   have character render in a dynamic pose holding a weapon and then little boxes")
+--   huntCard        HOUSE HUNT's unlocks on CONTAINERS, under the spray sets (29 Nov: found and gifted from the hub)
 return function(C: any): any
 	local UI, S, V, T, Shop, Till, Purse, Money, ShopUI = C.UI, C.S, C.V, C.T, C.Shop, C.Till, C.Purse, C.Money, C.ShopUI
 	local card, rarityColor, txt, button, new, itemChip, play, commas = C.card, C.rarityColor, C.txt, C.button, C.new, C.itemChip, C.play, C.commas
@@ -600,6 +601,22 @@ return function(C: any): any
 		end
 		head("CRATES AND BAGS"); row(top, 2)
 		head("SPRAY SETS"); row(sprays, 3)
+		-- (29 Nov: HOUSE HUNT's unlocks, X.huntCard: three to a row, two on a phone)
+		for _, hnd in X.huntMounts do pcall(hnd.destroy) end
+		table.clear(X.huntMounts)
+		if type(Shop.hunt) == "table" and #Shop.hunt > 0 then
+			head("HOUSE HUNT")
+			local per = if k then 2 else 3
+			local hw = (W - (per - 1) * gap) / per
+			local hh = if k then 240 else 320
+			for i, o in Shop.hunt do
+				local col = (i - 1) % per
+				if i > 1 and col == 0 then y += hh + gap end
+				local c = X.huntCard(s, o)
+				c.Position = UDim2.fromOffset(4 + col * (hw + gap), y); c.Size = UDim2.fromOffset(hw, hh)
+			end
+			y += hh + gap
+		end
 		s.CanvasSize = UDim2.fromOffset(0, y)
 	end
 
@@ -740,6 +757,101 @@ return function(C: any): any
 			b.MouseButton1Click:Connect(function() if sell then ShopUI.prompt(o) else ShopUI.tab("coins") end end)
 		end
 	end
+
+	-- ==================================================================== HOUSE HUNT (29 Nov 2026)
+	-- the owner's exception to THE ROBUX RULE (Shop.MONEY.hunt; owned for good in Purchases' ledger), on CONTAINERS so
+	-- hub players find and gift them without walking to the house. a card each: the item's picture (its product's own
+	-- approved render), or for PUSH, SUPER PUSH and PUNCH two dummies looping the move (HuntMovePreview, the owner: "ew
+	-- don't use hands! use like dummies that repeat the motion"; a plain panel while that module isn't in the place).
+	-- then its name, how it's had, and its price: Robux (Roblox's prompt, ShopUI.prompt) with GIFT beside it, or PUSH's
+	-- coins (Purchases "hunt"). OWNED once you have it (the player attribute HuntOwn; a + one counts for its base)
+	X.huntMounts = {} :: { any }
+	X.HUNT_PIC = { hunt_medkit = 116971817904148, hunt_taser = 139981502826752, hunt_propgun = 127766467133516,
+		hunt_medkit_plus = 135468202215940, hunt_taser_plus = 71922339381788, hunt_propgun_plus = 83075594641534 } :: { [string]: number }
+	X.HUNT_MOVE = { hunt_push = "push", hunt_superpush = "superpush", hunt_punch = "punch" } :: { [string]: string }
+	function X.huntOwned(id: string): boolean
+		local list = "," .. tostring(me:GetAttribute("HuntOwn") or "") .. ","
+		return string.find(list, "," .. id .. ",", 1, true) ~= nil or string.find(list, "," .. id .. "_plus,", 1, true) ~= nil
+	end
+	local Hud: any = nil
+	local function callout(t: string)
+		if Hud == nil then local ok, m = pcall(require, script.Parent:WaitForChild("Hud", 5)); Hud = if ok then m else false end
+		if Hud then pcall(Hud.callout, t, 1.4) end
+	end
+	local PIC_BG = Color3.fromRGB(60, 62, 67) -- (the approved renders' own backdrop: no square shows round them)
+	function X.huntCard(parent: Instance, o: any): Frame
+		local m = (if type(Shop.huntPrice) == "function" then Shop.huntPrice(o.id) else nil) or {}
+		local c = new("Frame", { Name = "Hunt_" .. o.id, BackgroundColor3 = T.CARD, BorderSizePixel = 0 }, parent) :: Frame
+		T.corner(c)
+		local pic = new("Frame", { Name = "Pic", BackgroundColor3 = PIC_BG, BorderSizePixel = 0, ClipsDescendants = true,
+			Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -112) }, c)
+		T.corner(pic)
+		local mv = X.HUNT_MOVE[o.id]
+		if mv then
+			local mod = script.Parent:FindFirstChild("HuntMovePreview")
+			if mod and mod:IsA("ModuleScript") then
+				local ok, M = pcall(require, mod)
+				if ok and type(M) == "table" and type(M.mount) == "function" then
+					local ok2, hnd = pcall(M.mount, pic, mv, { bg = PIC_BG })
+					if ok2 and type(hnd) == "table" then table.insert(X.huntMounts, hnd) end
+				end
+			end
+		elseif X.HUNT_PIC[o.id] then
+			new("ImageLabel", { Name = "Img", BackgroundTransparency = 1, Position = UDim2.fromScale(0.08, 0.04), Size = UDim2.fromScale(0.84, 0.92),
+				ScaleType = Enum.ScaleType.Fit, Image = "rbxassetid://" .. X.HUNT_PIC[o.id] }, pic)
+		end
+		local name = txt(c, string.upper(o.name), 20, T.TEXT, T.FONT_HEAVY)
+		name.Position = UDim2.new(0, 14, 1, -96); name.Size = UDim2.new(1, -28, 0, 24)
+		local base = if m.base then Shop.huntPrice(m.base) else nil
+		local what = if base then "Yours to keep. Includes the " .. string.lower(base.name) .. "."
+			elseif m.perRound then ("Yours to keep, or %d coins a round."):format(m.perRound)
+			else "Yours to keep."
+		local sub = txt(c, what, 13, T.MUTED, T.FONT_BOLD)
+		sub.Position = UDim2.new(0, 14, 1, -70); sub.Size = UDim2.new(1, -28, 0, 16)
+		local bar = new("Frame", { Name = "Bar", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 1, -50), Size = UDim2.new(1, 0, 0, 46) }, c)
+		local sell = Shop.ROBUX == true and not Shop.free()
+		local canGift = sell and Shop.giftsOn() and Shop.giftable(o) and Shop.productFor(o) ~= nil
+		if canGift then
+			local g = button(bar, "GIFT", "dark", UDim2.fromOffset(84, 32), UDim2.new(0, 14, 0.5, -18))
+			g.face.MouseButton1Click:Connect(function() ShopUI.showGift(o.id) end)
+		end
+		if X.huntOwned(o.id) then
+			local l = txt(bar, "OWNED", 15, T.MUTED, T.FONT_HEAVY, Enum.TextXAlignment.Right)
+			l.AnchorPoint = Vector2.new(1, 0.5); l.Position = UDim2.new(1, -16, 0.5, -2); l.Size = UDim2.fromOffset(120, 32)
+		elseif m.coins then
+			local have = Purse.of("brass")
+			local okB = have >= m.coins
+			priceBtn(bar, "brass", commas(m.coins), okB, if okB or have <= 0 then nil else "Need " .. commas(m.coins - have) .. " more", UDim.new(1, -14), 96).MouseButton1Click:Connect(function()
+				if not okB then ShopUI.tab("coins"); return end
+				local f = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
+				local r = f and f:FindFirstChild("Purchases")
+				if not (r and r:IsA("RemoteFunction")) then return end
+				task.spawn(function()
+					local ok, res = pcall(function() return (r :: RemoteFunction):InvokeServer("hunt", o.id) end)
+					if ok and type(res) == "table" and res.ok then
+						play("ting"); ShopUI.toast(string.upper(o.name) .. " UNLOCKED")
+					else
+						callout(string.upper(tostring(if ok and type(res) == "table" then res.why or "couldn't buy it" else "couldn't buy it")))
+					end
+				end)
+			end)
+		else
+			local okR = sell and Shop.productFor(o) ~= nil
+			priceBtn(bar, nil, ROBUX .. " " .. commas(o.robux or 0), okR, nil, UDim.new(1, -14), 112).MouseButton1Click:Connect(function()
+				if okR then ShopUI.prompt(o) end
+			end)
+		end
+		return c
+	end
+	-- (owned changes the cards; the moving previews stop when the shop shuts)
+	me:GetAttributeChangedSignal("HuntOwn"):Connect(function()
+		if S.open and S.tab == "containers" then pcall(X.boxes) end
+	end)
+	me:GetAttributeChangedSignal("ShopOpen"):Connect(function()
+		if me:GetAttribute("ShopOpen") == true then return end
+		for _, hnd in X.huntMounts do pcall(hnd.destroy) end
+		table.clear(X.huntMounts)
+	end)
 
 	-- ==================================================================== a title, as it shows on your player card
 	-- (27 Nov 2026, the UI critic: the title's picture "reads as a placeholder": a dark slab with a word on it). a title's
