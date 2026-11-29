@@ -501,6 +501,28 @@ function B.importIntro(id: number?): string
 	return ("intro kit %d: %d models%s: %s"):format(aid, #names, if bad > 0 then ", " .. bad .. " unnamed" else "", table.concat(names, ", "))
 end
 
+-- (29 Nov, the owner's move pictures: "use like dummies that repeat the motion") the dummy the move previews clone
+-- (client/HuntMovePreview): an R15 the engine makes from a plain HumanoidDescription, as the training range's dummies
+-- are (server/Dummies.luau), kept in the intro kit as MoveDummy (the engine only makes one on a server or in Edit)
+function B.moveDummy(): string
+	local HC = require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
+	local kit = game:GetService("ReplicatedStorage"):FindFirstChild(HC.INTRO.kit)
+	if not kit then return "NO INTRO KIT" end
+	local d = Instance.new("HumanoidDescription")
+	local grey = Color3.fromRGB(150, 154, 160)
+	d.HeadColor, d.TorsoColor, d.LeftArmColor, d.RightArmColor = grey, grey, grey, grey
+	d.LeftLegColor, d.RightLegColor = Color3.fromRGB(70, 74, 80), Color3.fromRGB(70, 74, 80)
+	local ok, m = pcall(function() return game:GetService("Players"):CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15) end)
+	if not ok or not m then return "COULDN'T MAKE ONE: " .. tostring(m) end
+	local old = kit:FindFirstChild("MoveDummy")
+	if old then old:Destroy() end
+	m.Name = "MoveDummy"
+	for _, x in m:GetDescendants() do if x:IsA("Script") or x:IsA("LocalScript") then x:Destroy() end end
+	m:PivotTo(CFrame.new())
+	m.Parent = kit
+	return ("MoveDummy: %d parts"):format(#m:GetDescendants())
+end
+
 -- (29 Nov) a kit's models INTO the intro kit, each replacing the one of the same name, the rest (the films' rooms) kept:
 -- the items kit (B.ITEMS: hiT_ / hiH_ / hiP_ pieces) without re-importing the rooms
 function B.importIntroExtra(id: number?): string

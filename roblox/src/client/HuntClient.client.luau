@@ -209,6 +209,21 @@ _ = UIS
 -- (HuntConfig.SHOP on) over each paid pick, on the lobby's tables and a round's, for you: owned for good = a tick; else
 -- its coins a round and its Robux to own. Icons and numbers only (the owner: no flavour text)
 local badges: { [BasePart]: BillboardGui } = {}
+-- (29 Nov, the owner: "use like dummies that repeat the motion") each move on the lobby's moves table shows two dummies
+-- doing it, its real clip on a loop (client/HuntMovePreview)
+local previews: { [BasePart]: { gui: BillboardGui, h: any } } = {}
+local MOVE_OF = { hunt_push = "push", hunt_superpush = "superpush", hunt_punch = "punch" }
+local function movePic(pt: BasePart, move: string)
+	if previews[pt] then return end
+	local mv = MOVE_OF[move]
+	local pm = script.Parent:FindFirstChild("HuntMovePreview")
+	if not (mv and pm) then return end
+	local ok, Prev = pcall(require, pm)
+	if not ok or not Prev then return end
+	local pb = new("BillboardGui", { Name = "HuntMovePic", Adornee = pt, Size = UDim2.fromOffset(150, 110), StudsOffset = Vector3.new(0, 2.1, 0),
+		LightInfluence = 0, MaxDistance = 30, ResetOnSpawn = false }, pg)
+	previews[pt] = { gui = pb, h = (Prev :: any).mount(pb, mv) }
+end
 local function tickMark(parent: Instance, order: number)
 	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(18, 18), LayoutOrder = order }, parent)
 	local col = Color3.fromRGB(132, 214, 150)
@@ -232,7 +247,8 @@ local function badgeFor(pt: BasePart)
 			pr.Enabled = not HC.ownsAttr(me, pr:GetAttribute("HuntBuy"), false) and not HC.ownsAttr(me, (pr:GetAttribute("HuntBuy") :: string) .. "_plus", false)
 		end
 	end
-	local bb = new("BillboardGui", { Name = "HuntPrice", Adornee = pt, Size = UDim2.fromOffset(160, 30), StudsOffset = Vector3.new(0, 3.3, 0),
+	if type(move) == "string" then movePic(pt, move) end
+	local bb = new("BillboardGui", { Name = "HuntPrice", Adornee = pt, Size = UDim2.fromOffset(160, 30), StudsOffset = Vector3.new(0, if type(move) == "string" then 4.1 else 3.3, 0),
 		LightInfluence = 0, MaxDistance = 40, ResetOnSpawn = false }, pg)
 	local f = new("Frame", { BackgroundColor3 = Color3.fromRGB(16, 17, 21), BackgroundTransparency = 0.18, BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 28), AutomaticSize = Enum.AutomaticSize.X }, bb)
@@ -299,6 +315,8 @@ end)
 workspace.DescendantRemoving:Connect(function(d)
 	local bb = badges[d :: any]
 	if bb then bb:Destroy(); badges[d :: any] = nil end
+	local pv = previews[d :: any]
+	if pv then pcall(pv.h.destroy); pv.gui:Destroy(); previews[d :: any] = nil end
 end)
 me:GetAttributeChangedSignal("HuntOwn"):Connect(badgeAll)
 ReplicatedStorage:GetAttributeChangedSignal("HuntShopTest"):Connect(function() badgeAll(); if me:GetAttribute("Hunt") ~= nil then fillStrip() end end)
