@@ -550,7 +550,7 @@ for (x, z) in ((-26, 30), (-26, 12), (-50, 28), (-50, 14)): SPAWNS.append((x, G0
 for (x, z) in ((-30, -10), (-50, -32), (-18, -14), (-34, -36)): SPAWNS.append((x, G0, z, 0, 1))
 for (x, z) in ((24, 34), (46, 34), (24, 10), (46, 10)): SPAWNS.append((x, G0, z, 0, -1))
 EXIT = dict(door='front', at=(0.0, G0, 46.0))            # the front door: BACK TO HUB (on the porch, just outside it)
-BOARD = dict(at=(-11.97, G0 + 6.4, 9.0), face=(1, 0, 0), size=(9, 6))   # (29 Nov, wall-mount: 0.15 off the wall's face at -12.0, not 0.5)    # the round board, on the hall's west wall
+BOARD = dict(at=(-11.97, G0 + 6.4, 8.8), face=(1, 0, 0), size=(7.4, 5.2))   # (29 Nov, wall-mount: 0.15 off the wall's face at -12.0, not 0.5; Studio v1696: 9 wide its face ran over the arch's casing at z 14, so 7.4 between the corner and the casing)    # the round board, on the hall's west wall
 SWITCHES = []     # (room, x, y, z, face x, face z): a light switch by each room's door, 4.6 over its floor
 def sw(rid, x, z, fx, fz):
     lv = [r for r in ROOMS if r['id'] == rid][0]['lv']
@@ -746,7 +746,11 @@ def wall_mount():
         hs = (5.5 * sq,) if kind == 'coatrack' else (sy * 0.3, sy * 0.7)
         test(kind, cx, y, cz, [(cx + bx * back + ax * u, y + h, cz + bz * back + az * u) for u in (-sx * 0.4, 0.0, sx * 0.4) for h in hs])
     bx, by, bz = BOARD['at']; fx, fy, fz = BOARD['face']
-    test('board', bx, by, bz, [(bx - fx * 0.35 - fz * u, by + dy, bz - fz * 0.35 + fx * u) for u in (-3.5, 0.0, 3.5) for dy in (-2.0, 2.0)])
+    # (its frame's edges, 0.5 past the face, and a casing's 0.9 beyond them: wall, not an opening; Studio v1696 caught
+    # the face over the hall arch's casing)
+    bw, bh = BOARD['size']
+    ue = bw / 2 + 0.5 + 0.9
+    test('board', bx, by, bz, [(bx - fx * 0.35 - fz * u, by + dy, bz - fz * 0.35 + fx * u) for u in (-ue, -bw / 2, 0.0, bw / 2, ue) for dy in (-bh / 2, bh / 2)])
     return bad
 
 def spawn_check():

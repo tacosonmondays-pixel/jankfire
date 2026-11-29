@@ -584,7 +584,7 @@ return {
 		fridges = { { 55.5, 0, 0.5, 3 } },
 		fun = { { "washer", 9.3, 0, -37, 3 }, { "washer", 9.3, 0, -31.5, 3 }, { "stove", 55.5, 0, -20, 3 }, { "coffeemaker", 56.2, 3.2, -32, 3 }, { "toaster", 56.2, 3.2, -27.5, 3 }, { "grill", 34, 0, -61, 0 } },
 		tramp = { x = -24, z = -104, r = 13, top = 2.6, y = -1.5 },
-		board = { at = {-11.97, 6.4, 9}, face = {1, 0, 0}, size = {9, 6} },
+		board = { at = {-11.97, 6.4, 8.8}, face = {1, 0, 0}, size = {7.4, 5.2} },
 		exit = { door = "front", at = {0, 0, 46} },
 		zone = {-88, -8, -156, 112, 160, 98},
 		rooms = { { "entry", "Hall", "G", -12, 4, 12, 40 }, { "living", "Living Room", "G", -58, 2, -13, 40 }, { "family", "Family Room", "G", -58, -40, -13, 1 }, { "passage", "Hall", "G", -3.5, -12, 3.5, 4 }, { "wc", "Cloakroom", "G", -12, -12, -4.5, 3 }, { "coats", "Coat Closet", "G", 4.5, -12, 12, 3 }, { "backhall", "Back Hall", "G", -12, -40, 12, -13 }, { "dining", "Dining Room", "G", 13, 4.5, 58, 40 }, { "kitchen", "Kitchen", "G", 13, -40, 58, 3.5 }, { "garage", "Garage", "G", 60, -10, 102, 40 }, { "gallery", "Landing", "U", -12, -23, 12, 40 }, { "mainbed", "Main Bedroom", "U", -58, 10, -13, 40 }, { "ensuite", "Bathroom", "U", -58, -8, -36, 9 }, { "closet", "Walk-in Closet", "U", -35, -8, -13, 9 }, { "kidsbed", "Kids' Room", "U", -58, -40, -13, -9 }, { "guestbed", "Guest Room", "U", 13, 12, 58, 40 }, { "study", "Study", "U", 13, -8, 58, 11 }, { "playroom", "Playroom", "U", 13, -40, 58, -9 }, { "bath", "Bathroom", "U", -12, -40, 12, -24 } },

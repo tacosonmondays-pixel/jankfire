@@ -178,11 +178,38 @@ local function fillStrip()
 	end
 end
 local showUntil = 0
+-- (29 Nov, Studio v1696: in the house's lobby the hub's dock sat over the strip) the strip rides above the dock's
+-- buttons (HubStack marks them Docked) while they show; a second's look, only while the strip is up
+local dockAt = 0
+local function overDock()
+	if os.clock() - dockAt < 1 then return end
+	dockAt = os.clock()
+	local inset = game:GetService("GuiService"):GetGuiInset().Y
+	local top = math.huge
+	for _, d in pg:GetDescendants() do
+		if d:IsA("GuiObject") and d:GetAttribute("Docked") and d.AbsoluteSize.Y > 0 then
+			local shown, a = true, d :: Instance?
+			while a and a:IsA("GuiObject") do
+				if not (a :: GuiObject).Visible then shown = false; break end
+				a = a.Parent
+			end
+			local sg = d:FindFirstAncestorOfClass("ScreenGui")
+			if shown and sg and sg.Enabled then
+				top = math.min(top, d.AbsolutePosition.Y + (if sg.IgnoreGuiInset then 0 else inset))
+			end
+		end
+	end
+	local vh = strip.AbsoluteSize.Y
+	local off = -28
+	if top < math.huge and vh > 0 then off = math.min(-28, -(vh - top) - 10) end
+	if row.Position.Y.Offset ~= off then row.Position = UDim2.new(0.5, 0, 1, off) end
+end
 local function update()
 	local inMode = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
 	local held = false
 	pcall(function() held = Binds.down("keys") end)
 	strip.Enabled = inMode and (os.clock() < showUntil or held) and me:GetAttribute("LoadoutOpen") == nil
+	if strip.Enabled then overDock() end
 end
 -- (an owned move or a locked tap: the strip again, as it is now)
 me:GetAttributeChangedSignal("HuntOwn"):Connect(function() if me:GetAttribute("Hunt") ~= nil then fillStrip() end end)

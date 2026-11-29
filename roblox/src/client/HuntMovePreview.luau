@@ -85,7 +85,21 @@ function P.mount(parent: GuiObject, move: string, opts: any?): { destroy: () -> 
 	local B0 = CFrame.new(4.4, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
 	a:PivotTo(A0); b:PivotTo(B0)
 	a.Parent = wm; b.Parent = wm
-	cam.CFrame = CFrame.lookAt(Vector3.new(5.5, 2.4, 11.5), Vector3.new(2.2, 0.2, 0))
+	-- (29 Nov, Studio v1696: the fixed camera cut both dummies at the frame's edges) framed from the two bodies' boxes,
+	-- with the knock-back's room past the one taking it, from the same three-quarter side
+	do
+		local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+		for _, m in { a, b } do
+			local cf, s = m:GetBoundingBox()
+			local half = Vector3.new(math.max(s.X, s.Z), s.Y, math.max(s.X, s.Z)) / 2
+			lo = lo:Min(cf.Position - half); hi = hi:Max(cf.Position + half)
+		end
+		hi += Vector3.new(1.6, 0, 0)
+		local c = (lo + hi) / 2
+		local r = (hi - lo).Magnitude / 2
+		local dist = r / math.sin(math.rad(cam.FieldOfView / 2)) * 0.9
+		cam.CFrame = CFrame.lookAt(c + Vector3.new(3.3, 2.2, 11.5).Unit * dist, c)
+	end
 	local function track(m: Model, id: number?): AnimationTrack?
 		local hum = m:FindFirstChildOfClass("Humanoid")
 		local an = hum and hum:FindFirstChildOfClass("Animator")
