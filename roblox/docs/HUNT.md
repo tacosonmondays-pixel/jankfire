@@ -644,7 +644,7 @@ its own session.
   goes back to the web port (`VP.hunt_car`; the owner on the toy hatchback of f3c1cce: "Web port car looked better").
   Back on it since 00edcce (props2's DRAW2 has no car; the toy hatchback only behind `--toy-car`).
 - Kits to upload: **hunt_arch14** (arch15 is the same file) and **hunt_furn19** (202.7k triangles, the remodel, the mug
-  and the web-port car; the same file as hunt_furn17; **hunt_furn18 has the rejected toy hatchback: don't upload it**); the items kit is the notes folder's `holdout/hunt_items2.glb` (60.8k triangles, hiT_ / hiH_ / hiP_, final).
+  and the web-port car; hunt_furn17's pieces, only the ball's vertex data differs; **hunt_furn18 has the rejected toy hatchback: don't upload it**); the items kit is the notes folder's `holdout/hunt_items2.glb` (60.8k triangles, hiT_ / hiH_ / hiP_, final).
 
 **Waiting on Studio:**
 - Upload both kit halves (hunt_arch14, hunt_furn19), set HuntBuild's ARCH/FURN, push, then W.import > B.importExtra >
