@@ -272,12 +272,52 @@ local function giveMug(p: Player)
 	-- (any action puts it down: the client tells us on a jump or a move; a hit or a round, here)
 	task.delay(120, function() if mugs[p] == m then HuntFun.dropMug(p) end end)
 end
+-- (29 Nov, the owner: "when you brew coffee it fills up then says like grab or something, and same with the toast") a
+-- slice of toast in the right hand, held like the mug (any action puts it down)
+local function giveToast(p: Player)
+	HuntFun.dropMug(p)
+	local ch = p.Character
+	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")) :: BasePart?
+	if not hand then return end
+	local m = Instance.new("Model"); m.Name = "HuntToast"
+	local at = hand.CFrame * CFrame.new(0, -0.55, -0.3) * CFrame.Angles(math.rad(-20), 0, 0)
+	local tf = ServerStorage:FindFirstChild("HuntTemplates")
+	local tpl = tf and tf:FindFirstChild("hx_toast")
+	if tpl then
+		for _, d in tpl:GetDescendants() do
+			if d:IsA("BasePart") then
+				local c = d:Clone()
+				c.CFrame = at * d.CFrame
+				c.Anchored = false; c.Massless = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
+				c.Parent = m
+				local wc = Instance.new("WeldConstraint"); wc.Part0 = hand; wc.Part1 = c; wc.Parent = c
+			end
+		end
+	else
+		local sl = part({ Name = "Slice", Size = Vector3.new(0.22, 0.85, 0.8), Color = Color3.fromRGB(196, 146, 88), Material = Enum.Material.SmoothPlastic,
+			Anchored = false, Massless = true }, m)
+		sl.CFrame = at
+		local cr = part({ Name = "Crust", Size = Vector3.new(0.24, 0.12, 0.82), Color = Color3.fromRGB(150, 98, 52), Anchored = false, Massless = true }, m)
+		cr.CFrame = at * CFrame.new(0, 0.42, 0)
+		for _, x in { sl, cr } do local wc = Instance.new("WeldConstraint"); wc.Part0 = hand; wc.Part1 = x; wc.Parent = x end
+	end
+	m.Parent = ch
+	mugs[p] = m
+	p:SetAttribute("HuntMug", true) -- (the same "something in hand" flag: the client puts it down on any action)
+	task.delay(120, function() if mugs[p] == m then HuntFun.dropMug(p) end end)
+end
 local function setupCoffee(anchor: BasePart)
 	local busy = false
 	local steam = part({ Name = "Steam", Size = Vector3.new(0.4, 0.4, 0.4), Transparency = 1, CFrame = anchor.CFrame * CFrame.new(0, anchor.Size.Y / 2, 0) }, anchor)
 	local pr = prompt(anchor, "BREW", 6, 0.2)
 	wireFor(pr, function(p: Player)
 		if busy or not free(p) then return end
+		if pr:GetAttribute("Ready") then -- (a full mug waiting: Take puts it in the hand that took it)
+			pr:SetAttribute("Ready", nil); pr.ActionText = "BREW"
+			giveMug(p)
+			sfx("loot_tick", anchor, 0.3)
+			return
+		end
 		busy = true; pr.Enabled = false
 		sfx("glug", anchor, 0.5)
 		local e = Instance.new("ParticleEmitter")
@@ -288,9 +328,10 @@ local function setupCoffee(anchor: BasePart)
 		task.wait(2.4)
 		e.Enabled = false
 		task.delay(2, function() e:Destroy() end)
-		if free(p) or p:GetAttribute("HuntFun") == nil then giveMug(p) end
+		-- (29 Nov: ready: the prompt says Take, and taking it puts the mug in that player's hand)
 		sfx("loot_tick", anchor, 0.4)
-		busy = false; pr.Enabled = true
+		pr.ActionText = "Take"; pr:SetAttribute("Ready", true); pr.Enabled = true
+		busy = false
 	end)
 end
 
@@ -379,18 +420,26 @@ local function setupToaster(anchor: BasePart)
 		table.insert(slices, s)
 	end
 	local busy = false
-	wireFor(prompt(anchor, "TOAST", 6, 0.2), function(p: Player)
+	local downs = {}
+	for i, sl in slices do downs[i] = sl.CFrame end
+	local tp = prompt(anchor, "TOAST", 6, 0.2)
+	wireFor(tp, function(p: Player)
 		if busy or not free(p) then return end
-		busy = true
+		if tp:GetAttribute("Ready") then -- (29 Nov: popped: Take puts a slice in the hand that took it, the rest go back down)
+			tp:SetAttribute("Ready", nil); tp.ActionText = "TOAST"
+			for i, sl in slices do TweenService:Create(sl, TweenInfo.new(0.25), { CFrame = downs[i] }):Play() end
+			giveToast(p)
+			sfx("loot_tick", anchor, 0.3)
+			return
+		end
+		busy = true; tp.Enabled = false
 		sfx("loot_tick", anchor, 0.35)
 		task.wait(2)
 		sfx("loot_pop", anchor, 0.5)
-		for _, s in slices do
-			local down = s.CFrame
-			TweenService:Create(s, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = down * CFrame.new(0, 0.9, 0) }):Play()
-			task.delay(0.6, function() TweenService:Create(s, TweenInfo.new(0.3), { CFrame = down }):Play() end)
+		for i, sl in slices do
+			TweenService:Create(sl, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = downs[i] * CFrame.new(0, 0.55, 0) }):Play()
 		end
-		task.wait(1)
+		tp.ActionText = "Take"; tp:SetAttribute("Ready", true); tp.Enabled = true
 		busy = false
 	end)
 end

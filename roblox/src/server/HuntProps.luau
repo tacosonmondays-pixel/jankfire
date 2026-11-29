@@ -51,7 +51,7 @@ local function roots(): { BasePart }
 end
 
 -- ------------------------------------------------------------------ doors
-type Door = { m: Model, hinge: BasePart, closed: CFrame, w: number, slide: number?, to: Vector3?, open: boolean, lastNear: number, tw: Tween? }
+type Door = { m: Model, hinge: BasePart, closed: CFrame, w: number, slide: number?, to: Vector3?, open: boolean, lastNear: number, tw: Tween?, pr: ProximityPrompt? }
 local function swingTo(d: Door, cf: CFrame, t: number)
 	if d.tw then d.tw:Cancel() end
 	local tw = TweenService:Create(d.hinge, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = cf })
@@ -66,7 +66,13 @@ local function openDoor(d: Door, from: Vector3)
 	d.open = true
 	local cf: CFrame
 	if d.slide then
-		cf = d.closed * CFrame.new(d.slide, 0, 0)
+		-- (lift and slide: back off the fixed half's plane first, then along the track behind it)
+		local back = d.closed * CFrame.new(0, 0, -0.4)
+		swingTo(d, back, 0.12)
+		task.delay(0.12, function() if d.open then swingTo(d, back * CFrame.new(d.slide, 0, 0), P.doorOpen * 1.4) end end)
+		if d.pr then d.pr.ActionText = "CLOSE" end
+		sfx("hunt_door_open", d.hinge, 0.5)
+		return
 	else
 		-- swing away from whoever walked into it: the leaf's front (+Z) side is n
 		local n = d.closed:VectorToWorldSpace(Vector3.zAxis)
@@ -76,12 +82,20 @@ local function openDoor(d: Door, from: Vector3)
 		cf = d.closed * CFrame.Angles(0, if side > 0 then math.pi / 2 else -math.pi / 2, 0)
 	end
 	swingTo(d, cf, P.doorOpen)
+	if d.pr then d.pr.ActionText = "CLOSE" end
 	sfx("hunt_door_open", d.hinge, 0.5)
 end
 local function shutDoor(d: Door)
 	if not d.open then return end
 	d.open = false
-	swingTo(d, d.closed, P.doorOpen * 1.3)
+	if d.slide then
+		local back = d.closed * CFrame.new(0, 0, -0.4)
+		swingTo(d, back, P.doorOpen * 1.4)
+		task.delay(P.doorOpen * 1.4, function() if not d.open then swingTo(d, d.closed, 0.12) end end)
+	else
+		swingTo(d, d.closed, P.doorOpen * 1.3)
+	end
+	if d.pr then d.pr.ActionText = "OPEN" end
 	sfx("hunt_door_shut", d.hinge, 0.45)
 end
 
@@ -111,6 +125,25 @@ local function rollup(gf: Instance)
 end
 
 local roomLight: { [string]: (boolean?) -> () } = {} -- (29 Nov: a room's switch by name, for Studio tests: HuntProps.light)
+-- (29 Nov, the owner: "the ceiling lights i can see dont turn off!") a room's glowing pieces: the kit's hh_glow_<room>
+-- models (the fittings' discs, the coves), and any Neon or lit part under its lamps; off = plain and dimmed, kept to
+-- put back exactly
+local GLOW_OFF = Color3.fromRGB(150, 146, 138)
+local function glowsOf(root: Instance, lights: Instance?, room: string): { BasePart }
+	local out = {}
+	local shell = root:FindFirstChild("Shell")
+	for _, m in (if shell then shell:GetChildren() else {}) do
+		if m.Name == "hh_glow_" .. room then
+			for _, d in m:GetDescendants() do if d:IsA("BasePart") then table.insert(out, d) end end
+		end
+	end
+	for _, lm in (if lights then lights:GetChildren() else {}) do
+		if lm:GetAttribute("Room") == room then
+			for _, d in lm:GetDescendants() do if d:IsA("BasePart") and d.Material == Enum.Material.Neon then table.insert(out, d) end end
+		end
+	end
+	return out
+end
 local function switches(root: Instance, sf: Instance)
 	local lights = root:FindFirstChild("Lights")
 	local on: { [string]: boolean } = {}
@@ -120,12 +153,20 @@ local function switches(root: Instance, sf: Instance)
 		if type(room) ~= "string" then continue end
 		on[room] = true
 		root:SetAttribute("Light_" .. room, true) -- (client/HuntLights darkens the room for anyone inside it while off)
+		local glows = glowsOf(root, lights, room)
+		local was: { [BasePart]: { m: Enum.Material, c: Color3 } } = {}
+		for _, g in glows do was[g] = { m = g.Material, c = g.Color } end
 		local function flip(v: boolean?)
 			on[room] = if v == nil then not on[room] else v
 			root:SetAttribute("Light_" .. room, on[room])
 			for _, lm in (if lights then lights:GetChildren() else {}) do
 				if lm:GetAttribute("Room") == room then
-					for _, l in lm:GetChildren() do if l:IsA("Light") then l.Enabled = on[room] end end
+					for _, l in lm:GetDescendants() do if l:IsA("Light") then l.Enabled = on[room] end end
+				end
+			end
+			for g, w in was do
+				if g.Parent then
+					if on[room] then g.Material = w.m; g.Color = w.c else g.Material = Enum.Material.SmoothPlastic; g.Color = GLOW_OFF end
 				end
 			end
 			sfx("hunt_switch", s, 0.6)
@@ -316,9 +357,24 @@ function HuntProps.wire(model: Instance): string
 		if not m:IsA("Model") or not m.PrimaryPart then continue end
 		local slide = m:GetAttribute("Slide")
 		local to = m:GetAttribute("SwingTo")
-		table.insert(doorList, { m = m, hinge = m.PrimaryPart, closed = m.PrimaryPart.CFrame, w = tonumber(m:GetAttribute("Width")) or 6,
+		local d: Door = { m = m, hinge = m.PrimaryPart, closed = m.PrimaryPart.CFrame, w = tonumber(m:GetAttribute("Width")) or 6,
 			slide = if type(slide) == "number" then slide else nil, to = if typeof(to) == "Vector3" then to else nil,
-			open = false, lastNear = -math.huge })
+			open = false, lastNear = -math.huge }
+		-- (29 Nov, the owner: "doors in general open but you cant close them back") the leaf's prompt opens and closes it,
+		-- away from whoever pressed it; nothing opens or shuts a door on its own any more
+		local leaf = m:FindFirstChild("Leaf") :: BasePart?
+		if leaf then
+			local pr = prompt(leaf, "OPEN", 8)
+			pr.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+			pr.Triggered:Connect(function(who: Player)
+				if d.open then shutDoor(d) else
+					local r = who.Character and who.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					openDoor(d, if r then r.Position else doorCentre(d))
+				end
+			end)
+			d.pr = pr
+		end
+		table.insert(doorList, d)
 		nd += 1
 	end
 	local gf = hf:FindFirstChild("Garage")
@@ -357,12 +413,7 @@ RunService.Heartbeat:Connect(function(dt)
 			local dd = (r.Position - c).Magnitude
 			if dd < nd then nearest, nd = r.Position, dd end
 		end
-		if nearest then
-			d.lastNear = now
-			if not d.open then openDoor(d, nearest) end
-		elseif d.open and now - d.lastNear > P.doorShut then
-			shutDoor(d)
-		end
+		if nearest then d.lastNear = now end -- (the prompt opens and shuts it: 29 Nov)
 	end
 end)
 

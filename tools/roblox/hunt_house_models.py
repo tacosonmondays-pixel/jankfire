@@ -168,9 +168,11 @@ def ceilings():
         K.B('hh_trim', TRIM, a, 10.8, b, c, 12.0, d, bev=0.2)
     for (a, b, c, d) in ((14.0, -12.5, 24.5, -11.0), (14.0, -3.0, 24.5, -1.5), (23.0, -12.5, 24.5, -1.5)):   # (judge round 3: the nook's)
         K.B('hh_trim', TRIM, a, 10.8, b, c, 12.0, d, bev=0.2)
-    for (a, b, c, d) in ((26.0, -22.0, 42.0, -14.0), (25.2, 15.2, 42.8, 28.8), (14.0, -11.0, 23.0, -3.0)):   # (judge round 4: lit coves)
+    # (29 Nov, the owner: "the lights get darker but the ceiling lights i can see dont turn off!": each cove's glow in its
+    # room's own model, hh_glow_<room>, which the room's switch dims)
+    for (a, b, c, d, rid) in ((26.0, -22.0, 42.0, -14.0, 'kitchen'), (25.2, 15.2, 42.8, 28.8, 'dining'), (14.0, -11.0, 23.0, -3.0, 'kitchen')):   # (judge round 4: lit coves)
         for (u0, v0, u1, v1) in ((a, b, c, b + 1.2), (a, d - 1.2, c, d), (a, b, a + 1.2, d), (c - 1.2, b, c, d)):
-            K.B('hh_lamp', 'b9ab94', u0, 11.82, v0, u1, 11.98, v1, bev=0.03, kind='neon', segs=1)   # (round 9: clipped white)
+            K.B('hh_glow_' + rid, 'b9ab94', u0, 11.82, v0, u1, 11.98, v1, bev=0.03, kind='neon', segs=1)   # (round 9: clipped white)
     for bx in (33.0, 46.0):                                           # (judge round 5: the kitchen's front half)
         K.B('hh_trim', TRIM, bx - 1.0, 10.6, -11.0, bx + 1.0, 12.0, 3.5, bev=0.3)
     # the stairwell's edge: a white fascia where the upper floor stops over the hall
@@ -804,7 +806,7 @@ def lights():
             continue
         if rid == 'garage':
             K.B('hh_lamp', 'f0efe9', x - 4.5, 12.4, z - 0.6, x + 4.5, 13.0, z + 0.6, bev=0.12)
-            K.B('hh_lamp', 'f6f3ea', x - 4.2, 12.2, z - 0.35, x + 4.2, 12.45, z + 0.35, bev=0.05, kind='neon')
+            K.B('hh_glow_' + rid, 'f6f3ea', x - 4.2, 12.2, z - 0.35, x + 4.2, 12.45, z + 0.35, bev=0.05, kind='neon')   # (its room's switch dims it)
             K.light('point', x, 11.2, z, (0, -1, 0), b, rng, 0, col); LIGHTROOMS.append((rid, x, 11.2, z))
             continue
         yc = y + 0.8
@@ -812,14 +814,14 @@ def lights():
             K.cyl('hh_lamp', '6e747c', x, 9.6, z, 0.3, yc - 9.6, segs=10, bev=0.06)
             K.cyl('hh_lamp', 'e8e1d2', x, 7.9, z, 1.6, 1.8, segs=24, bev=0.25)
             K.cyl('hh_lamp', '5a5e64', x, 9.6, z, 1.62, 0.15, segs=24, bev=0.04)
-            K.cyl('hh_lamp', 'fff1dc', x, 7.82, z, 1.35, 0.12, segs=24, bev=0.03, kind='neon')     # (judge round 2: it glows)
+            K.cyl('hh_glow_' + rid, 'fff1dc', x, 7.82, z, 1.35, 0.12, segs=24, bev=0.03, kind='neon')     # (judge round 2: it glows; its switch dims it)
             nook = abs(x - 18.7) < 0.1                                  # (judge round 3: the nook's blew its rug out)
             K.light('spot', x, 7.6, z, (0, -1, 0), 1.3 if nook else 3.0, 13 if nook else 16, 100 if nook else 105, 'ffd6a8')
             LIGHTROOMS.append((rid, x, 7.6, z))
             continue
         K.cyl('hh_lamp', 'f4efe6', x, yc - 1.0, z, 2.1, 1.0, segs=24, bev=0.35, r2=1.6)
         K.cyl('hh_lamp', 'b8a98f', x, yc - 0.15, z, 0.9, 0.15, segs=16, bev=0.05)
-        K.cyl('hh_lamp', 'fff1dc', x, yc - 1.08, z, 1.45, 0.1, segs=24, bev=0.03, kind='neon')       # (judge round 2: it glows)
+        K.cyl('hh_glow_' + rid, 'fff1dc', x, yc - 1.08, z, 1.45, 0.1, segs=24, bev=0.03, kind='neon')       # (judge round 2: it glows; its switch dims it)
         K.light('spot', x, yc - 1.3, z, (0, -1, 0), 2.0, rng, 130, 'ffdcb8'); LIGHTROOMS.append((rid, x, yc - 1.3, z))
     K.light('point', -54.6, 1.4, 21.0, (0, -1, 0), 1.8, 16.0, 0, 'ff9a52'); LIGHTROOMS.append(('living', -54.6, 1.4, 21.0))   # embers
     # the stairwell's pendant: a drum shade hung from the upper ceiling over the void

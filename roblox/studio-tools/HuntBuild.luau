@@ -65,15 +65,32 @@ local function templates(root: Instance): Folder
 	if shell then for _, m in shell:GetChildren() do if string.sub(m.Name, 1, 3) == "hx_" then m:Destroy() end end end
 	return tf
 end
--- the template's meshes, placed by `at` (their kit frame's origin = the template's own origin), welded to `to`
-local function hang(tf: Folder, name: string, at: CFrame, into: Instance, to: BasePart): number
+-- the template's meshes, placed by `at` (their kit frame's origin = the template's own origin), welded to `to`; fit =
+-- (w, h): stretched to fill that opening (29 Nov, the owner: "the door is too small for the frame"), a hair inside it
+local function hang(tf: Folder, name: string, at: CFrame, into: Instance, to: BasePart, fit: Vector2?): number
 	local tpl = tf:FindFirstChild(name)
 	if not tpl then return 0 end
+	local sx, sy = 1, 1
+	if fit then
+		local x1, y1 = 0, 0
+		for _, d in tpl:GetDescendants() do
+			if d:IsA("BasePart") then
+				x1 = math.max(x1, d.Position.X + d.Size.X / 2); y1 = math.max(y1, d.Position.Y + d.Size.Y / 2)
+			end
+		end
+		if x1 > 0.5 then sx = (fit.X - 0.04) / x1 end
+		if y1 > 0.5 then sy = (fit.Y - 0.03) / y1 end
+	end
 	local n = 0
 	for _, d in tpl:GetDescendants() do
 		if d:IsA("BasePart") then
 			local c = d:Clone()
-			c.CFrame = at * d.CFrame
+			if sx ~= 1 or sy ~= 1 then
+				c.Size = Vector3.new(d.Size.X * sx, d.Size.Y * sy, d.Size.Z)
+				c.CFrame = at * (CFrame.new(d.Position.X * sx, d.Position.Y * sy, d.Position.Z) * d.CFrame.Rotation)
+			else
+				c.CFrame = at * d.CFrame
+			end
 			c.Anchored = false; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.Massless = true
 			c.Parent = into
 			local w = Instance.new("WeldConstraint"); w.Part0 = to; w.Part1 = c; w.Parent = c
@@ -109,10 +126,10 @@ local function doors(H: any, O: Vector3, tf: Folder, into: Folder): number
 		leaf:SetAttribute("Mat", "wood")
 		local lw = Instance.new("WeldConstraint"); lw.Part0 = hinge; lw.Part1 = leaf; lw.Parent = leaf
 		local tname = TEMPLATE[d.kind] or "hx_doorint"
-		-- (the sliding glass door: its moving half sits a little inside the wall's middle, the fixed half outside it)
-		local tat = if d.kind == "slide" then at * CF(0, 0, -0.35) else at
-		if d.kind == "slide" then hinge.CFrame = tat; leaf.CFrame = tat * CF(leafW / 2, h / 2, 0) end
-		hang(tf, tname, tat, m, hinge)
+		-- (29 Nov, the owner: "sliding door isnt flush with the static door") the sliding glass door's moving half shut in
+		-- the wall's own plane beside the fixed half; HuntProps steps it back before it slides (lift and slide)
+		local tat = at
+		hang(tf, tname, tat, m, hinge, Vector2.new(leafW, h))
 		m:SetAttribute("Kind", d.kind); m:SetAttribute("Width", leafW); m:SetAttribute("Id", d.id)
 		if d.kind == "slide" then m:SetAttribute("Slide", leafW) end
 		if d.kind == "front" then m:SetAttribute("Front", true) end
@@ -301,8 +318,8 @@ end
 -- the architecture through W.import("HuntHouse", ARCH) as any arena, then the furniture and the moving pieces with
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
-B.ARCH = 117998428369834 -- (hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
-B.FURN = 78929002525195 -- (hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+B.ARCH = 85018732460420 -- (hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
+B.FURN = 92483882650104 -- (hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 133140881050625 -- (hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.FRIDGE_SY = 8.5 / 12 -- (tools/roblox/hunt_house_layout.py SQUASH.fridge: keep the two equal)
