@@ -105,7 +105,8 @@ H.PIANO = {
 -- THE HOUSE's swings (29 Nov, the owner: "can you also swing from them?"): pumping and the creak (HuntSwing.client); a
 -- recorded loop, Pro Sound Effects' slow wagon (metal jingling, squeaks), quiet and following the swing's speed
 H.SWING = {
-	pump = 1.7, damp = 0.35, capDeg = 60, wMax = 3.0, -- (rad/s added a second while pumping; the slowing; pumping stops past capDeg)
+	pump = 1.7, capDeg = 60, wMax = 3.0, -- (rad/s added a second while pumping; pumping stops past capDeg; its fastest)
+	k = 5.8, dampRide = 0.12, dampFree = 0.55, -- (the pendulum: g / L for a swing about 2.6 s; slowing with a rider, without)
 	creak = 9112892531, creakVol = 0.3,
 }
 
