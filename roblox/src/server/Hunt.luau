@@ -101,10 +101,19 @@ local HuntItems = require(script.Parent:WaitForChild("HuntItems")) :: any
 HuntMoves.weaponOf = HuntItems.weaponOf
 HuntMoves.onAct = HuntItems.unprop -- (a prop gun's disguise breaks when its wearer attacks or is downed)
 HuntMoves.onDowned = function(f: any) if f.kind == "player" then HuntItems.unprop(f.ref) end end
+local Quests: any = nil -- (29 Nov: the quest "Catch the hunter with a trap, taser or shove")
 HuntMoves.landed = function(p: Player, f: any, kind: string)
 	local m = HuntRound.member(f)
 	if m and m.role == "gunman" then
 		HuntItems.score(p, if kind == "push" or kind == "superpush" then HC.POINTS.push else HC.POINTS.punch)
+		if kind == "push" or kind == "superpush" then
+			if Quests == nil then
+				local qm = script.Parent:FindFirstChild("Quests")
+				local ok, q = pcall(function() return if qm then require(qm) else nil end)
+				Quests = if ok and q then q else false
+			end
+			if Quests and Quests.bump then pcall(Quests.bump, p, "huntcatch", 1) end
+		end
 	end
 end
 HuntMoves.extra = function(p: Player): { any }

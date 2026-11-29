@@ -108,12 +108,23 @@ local function gunRoot(): BasePart?
 	local m = gunmanOf()
 	return m and m.alive and m.f.alive and Fight.root(m.f) or nil
 end
-local function caught(by: Player, dmg: number?)
+-- (29 Nov) the quest "Catch the hunter with a trap, taser or shove" (Quests.bump)
+local Quests: any = nil
+local function quest(p: Player, stat: string)
+	if Quests == nil then
+		local m = script.Parent:FindFirstChild("Quests")
+		local ok, q = pcall(function() return if m then require(m) else nil end)
+		Quests = if ok and q then q else false
+	end
+	if Quests and Quests.bump then pcall(Quests.bump, p, stat, 1) end
+end
+local function caught(by: Player, dmg: number?, kind: string?)
 	local m = gunmanOf()
 	if not m then return end
 	local bf = fOf(by)
 	if dmg and dmg > 0 and bf then Fight.hurt(m.f, dmg, bf, "trap", false, nil) end
 	HuntItems.score(by, PTS.trap)
+	if kind == "beartrap" or kind == "taser" then quest(by, "huntcatch") end
 end
 local function stun(secs: number)
 	local m = gunmanOf()
@@ -198,7 +209,7 @@ USE.taser = function(p, root, look, T)
 		if d.Magnitude <= T.range and d.Unit:Dot(look.Unit) >= math.cos(math.rad(T.cone)) and sees(eye, g.Position, { p.Character :: any }) then
 			hitAt = g.Position
 			stun(T.stun)
-			caught(p, 0)
+			caught(p, 0, "taser")
 			sfx("taser_arc", g, 1)
 		end
 	end
@@ -818,7 +829,7 @@ function HuntItems.tick(g: any, dt: number)
 					w.model:Destroy(); w.model = nm
 				end
 				stun(w.T.hold)
-				caught(w.by, w.T.dmg)
+				caught(w.by, w.T.dmg, "beartrap")
 				sfx("ropesnap", w.model.PrimaryPart or w.model:FindFirstChildWhichIsA("BasePart") :: BasePart, 1.2)
 				task.delay(w.T.hold + 0.5, function() if w.model.Parent then w.model:Destroy() end end)
 				table.remove(world, i)

@@ -84,6 +84,10 @@ local POOL: { Quest } = {
 	{ id = "e_side", tier = "easy", stat = "kill:side", goal = 3, text = "Get 3 kills with a sidearm" },
 	{ id = "e_shotgun", tier = "easy", stat = "kill:shotgun", goal = 4, text = "Get 4 kills with a shotgun" },
 	{ id = "e_range", tier = "easy", stat = "range:Easy", goal = 20, max = true, text = "Score 20 on a CHILL range run" },
+	-- (29 Nov, main: HOUSE HUNT earns coins too. Its stats are counted by the mode's own modules, Quests.bump; the name
+	-- must follow HuntConfig.TITLE if it's ever renamed)
+	{ id = "e_huntplay", tier = "easy", stat = "huntplay", goal = 2, text = "Play 2 HOUSE HUNT rounds" },
+	{ id = "e_huntcatch", tier = "easy", stat = "huntcatch", goal = 1, text = "Catch the hunter with a trap, taser or shove" },
 	-- medium
 	{ id = "m_win", tier = "medium", stat = "win", goal = 2, text = "Win 2 matches" },
 	{ id = "m_play", tier = "medium", stat = "play", goal = 5, text = "Play 5 matches" },
@@ -101,6 +105,7 @@ local POOL: { Quest } = {
 	{ id = "m_void", tier = "medium", stat = "voidkill", goal = 3, text = "Knock 3 enemies off the map" },
 	{ id = "m_dmg", tier = "medium", stat = "dmg", goal = 4000, text = "Deal 4,000 damage" },
 	{ id = "m_range", tier = "medium", stat = "range:Medium", goal = 20, max = true, text = "Score 20 on a NORMAL range run" },
+	{ id = "m_huntsurvive", tier = "medium", stat = "huntsurvive", goal = 1, text = "Survive a HOUSE HUNT round" },
 	-- hard
 	{ id = "h_win", tier = "hard", stat = "win", goal = 4, text = "Win 4 matches" },
 	{ id = "h_kills", tier = "hard", stat = "kill", goal = 50, text = "Get 50 kills" },

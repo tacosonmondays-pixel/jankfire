@@ -254,11 +254,31 @@ end
 local function alive(m: Member): boolean
 	return m.alive and (m.f.alive or now() <= (m.grace or 0)) -- (being re-made with the round's kit counts as up)
 end
+-- (29 Nov) a quest stat for a player (Quests.bump: today's quests that count it move)
+local Quests: any = nil
+local function quest(p: Player?, stat: string)
+	if not p then return end
+	if Quests == nil then
+		local m = script.Parent:FindFirstChild("Quests")
+		local ok, q = pcall(function() return if m then require(m) else nil end)
+		Quests = if ok and q then q else false
+	end
+	if Quests and Quests.bump then pcall(Quests.bump, p, stat, 1) end
+end
 local function finish(winner: string, why: string)
 	local g = G
 	if not g or g.phase == "end" then return end
 	g.phase = "end"
 	g.endAt = now() + RD.results
+	-- (the quests: "Play 2 HOUSE HUNT rounds", "Survive a HOUSE HUNT round"; a stopped round counts for neither)
+	if winner == "gunman" or winner == "hiders" then
+		for _, m in g.members do
+			if m.p and m.p.Parent then
+				quest(m.p, "huntplay")
+				if m.role == "hider" and alive(m) then quest(m.p, "huntsurvive") end
+			end
+		end
+	end
 	local survivors = {}
 	for _, m in g.members do
 		if m.role == "hider" and alive(m) then table.insert(survivors, if m.p then m.p.DisplayName else m.f.name) end
