@@ -328,7 +328,7 @@ local function props(pf: Instance, zone: BasePart?)
 					task.delay(0.45, function() if inside then inside.Enabled = false end; open = false end)
 				end)
 			end)
-		elseif kind == "ball" and p:IsA("BasePart") then
+		elseif kind == "ball" and p:IsA("BasePart") and not p:GetAttribute("Basketball") then -- (29 Nov: the basketball is HuntBall's)
 			local ball = p
 			local home = ball:GetAttribute("Home")
 			ball.Anchored = false

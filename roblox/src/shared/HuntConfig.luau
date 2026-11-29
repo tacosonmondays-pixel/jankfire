@@ -109,6 +109,15 @@ H.SWING = {
 	creak = 9112892531, creakVol = 0.3,
 }
 
+-- THE HOUSE's basketball (29 Nov, the owner: "there's a basketball can it be textured and picked up? for a mini game"):
+-- HuntBall's numbers. bounce: Pro Sound Effects' rubber smack ("possible use: basketball bouncing"); swish: none yet (no
+-- recorded net swish found in the libraries: a basket shows the net's puff without a sound until one is found)
+H.BALL = {
+	speedMin = 28, speedMax = 62, arcDeg = 14, -- (a shot's speed from a tap to a full 0.9 s hold; the aim raised this much)
+	idle = 20, reach = 170, -- (home after this long lying still away from it, or this far from it)
+	bounce = 9113899735, swish = nil :: number?,
+}
+
 H.PROPS = {
 	doorOpen = 0.32, doorReach = 7.5, doorShut = 3.0, -- (a door swings open as you walk into it, shuts this long after)
 	tap = 4.0, -- (a tap runs this long)

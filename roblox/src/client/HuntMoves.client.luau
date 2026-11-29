@@ -186,6 +186,7 @@ local function windPose(hum: Humanoid)
 end
 Keys.began(function(io: any, gp: boolean)
 	if gp or not inMode() or menuUp() or ragOn then return end
+	if me:GetAttribute("HuntBallHeld") then return end -- (29 Nov: holding the basketball, FIRE shoots it and E drops it: HuntBall.client)
 	local _, hum = body()
 	if not hum then return end
 	if Binds.is("fire", io) then

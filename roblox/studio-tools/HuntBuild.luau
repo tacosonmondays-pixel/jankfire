@@ -244,12 +244,44 @@ local function props(H: any, O: Vector3, tf: Folder, into: Folder): string
 			a:SetAttribute("Kind", "toilet")
 			nl += 1
 		elseif kind == "ball" then
+			-- (29 Nov, the owner: "there's a basketball can it be textured and picked up? for a mini game") a physics sphere
+			-- 2 across (a forgiving fit in the 2.9 rim) wearing the vehicles session's textured hx_bball; HuntBall plays it
 			local b = Instance.new("Part")
-			b.Name = "Ball"; b.Shape = Enum.PartType.Ball; b.Size = V3(2.4, 2.4, 2.4); b.Color = hex("b26a40")
+			b.Name = "Ball"; b.Shape = Enum.PartType.Ball; b.Size = V3(2.0, 2.0, 2.0); b.Color = hex("b26a40")
 			b.Material = Enum.Material.SmoothPlastic; b.Anchored = true; b.CFrame = CF(pos)
-			b.CustomPhysicalProperties = PhysicalProperties.new(0.4, 0.5, 0.7, 1, 1)
-			b:SetAttribute("Kind", "ball"); b:SetAttribute("Home", pos); b:SetAttribute("HuntBall", true)
+			b.CustomPhysicalProperties = PhysicalProperties.new(0.4, 0.5, 0.78, 1, 1)
+			b:SetAttribute("Kind", "ball"); b:SetAttribute("Home", pos); b:SetAttribute("HuntBall", true); b:SetAttribute("Basketball", true)
+			local tpl = tf:FindFirstChild("hx_bball")
+			if tpl then
+				b.Transparency = 1
+				local sc = 2.0 / 2.4 -- (the template is 2.4 across)
+				for _, d in tpl:GetDescendants() do
+					if d:IsA("BasePart") then
+						local c = d:Clone()
+						c.Size = d.Size * sc; c.CFrame = CF(pos) * (CFrame.new(d.Position * sc) * d.CFrame.Rotation)
+						c.Anchored = false; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.Massless = true
+						c.Parent = b
+						local w = Instance.new("WeldConstraint"); w.Part0 = b; w.Part1 = c; w.Parent = c
+					end
+				end
+			end
 			b.Parent = into
+		elseif kind == "hoop" then
+			-- (29 Nov) the hoop's backboard and its rim for the ball to hit (hunt_house_props2's hoop: the board 6 x 4.1 at
+			-- z 2.0..2.35, the rim 1.45 round at y 13.75, z 4.1), and RimZone at the rim's centre for HuntBall's baskets
+			local hm = Instance.new("Model"); hm.Name = "Hoop"
+			local piece = CF(pos)
+			local board = part(hm, "Board", piece * CF(0, 14.95, 2.175), V3(6, 4.1, 0.35), true)
+			board.CanQuery = false
+			local RR = 1.45
+			for k = 0, 15 do
+				local a = k / 16 * 2 * math.pi
+				local seg = part(hm, "Rim", piece * CF(RR * math.sin(a), 13.75, 4.1 + RR * math.cos(a)) * CFrame.Angles(0, a, 0), V3(0.62, 0.16, 0.16), true)
+				seg.CanQuery = false
+			end
+			local z = part(hm, "RimZone", piece * CF(0, 13.75, 4.1), V3(0.2, 0.2, 0.2))
+			z:SetAttribute("R", RR)
+			hm.Parent = into
 		end
 	end
 	return ("%d TVs, the ball"):format(nt)
@@ -651,6 +683,13 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder): string
 				light.Color = hex("e8f2ff"); light.Enabled = false; light.Parent = m.PrimaryPart
 				n.door += 1
 			end
+		elseif (kind == "washer" or kind == "dryer") and D.LAUNDRY then
+			-- (29 Nov, props3's hollow drums) the round door on its hinge: the dryer's opens on its prompt; the washer's is
+			-- HuntFun's (it opens for GET IN, shuts while you spin, opens to let you out)
+			local L3 = D.LAUNDRY
+			hingedAt(tf, if kind == "washer" then L3.washer_door else L3.dryer_door, piece * CF(L3.door_hinge), into,
+				if kind == "washer" then "WasherDoor" else "DryerDoor", "y", L3.door_open_deg, kind == "dryer")
+			n.door += 1
 		elseif kind == "freezer" then
 			hingedAt(tf, D.FREEZER.lid, piece * CF(D.FREEZER.hinge), into, "FreezerLid", "x", D.FREEZER.open_deg, true); n.door += 1
 		elseif kind == "toilet" then
@@ -750,7 +789,7 @@ function B.build(): string
 	-- (owner, 28 Nov: fun props) an anchor per washing machine, oven, grill, shower, coffee maker and toaster (Kind; the
 	-- turn's front is the prop's front): server/HuntFun brings them to life
 	local ff = folder(hf, "Fun")
-	local FUNSIZE = { washer = V3(5, 3.3, 5), stove = V3(5, 3.2, 4), grill = V3(6, 4.4, 3.5), shower = V3(8, 7.5, 8),
+	local FUNSIZE = { washer = V3(5, 4.0, 5), -- (29 Nov: props3's washer, 4 tall) stove = V3(5, 3.2, 4), grill = V3(6, 4.4, 3.5), shower = V3(8, 7.5, 8),
 		coffeemaker = V3(1.6, 2.4, 1.6), toaster = V3(2, 1.3, 1.2) } -- (28 Nov: hunt_house_kinds2 FUNSIZE2)
 	-- a template's parts placed at a frame (the templates sit at their own origin), as one model with that pivot
 	local function cloneAt(name: string, cf: CFrame, into: Instance, as: string): Model?

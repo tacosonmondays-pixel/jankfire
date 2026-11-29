@@ -94,7 +94,7 @@ local function targets(p: Player, root: BasePart, look: Vector3, reach: number, 
 	local hf = h and h:FindFirstChild("Hunt")
 	local pf = hf and hf:FindFirstChild("Props")
 	local ball = pf and pf:FindFirstChild("Ball")
-	if ball and ball:IsA("BasePart") then consider(ball.Position, ball) end
+	if ball and ball:IsA("BasePart") and not ball:GetAttribute("Held") then consider(ball.Position, ball) end -- (29 Nov: not while someone holds it, HuntBall)
 	table.sort(out, function(a, b) return a.d < b.d end)
 	return out
 end

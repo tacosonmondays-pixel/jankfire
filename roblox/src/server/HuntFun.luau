@@ -114,6 +114,18 @@ type Wash = { anchor: BasePart, dome: BasePart, who: Player?, loop: Sound?, scal
 local washes: { [BasePart]: Wash } = {}
 local inWasher: { [Player]: Wash } = {}
 
+-- (29 Nov) the washer's own door (HuntBuild: WasherDoor, a hinged model; HuntProps swings it on its Open attribute)
+local function washerDoor(anchor: BasePart): Instance?
+	local house = anchor:FindFirstAncestorWhichIsA("Model")
+	local best, bd = nil, 6.0
+	for _, d in (if house then house:GetDescendants() else {}) do
+		if d:IsA("Model") and d.Name == "WasherDoor" and d.PrimaryPart then
+			local dd = (d.PrimaryPart.Position - anchor.Position).Magnitude
+			if dd < bd then best, bd = d, dd end
+		end
+	end
+	return best
+end
 local function washOut(w: Wash)
 	local p = w.who
 	if not p then return end
@@ -132,7 +144,9 @@ local function washOut(w: Wash)
 		if hum then hum.PlatformStand = false end
 		outFront(p, w.anchor)
 	end
-	sfx("hunt_door_open", w.anchor, 0.5)
+	local door = washerDoor(w.anchor)
+	if door then door:SetAttribute("Open", true); task.delay(1.2, function() if not w.who then door:SetAttribute("Open", false) end end)
+	else sfx("hunt_door_open", w.anchor, 0.5) end
 	table.clear(w.saved)
 end
 
@@ -150,14 +164,16 @@ local function washIn(w: Wash, p: Player)
 		if d:IsA("BasePart") then w.saved[d] = d.CanCollide; d.CanCollide = false end
 	end
 	hum.PlatformStand = true
-	pcall(function() ch:ScaleTo(w.scale * 0.3) end) -- (small enough to curl up in the drum's glass dome)
+	pcall(function() ch:ScaleTo(w.scale * 0.55) end) -- (29 Nov: props3's drum, 3.2 across: curled up inside it)
+	local door = washerDoor(w.anchor)
+	if door then door:SetAttribute("Open", true); task.delay(0.45, function() if w.who == p then door:SetAttribute("Open", false) end end) end
 	r.Anchored = true
 	p:SetAttribute("TeleportT", os.clock())
 	ch:PivotTo(w.dome.CFrame)
 	-- every client spins this body round the dome's axis (its +z, out of the machine)
 	p:SetAttribute("HuntSpin", w.dome.CFrame)
 	w.anchor:SetAttribute("Occupant", p.UserId)
-	sfx("hunt_door_shut", w.anchor, 0.5)
+	if not door then sfx("hunt_door_shut", w.anchor, 0.5) end
 	w.loop = sfx("minigun_spin", w.anchor, 0.18, true, 0.55) -- (a motor's whirr, slowed: the drum)
 end
 
@@ -166,9 +182,11 @@ local function setupWasher(anchor: BasePart)
 	-- the glass dome on the drum's front (+z), where you're seen spinning. (28 Nov: the vehicles session's washer at the
 	-- avatar's 3.3 has the door ring itself, outer radius 1.4, its middle 1.75 up = the anchor's middle + 0.1: our own
 	-- ring sat on it, and the dome is 2.4 across to sit inside it)
+	-- (29 Nov, the owner: the washer looked cramped; props3's real hollow drum: you curl up INSIDE it, 2 up and 0.3 out from
+	-- the piece's middle, behind its own round glass door; this part is only where you spin, its +z the drum's axis)
 	local dome = part({ Name = "WasherDome", Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 2.4, 2.4),
-		CFrame = f * CFrame.new(0, 0.1, anchor.Size.Z / 2 + 0.4) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(196, 216, 226),
-		Material = Enum.Material.Glass, Transparency = 0.55 }, anchor)
+		CFrame = f * CFrame.new(0, 2.0 - anchor.Size.Y / 2, 0.3) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(196, 216, 226),
+		Material = Enum.Material.Glass, Transparency = 1 }, anchor)
 	local w: Wash = { anchor = anchor, dome = dome, who = nil, loop = nil, scale = 1, saved = {}, t = 0 }
 	washes[anchor] = w
 	local pr = prompt(anchor, "GET IN", 7, 0.3)
