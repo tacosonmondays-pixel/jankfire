@@ -2031,6 +2031,9 @@ local setOpen: (boolean) -> ()
 setOpen = function(v: boolean)
 	if v == state.open then return end
 	if v then
+		-- (29 Nov 2026, the owner: THE HOUSE and a ZOMBIES game pick their loadouts their own way, HuntLoadout and the
+		-- briefing's TV: client/LoadoutRoute.luau. the dock's LOADOUT, the L key, a tap and a pad's A all come here)
+		if require(script.Parent:WaitForChild("LoadoutRoute")).route() then return end
 		local ok, why = canOpen()
 		if not ok then if why then Hud.callout(why, 1.2) end; return end
 		local to = showcaseCF()
