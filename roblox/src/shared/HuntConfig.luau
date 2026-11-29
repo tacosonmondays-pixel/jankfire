@@ -280,7 +280,11 @@ H.INTRO = {
 		birds = { id = 9116969466, vol = 10 },                         -- (PSE: Morning Birds 2, active chirping: a quiet recording)
 		burst = { id = 9126097362, vol = 0.7, region = { 0.0, 0.7 } }, -- (Television Static: a burst on the cut outside; v11 -3 dB peak)
 		hiss = { id = 9126097362, vol = 0.35, region = { 3.0, 8.0 } }, -- (PSE: Television Static, constant: room B's TV)
-		buzz = "zm_flicker", hit = "boom",
+		-- (owner, 28 Nov: "there's like an explosion sound effect I don't think an actual explosion fits but it does need some
+		-- sort of suspense sound effect") the snap's sting: a library stinger that rises into its hit; `at` = where the hit
+		-- lands in the clip (s, measured), so it starts that long before the snap; `fade` = its tail fades out by then on the
+		-- cut outside (the peace)
+		buzz = "zm_flicker", hit = { id = 9120729903, vol = 0.8, at = 1.0, fade = 0.9 }, -- (PSE: Whoosh Impact 4, a big stinger, up and hit)
 	},
 	-- the heartbeat's build: from `from` (s on the 16 s beats) to the snap it goes from rate[1] to rate[2] times its
 	-- 96 BPM and from gain[1] to gain[2] of its level, while the hum ducks to `duck` of its own

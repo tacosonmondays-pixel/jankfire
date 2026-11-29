@@ -50,6 +50,16 @@ local function prompt(at: BasePart, action: string, dist: number?, hold: number?
 	return p
 end
 
+-- (29 Nov, for Studio tests and photos: JankHuntTest "fun") each prompt's handler by its anchor and action, so a test
+-- can press it for a player (HuntFun.test)
+local TEST: { [Instance]: { [string]: (Player) -> () } } = {}
+local function on(pr: ProximityPrompt, fn: (Player) -> ())
+	pr.Triggered:Connect(fn)
+	local a = pr.Parent :: Instance
+	TEST[a] = TEST[a] or {}
+	TEST[a][pr.ActionText] = fn
+end
+
 local function part(props: { [string]: any }, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
@@ -162,14 +172,14 @@ local function setupWasher(anchor: BasePart)
 	local w: Wash = { anchor = anchor, dome = dome, who = nil, loop = nil, scale = 1, saved = {}, t = 0 }
 	washes[anchor] = w
 	local pr = prompt(anchor, "GET IN", 7, 0.3)
-	pr.Triggered:Connect(function(p: Player) washIn(w, p) end)
+	on(pr, function(p: Player) washIn(w, p) end)
 	anchor:GetAttributeChangedSignal("Occupant"):Connect(function() pr.Enabled = anchor:GetAttribute("Occupant") == nil end)
 end
 
 -- ------------------------------------------------------------------------------------------------------- the oven
 local function setupOven(anchor: BasePart)
 	local busy = false
-	prompt(anchor, "CLIMB IN", 7, 0.3).Triggered:Connect(function(p: Player)
+	on(prompt(anchor, "CLIMB IN", 7, 0.3), function(p: Player)
 		if busy or not free(p) then return end
 		local ch = p.Character :: Model
 		local r = rootOf(p)
@@ -266,7 +276,7 @@ local function setupCoffee(anchor: BasePart)
 	local busy = false
 	local steam = part({ Name = "Steam", Size = Vector3.new(0.4, 0.4, 0.4), Transparency = 1, CFrame = anchor.CFrame * CFrame.new(0, anchor.Size.Y / 2, 0) }, anchor)
 	local pr = prompt(anchor, "BREW", 6, 0.2)
-	pr.Triggered:Connect(function(p: Player)
+	on(pr, function(p: Player)
 		if busy or not free(p) then return end
 		busy = true; pr.Enabled = false
 		sfx("glug", anchor, 0.5)
@@ -318,7 +328,7 @@ local function setupGrill(anchor: BasePart)
 	local isOpen = false
 	local lidPr = prompt(anchor, "LID", 7)
 	lidPr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
-	lidPr.Triggered:Connect(function()
+	on(lidPr, function()
 		isOpen = not isOpen
 		setLid(isOpen)
 		sfx("hunt_door_open", anchor, 0.35)
@@ -352,7 +362,7 @@ local function setupGrill(anchor: BasePart)
 	firePr.KeyboardKeyCode = Enum.KeyCode.R; firePr.GamepadKeyCode = Enum.KeyCode.ButtonY
 	firePr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	firePr.UIOffset = Vector2.new(0, 64)
-	firePr.Triggered:Connect(function()
+	on(firePr, function()
 		on = not on
 		fl.Enabled = on; sm.Enabled = on; glow.Enabled = on; glowCoals(on)
 		if on then loop = sfx("flame_burn", anchor, 0.25, true, 0.8) elseif loop then loop:Destroy(); loop = nil end
@@ -369,7 +379,7 @@ local function setupToaster(anchor: BasePart)
 		table.insert(slices, s)
 	end
 	local busy = false
-	prompt(anchor, "TOAST", 6, 0.2).Triggered:Connect(function(p: Player)
+	on(prompt(anchor, "TOAST", 6, 0.2), function(p: Player)
 		if busy or not free(p) then return end
 		busy = true
 		sfx("loot_tick", anchor, 0.35)
@@ -395,7 +405,7 @@ local function setupShower(anchor: BasePart)
 	e.Lifetime = NumberRange.new(0.6, 0.8); e.Speed = NumberRange.new(10, 12); e.SpreadAngle = Vector2.new(12, 12); e.Rate = 70
 	e.EmissionDirection = Enum.NormalId.Bottom; e.Enabled = false; e.Parent = head
 	local on, loop = false, nil :: Sound?
-	prompt(anchor, "SHOWER", 7).Triggered:Connect(function()
+	on(prompt(anchor, "SHOWER", 7), function()
 		on = not on
 		e.Enabled = on
 		if on then loop = sfx("hunt_tap", anchor, 0.4, true) elseif loop then loop:Destroy(); loop = nil end
@@ -414,6 +424,24 @@ function HuntFun.wire(ff: Instance): number
 		if fn then local ok, err = pcall(fn, a); if ok then n += 1 else warn("[HuntFun] " .. tostring(err)) end end
 	end
 	return n
+end
+
+-- (Studio tests) press a fun prop's prompt for p: the nearest anchor of that kind ("washer", "stove", "coffeemaker",
+-- "grill", "toaster", "shower") and its action ("GET IN", "CLIMB IN", "BREW", "LID", "FIRE", "TOAST", "SHOWER")
+function HuntFun.test(p: Player, kind: string, action: string): string
+	local r = rootOf(p)
+	local best, bd = nil, math.huge
+	for a in TEST do
+		if a.Parent and a:GetAttribute("Kind") == kind and a:IsA("BasePart") then
+			local d = if r then (a.Position - r.Position).Magnitude else 0
+			if d < bd then best, bd = a, d end
+		end
+	end
+	if not best then return "no " .. kind end
+	local fn = TEST[best][action]
+	if not fn then return "no action " .. action .. " on " .. kind end
+	task.spawn(fn, p)
+	return ("%s %s at %.0f studs"):format(kind, action, bd)
 end
 
 -- the client's word: "funexit" (a jump in the washer), "fundrop" (any action with a mug)

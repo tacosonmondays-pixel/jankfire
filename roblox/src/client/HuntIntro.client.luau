@@ -106,6 +106,7 @@ local function stop()
 	if r.lead then r.lead:Destroy(); r.lead = nil end
 	if r.warm then r.warm.release(); r.warm = nil end
 	for _, s in r.sounds do pcall(function() s:Stop(); s:Destroy() end) end
+	if r.sting and r.sting.Parent then r.sting:Destroy() end -- (the snap's sting, if it's still ringing)
 	if r.tail then -- (the birds: peace carries on past the hand-back and fades out)
 		local b = r.tail
 		local tw = TweenService:Create(b, TweenInfo.new(4, Enum.EasingStyle.Sine), { Volume = 0 })
@@ -798,6 +799,11 @@ local function play(a: any)
 			r.grade.TintColor = Color3.new(1, 1, 1):Lerp(G.tint, w)
 			if r.blur then r.blur.Size = (G.blur or 0) * w end
 		end
+		-- the snap's sting (owner, 28 Nov: suspense, not an explosion): a stinger that rises into its hit on the snap
+		if type(S.hit) == "table" and once("sting", beat("snap") - (S.hit.at or 0)) then
+			local st = bed(S.hit)
+			if st then st.Looped = false; r.sting = st; st.Ended:Once(function() st:Destroy() end) end
+		end
 		-- his clips
 		-- (owner on v13: "I liked the old like manic movements": the possessed build, quicker again)
 		if once("crazy", beat("build")) and A.crazy then A.crazy:Play(0.15, 1, 1.25) end
@@ -818,12 +824,16 @@ local function play(a: any)
 			for _, k in { "crazy", "nod", "shake" } do local tr = A[k]; if tr and tr.IsPlaying then tr:Stop(0.15) end end -- (arms down)
 			if A.snap then A.snap.Looped = false; A.snap:Play(0.03, 1, 1.7) end -- (owner: "a sudden look up": a whip, not an ease)
 			if r.cine then r.cine.kick(12) end
-			sfx(S.hit, 1)
+			if type(S.hit) == "string" then sfx(S.hit, 1) end
 			for _, s in r.sounds do pcall(function() s:Stop() end) end -- (the room's sound ends on the hit: then peace)
 		end
 		-- outside: the round's light, the birds, the real body looks up and then down
 		if once("outside", beat("outside")) then
 			HubLook.set(roundLook(), 0)
+			local st = r.sting
+			if st and st.Parent then -- (the sting's tail goes under the birds: peace)
+				TweenService:Create(st, TweenInfo.new((S.hit :: any).fade or 0.9, Enum.EasingStyle.Sine), { Volume = 0 }):Play()
+			end
 			local burst = bed(S.burst) -- (a static burst on the cut outside: the owner's "static sounds")
 			if burst then burst.Looped = false; burst.Ended:Once(function() burst:Destroy() end) end
 			local birds = bed(S.birds, 0)

@@ -301,8 +301,10 @@ end
 -- the architecture through W.import("HuntHouse", ARCH) as any arena, then the furniture and the moving pieces with
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
-B.ARCH = 113950542566812
-B.FURN = 122591663387126 -- (hunt_furn13, 27 Nov: the garage car is the web hatchback, vehicle_port.hunt_car)
+B.ARCH = 117998428369834 -- (hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
+B.FURN = 77428849576119 -- (hunt_furn19, 29 Nov: the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+-- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
+B.ITEMS = 133140881050625 -- (hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.FRIDGE_SY = 8.5 / 12 -- (tools/roblox/hunt_house_layout.py SQUASH.fridge: keep the two equal)
 local MAT = { plastic = Enum.Material.SmoothPlastic, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = Enum.Material.SmoothPlastic }
 local SEE = { glass = 0.35, water = 0.25 }
@@ -497,6 +499,46 @@ function B.importIntro(id: number?): string
 	kit.Parent = RS
 	table.sort(names)
 	return ("intro kit %d: %d models%s: %s"):format(aid, #names, if bad > 0 then ", " .. bad .. " unnamed" else "", table.concat(names, ", "))
+end
+
+-- (29 Nov) a kit's models INTO the intro kit, each replacing the one of the same name, the rest (the films' rooms) kept:
+-- the items kit (B.ITEMS: hiT_ / hiH_ / hiP_ pieces) without re-importing the rooms
+function B.importIntroExtra(id: number?): string
+	local aid = id or B.ITEMS
+	local HC = require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
+	local kit = game:GetService("ReplicatedStorage"):FindFirstChild(HC.INTRO.kit)
+	if not kit then return "NO INTRO KIT: run B.importIntro first" end
+	local ok, container = pcall(function() return game:GetService("InsertService"):LoadAsset(aid) end)
+	if not ok or not container then return "LOAD FAILED " .. tostring(container) end
+	local groups, bad = {}, 0
+	for _, d in container:GetDescendants() do
+		if not d:IsA("MeshPart") then continue end
+		local model, kind, h = string.match(d.Name, "^(.-)%d+__(%a+)_(%x%x%x%x%x%x)")
+		if not model or not MAT[kind] then bad += 1; continue end
+		d.Material = MAT[kind]; d.Color = hex(h); d.TextureID = ""
+		d.Transparency = SEE[kind] or 0
+		d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+		d.CastShadow = kind == "plastic"; d.DoubleSided = false
+		pcall(function() d.RenderFidelity = Enum.RenderFidelity.Precise end)
+		groups[model] = groups[model] or {}
+		table.insert(groups[model], d)
+	end
+	local names, replaced = {}, 0
+	for mname, parts in groups do
+		local old = kit:FindFirstChild(mname)
+		if old then old:Destroy(); replaced += 1 end
+		local m = Instance.new("Model")
+		m.Name = mname
+		for _, p in parts do p.Parent = m end
+		m.WorldPivot = CFrame.identity
+		m:SetAttribute("AssetId", aid)
+		m.Parent = kit
+		table.insert(names, ("%s %d"):format(mname, #parts))
+	end
+	container:Destroy()
+	table.sort(names)
+	return ("into the intro kit from %d: %d models (%d replaced)%s: %s"):format(aid, #names, replaced,
+		if bad > 0 then ", " .. bad .. " unnamed" else "", table.concat(names, ", "))
 end
 
 function B.build(): string

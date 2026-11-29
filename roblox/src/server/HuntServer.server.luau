@@ -91,6 +91,8 @@ if RunService:IsStudio() then
 		if op == "use" then HuntItems.handle(p, "use", args[1], args[2]); return p:GetAttribute("HuntItems") end
 		if op == "cash" then HuntItems.score(p, tonumber(args[1]) or 0); return p:GetAttribute("HuntPoints") end
 		if op == "getup" then require(script.Parent:WaitForChild("HuntRagdoll")).ask(p); return "asked" end
+		if op == "light" then return HuntProps.light(args[1], args[2]) end -- (29 Nov: a room's lights, as its switch)
+		if op == "fun" then return require(script.Parent:WaitForChild("HuntFun")).test(p, args[1], args[2]) end -- (29 Nov: press a fun prop)
 		-- (27 Nov, the harness: HuntBots) ("bots", p, scenario) runs "show" | "kill" | "hunter" | "time" in the current round; ("botlog")
 		if op == "bots" then return require(script.Parent:WaitForChild("HuntBots")).run(p, args[1]) end
 		if op == "botlog" then return require(script.Parent:WaitForChild("HuntBots")).log() end

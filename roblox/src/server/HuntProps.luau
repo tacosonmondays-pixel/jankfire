@@ -110,6 +110,7 @@ local function rollup(gf: Instance)
 	end
 end
 
+local roomLight: { [string]: (boolean?) -> () } = {} -- (29 Nov: a room's switch by name, for Studio tests: HuntProps.light)
 local function switches(root: Instance, sf: Instance)
 	local lights = root:FindFirstChild("Lights")
 	local on: { [string]: boolean } = {}
@@ -119,8 +120,8 @@ local function switches(root: Instance, sf: Instance)
 		if type(room) ~= "string" then continue end
 		on[room] = true
 		root:SetAttribute("Light_" .. room, true) -- (client/HuntLights darkens the room for anyone inside it while off)
-		prompt(s, "LIGHTS", 7).Triggered:Connect(function()
-			on[room] = not on[room]
+		local function flip(v: boolean?)
+			on[room] = if v == nil then not on[room] else v
 			root:SetAttribute("Light_" .. room, on[room])
 			for _, lm in (if lights then lights:GetChildren() else {}) do
 				if lm:GetAttribute("Room") == room then
@@ -128,7 +129,9 @@ local function switches(root: Instance, sf: Instance)
 				end
 			end
 			sfx("hunt_switch", s, 0.6)
-		end)
+		end
+		roomLight[room] = flip
+		prompt(s, "LIGHTS", 7).Triggered:Connect(function() flip() end)
 	end
 end
 
@@ -350,5 +353,13 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
+
+-- (Studio tests) a room's lights on / off / flipped (nil), as its switch would
+function HuntProps.light(room: string, v: boolean?): string
+	local f = roomLight[room]
+	if not f then return "no switch for " .. tostring(room) end
+	f(v)
+	return room .. " lights " .. tostring(v)
+end
 
 return HuntProps
