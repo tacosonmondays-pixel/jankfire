@@ -569,6 +569,52 @@ short enough where you can chain all three".
   - Additive light (LightEmission 1) at 80% transparency vanishes in a sunny room.
 - Before/after: side-session-notes `holdout/dust_before_after_27nov.jpg` (place v1632).
 
+## 16. The owner's 28 Nov notes: the plan
+The owner, after playing the live game: "House hunt house is its own hub!! There will be an npc in the lobby you can
+interact with!! He'll take you to house hunt, if you're in the house you're auto queded for a match. If one is currently
+active you walk around the house buying time!! If you click match and search for house hunt it'll just look for an open
+lobby!! No load outs since it's random for the killer!!", plus the stairs, the furniture's height, the beanbags, the light
+switches, fun props (washing machine, oven, coffee maker, grill), a 3D pool and the intro's explosion-like sound. Main's
+split: hunt-mode owns the systems and the house; the vehicles session models the new props and items; the 3D pool gets
+its own session.
+
+1. **THE HOUSE as its own hub** (its own place in JANKFIRE; also takes the house and the round maps out of the main
+   place: the slow join).
+   - The place: the owner makes it once (Creator Hub: Creations > JANKFIRE > Places > Create Place, "THE HOUSE", or
+     Studio's Publish As into the experience); everything keys on `HuntConfig.PLACE_ID`. Until then every way in uses
+     today's in-place PivotTo (`HuntTravel.go`).
+   - **The host NPC** in the main hub (the Grand Rotunda, a clear spot near PLAY): a server-built body at a marker
+     (`Map.Hub.Grand.HuntHostSpot`, placed in Studio), the vault's idle mocap, one prompt, HOUSE HUNT. It sends you and
+     your party (`HuntTravel.go` with the party's members). The place's own TeleportAsync puts a party together in an
+     open public server with room, or a new one: that is "look for an open lobby".
+   - **In the house you're queued.** Arriving puts you in the next round's queue (HuntRound's lobby already counts
+     everyone in the house). A round running: you roam the house ("buying time"); a small board in the hall shows the
+     phase, the time left and the survivors left (numbers and icons, no flavour text). Late joiners never enter a running
+     round.
+   - **MATCH > HOUSE HUNT** in the play menu: no loadout step (the hunter's gun is random); it calls the same travel.
+2. **House fixes** (keep the finish pass, 498233d):
+   - the stairs back from the front door, so the hall breathes (the layout's STAIR and the upper floor's VOID move
+     together; the checks re-run);
+   - the over-tall furniture brought down against the avatar (wardrobes, shelves, tall cabinets, floor lamps), their hit
+     boxes with them;
+   - the beanbags: the vehicles session's new model, dropped in.
+3. **Light switches, really on and off.** The server keeps each room's state on the house (`Light_<room>`), the lamps'
+   Lights and their glowing fittings follow, and a client script dims the view while your camera is inside a room whose
+   lights are off (a sunny room barely changed when its few spots went out: "they're always on"). The layout exports
+   each room's outline for it. A dark room also helps hiding.
+4. **Fun props, server-checked, seen by everyone, none a hiding spot:**
+   - washing machine: climb in, the door shuts, you spin in the drum (others see it through the door), jump to hop out;
+     a hit pops you out;
+   - oven: climb in and straight back out, sooty (a cartoon soot tint for a few seconds and a puff of smoke; nothing
+     burnt or hurt);
+   - coffee maker: it brews (sound, a wisp of steam) and hands you a mug (a cosmetic held item with a sip); any action
+     puts it down;
+   - grill: the lid opens and shuts, the flame goes on and off, smoke (the vehicles session remodels it with a lid);
+   - more of the same kind: the fridge door, a TV remote changing the picture (no readable text), the shower running, a
+     toaster popping.
+5. **The intro's snap sound:** the explosion-like `boom` goes; a recorded suspense sting takes its place (a rising swell
+   into a deep sub-thump or string stab), from the licensed libraries.
+
 ## Built so far (26 Nov 2026, hunt-mode session)
 
 ### The house's kit and layout (stage 1)
