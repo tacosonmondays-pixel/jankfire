@@ -771,8 +771,11 @@ DRAW = {
 }
 
 def draw(kind, cx, y, cz, turn, tab=None):
-    M = Tr(cx, y, cz) @ Ry(turn * math.pi / 2)
     import hunt_house_layout as L
+    # (28 Nov, the vehicles session: the furniture at the avatar's scale, the beanbag, the grill: hunt_house_props2)
+    import hunt_house_props2 as P2
+    if kind not in L.SQUASH and P2.draw2(kind, cx, y, cz, turn, tab): return
+    M = Tr(cx, y, cz) @ Ry(turn * math.pi / 2)
     if kind in L.SQUASH:                                  # (28 Nov: the tall pieces against the avatar, y only)
         from mathutils import Matrix
         M = M @ Matrix.Diagonal((1.0, L.SQUASH[kind], 1.0, 1.0))

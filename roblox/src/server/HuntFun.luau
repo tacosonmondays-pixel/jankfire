@@ -269,24 +269,51 @@ end
 local function setupGrill(anchor: BasePart)
 	local f = anchor.CFrame
 	local top = anchor.Size.Y / 2
-	-- the lid: hinged at the back edge (-z), opens up and back (until the remodel brings its own lid piece)
-	local hinge = f * CFrame.new(0, top, -anchor.Size.Z / 2)
-	local lid = part({ Name = "GrillLid", Size = Vector3.new(anchor.Size.X * 0.9, 0.5, anchor.Size.Z * 0.9), Color = Color3.fromRGB(46, 48, 52),
-		Material = Enum.Material.SmoothPlastic, CanCollide = false }, anchor)
-	local shut = hinge * CFrame.new(0, 0.25, anchor.Size.Z * 0.45)
-	local open = hinge * CFrame.Angles(math.rad(-100), 0, 0) * CFrame.new(0, 0.25, anchor.Size.Z * 0.45)
-	lid.CFrame = shut
+	-- (28 Nov, the vehicles session's barrel grill: HuntBuild hangs its lid, "Lid", on the lid's own hinge line and its
+	-- coals, "Ember", hidden in the grill's frame; hunt_house_props2 GRILL: hinge (-0.4, 3.0, -1.2), fire (-0.4, 2.65, 0)
+	-- from the piece's foot. The anchor is centred on the piece's box, so its foot is the anchor less half its height)
+	local piece = f * CFrame.new(0, -top, 0)
+	local lidM = anchor:FindFirstChild("Lid") :: Model?
+	local ember = anchor:FindFirstChild("Ember") :: Model?
+	local setLid: (boolean) -> ()
+	if lidM and lidM:IsA("Model") then
+		local shut = lidM:GetPivot()
+		local open = shut * CFrame.Angles(math.rad(-100), 0, 0) -- (the front lifts up and back about the hinge)
+		local cv = Instance.new("CFrameValue"); cv.Value = shut; cv.Parent = lidM
+		cv.Changed:Connect(function(v: CFrame) lidM:PivotTo(v) end)
+		setLid = function(o: boolean)
+			TweenService:Create(cv, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Value = if o then open else shut }):Play()
+		end
+	else
+		-- (no lid piece: a plain slab, hinged at the back edge)
+		local hinge = f * CFrame.new(0, top, -anchor.Size.Z / 2)
+		local lid = part({ Name = "GrillLid", Size = Vector3.new(anchor.Size.X * 0.9, 0.5, anchor.Size.Z * 0.9), Color = Color3.fromRGB(46, 48, 52),
+			Material = Enum.Material.SmoothPlastic, CanCollide = false }, anchor)
+		local shut = hinge * CFrame.new(0, 0.25, anchor.Size.Z * 0.45)
+		local open = hinge * CFrame.Angles(math.rad(-100), 0, 0) * CFrame.new(0, 0.25, anchor.Size.Z * 0.45)
+		lid.CFrame = shut
+		setLid = function(o: boolean)
+			TweenService:Create(lid, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { CFrame = if o then open else shut }):Play()
+		end
+	end
 	local isOpen = false
 	local lidPr = prompt(anchor, "LID", 7)
 	lidPr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	lidPr.Triggered:Connect(function()
 		isOpen = not isOpen
-		TweenService:Create(lid, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { CFrame = if isOpen then open else shut }):Play()
+		setLid(isOpen)
 		sfx("hunt_door_open", anchor, 0.35)
 	end)
-	-- the fire: a low flame over the grate, its light, smoke
-	local grate = part({ Name = "Grate", Size = Vector3.new(anchor.Size.X * 0.7, 0.2, anchor.Size.Z * 0.6), Transparency = 1,
-		CFrame = f * CFrame.new(0, top - 0.3, 0) }, anchor)
+	-- the fire: a low flame over the coal bed, its light, smoke; the coals glow while it's on
+	local fireAt = if lidM then piece * CFrame.new(-0.4, 2.65, 0) else f * CFrame.new(0, top - 0.3, 0)
+	local grate = part({ Name = "Grate", Size = if lidM then Vector3.new(3.2, 0.2, 1.4) else Vector3.new(anchor.Size.X * 0.7, 0.2, anchor.Size.Z * 0.6),
+		Transparency = 1, CFrame = fireAt }, anchor)
+	local function glowCoals(o: boolean)
+		if not ember then return end
+		for _, d in ember:GetDescendants() do
+			if d:IsA("BasePart") then d.Transparency = if o then (d:GetAttribute("Seen") or 0) :: number else 1 end
+		end
+	end
 	local fl = Instance.new("ParticleEmitter")
 	fl.Texture = DOT; fl.LightEmission = 1; fl.LightInfluence = 0
 	fl.Color = ColorSequence.new(Color3.fromRGB(255, 196, 92), Color3.fromRGB(255, 96, 36))
@@ -308,7 +335,7 @@ local function setupGrill(anchor: BasePart)
 	firePr.UIOffset = Vector2.new(0, 64)
 	firePr.Triggered:Connect(function()
 		on = not on
-		fl.Enabled = on; sm.Enabled = on; glow.Enabled = on
+		fl.Enabled = on; sm.Enabled = on; glow.Enabled = on; glowCoals(on)
 		if on then loop = sfx("flame_burn", anchor, 0.25, true, 0.8) elseif loop then loop:Destroy(); loop = nil end
 	end)
 end

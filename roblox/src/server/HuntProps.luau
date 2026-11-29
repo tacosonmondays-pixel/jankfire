@@ -51,7 +51,7 @@ local function roots(): { BasePart }
 end
 
 -- ------------------------------------------------------------------ doors
-type Door = { m: Model, hinge: BasePart, closed: CFrame, w: number, slide: number?, open: boolean, lastNear: number, tw: Tween? }
+type Door = { m: Model, hinge: BasePart, closed: CFrame, w: number, slide: number?, to: Vector3?, open: boolean, lastNear: number, tw: Tween? }
 local function swingTo(d: Door, cf: CFrame, t: number)
 	if d.tw then d.tw:Cancel() end
 	local tw = TweenService:Create(d.hinge, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = cf })
@@ -71,6 +71,8 @@ local function openDoor(d: Door, from: Vector3)
 		-- swing away from whoever walked into it: the leaf's front (+Z) side is n
 		local n = d.closed:VectorToWorldSpace(Vector3.zAxis)
 		local side = (from - doorCentre(d)):Dot(n)
+		-- (a gate: only toward its SwingTo side; +90 degrees takes the leaf to the -n side)
+		if d.to then side = -d.to:Dot(n) end
 		cf = d.closed * CFrame.Angles(0, if side > 0 then math.pi / 2 else -math.pi / 2, 0)
 	end
 	swingTo(d, cf, P.doorOpen)
@@ -251,8 +253,9 @@ local function tables(tf: Instance)
 	table.sort(list, function(a, b) return a.Position.X < b.Position.X end)
 	for i, t in list do
 		local ids = SHOW[i] or {}
-		-- (HuntBuild's prompt part stands 4 up and 3.4 out in front of the table's middle; the top is 5.2 up)
-		local top = t.Position - Vector3.new(0, 4.0, 3.4) + Vector3.new(0, 5.22, 0)
+		-- (HuntBuild's prompt part stands 1.9 up and 3.4 out in front of the table's middle; the top is 3.1 up: 28 Nov,
+		-- the vehicles session's tables at the avatar's scale)
+		local top = t.Position - Vector3.new(0, 1.9, 3.4) + Vector3.new(0, 3.12, 0)
 		local T = CFrame.new(top) * CFrame.Angles(0, math.pi, 0) -- (as the round's tables lay them, facing the same way)
 		for k, id in ids do
 			local it = byId[id]
@@ -297,8 +300,10 @@ function HuntProps.wire(model: Instance): string
 	for _, m in (if df then df:GetChildren() else {}) do
 		if not m:IsA("Model") or not m.PrimaryPart then continue end
 		local slide = m:GetAttribute("Slide")
+		local to = m:GetAttribute("SwingTo")
 		table.insert(doorList, { m = m, hinge = m.PrimaryPart, closed = m.PrimaryPart.CFrame, w = tonumber(m:GetAttribute("Width")) or 6,
-			slide = if type(slide) == "number" then slide else nil, open = false, lastNear = -math.huge })
+			slide = if type(slide) == "number" then slide else nil, to = if typeof(to) == "Vector3" then to else nil,
+			open = false, lastNear = -math.huge })
 		nd += 1
 	end
 	local gf = hf:FindFirstChild("Garage")

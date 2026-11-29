@@ -31,7 +31,7 @@ local TRAP: { [string]: any } = {}
 for _, t in HC.TRAPS do TRAP[t.id] = t end
 
 type St = { points: number, items: { { id: string, uses: number } }, weapon: string?, nextAlive: number, prop: Model?,
-	picked: string?, healing: { untilT: number, rate: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any }?, nextUse: number? }
+	picked: string?, healing: { untilT: number, rate: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any }?, nextUse: number?, flash: Model? }
 local st: { [Player]: St } = {}
 local world: { any } = {} -- (the live traps in the map: bear traps, spills, decoys, clouds)
 local spots: { BasePart } = {}
@@ -55,6 +55,28 @@ local function part(props: { [string]: any }, parent: Instance?): Part
 	for k, v in props do (p :: any)[k] = v end
 	if parent then p.Parent = parent end
 	return p
+end
+
+-- (28 Nov, the vehicles session's items kit, tools/roblox/hunt_items2.py, in the intro kit with the hiT_ table pieces:
+-- hiH_<id> held at the avatar's scale (origin = the closed fist's middle, the handle along +Y, the item pointing -Z);
+-- hiP_beartrap / hiP_beartrap_shut on the floor) a kit model by name, nil when the kit lacks it (the plain parts stay)
+local function kitModel(name: string): Instance?
+	local kit = ReplicatedStorage:FindFirstChild(HC.INTRO and HC.INTRO.kit or "")
+	return kit and kit:FindFirstChild(name)
+end
+-- a kit piece's parts placed at `cf` (their kit frame = the piece's origin), anchored and out of every query
+local function placeKit(src: Instance, cf: CFrame, name: string): Model
+	local m = Instance.new("Model"); m.Name = name
+	local c = src:Clone()
+	for _, d in c:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = cf * d.CFrame
+			d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+		end
+	end
+	for _, k in c:GetChildren() do k.Parent = m end
+	c:Destroy()
+	return m
 end
 
 local function publish(p: Player)
@@ -128,17 +150,27 @@ USE.beartrap = function(p, root, look, T)
 	flat = if flat.Magnitude > 1e-3 then flat.Unit else root.CFrame.LookVector
 	local at = floorAt(root.Position + flat * 4, { p.Character :: any, G.map:FindFirstChild("HuntPen") :: any })
 	if not at then return false end
-	local f = Instance.new("Model"); f.Name = "BearTrap"
-	local base = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.6, 2.6), Color = Color3.fromRGB(70, 72, 76),
-		CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2) }, f)
+	local f: Model, base: BasePart
 	local jaws = {}
-	for s = -1, 1, 2 do
-		local j = part({ Size = Vector3.new(2.4, 0.25, 0.9), Color = Color3.fromRGB(96, 98, 102),
-			CFrame = CFrame.new(at + Vector3.new(0, 0.3, s * 0.8)) * CFrame.Angles(s * math.rad(60), 0, 0) }, f)
-		table.insert(jaws, { j = j, s = s })
+	local kitCF: CFrame? = nil
+	local setSrc = kitModel("hiP_beartrap")
+	if setSrc then
+		-- (the remodel's trap, set, facing the way it was thrown; hiP_beartrap_shut takes its place when it bites)
+		kitCF = CFrame.lookAt(at, at + flat)
+		f = placeKit(setSrc, kitCF :: CFrame, "BearTrap")
+		base = f:FindFirstChildWhichIsA("BasePart", true) :: BasePart
+	else
+		f = Instance.new("Model"); f.Name = "BearTrap"
+		base = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.6, 2.6), Color = Color3.fromRGB(70, 72, 76),
+			CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2) }, f)
+		for s = -1, 1, 2 do
+			local j = part({ Size = Vector3.new(2.4, 0.25, 0.9), Color = Color3.fromRGB(96, 98, 102),
+				CFrame = CFrame.new(at + Vector3.new(0, 0.3, s * 0.8)) * CFrame.Angles(s * math.rad(60), 0, 0) }, f)
+			table.insert(jaws, { j = j, s = s })
+		end
 	end
 	f.Parent = G.map
-	table.insert(world, { kind = "beartrap", by = p, at = at, model = f, armT = os.clock() + T.arm, jaws = jaws, T = T })
+	table.insert(world, { kind = "beartrap", by = p, at = at, model = f, armT = os.clock() + T.arm, jaws = jaws, T = T, kitCF = kitCF })
 	sfx("marble", base, 0.6)
 	return true
 end
@@ -370,17 +402,57 @@ Fight.onHurt(function(v: any)
 end)
 
 -- ------------------------------------------------------------------ search spots and the weapons
-local function weld(prop: Model, hand: BasePart)
+local OLD_C0 = CFrame.new(0, -0.55, 0) * CFrame.Angles(math.rad(90), 0, 0) -- (the plain weapons: the long axis, +Z, out of the fist)
+-- (the items kit's held pieces, hunt-remodel-28nov.md: an R15's RightHand, or an R6's Right Arm 0.8 lower)
+local KIT_C0_R15 = CFrame.Angles(math.rad(-90), 0, 0)
+local KIT_C0_R6 = CFrame.new(0, -0.8, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+local function weld(prop: Model, hand: BasePart, c0: CFrame?)
+	local grip = prop.PrimaryPart :: BasePart
+	local off = c0 or OLD_C0
+	prop:PivotTo(hand.CFrame * off)
 	for _, d in prop:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = false; d.Massless = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+			if d ~= grip then local wc = Instance.new("WeldConstraint"); wc.Part0 = grip; wc.Part1 = d; wc.Parent = d end
 		end
 	end
-	local grip = prop.PrimaryPart :: BasePart
 	local w = Instance.new("Weld")
 	w.Part0 = hand; w.Part1 = grip
-	w.C0 = CFrame.new(0, -0.55, 0) * CFrame.Angles(math.rad(90), 0, 0) -- (the long axis, +Z, out of the fist)
+	w.C0 = off
 	w.Parent = grip
+end
+-- the kit's held piece for `id` (hiH_<id>) with an invisible Grip at its origin, and the C0 for this hand; nil without it
+local function heldKit(id: string, hand: BasePart): (Model?, CFrame?)
+	local src = kitModel("hiH_" .. id)
+	if not src then return nil, nil end
+	local m = Instance.new("Model"); m.Name = "HuntHeld"
+	local c = src:Clone()
+	for _, k in c:GetChildren() do k.Parent = m end
+	c:Destroy()
+	local grip = part({ Name = "Grip", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.identity }, m)
+	m.PrimaryPart = grip
+	return m, if hand.Name == "RightHand" then KIT_C0_R15 else KIT_C0_R6
+end
+-- a carried item in the hand for a moment while it's used (a weapon in that hand steps aside meanwhile)
+local function flashHeld(p: Player, id: string, secs: number)
+	local ch = p.Character
+	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")) :: BasePart?
+	if not hand then return end
+	local m, c0 = heldKit(id, hand)
+	if not m then return end
+	local s = st[p]
+	if s and s.flash and s.flash.Parent then s.flash:Destroy() end
+	local hidden: { [BasePart]: number } = {}
+	if s and s.prop then
+		for _, d in s.prop:GetDescendants() do if d:IsA("BasePart") then hidden[d] = d.Transparency; d.Transparency = 1 end end
+	end
+	m.Parent = ch
+	weld(m, hand, c0)
+	if s then s.flash = m end
+	task.delay(secs, function()
+		if m.Parent then m:Destroy() end
+		for d, v in hidden do if d.Parent then d.Transparency = v end end
+	end)
 end
 local function makeProp(id: string): Model
 	local m = Instance.new("Model"); m.Name = "HuntWeapon"
@@ -417,10 +489,11 @@ local function equip(p: Player, id: string)
 	local ch = p.Character
 	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")) :: BasePart?
 	if hand then
-		local prop = makeProp(id)
-		prop:PivotTo(hand.CFrame)
+		local kitProp, c0 = heldKit(id, hand) -- (the remodel's bat; the other weapons stay plain parts)
+		local prop = kitProp or makeProp(id)
+		prop.Name = "HuntWeapon"
 		prop.Parent = ch
-		weld(prop, hand)
+		weld(prop, hand, c0)
 		s.prop = prop
 	end
 	publish(p)
@@ -673,6 +746,12 @@ function HuntItems.tick(g: any, dt: number)
 				and math.abs(g0.Position.Y - 2.9 - w.at.Y) < 3 then
 				w.sprung = true
 				for _, j in w.jaws do TweenService:Create(j.j, TweenInfo.new(0.08), { CFrame = CFrame.new(w.at + Vector3.new(0, 0.6, j.s * 0.25)) * CFrame.Angles(j.s * math.rad(10), 0, 0) }):Play() end
+				local shutSrc = w.kitCF and kitModel("hiP_beartrap_shut")
+				if shutSrc then -- (the kit's trap: the sprung piece in its place)
+					local nm = placeKit(shutSrc, w.kitCF, "BearTrap")
+					nm.Parent = w.model.Parent
+					w.model:Destroy(); w.model = nm
+				end
 				stun(w.T.hold)
 				caught(w.by, w.T.dmg)
 				sfx("ropesnap", w.model.PrimaryPart or w.model:FindFirstChildWhichIsA("BasePart") :: BasePart, 1.2)
@@ -725,6 +804,8 @@ function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 		local fn = USE[it.id]
 		if it.id ~= "propgun" then HuntItems.unprop(p) end -- (using anything else breaks a disguise)
 		if fn and fn(p, root, look, TRAP[it.id]) then
+			local T = TRAP[it.id]
+			flashHeld(p, it.id, if it.id == "medkit" and T and T.time then T.time else 0.9)
 			it.uses -= 1
 			if it.uses <= 0 then table.remove(s.items, slot) end
 			publish(p)

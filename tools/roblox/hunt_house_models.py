@@ -855,6 +855,8 @@ def furniture():
 
 # ================================================================ the moving pieces (templates at the origin)
 def templates():
+    import hunt_house_props2 as P2
+    P2.templates2()                                        # (28 Nov: the grill's lid hx_grilllid and its coals hx_grillember)
     T = 'hx_doorint'
     K.B(T, 'f2efe8', 0.05, 0, -0.2, 5.95, 9.45, 0.2, bev=0.1)
     for (u0, v0, u1, v1) in ((0.8, 5.2, 5.2, 8.6), (0.8, 0.8, 5.2, 4.4)):

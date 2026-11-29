@@ -116,6 +116,8 @@ local function doors(H: any, O: Vector3, tf: Folder, into: Folder): number
 		m:SetAttribute("Kind", d.kind); m:SetAttribute("Width", leafW); m:SetAttribute("Id", d.id)
 		if d.kind == "slide" then m:SetAttribute("Slide", leafW) end
 		if d.kind == "front" then m:SetAttribute("Front", true) end
+		-- (28 Nov: a gate swings only its own way; the other way its leaf ran along the side fence)
+		if d.kind == "gate" then m:SetAttribute("SwingTo", if d.axis == "x" then V3(0, 0, d.swing) else V3(d.swing, 0, 0)) end
 		m.Parent = into
 		n += 1
 	end
@@ -229,10 +231,11 @@ local function props(H: any, O: Vector3, tf: Folder, into: Folder): string
 end
 
 -- the seats: the cushion top of each, local to the piece (its front +z); several on a sofa or a bench
+-- (28 Nov, the vehicles session: the furniture at the avatar's scale, tools/roblox/hunt_house_kinds2.py SEATS2)
 local SEATS = {
-	sofa3 = { { -6, 2.9, 0.6 }, { 0, 2.9, 0.6 }, { 6, 2.9, 0.6 } }, sofa2 = { { -3, 2.9, 0.6 }, { 3, 2.9, 0.6 } },
-	armchair = { { 0, 2.9, 0.6 } }, chair = { { 0, 3.2, 0.1 } }, stool = { { 0, 4.0, 0 } }, bench = { { -2, 3.0, 0 }, { 2, 3.0, 0 } },
-	patiochair = { { 0, 2.6, 0.1 } }, lounger = { { 0, 2.3, 0 } }, officechair = { { 0, 3.1, 0 } }, beanbag = { { 0, 2.3, 0.4 } },
+	sofa3 = { { -3.93, 1.5, -0.65 }, { 0, 1.5, -0.65 }, { 3.93, 1.5, -0.65 } }, sofa2 = { { -1.82, 1.5, -0.65 }, { 1.82, 1.5, -0.65 } },
+	armchair = { { 0, 1.5, -0.65 } }, chair = { { 0, 1.58, 0.1 } }, stool = { { 0, 2.25, 0 } }, bench = { { -2, 1.5, 0 }, { 2, 1.5, 0 } },
+	patiochair = { { 0, 1.5, 0.25 } }, lounger = { { 0, 1.4, -1.6 } }, officechair = { { 0, 1.55, 0 } }, beanbag = { { 0, 1.25, 0.45 } },
 	swing = { { 0, 0.3, 0 } },
 }
 local function seats(H: any, O: Vector3, into: Folder): number
@@ -245,7 +248,7 @@ local function seats(H: any, O: Vector3, into: Folder): number
 			spots = {}
 			for k = 0, 5 do
 				local a = k * math.pi / 3
-				table.insert(spots, { math.sin(a) * 4.4, 2.9, math.cos(a) * 4.4, a })
+				table.insert(spots, { math.sin(a) * 4.4, 1.5, math.cos(a) * 4.4, a }) -- (28 Nov: the seat at 1.5)
 			end
 		end
 		for _, sp in (spots or {}) do
@@ -266,7 +269,7 @@ local function bouncy(H: any, O: Vector3, into: Folder): number
 		local sz = BEDS[b[1]]
 		if not sz then continue end
 		local at = turnCF(b[2], b[3], b[4], b[5], O)
-		local tops = if b[1] == "bunk" then { 4.6, 9.8 } else { 4.9 }
+		local tops = if b[1] == "bunk" then { 3.9, 7.8 } else { 3.85 } -- (28 Nov: the beds at the avatar's scale)
 		for _, y in tops do
 			local p = part(into, "Bed", at * CF(0, y - 0.2, 0.8), V3(sz[1], 0.4, sz[2] - 2.0), true)
 			p:SetAttribute("Trampoline", 0.55); p.CanQuery = false
@@ -518,19 +521,41 @@ function B.build(): string
 	table.insert(out, props(H, O, tf, folder(hf, "Props")))
 	local tables = folder(hf, "Tables")
 	for _, t in H.tables do
-		local p = part(tables, "Table", CFrame.lookAt(O + V3(t[2], t[3] + 4.0, t[4] + 3.4), O + V3(t[2], t[3] + 4.0, t[4] + 10)), V3(9, 4, 1))
+		local p = part(tables, "Table", CFrame.lookAt(O + V3(t[2], t[3] + 1.9, t[4] + 3.4), O + V3(t[2], t[3] + 1.9, t[4] + 10)), V3(9, 4, 1)) -- (28 Nov: the tables' top 3.1)
 		p:SetAttribute("Tab", t[1])
 	end
 	table.insert(out, ("%d store tables"):format(#H.tables))
 	-- (owner, 28 Nov: fun props) an anchor per washing machine, oven, grill, shower, coffee maker and toaster (Kind; the
 	-- turn's front is the prop's front): server/HuntFun brings them to life
 	local ff = folder(hf, "Fun")
-	local FUNSIZE = { washer = V3(5, 5.5, 5), stove = V3(5, 5.4, 4), grill = V3(6, 6, 3.5), shower = V3(8, 12, 8),
-		coffeemaker = V3(1.6, 2.4, 1.6), toaster = V3(2, 1.3, 1.2) }
+	local FUNSIZE = { washer = V3(5, 3.3, 5), stove = V3(5, 3.2, 4), grill = V3(6, 4.4, 3.5), shower = V3(8, 7.5, 8),
+		coffeemaker = V3(1.6, 2.4, 1.6), toaster = V3(2, 1.3, 1.2) } -- (28 Nov: hunt_house_kinds2 FUNSIZE2)
+	-- a template's parts placed at a frame (the templates sit at their own origin), as one model with that pivot
+	local function cloneAt(name: string, cf: CFrame, into: Instance, as: string): Model?
+		local tpl = tf:FindFirstChild(name)
+		if not tpl then return nil end
+		local m = Instance.new("Model"); m.Name = as
+		for _, d in tpl:GetDescendants() do
+			if d:IsA("BasePart") then
+				local c = d:Clone(); c.CFrame = cf * d.CFrame; c.Anchored = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
+				c.Parent = m
+			end
+		end
+		m.WorldPivot = cf
+		m.Parent = into
+		return m
+	end
 	for _, f in (H.fun or {}) do
 		local sz = FUNSIZE[f[1]] or V3(3, 3, 3)
-		local p = part(ff, "Fun", turnCF(f[2], f[3], f[4], f[5], O) * CF(0, sz.Y / 2, 0), sz)
+		local piece = turnCF(f[2], f[3], f[4], f[5], O)
+		local p = part(ff, "Fun", piece * CF(0, sz.Y / 2, 0), sz)
 		p:SetAttribute("Kind", f[1])
+		if f[1] == "grill" then
+			-- (the vehicles session's barrel grill: its lid hangs on its own hinge line; its coals glow while the fire's on)
+			cloneAt("hx_grilllid", piece * CF(-0.4, 3.0, -1.2), p, "Lid")
+			local ember = cloneAt("hx_grillember", piece, p, "Ember")
+			if ember then for _, d in ember:GetDescendants() do if d:IsA("BasePart") then d:SetAttribute("Seen", d.Transparency); d.Transparency = 1 end end end
+		end
 	end
 	table.insert(out, ("%d fun props"):format(#(H.fun or {})))
 	table.insert(out, ("%d seats"):format(seats(H, O, folder(hf, "Seats"))))
