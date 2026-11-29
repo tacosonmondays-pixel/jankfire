@@ -34,13 +34,13 @@ W.ASSETS = { Crate = 89096180387869, Platform = 96303120157194, Bazaar = 1119400
 -- patch kits (W.swap) that W.import lays over the whole kit, in order, so a re-import keeps them (27 Nov 2026, the
 -- vehicles pass: the web game's own vehicles, tools/roblox/vehicle_port.py; each map's builder makes them as it is)
 W.PATCHES = {
-	Forest = { 78529694275600 }, -- fo_road, fo_glow: the broken-down car (the web sedan, aged off-white, bonnet up, a door open; r1 84423293100435)
-	Platform = { 100377921529718 }, -- pf_quarters, pf_boats: the lifeboats (the web lifeboat) on chunky davits (r1 71711339249899)
-	DesertV2 = { 120441289375542 }, -- ds_wagon: the broken wagons (the web open wagon, a wheel off; r1 118677748712819)
-	BazaarV2 = { 107827818631540 }, -- bz_wagon: the courtyard wagons (the web open wagon, loaded; r1 90333922226970)
-	Crate = { 122985079878951 }, -- cr_furn: the room's furniture with the web toy train on its track (r1 114276068000614)
-	ArcticCabin = { 88418877574665 }, -- ac_out, ac_boat: the upturned rowboat (lofted: no web rowboat; r1 75530530832835)
-	Station = { 90604406833606 }, -- sa_train: the carriages' dress (cambered roofs, open bogies, underfloor boxes, ends; r1 101181470203283)
+	Forest = { 105023242305646 }, -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
+	Platform = { 110309237312393 }, -- pf_quarters, pf_boats: the lifeboats in Rivals' toy dress (toy_vehicles.lifeboat, 29 Nov) on chunky davits (the web lifeboat r2 100377921529718, r1 71711339249899)
+	DesertV2 = { 131152164118424 }, -- ds_wagon: the broken wagons in toy dress (toy_vehicles.wagon, a wheel off; 29 Nov; the web open wagon r2 120441289375542, r1 118677748712819)
+	BazaarV2 = { 88292214748463 }, -- bz_wagon: the courtyard wagons in toy dress, loaded (toy_vehicles.wagon; 29 Nov; the web open wagon r2 107827818631540, r1 90333922226970)
+	Crate = { 128435811733789 }, -- cr_furn: the room's furniture with the toy train in toy dress on a chamfered track (toy_vehicles.toytrain; 29 Nov; the web toy train r2 122985079878951, r1 114276068000614)
+	ArcticCabin = { 125335117732763 }, -- ac_out, ac_boat: the rowboat in toy dress, upright in the boathouse (toy_vehicles.rowboat; 29 Nov; the upturned lofted boat r2 88418877574665, r1 75530530832835)
+	Station = { 95306875297836 }, -- sa_train: the carriages in toy dress (mustard doors, cream band, chunky bogies; 29 Nov; the 27 Nov dress r2 90604406833606, r1 101181470203283)
 	JankfieldHighV2B = { 81635365205124, 87003238481034 }, -- (the second: sc_fix_B/G/U, sc_darklit, the dark areas' lenses on their own, 27 Nov) sc_ground, sc_hedgeA: the stone-and-iron fence round the grounds and the hedges as soft bushes in planters (27 Nov, the owner's "Finish the fence" and "better shrubs"; leaf-card hedges B: studio-tools/ZmGate.luau; r6 103886465355889)
 } :: { [string]: { number } }
 

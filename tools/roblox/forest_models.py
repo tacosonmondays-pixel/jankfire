@@ -337,7 +337,8 @@ TOY_CAR = CAR_MODE == 'toy'
 FORESTCAR = ([f.split('=', 1)[1] for f in K.FLAGS if f.startswith('--forestcar=')]
              or [os.path.join(K.HERE, 'out_cars', 'forestcar', 'forestcar.glb')])[0]
 # the bake's four maps once uploaded (the layout's surfaces read them; WebArena puts the SurfaceAppearance on the body)
-FORESTCAR_MAPS = dict(color='', normal='', roughness='', metalness='')
+FORESTCAR_MAPS = dict(color='rbxassetid://112075395837770', normal='rbxassetid://80387353617633',      # (uploaded 29 Nov 2026)
+                      roughness='rbxassetid://104193174530250', metalness='rbxassetid://138004952223882')
 CAR_BODY = 'b5afa4'      # (the body piece's colour key: one no other Forest piece uses, so `surfaces` finds only it)
 CAR_REGION = (L.lx(-10.45), -1.0, L.lz(55.0), L.lx(-5.55), 7.0, L.lz(58.4))    # (local studs: the car's boxes)
 CAR_MATS = ('carrust', 'glassdark', 'chrome', 'tire', 'hazard2')

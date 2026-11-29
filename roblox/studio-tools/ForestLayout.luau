@@ -4078,4 +4078,6 @@ return {
 		{ "point", -34.8, 2.25, 171.6, 0, -1, 0, 0.5, 12, 0, "ffa448" },
 		{ "point", 250.8, 6.8, -89.7, 0, -1, 0, 0.8, 22, 0, "ffc98a" },
 	},
+	-- the kit's surfaces: the baked car's SurfaceAppearance maps on its body piece (WebArena)
+	surfaces = { ["b5afa4"] = { color = "rbxassetid://112075395837770", normal = "rbxassetid://80387353617633", roughness = "rbxassetid://104193174530250", metalness = "rbxassetid://138004952223882" } },
 }
