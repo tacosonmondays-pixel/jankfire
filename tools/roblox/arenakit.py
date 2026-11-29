@@ -34,6 +34,8 @@ LIGHTS = []      # ('spot' | 'point', (x, y, z), (dx, dy, dz), brightness, range
 # its kit to 81%, Platform's sea to 27%). So the kit stays inside +-KIT_LIMIT of the origin, and any plain box past it
 # (a sea, a desert, a far silhouette) becomes a BACKDROP box instead: the builder makes it from Parts (tiled under 2,048)
 KIT_LIMIT = 1000.0
+TANGENTS = False      # (28 Nov 2026) a kit with a normal-mapped piece (the Forest's baked car) exports tangents: a
+                      # SurfaceAppearance's normal map needs them
 BACKDROP = []    # (x0, y0, z0, x1, y1, z1, colour, kind)
 
 def backdrop(x0, y0, z0, x1, y1, z1, col, kind='plastic'):
@@ -382,4 +384,4 @@ def finish(kit, out_dir, preview_dir=None, views=(), prefix='kit', **pv):
     if '--no-glb' not in FLAGS:
         rbxglb.turn_for_roblox()
         out = os.path.join(out_dir, kit + '.glb')
-        print('WROTE %s %d bytes' % (out, rbxglb.export_glb(out)))
+        print('WROTE %s %d bytes' % (out, rbxglb.export_glb(out, tangents=TANGENTS)))

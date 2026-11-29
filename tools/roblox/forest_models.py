@@ -329,8 +329,16 @@ def rocks(items):
 # the broken-down car (27 Nov 2026, the vehicles pass: "Can the vehicles on all maps be made a bit better?"): the web
 # game's own sedan over the web car's boxes (broken_car below); --box-car brings back the old dressed boxes
 WEB_CAR = '--box-car' not in K.FLAGS
-TOY_CAR = '--web-car' not in K.FLAGS    # (28 Nov 2026: the toy saloon, toy_car(), won 6/6 blind pairs over the detailed bake;
-                                         # --web-car: the web sedan port, broken_car())
+# (28 Nov 2026) which car: the owner, on the sheet: "Forest car looked better before": the detailed bake (car_detail.py's
+# forestcar: one baked mesh with a 4-map SurfaceAppearance, see-through glass, the Neon hazards) is the default, over the
+# critics' pick; --toy-car: the toy saloon (toy_cars.saloon_wreck); --web-car: the flat web sedan port (broken_car())
+CAR_MODE = 'toy' if '--toy-car' in K.FLAGS else ('web' if '--web-car' in K.FLAGS else 'detail')
+TOY_CAR = CAR_MODE == 'toy'
+FORESTCAR = ([f.split('=', 1)[1] for f in K.FLAGS if f.startswith('--forestcar=')]
+             or [os.path.join(K.HERE, 'out_cars', 'forestcar', 'forestcar.glb')])[0]
+# the bake's four maps once uploaded (the layout's surfaces read them; WebArena puts the SurfaceAppearance on the body)
+FORESTCAR_MAPS = dict(color='', normal='', roughness='', metalness='')
+CAR_BODY = 'b5afa4'      # (the body piece's colour key: one no other Forest piece uses, so `surfaces` finds only it)
 CAR_REGION = (L.lx(-10.45), -1.0, L.lz(55.0), L.lx(-5.55), 7.0, L.lz(58.4))    # (local studs: the car's boxes)
 CAR_MATS = ('carrust', 'glassdark', 'chrome', 'tire', 'hazard2')
 def in_car(b):
@@ -343,6 +351,8 @@ def dress():
     for (b, mat, w) in L.KEPT:
         if w.get('pv') in ('pine', 'birch', 'deadtree'): continue        # (trees: trees())
         if WEB_CAR and mat in CAR_MATS and in_car(b): continue          # (the car: broken_car())
+        if WEB_CAR and CAR_MODE != 'web' and mat == 'metal' and in_car(b): continue   # (the engine block, web box 1416: the bake and
+                                                                              # the toy carry their own engine bay; it stays collision)
         x0, y0, z0, x1, y1, z1 = b
         sx, sy, sz = x1 - x0, y1 - y0, z1 - z0
         cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2
@@ -537,6 +547,53 @@ def broken_car():
     n = VP.place('fo_road', car, M)
     print('BROKEN CAR: the web sedan, %d triangles' % n)
 
+def detail_car():
+    """the detailed bake (tools/roblox/car_detail.py -- <dir> forestcar: forestcar.glb + 4 maps) laid on the web car's spot the
+    way broken_car() lays the web sedan: centred on its own body (the fenders across, the bumpers along: the open door and
+    the stood-up bonnet stay out of the sums), front +X, onto the same 5.7 x 13.8 footprint, 1.08 tall. Three pieces in
+    fo_road: the body (colour key CAR_BODY, the bake's UVs; WebArena's surfaces give it the maps), the glass (Glass),
+    the indicators (Neon ffa448, for ForestLife's blinker)"""
+    import rbxglb
+    if not os.path.exists(FORESTCAR):
+        raise SystemExit('no %s: build it first: blender -b --factory-startup -P tools/roblox/car_detail.py -- <dir> forestcar' % FORESTCAR)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=FORESTCAR)
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = {o.name.split('.')[0]: o for o in new if o.type == 'MESH'}
+    for o in new:
+        if o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
+    Pi = K.P.inverted()
+    back = K.P @ Matrix.Rotation(-rbxglb.PRE_TURN, 4, 'Y') @ Pi        # (undo the export's turn: about Roblox's up)
+    for o in meshes.values():
+        o.parent = None
+        o.data.transform(back @ o.matrix_world); o.matrix_world = Matrix.Identity(4)
+    body = meshes['body']
+    pts = [Pi @ v.co for v in body.data.vertices]                    # (Roblox axes, the car's own frame)
+    side = [p.x for p in pts if 3.0 < p.z < 6.5 and 1.6 < p.y < 2.6]  # (the front wings, above the wheels)
+    cx0, cz0 = (min(side) + max(side)) / 2, (min(p.z for p in pts) + max(p.z for p in pts)) / 2
+    wid, ln = max(side) - min(side), max(p.z for p in pts) - min(p.z for p in pts)
+    cx, cz = L.lx(-8.0), L.lz(56.2)
+    Mr = Tr(cx, 0.0, cz) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Diagonal((5.7 / wid, 1.08, 13.8 / ln, 1)) @ Tr(-cx0, 0.0, -cz0)
+    W_ = K.P @ Mr @ Pi
+    names = {'body': 'fo_road90__plastic_' + CAR_BODY, 'glass': 'fo_road91__glass_2b3236', 'ind_neon_ffa448': 'fo_road92__neon_ffa448'}
+    out = []
+    for k, o in meshes.items():
+        if k not in names: bpy.data.objects.remove(o, do_unlink=True); continue
+        o.data.transform(W_)
+        o.name = o.data.name = names[k]
+        kind, h = names[k].split('__')[1].split('_')
+        mt = bpy.data.materials.new(names[k]); mt.use_nodes = True                     # (plain, like every kit piece: no images in
+        rgb = [rbxglb.lin(c) for c in rbxglb.hex_rgb(h)]                               # the kit; the maps come from `surfaces`)
+        mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (rgb[0], rgb[1], rgb[2], 1)
+        o.data.materials.clear(); o.data.materials.append(mt)
+        out.append(o)
+    lo = [min((Pi @ (o.matrix_world @ v.co))[i] for o in out for v in o.data.vertices) for i in range(3)]
+    hi = [max((Pi @ (o.matrix_world @ v.co))[i] for o in out for v in o.data.vertices) for i in range(3)]
+    r = CAR_REGION
+    print('BROKEN CAR: the detailed bake (body %.2f wide, %.2f long), placed x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f; region x %.1f..%.1f z %.1f..%.1f'
+          % (wid, ln, lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], r[0], r[3], r[2], r[5]))
+    return out
+
 def toy_car():
     """the broken-down car in Rivals' language (28 Nov 2026, main: "bring the Forest wreck up to the same stylised
     language too, if two critics prefer it"): toy_cars.saloon_wreck, built at its size (5.5 x 13.8 studs, about 4.4
@@ -604,7 +661,17 @@ def edge():
 bpy.ops.wm.read_factory_settings(use_empty=True)
 ground(); lake(); trees(); undergrowth(); dress()
 cabin_extras(); camp_extras(); tower_extras(); mast_extras(); road_extras(); dock_extras(); edge()
-if WEB_CAR: (toy_car() if TOY_CAR else broken_car())
+if WEB_CAR and CAR_MODE == 'toy': toy_car()
+elif WEB_CAR and CAR_MODE == 'web': broken_car()
+elif WEB_CAR:                                     # (the bake joins the kit after the flush: its own UVs, its own names)
+    _flush_plain = K.flush
+    def _flush_car(*a, **k):
+        objs = _flush_plain(*a, **k)
+        only = [f.split('=', 1)[1].split(',') for f in K.FLAGS if f.startswith('--only=')]
+        if not only or 'fo_road' in only[0]: objs += detail_car()
+        return objs
+    K.flush = _flush_car
+    K.TANGENTS = True
 
 HIT = L.MATS
 solid = [(b[0], b[1], b[2], b[3], b[4], b[5]) + HIT[b[6]] for b in L.HIT_SOLID]
@@ -614,6 +681,14 @@ tiltb = [tuple(t[:12]) + HIT[t[12]] + (t[13], t[14]) for t in L.HIT_TILT]
 INFO.update(L.WALLBOX)
 water = [tuple(w) for w in L.WATER + L.WATER_FAR]
 K.write_layout(LAYOUT, INFO, solid, [], [tuple(p) for p in L.SPAWNS], L.TEAM, water=water, src='tools/roblox/forest_models.py', rot=rotb, cyl=cylb, tilt=tiltb)
+if WEB_CAR and CAR_MODE == 'detail' and all(FORESTCAR_MAPS.values()) and os.path.exists(LAYOUT):
+    # (the baked car's four maps into the layout: WebArena puts one SurfaceAppearance with them on the CAR_BODY piece)
+    with open(LAYOUT, encoding='utf-8') as f: _txt = f.read().rstrip()
+    assert _txt.endswith('}') and 'surfaces' not in _txt
+    _txt = _txt[:-1] + ('\t-- the kit\'s surfaces: the baked car\'s SurfaceAppearance maps on its body piece (WebArena)\n'
+                        '\tsurfaces = { ["%s"] = { color = "%s", normal = "%s", roughness = "%s", metalness = "%s" } },\n}\n'
+                        % (CAR_BODY, FORESTCAR_MAPS['color'], FORESTCAR_MAPS['normal'], FORESTCAR_MAPS['roughness'], FORESTCAR_MAPS['metalness']))
+    with open(LAYOUT, 'w', newline='\n') as f: f.write(_txt)
 
 # (19 Nov 2026) the boulders' hit cylinders must sit inside the drawn rocks: points on each cylinder's side, tested
 # against the rock's own mesh (inside when the nearest face looks away from the point)

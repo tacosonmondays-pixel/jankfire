@@ -74,6 +74,23 @@ local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Gla
 local SEE = { glass = 0.35, water = 0.25 } :: { [string]: number }
 
 local function lib(): Instance return ServerStorage:WaitForChild("JankfireMeshes") end
+-- a picture on a piece of this colour (the layout's `surfaces`, 18 Nov 2026: the Backrooms' wallpaper, carpet, ceiling
+-- tiles, pool tiles; the builder gives those meshes world-scaled UVs, so the picture repeats in studs). Since 28 Nov a
+-- surface may be a baked piece's four maps, { color, normal, roughness, metalness } (the Forest's broken-down car), and
+-- W.swap lays surfaces too, so a patch kit keeps them through a whole W.import
+local function surface(L: any, d: MeshPart, h: string)
+	local pic = L.surfaces and L.surfaces[string.lower(h)]
+	if not pic then return end
+	for _, old in d:GetChildren() do if old:IsA("SurfaceAppearance") then old:Destroy() end end
+	local sa = Instance.new("SurfaceAppearance")
+	if type(pic) == "table" then
+		sa.ColorMap = pic.color or ""; sa.NormalMap = pic.normal or ""
+		sa.RoughnessMap = pic.roughness or ""; sa.MetalnessMap = pic.metalness or ""
+	else
+		sa.ColorMap = pic
+	end
+	sa.Parent = d
+end
 local function layout(name: string): any
 	local src = ServerStorage.PolishBackup:FindFirstChild(name .. "Layout")
 	assert(src, "no ServerStorage.PolishBackup." .. name .. "Layout")
@@ -115,15 +132,7 @@ function W.import(name: string, id: number?): string
 		d.CastShadow = kind == "plastic"
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
-		-- a picture on this colour's pieces (the layout's `surfaces`, 18 Nov 2026: the Backrooms' wallpaper, carpet,
-		-- ceiling tiles, pool tiles; the builder gives those meshes world-scaled UVs, so the picture repeats in studs)
-		local pic = L.surfaces and L.surfaces[string.lower(h)]
-		if pic then
-			for _, old in d:GetChildren() do if old:IsA("SurfaceAppearance") then old:Destroy() end end
-			local sa = Instance.new("SurfaceAppearance")
-			sa.ColorMap = pic
-			sa.Parent = d
-		end
+		surface(L, d, h)                          -- (a picture or a baked piece's maps on this colour's pieces)
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end
@@ -169,6 +178,7 @@ function W.swap(name: string, id: number): string
 		d.CastShadow = kind == "plastic"
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
+		surface(L, d, h)
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end
