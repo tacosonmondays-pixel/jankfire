@@ -2,7 +2,11 @@
 -- JankLoading (ReplicatedFirst, 28 Nov 2026). The owner, after playing the live game: "Big thing is fixing the initial
 -- loading into the experience!!". This is the join screen: it takes over from Roblox's default screen the moment the
 -- client starts, and leaves as soon as the hub you spawn in is ready to look at. roblox/docs/PERFORMANCE.md "Joining".
---   * Look: UiKit's B BROADCAST (a black slab, the wordmark, one white bar, LOADING; all Builder Sans Bold). It is
+--   * Look: UiKit's B BROADCAST (a black slab, the wordmark, one white bar, LOADING; all Builder Sans Bold), filmed like
+--     a TV on a phone (29 Nov, the owner: "like tv lines like when you record a tv"): fine scanlines over everything, a soft
+--     dark band rolling down (the refresh a camera catches), a faint flicker, the wordmark's red / cyan split with a small
+--     jitter. All plain UI: the lines are static Frames (at most MAX_LINES), the band one looping tween, the flicker one
+--     write a frame, the jitter a few a second; it all goes the moment the screen starts to fade. It is
 --     built here from plain values, because ReplicatedFirst runs before ReplicatedStorage (and UiKit) arrive.
 --   * Steps: 1 the world arrives (the bar follows the instances received against the server's count, the attribute
 --     Expect that JoinLoad.server writes on this script); 2 your body is placed in a hub (the player's Hub attribute);
@@ -12,7 +16,8 @@
 --     and copy JoinLoad.server for the bar's count (without it the bar creeps on time).
 --   * Caps: never more than BodyWait s (12) for step 2 after the world is in; if anything here errors the screen goes.
 --   * In Studio it leaves the moment your body is placed (no step 3), so other sessions' Play tests and photos aren't
---     held; workspace attribute LoadScreenStudio = true gives the full screen there, for testing it.
+--     held; workspace attribute LoadScreenStudio = true gives the full screen there, for testing it (a number: the full
+--     screen, held at least that many seconds from the start, for a clip).
 --   * Measuring (Studio or a live client, from the Client datamodel): this script's attributes, seconds after it
 --     started: Loaded (game.Loaded), Body (placed in a hub), Ready (the screen began to go); Got / Expect (instances
 --     received / the server's count; ExpectAtLoaded = its count at Loaded), KB (data received, Stats.DataReceiveKbps
@@ -63,6 +68,49 @@ local fill = new("Frame", { Name = "Fill", BackgroundColor3 = WHITE, BorderSizeP
 local label = new("TextLabel", { Name = "Label", BackgroundTransparency = 1, FontFace = SANS_BOLD, Text = "LOADING",
 	TextColor3 = MUTED, TextSize = 14, Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 96) }, mid)
 new("UISizeConstraint", { MaxSize = Vector2.new(360, 120) }, mid)
+
+-- the filmed-TV look ---------------------------------------------------------------
+-- (a lit screen: a faint glow across the middle, so the dark lines and the rolling band show on the slab too; a
+-- UIGradient's colours multiply the frame's own, so the slab itself turns white under it)
+back.BackgroundColor3 = Color3.new(1, 1, 1)
+new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, SLAB),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(30, 32, 37)), ColorSequenceKeypoint.new(1, SLAB) }) }, back)
+-- the wordmark's colour split: a red and a cyan copy just either side, under the white one
+word.ZIndex = 3
+local function ghost(name: string, col: Color3): TextLabel
+	return new("TextLabel", { Name = name, BackgroundTransparency = 1, FontFace = word.FontFace, Text = word.Text, TextColor3 = col,
+		TextTransparency = 0.45, TextScaled = true, Size = word.Size, Position = word.Position, ZIndex = 2 }, mid)
+end
+local wordR = ghost("WordR", Color3.fromRGB(255, 70, 82))
+local wordC = ghost("WordC", Color3.fromRGB(70, 225, 255))
+local tv = new("Frame", { Name = "Tv", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, back)
+local lines = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, tv)
+local MAX_LINES = 320
+local drawn, pendingDraw = -1, false
+local function drawLines()
+	pendingDraw = false
+	local h = back.AbsoluteSize.Y
+	if h <= 0 or h == drawn then return end
+	drawn = h
+	lines:ClearAllChildren()
+	local pitch = math.max(3, math.ceil(h / MAX_LINES))
+	for y = 0, h, pitch do
+		new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.7, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 1), ZIndex = 4 }, lines)
+	end
+end
+back:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	if not pendingDraw then pendingDraw = true; task.delay(0.2, drawLines) end
+end)
+local roll = new("Frame", { Name = "Roll", BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0,
+	Size = UDim2.fromScale(1, 0.26), Position = UDim2.fromScale(0, -0.26), ZIndex = 5 }, tv)
+new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.5, 0.74), NumberSequenceKeypoint.new(1, 1) }) }, roll)
+local rollTw = TweenService:Create(roll, TweenInfo.new(3.8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Position = UDim2.fromScale(0, 1) })
+rollTw:Play()
+local flick = new("Frame", { Name = "Flicker", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1,
+	BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 6 }, tv)
+local flv, jitterIn = 0.5, 0
 local narrow = new("UIScale", { Scale = 1 }, mid)
 local function fit()
 	local cam = workspace.CurrentCamera
@@ -72,6 +120,7 @@ end
 fit()
 local pg = me:WaitForChild("PlayerGui")
 gui.Parent = pg
+drawLines()
 J.shown = since()
 script:SetAttribute("Shown", J.shown)
 
@@ -101,6 +150,18 @@ local beat = RunService.RenderStepped:Connect(function(dt)
 	shownFrac += (goal - shownFrac) * math.min(1, dt * 8)
 	fill.Size = UDim2.fromScale(shownFrac, 1)
 	if os.clock() - last > 1 then last = os.clock(); fit() end
+	-- the flicker (a smoothed random brightness) and the wordmark's jitter (a pixel or two, a few times a second)
+	flv += (math.random() - flv) * math.min(1, dt * 14)
+	flick.BackgroundTransparency = 0.988 - 0.024 * flv
+	jitterIn -= dt
+	if jitterIn <= 0 then
+		jitterIn = 0.06 + math.random() * 0.24
+		local j = ({ 0, 0, 0, 1, -1, 0, 2 })[math.random(7)]
+		local split = if math.random() < 0.2 then 3 else 2
+		word.Position = UDim2.fromOffset(j, 0)
+		wordR.Position = UDim2.fromOffset(j - split, 0)
+		wordC.Position = UDim2.fromOffset(j + split, 0)
+	end
 end)
 
 local function finish(why: string)
@@ -112,11 +173,13 @@ local function finish(why: string)
 	script:SetAttribute("KB", math.floor(J.kb))
 	script:SetAttribute("Why", why)
 	c1:Disconnect(); c2:Disconnect()
+	tv.Visible = false -- (the TV look goes the moment the fade starts)
+	rollTw:Cancel()
 	me:SetAttribute("JankLoaded", os.clock())
 	setGoal(1)
 	local tw = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(back, tw, { BackgroundTransparency = 1 }):Play()
-	for _, t in { word, label } do TweenService:Create(t, tw, { TextTransparency = 1 }):Play() end
+	for _, t in { word, label, wordR, wordC } do TweenService:Create(t, tw, { TextTransparency = 1 }):Play() end
 	for _, f in { track, fill } do TweenService:Create(f, tw, { BackgroundTransparency = 1 }):Play() end
 	task.delay(0.4, function() beat:Disconnect(); gui:Destroy() end)
 end
@@ -144,7 +207,8 @@ local ok, err = pcall(function()
 	J.body = since()
 	script:SetAttribute("Body", J.body)
 	setGoal(0.93)
-	if studio and workspace:GetAttribute("LoadScreenStudio") ~= true then return end
+	local lss = workspace:GetAttribute("LoadScreenStudio")
+	if studio and lss ~= true and type(lss) ~= "number" then return end
 
 	-- step 3: the pictures and meshes round your spawn --------------------------------
 	local hubId = me:GetAttribute("Hub")
@@ -209,4 +273,6 @@ local ok, err = pcall(function()
 	script:SetAttribute("HubWaited", math.floor((os.clock() - tH) * 100 + 0.5) / 100)
 end)
 if not ok then warn("[JankLoading] " .. tostring(err)) end
+local hold = workspace:GetAttribute("LoadScreenStudio")
+if studio and type(hold) == "number" then while os.clock() - t0 < hold do task.wait(0.05) end end
 finish(if ok then "ready" else "error")
