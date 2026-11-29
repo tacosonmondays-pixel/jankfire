@@ -666,7 +666,10 @@ its own session.
   - copy the join-load session's loader: roblox/src/first/JankLoading.client.luau into ReplicatedFirst, and optionally
     server/JoinLoad.server.luau for a real progress count; set its PlacedAttr to "" (the body is enough);
   - apply join-load's Box collision pass to the house's decorative meshes only after Clip and ZFight have run (they
-    read the real mesh shapes).
+    read the real mesh shapes): studio-tools/JoinWeight.luau's box(), at most 2,000 meshes a call (one 22k call held
+    Studio for 50 minutes). Doc: roblox/docs/PERFORMANCE.md, "Joining".
+  - (join-load, place v1677) the round maps Backrooms and SuburbV2 are already boxed. To check their real shapes, set
+    every MeshPart under them with CanCollide, CanQuery and CanTouch all false back to CollisionFidelity Default.
 
 ## Built so far (26 Nov 2026, hunt-mode session)
 
