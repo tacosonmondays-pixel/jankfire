@@ -491,7 +491,7 @@ PIANO_COLS = dict(case='3d3734', panel='4a4340', ivory='efe9dc', ebony='2c2a29',
 # (main, 29 Nov: the black keys ~55-60% of a white key's width, ~62% of its length, raised ~0.4x their width; the whites'
 # fronts flush in one line. Sound: several recorded samples, one every ~4 semitones; each key names its nearest)
 PIANO = {'press_deg': 4.0, 'white': (0.5, 0.2, 1.45), 'black': (0.28, 0.11, 0.9), 'pitch': 0.55, 'keys': [],
-         'samples': ['C4', 'E4', 'G#4', 'C5', 'E5', 'G#5', 'C6']}
+         'samples': 'per key'}   # (hunt-mode, 29 Nov: a real recording for every key, C2..C7, holdout/piano_notes.json: each key its own)
 _WHITE_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 for _i in range(15):
     _o = 4 + _i // 7
@@ -505,8 +505,8 @@ PIANO['keys'].sort(key=lambda k: (int(k['note'][-1]), _ORDER.index(k['note'][:-1
 def _midi(n): return 12 * (int(n[-1]) + 1) + _ORDER.index(n[:-1])
 for _k in PIANO['keys']:          # (the key's pitch; its nearest recorded sample and the playback rate against that sample)
     _k['midi'] = _midi(_k['note'])
-    _k['sample'] = min(PIANO['samples'], key=lambda s: (abs(_midi(s) - _k['midi']), _midi(s)))
-    _k['rate'] = round(2 ** ((_k['midi'] - _midi(_k['sample'])) / 12), 5)
+    _k['sample'] = _k['note']                                    # (its own recording, played at rate 1)
+    _k['rate'] = 1.0
     _k['black'] = _k['kind'] == 'b'
 
 def piano(M):
@@ -1123,7 +1123,8 @@ def toychest_lid(model='hx_toychestlid', M=None):
 # ================================================================ 14. the basketball: a smooth sphere, our own pebbled map
 # A UV sphere (40 x 20: 1,520 triangles, smooth) whose pieces carry the colour key BALL['key'], so the kit's `surfaces`
 # can give it the maps from tools/roblox/basketball_tex.py (orange pebbled leather, black seams; no logos, no text).
-BALL = {'template': 'hx_bball', 'radius': 1.2, 'key': 'c86a30', 'maps': ('basketball_color.png', 'basketball_normal.png')}
+BALL = {'template': 'hx_bball', 'radius': 1.2, 'key': 'c86a30', 'maps': ('basketball_color.png', 'basketball_normal.png'),
+        'surface': {'color': 'rbxassetid://85156596977288', 'normal': 'rbxassetid://132410661421113'}}   # (uploaded 29 Nov, main's go-ahead)
 
 def basketball(model='hx_bball', M=None):
     """hx_bball: the ball at its own origin (its middle), radius 1.2 (the old Ball part's size), UV'd for its maps"""

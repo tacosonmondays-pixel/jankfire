@@ -2,8 +2,10 @@
 # black seams) and a matching normal map (the pebbles and the seams' grooves). Our own, drawn here: no logos, no text.
 #   blender -b --factory-startup -P tools/roblox/basketball_tex.py -- <out dir>   (numpy; saved through bpy)
 #   -> basketball_color.png, basketball_normal.png (1024 x 512)
-# Seams (the classic eight-panel ball): two great circles through the +-x poles (the planes y = 0 and z = 0) and two
-# curved seams round the +-x poles, saddle-shaped (|x| = 0.52 + 0.28 (y^2 - z^2)).
+# Seams (the classic eight-panel ball): two great circles crossing at the +-x poles (the planes y = 0 and z = 0) and the
+# two curved side seams, each a long oval looping round one of the +-z poles between them, crossed only by the y = 0
+# circle, reaching out toward the crossings and narrow across (|z| = 0.62 + 0.82 y^2 - 0.31 x^2). (29 Nov, main: the
+# first map had the ovals round the crossings, so a ball read as two straight seams only.)
 import sys, os, math
 import numpy as np
 
@@ -29,8 +31,8 @@ def main(out):
     # distance to each seam (on the unit sphere, roughly in radians)
     d_gy = np.abs(y)                                                   # the great circle y = 0
     d_gz = np.abs(z)                                                   # the great circle z = 0
-    f = np.abs(x) - 0.52 - 0.28 * (y * y - z * z)                       # the side seams
-    gx, gy, gz = np.sign(x), -0.56 * y, 0.56 * z
+    f = np.abs(z) - 0.62 - 0.82 * y * y + 0.31 * x * x                  # the curved side seams (round +-z)
+    gx, gy, gz = 0.62 * x, -1.64 * y, np.sign(z)
     gn = np.sqrt(gx * gx + gy * gy + gz * gz)
     d_c = np.abs(f) / gn
     d = np.minimum(np.minimum(d_gy, d_gz), d_c)

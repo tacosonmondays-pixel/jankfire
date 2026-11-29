@@ -310,7 +310,8 @@ def _soft_bed(M, hw, hl, y0, duvet, pillows=2, drape=1.0, head_fold=3.3, name='b
         pil = SD.union(core, SD.ellipsoid((xc, y0 + 0.78, -hl + 1.65), (pw * 0.44, 0.3, 0.92)), k=0.18)
         _soft_put(pil, (xc - pw * 0.6, y0 + 0.3, -hl + 0.4), (xc + pw * 0.6, y0 + 1.25, -hl + 2.9), PILLOW, 0.045, 700, name + '_pil%d' % k, M)
 
-def bed(M, w, l, head=6.0, frame=WALNUT, duvet=DUVET, name='bed'):
+def bed(M, w, l, head=6.0, frame=WALNUT, duvet='dcd6ca', name='bed'):   # (29 Nov, hunt-mode: DUVET e6e2d8 blew out under the
+                                                                          #  bedroom lamp in Studio: a greyer, warmer off-white lets the puff show)
     hw, hl = w / 2, l / 2
     for (x, z) in ((-hw + 0.55, -hl + 0.55), (hw - 0.55, -hl + 0.55), (-hw + 0.55, hl - 0.55), (hw - 0.55, hl - 0.55)):
         B(frame, x - 0.42, 0, z - 0.42, x + 0.42, CLEAR, z + 0.42, M, bev=0.12)
