@@ -314,7 +314,8 @@ H.INTRO = {
 		-- sort of suspense sound effect") the snap's sting: a library stinger that rises into its hit; `at` = where the hit
 		-- lands in the clip (s, measured), so it starts that long before the snap; `fade` = its tail fades out by then on the
 		-- cut outside (the peace)
-		buzz = "zm_flicker", hit = { id = 9120729903, vol = 0.8, at = 1.0, fade = 0.9 }, -- (PSE: Whoosh Impact 4, a big stinger, up and hit)
+		buzz = "zm_flicker", hit = { id = 9120734288, vol = 0.6, at = 2.5, fade = 1.2 }, -- (PSE: Whoosh Slam 1, measured 29 Nov: a long suck swelling
+		-- from 1.25 s into a metallic hit at 2.53 s, its tail gone by 4.0; the "Whoosh Impact" takes rise only 0.3 s, the piano not at all)
 	},
 	-- the heartbeat's build: from `from` (s on the 16 s beats) to the snap it goes from rate[1] to rate[2] times its
 	-- 96 BPM and from gain[1] to gain[2] of its level, while the hum ducks to `duck` of its own

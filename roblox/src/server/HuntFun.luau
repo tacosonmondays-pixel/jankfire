@@ -53,7 +53,7 @@ end
 -- (29 Nov, for Studio tests and photos: JankHuntTest "fun") each prompt's handler by its anchor and action, so a test
 -- can press it for a player (HuntFun.test)
 local TEST: { [Instance]: { [string]: (Player) -> () } } = {}
-local function on(pr: ProximityPrompt, fn: (Player) -> ())
+local function wireFor(pr: ProximityPrompt, fn: (Player) -> ())
 	pr.Triggered:Connect(fn)
 	local a = pr.Parent :: Instance
 	TEST[a] = TEST[a] or {}
@@ -172,14 +172,14 @@ local function setupWasher(anchor: BasePart)
 	local w: Wash = { anchor = anchor, dome = dome, who = nil, loop = nil, scale = 1, saved = {}, t = 0 }
 	washes[anchor] = w
 	local pr = prompt(anchor, "GET IN", 7, 0.3)
-	on(pr, function(p: Player) washIn(w, p) end)
+	wireFor(pr, function(p: Player) washIn(w, p) end)
 	anchor:GetAttributeChangedSignal("Occupant"):Connect(function() pr.Enabled = anchor:GetAttribute("Occupant") == nil end)
 end
 
 -- ------------------------------------------------------------------------------------------------------- the oven
 local function setupOven(anchor: BasePart)
 	local busy = false
-	on(prompt(anchor, "CLIMB IN", 7, 0.3), function(p: Player)
+	wireFor(prompt(anchor, "CLIMB IN", 7, 0.3), function(p: Player)
 		if busy or not free(p) then return end
 		local ch = p.Character :: Model
 		local r = rootOf(p)
@@ -276,7 +276,7 @@ local function setupCoffee(anchor: BasePart)
 	local busy = false
 	local steam = part({ Name = "Steam", Size = Vector3.new(0.4, 0.4, 0.4), Transparency = 1, CFrame = anchor.CFrame * CFrame.new(0, anchor.Size.Y / 2, 0) }, anchor)
 	local pr = prompt(anchor, "BREW", 6, 0.2)
-	on(pr, function(p: Player)
+	wireFor(pr, function(p: Player)
 		if busy or not free(p) then return end
 		busy = true; pr.Enabled = false
 		sfx("glug", anchor, 0.5)
@@ -328,7 +328,7 @@ local function setupGrill(anchor: BasePart)
 	local isOpen = false
 	local lidPr = prompt(anchor, "LID", 7)
 	lidPr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
-	on(lidPr, function()
+	wireFor(lidPr, function()
 		isOpen = not isOpen
 		setLid(isOpen)
 		sfx("hunt_door_open", anchor, 0.35)
@@ -362,7 +362,7 @@ local function setupGrill(anchor: BasePart)
 	firePr.KeyboardKeyCode = Enum.KeyCode.R; firePr.GamepadKeyCode = Enum.KeyCode.ButtonY
 	firePr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	firePr.UIOffset = Vector2.new(0, 64)
-	on(firePr, function()
+	wireFor(firePr, function()
 		on = not on
 		fl.Enabled = on; sm.Enabled = on; glow.Enabled = on; glowCoals(on)
 		if on then loop = sfx("flame_burn", anchor, 0.25, true, 0.8) elseif loop then loop:Destroy(); loop = nil end
@@ -379,7 +379,7 @@ local function setupToaster(anchor: BasePart)
 		table.insert(slices, s)
 	end
 	local busy = false
-	on(prompt(anchor, "TOAST", 6, 0.2), function(p: Player)
+	wireFor(prompt(anchor, "TOAST", 6, 0.2), function(p: Player)
 		if busy or not free(p) then return end
 		busy = true
 		sfx("loot_tick", anchor, 0.35)
@@ -405,7 +405,7 @@ local function setupShower(anchor: BasePart)
 	e.Lifetime = NumberRange.new(0.6, 0.8); e.Speed = NumberRange.new(10, 12); e.SpreadAngle = Vector2.new(12, 12); e.Rate = 70
 	e.EmissionDirection = Enum.NormalId.Bottom; e.Enabled = false; e.Parent = head
 	local on, loop = false, nil :: Sound?
-	on(prompt(anchor, "SHOWER", 7), function()
+	wireFor(prompt(anchor, "SHOWER", 7), function()
 		on = not on
 		e.Enabled = on
 		if on then loop = sfx("hunt_tap", anchor, 0.4, true) elseif loop then loop:Destroy(); loop = nil end

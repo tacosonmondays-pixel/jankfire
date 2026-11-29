@@ -302,7 +302,7 @@ end
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
 B.ARCH = 117998428369834 -- (hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
-B.FURN = 77428849576119 -- (hunt_furn19, 29 Nov: the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+B.FURN = 115858108808185 -- (hunt_furn20, 29 Nov: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 133140881050625 -- (hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.FRIDGE_SY = 8.5 / 12 -- (tools/roblox/hunt_house_layout.py SQUASH.fridge: keep the two equal)
