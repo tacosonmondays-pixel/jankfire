@@ -33,13 +33,19 @@ local X: any = nil
 -- how far it looks for zombies; how close is "in my face"; what counts as quiet enough to shop
 local SIGHT, SIGHT_WIN = 90, 45
 local QUIET = 30
-local POST_NEAR = 80 -- studs on foot from a player: windows further off aren't anyone's post
-local POST_EVERY = 12 -- s between post picks (sooner if the players move or a door opens)
+-- (27 Nov 2026, the owner, live: bots "still attached to you for the most part. Let them play") a bot keeps its window
+-- for a while, in a room of its own if it can, then roams to another; it comes to you to revive you or when you're in
+-- trouble (crowded, or low), not because you walked off
+local POST_REACH = 240 -- studs on foot from the nearest player: the squad's play space (further windows are nobody's)
+local POST_HOLD = { 35, 60 } -- s a bot holds its window before it roams to another
+local POST_EVERY = 3 -- s between looks at the posts (a post itself is kept: POST_HOLD, or a door opening)
+local HELP_NEAR, HELP_N, HELP_HP, HELP_FOR = 14, 3, 0.35, 10 -- a player with HELP_N zombies this close, or under 35% HP, gets the nearest bot for HELP_FOR s
 
 type Field = { d: { [number]: number }, t: number, at: Vector3 }
 type Goal = { kind: string, id: string?, at: Vector3, why: string, t0: number, act: () -> (), holdT: number? }
 type St = {
 	post: { at: Vector3, look: Vector3, wi: number? }?, postT: number, postFrom: Vector3, postField: number,
+	postUntil: number, lastWi: number?, helping: boolean,
 	goal: Goal?, goalField: Field, postFieldT: Field, own: Field, ownT: number,
 	shopT: number, doorRound: number, nailT: number, burst: number, doing: string, failT: { [string]: number },
 }
@@ -49,7 +55,7 @@ local function st(m: any): St
 	local s = ST[m]
 	if not s then
 		s = {
-			post = nil, postT = -INF, postFrom = Vector3.new(1e9, 0, 0), postField = -INF, goal = nil,
+			post = nil, postT = -INF, postFrom = Vector3.new(1e9, 0, 0), postField = -INF, postUntil = -INF, lastWi = nil, helping = false, goal = nil,
 			goalField = { d = {}, t = -INF, at = Vector3.new(1e9, 0, 0) }, postFieldT = { d = {}, t = -INF, at = Vector3.new(1e9, 0, 0) },
 			own = { d = {}, t = -INF, at = Vector3.new(1e9, 0, 0) }, ownT = -INF,
 			shopT = now() + 3 + math.random() * 3, doorRound = -1, nailT = 0, burst = 0, doing = "", failT = {},
@@ -206,15 +212,65 @@ local function people(g: any): { any }
 	for _, o in g.members do if not o.bot and o.f.alive then table.insert(out, o) end end
 	return out
 end
+-- a player who needs a hand: crowded by zombies, or low
+local function trouble(g: any, p: any): boolean
+	local Fight = X.fight()
+	local r = Fight.root(p.f)
+	if not r then return false end
+	if (p.f.hp or Weapons.HP) < (p.f.maxHp or Weapons.HP) * HELP_HP then return true end
+	local k = 0
+	for _, z in g.mobs do
+		if z.f.alive and z.ph == "hunt" and (z.root.Position - r.Position).Magnitude < HELP_NEAR then -- (inside: not the crowd at a boarded window)
+			k += 1
+			if k >= HELP_N then return true end
+		end
+	end
+	return false
+end
 local function pickPosts(g: any)
 	local live = people(g)
 	local bots = {}
 	for _, o in g.members do if o.bot and o.f.alive then table.insert(bots, o) end end
 	if #bots == 0 then return end
 	local Fight = X.fight()
+	local n = now()
+	for _, o in bots do st(o).postT = n end
 	-- no one up: stay where they are (reviving comes first anyway)
 	if #live == 0 then return end
-	-- windows of the open areas, by how far they are on foot from the nearest player
+	-- the people's rooms, and who's in trouble
+	local pArea: { [string]: boolean } = {}
+	local needy = {}
+	for _, p in live do
+		local pr = Fight.root(p.f)
+		if pr then
+			local a = ZM.areaAt(g.map, X.feetOf(pr))
+			if a then pArea[a] = true end
+			if trouble(g, p) then table.insert(needy, p) end
+		end
+	end
+	-- 1. the nearest bot to each player in trouble, for a few seconds (it fights from beside them)
+	local helping: { [any]: boolean } = {}
+	for _, p in needy do
+		local pr = Fight.root(p.f)
+		if not pr then continue end
+		local best, bd = nil, INF
+		for _, o in bots do
+			local r = not helping[o] and Fight.root(o.f)
+			if r and flat(r.Position - pr.Position).Magnitude < bd then bd, best = flat(r.Position - pr.Position).Magnitude, o end
+		end
+		if best then
+			local s = st(best)
+			local a = (best.bot.i / 4) * math.pi * 2 + 0.6
+			local at = floorAt(g, X.feetOf(pr) + Vector3.new(math.cos(a), 0, math.sin(a)) * 7 + Vector3.new(0, 1, 0))
+			if at then
+				helping[best] = true
+				s.post = { at = at, look = flat(X.feetOf(pr) - at).Unit, wi = nil }
+				s.postUntil, s.helping = n + HELP_FOR, true
+			end
+		end
+	end
+	-- 2. the rest: a window of the open school, in a room of its own if it can (away from the people and the other
+	-- bots), near where it is (no runs across the map), not the one it just left; kept POST_HOLD s
 	local cands = {}
 	for wi, w in g.map.windows do
 		if not g.areas[w.area] then continue end
@@ -225,26 +281,40 @@ local function pickPosts(g: any)
 			local fl = p.field
 			if fl then best = math.min(best, Nav.dist(g.nav, g.open, fl.d, at)) end
 		end
-		if best <= POST_NEAR then table.insert(cands, { wi = wi, at = at, look = -w.n, d = best }) end
+		if best <= POST_REACH then table.insert(cands, { wi = wi, at = at, look = -w.n, d = best, area = w.area }) end
 	end
-	table.sort(cands, function(a, b) return a.d < b.d end)
-	-- the bots nearest a window first, so nobody runs across the room past another bot's post
-	local taken = {}
+	local taken: { [number]: boolean } = {}
+	local held: { [string]: number } = {}
 	for _, o in bots do
 		local s = st(o)
+		if not helping[o] and not s.helping and s.post and s.post.wi and n < s.postUntil then
+			taken[s.post.wi] = true
+			local w = g.map.windows[s.post.wi]
+			if w then held[w.area] = (held[w.area] or 0) + 1 end
+		end
+	end
+	for _, o in bots do
+		local s = st(o)
+		if helping[o] then continue end
+		if not s.helping and s.post and n < s.postUntil then continue end -- (kept)
+		s.helping = false
 		local r = Fight.root(o.f)
 		if not r then continue end
 		local me = X.feetOf(r)
-		local best, bd = nil, INF
+		local best, bs = nil, INF
 		for ci, c in cands do
-			if taken[ci] then continue end
-			local d = c.d + flat(c.at - me).Magnitude * 0.35
-			if d < bd then bd, best = d, ci end
+			if taken[c.wi] then continue end
+			local sc = flat(c.at - me).Magnitude * 0.5 + c.d * 0.1 + (if pArea[c.area] then 60 else 0) + (held[c.area] or 0) * 45
+				+ (if s.lastWi == c.wi then 80 else 0) + math.random() * 20
+			if sc < bs then bs, best = sc, ci end
 		end
 		if best then
-			taken[best] = true
 			local c = cands[best]
+			taken[c.wi] = true
+			held[c.area] = (held[c.area] or 0) + 1
 			s.post = { at = c.at, look = c.look, wi = c.wi }
+			s.lastWi = c.wi
+			s.postUntil = n + POST_HOLD[1] + math.random() * (POST_HOLD[2] - POST_HOLD[1])
 		else
 			-- a spot round a player, its own side of them
 			local p = live[((o.bot.i - 1) % #live) + 1]
@@ -258,9 +328,9 @@ local function pickPosts(g: any)
 				else
 					s.post = nil
 				end
+				s.postUntil = n + 8
 			end
 		end
-		s.postT = now()
 	end
 end
 
@@ -425,12 +495,13 @@ local function step(g: any, m: any, dt: number)
 		if b.task ~= best and b.task and b.task.reviver == m then b.task.reviver = nil end
 		b.task = best
 	end
-	-- the posts: picked again every few seconds, when the players move off, or a door opens
+	-- the posts: looked at every few seconds (each kept for its time), and all picked again when a door opens
 	local live = people(g)
-	local anchor = live[1] and Fight.root(live[1].f)
-	if n - s.postT > POST_EVERY or s.postField < g.fieldT or (anchor and flat(anchor.Position - s.postFrom).Magnitude > 26) then
+	local anchor = live[1] and Fight.root(live[1].f) -- (no post: it keeps with the squad, below)
+	if n - s.postT > POST_EVERY or s.postField < g.fieldT then
+		if s.postField < g.fieldT then for _, o in g.members do if o.bot then st(o).postUntil = -INF end end end
 		pickPosts(g)
-		for _, o in g.members do if o.bot then local os_ = st(o); os_.postField = now(); if anchor then os_.postFrom = anchor.Position end end end
+		for _, o in g.members do if o.bot then st(o).postField = now() end end
 	end
 	local wish = Vector3.zero
 	local reviving = false

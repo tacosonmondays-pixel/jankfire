@@ -169,7 +169,10 @@ local function lo(): { string }
 	if type(s) ~= "string" then return Weapons.loadout end
 	local out = {}
 	for id in string.gmatch(s, "[^,]+") do if W[id] then table.insert(out, id) end end
-	return if #out >= 1 and #out <= 3 then out else Weapons.loadout
+	-- (27 Nov 2026, the owner in ZOMBIES: "opening the mystery box gives you your current loadout outside of zombies".
+	-- a zombies kit with THIRD GUN is three guns and the knife: four. this took four for a bad list and put the default
+	-- loadout in your hands, which the server then refused to fire. up to four now; the fourth is on the slot4 key)
+	return if #out >= 1 and #out <= 4 then out else Weapons.loadout
 end
 -- the loadout screen is up (LoadoutUI): hands off the weapons
 local function menuOpen(): boolean return me:GetAttribute("LoadoutOpen") == true end
@@ -880,9 +883,13 @@ local KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Thr
 local Keys = require(script.Parent:WaitForChild("Keys")) -- (the keys, and the phone's buttons pressing them: TouchControls)
 Keys.began(function(io: InputObject, gp: boolean)
 	if gp or menuOpen() or inHub() then return end
+	-- (27 Nov 2026, ZOMBIES: down on the floor, no switching, firing or lunging. the server refuses them while you're
+	-- down (dead), and a switch your client took anyway left it holding a different gun from the server's after the
+	-- revive: every shot refused, only melee hurt. Zombies.standUp also hands you back what the server holds)
+	if me:GetAttribute("ZmDown") ~= nil then return end
 	-- (26 Nov 2026) the melee LUNGE key with a swung weapon out (a pad's RS picks the melee weapon, and lunges once it's out)
 	if not toolOut() and me:GetAttribute("MenuCursor") ~= true and MeleeX.press(io, held) then return end
-	local slot = Binds.slot(io)
+	local slot = Binds.slot(io) or (if Binds.is("slot4", io) and #lo() >= 4 then 4 else nil) -- (a zombies kit's 4th)
 	-- (a key that's closing a pop-up ad or answering a pop quiz right now isn't a weapon key: Utility.client.luau)
 	local busy = me:GetAttribute("BusyKeys")
 	if slot and type(busy) == "string" and string.find(busy, tostring(slot), 1, true) then return end
@@ -1274,6 +1281,10 @@ me:GetAttributeChangedSignal("ArmT"):Connect(function()
 	if hum and toolOut() then hum:UnequipTools() end
 	held = ""
 	equip(lo()[1])
+end)
+-- (ZOMBIES) going down lets go of the trigger
+me:GetAttributeChangedSignal("ZmDown"):Connect(function()
+	if me:GetAttribute("ZmDown") ~= nil then trigger, aimHeld = false, false end
 end)
 -- a new wrap (the loadout screen): rebuild what's in your hands with it
 me:GetAttributeChangedSignal("Wraps"):Connect(function()

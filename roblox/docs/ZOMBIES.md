@@ -816,3 +816,37 @@ segments and a faint emission; boxes pre-filled with :Emit so nothing fades up).
   bezel and the room at the sides.
 - Checked in Play (place version 1651), two takes read frame by frame. Sheet: side notes
   25-zombies-intro-polish-27nov.jpg; clip zombies-intro-polish-27nov.mp4.
+
+### 4.20 The owner's live-play notes (27-29 Nov; place version 1663)
+- **RANDOM WEAPON box / "your loadout outside zombies":** the box only rolls ZM.CRATE. With THIRD GUN a kit is three guns
+  + the knife = 4, and Arsenal's `lo()` took 1-3 only, else the default `Weapons.loadout` (which the server won't fire).
+  Now 1-4; the 4th on the slot4 key (Binds "SPECIAL WEAPON", 4). TouchControls took exactly 3 (a phone's normal 2-weapon
+  kit showed the default names): now 1-4, SLOT_KEYS has Four, the swipe cycles the real count. Tested (v1663): THIRD
+  GUN + two box rolls = revolver, shotgun, bow, knife; key 4 = knife, key 3 = bow; the HUD's keys line 1-4.
+- **"Only melee after a revive":** while down the server refuses switches ("dead") but the client took them, so after
+  the revive it fired one gun while the server held another ("not held"). Arsenal now ignores weapon keys (switch, fire,
+  lunge) while `ZmDown` is set and lets go of the trigger; Zombies.standUp fires Equip with `f.held` (bots' revives too).
+  Tested: with ZmDown set, key 1 left the bow in hand; cleared, key 1 took the revolver. The standUp sync itself is not yet
+  seen in a real down.
+- **Doors "textured until you open them":** the Shutter is plain SmoothPlastic with no children or MaterialVariant in
+  Edit and at run time; the closed door read differently from the plain slats of the roll. Now ZombiesClient draws every
+  closed shutter as the roll's slats (the part hidden on that client: LocalTransparencyModifier, Decals too), so closed,
+  rolling and open are one look. Tested: 30 slat sets in a game, the shutter hidden.
+- **Invisible barrier in every zombie window:** ZombieExtra puts a Transparency 1 "ZmWinBlock" (the Boards marker + 0.6,
+  0.8 thick, CanQuery/CanTouch/CastShadow off) in each opening, collision group ZmWinBlock: collides with JFPlayers,
+  JFShredded, VipGuest only (JFZombies and Default off; set at load and at each game's start). Tested: 62 barriers;
+  walking into an empty window stops you 1.6 studs inside.
+- **"I can't place planks":** two causes. (1) The board prompt was a 0.6 s hold: boarding started on HoldBegan with the
+  first plank due as the hold ended, and the hold's end (which triggers it) removed the boarder: over a real connection
+  nothing went up. Now press-to-start / release-to-stop (HoldDuration 0, Triggered / TriggerEnded): a plank at once when
+  due, then one every R.board while held, stopping when full or 12 studs off. (2) The prompt sat on the opening's centre,
+  6 studs up: close to the window it was off the top of the screen and never showed. Now on an Attachment (ZmBoardAt)
+  at eye height a stud inside. Tested: 0 to 6 planks in one hold, +60 credits. Studio test ops: `tear <window> [left]`,
+  `planks <window>`. Trap: the MCP's keyboard input reaches UserInputService but never triggers a ProximityPrompt; use
+  `prompt:InputHoldBegin()` / `InputHoldEnd()` from the Client to test a prompt.
+- **Bots "still attached to you":** ZombieBots.pickPosts: windows anywhere within 240 studs on foot of a player; each bot
+  prefers a room with no player and no other bot, near itself, not the window it just left; keeps it 35-60 s, then roams;
+  a door opening re-picks; a player in trouble (3+ zombies inside within 14 studs, or under 35% HP) pulls the nearest bot
+  over for 10 s. Seen: the three bots on three different lobby windows at the start (only the lobby open).
+- **join-load's parked spares:** `source(name)` also returns a school parked in ServerStorage.MapSpares.
+- **Trap, recordings:** Studio empties tmp-capture-storage/mcp when Play stops: copy each MP4 out before stopping.

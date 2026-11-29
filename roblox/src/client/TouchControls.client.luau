@@ -51,7 +51,7 @@ local pg = me:WaitForChild("PlayerGui")
 local W = Weapons.list :: { [string]: any }
 local SM = Weapons.S -- studs per metre (the web game's numbers are metres)
 local MB1, MB2 = Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2
-local SLOT_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
+local SLOT_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four } -- (4: a zombies kit's 4th, Binds slot4)
 
 -- ---------------------------------------------------------------- settings
 local fake: Vector2? = nil -- (a test: the screen pretends to be this size, a box in the middle: fakeScreen below)
@@ -125,7 +125,8 @@ local function lo(): { string }
 	local s = me:GetAttribute("Loadout")
 	local out = {}
 	if type(s) == "string" then for id in string.gmatch(s, "[^,]+") do if W[id] then table.insert(out, id) end end end
-	return if #out == 3 then out else Weapons.loadout
+	-- (27 Nov 2026: a zombies kit is two to four weapons; anything else took the default loadout's names)
+	return if #out >= 1 and #out <= 4 then out else Weapons.loadout
 end
 local function heldWeapon(): string?
 	local ch = me.Character
@@ -275,7 +276,7 @@ end
 local function swipeWeapon(dir: number)
 	local l = lo()
 	local cur = table.find(l, heldWeapon() or "") or 1
-	Keys.tap(SLOT_KEYS[(cur - 1 + dir) % 3 + 1])
+	Keys.tap(SLOT_KEYS[(cur - 1 + dir) % math.max(1, #l) + 1])
 end
 
 local function stickEnd()

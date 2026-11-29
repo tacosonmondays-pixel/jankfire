@@ -98,6 +98,11 @@ local function source(name: string): Model?
 	local wm = workspace:FindFirstChild("Map")
 	local spare = wm and wm:FindFirstChild(name)
 	if spare and spare:IsA("Model") and spare:FindFirstChild("ZM") then return spare end
+	-- (28 Nov 2026, join-load: the spare schools are parked in ServerStorage.MapSpares, out of the join; a game clones
+	-- its source, so the parked one plays straight from there. maps() never lists them, as before)
+	local ms = ServerStorage:FindFirstChild("MapSpares")
+	local parked = ms and ms:FindFirstChild(name)
+	if parked and parked:IsA("Model") and parked:FindFirstChild("ZM") then return parked end
 	return nil
 end
 function Zombies.maps(): { string }
@@ -723,6 +728,13 @@ local function standUp(m: Member, by: Member?)
 		p:SetAttribute("ACGrace", os.clock() + 2)
 	end
 	Fight.showWeapon(f)
+	-- (27 Nov 2026, the owner: after a revive "you can only do melee damage". a switch made on the floor was refused
+	-- (dead) but the client could take it: it fired one gun while the server held another. your client takes what the
+	-- server holds (Arsenal's Equip handler), and Arsenal no longer switches while you're down)
+	if p and p.Parent then
+		local eq = Remotes:FindFirstChild("Equip")
+		if eq and eq:IsA("RemoteEvent") then eq:FireClient(p, f.held) end
+	end
 	if by then by.revives += 1 end
 	sayAll({ k = "down", who = m.name, st = "up", by = if by then by.name else nil })
 end

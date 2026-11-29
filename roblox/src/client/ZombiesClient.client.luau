@@ -27,21 +27,30 @@ local GREEN = Color3.fromHex("8fd14f")
 -- the wall over the door), with the recorded rattle (zm_door) from the door. local parts only, a few writes a frame for
 -- ZM.R.doorRoll s. the server hides the real shutter itself once the roll is over
 local rolled: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local function rollUp(sh: BasePart)
-	if rolled[sh] or not sh.Parent then return end
-	rolled[sh] = true
+-- (27 Nov 2026, the owner: "the garage doors are textured until you open them") a closed shutter is drawn here as the
+-- same slats the roll uses, the part itself hidden on this screen only (its collision and the zombies' nav stay the
+-- server's): closed, rolling and open read as one door, whatever the part carries
+type Slats = { holder: Folder, slats: { BasePart }, cf: CFrame, H: number, h: number }
+local slatsOf: { [Instance]: Slats } = setmetatable({}, { __mode = "k" }) :: any
+local function hideHere(sh: BasePart)
+	sh.LocalTransparencyModifier = 1
+	for _, d in sh:GetChildren() do if d:IsA("Decal") then d.LocalTransparencyModifier = 1 end end -- (Textures too)
+end
+local function buildSlats(sh: BasePart): Slats
+	local have = slatsOf[sh]
+	if have and have.holder.Parent then return have end
 	local cf, size = sh.CFrame, sh.Size
 	local thinX = size.X <= size.Z
 	local wide, thick, H = if thinX then size.Z else size.X, math.min(size.X, size.Z), size.Y
 	local N = math.max(4, math.floor(H / 1.15 + 0.5))
 	local h = H / N
 	local holder = Instance.new("Folder")
-	holder.Name = "ZmRoll"
+	holder.Name = "ZmShutterSlats"
 	local slats: { BasePart } = {}
 	local dark = sh.Color:Lerp(Color3.new(0, 0, 0), 0.18)
 	for k = 1, N do
 		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, true
 		p.Material = sh.Material
 		p.Color = if k == 1 then sh.Color:Lerp(Color3.new(0, 0, 0), 0.45) elseif k % 2 == 0 then sh.Color else dark -- (the bottom rail darker)
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -52,6 +61,16 @@ local function rollUp(sh: BasePart)
 		slats[k] = p
 	end
 	holder.Parent = workspace
+	local s: Slats = { holder = holder, slats = slats, cf = cf, H = H, h = h }
+	slatsOf[sh] = s
+	return s
+end
+local function rollUp(sh: BasePart)
+	if rolled[sh] or not sh.Parent then return end
+	rolled[sh] = true
+	local s = buildSlats(sh)
+	local cf, H, h, holder, slats = s.cf, s.H, s.h, s.holder, s.slats
+	hideHere(sh)
 	sh.Transparency = 1 -- (here only: the server's copy follows when the roll is done)
 	if okSfx and Sfx then pcall((Sfx :: any).play, "zm_door", cf.Position + Vector3.new(0, H * 0.3, 0)) end
 	local dur = ZM.R.doorRoll
@@ -73,9 +92,33 @@ local function rollUp(sh: BasePart)
 		if a >= 1 then
 			if conn then conn:Disconnect() end
 			holder:Destroy()
+			slatsOf[sh] = nil
 		end
 	end)
 end
+-- every second in a game: each closed shutter of your game's school as slats; out of the game, the slats go
+task.spawn(function()
+	local shown: Instance? = nil
+	while true do
+		task.wait(1)
+		local n = me:GetAttribute("ZmArena")
+		local a = if me:GetAttribute("ZmOn") == true and type(n) == "string" then workspace:FindFirstChild(n) else nil
+		if a ~= shown then
+			for sh, s in slatsOf do if not rolled[sh] then s.holder:Destroy(); slatsOf[sh] = nil end end
+			shown = a
+		end
+		local zf = a and a:FindFirstChild("ZM")
+		local doors = zf and zf:FindFirstChild("Doors")
+		if not doors then continue end
+		for _, d in doors:GetChildren() do
+			local sh = d:FindFirstChild("Shutter")
+			if sh and sh:IsA("BasePart") and not rolled[sh] and sh.Transparency < 1 and sh:GetAttribute("ZmOpenT") == nil then
+				if not slatsOf[sh] then buildSlats(sh) end
+				if sh.LocalTransparencyModifier < 1 then hideHere(sh) end
+			end
+		end
+	end
+end)
 
 local gui = T.new("ScreenGui", { Name = "JankZombies", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 6, Enabled = false }, me:WaitForChild("PlayerGui"))
 local root = T.scaled(gui)

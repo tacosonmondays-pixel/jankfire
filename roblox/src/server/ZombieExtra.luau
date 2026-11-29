@@ -7,6 +7,22 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
+local PhysicsService = game:GetService("PhysicsService")
+-- the zombie windows' invisible barrier (start, below): it stops people's bodies (JFPlayers, the Shredder's JFShredded,
+-- VipGuest) and nothing else (zombies, corpses, loose limbs, Default: every ray). a group registered later collides
+-- with it by default, so the zombies' own is set again as each game starts
+local WIN_BLOCK = "ZmWinBlock"
+local WIN_PEOPLE = { JFPlayers = true, JFShredded = true, VipGuest = true }
+local function winBlockGroup()
+	pcall(function() PhysicsService:RegisterCollisionGroup(WIN_BLOCK) end)
+	local ok, list = pcall(function() return PhysicsService:GetRegisteredCollisionGroups() end)
+	if not ok then return end
+	for _, cg in list do
+		local name = (cg :: any).name
+		if name ~= WIN_BLOCK then pcall(function() PhysicsService:CollisionGroupSetCollidable(WIN_BLOCK, name, WIN_PEOPLE[name] == true) end) end
+	end
+end
+winBlockGroup()
 
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Weapons = require(Shared:WaitForChild("Weapons"))
@@ -22,7 +38,7 @@ local Z: any = nil
 local X: any = nil
 
 -- ------------------------------------------------------------------ state: per member, per game
-type MS = { colas: { string }, up: { [string]: { t: number, fx: string } }, boardN: number, fxT: number }
+type MS = { colas: { string }, up: { [string]: { t: number, fx: string } }, boardN: number, fxT: number, nailT: number? }
 local MSt: { [any]: MS } = setmetatable({}, { __mode = "k" }) :: any
 local function ms(m: any): MS
 	local x = MSt[m]
@@ -239,6 +255,7 @@ local function nail(g: any, gs: GS, m: any, i: number)
 	gs.planks[i] += 1
 	showPlanks(gs, i)
 	local x = ms(m)
+	x.nailT = now()
 	x.boardN += 1
 	local pm = Z.ext.boardPayMul and tonumber(Z.ext.boardPayMul(g, m)) or 1 -- (BOARD UP pays more: ZombieBrief)
 	if x.boardN <= R.boardCap then X.give(m, math.floor(R.boardPay * pm + 0.5), "board") end
@@ -437,18 +454,45 @@ local function start(g: any)
 		end
 		gs.plankParts[i] = list
 		local anchor = w.model:FindFirstChild("Boards") :: BasePart?
+		-- (27 Nov 2026, the owner, live: "the openings where zombies come through, can you put an invisible barrier?")
+		-- an unseen pane in the opening that only people's bodies hit (WIN_BLOCK): zombies climb through it, rays (shots,
+		-- the grapple, prompts) and light pass, the boards' prompt still reaches from inside
+		if i == 1 then winBlockGroup() end -- (the zombies' group is there by now)
+		local blk = Instance.new("Part")
+		blk.Name = "ZmWinBlock"
+		blk.Anchored, blk.CanCollide, blk.CanQuery, blk.CanTouch, blk.CastShadow = true, true, false, false, false
+		blk.Transparency = 1
+		blk.TopSurface, blk.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		blk.Size = if anchor then Vector3.new(anchor.Size.X + 0.6, anchor.Size.Y + 0.6, 0.8) else Vector3.new(7, 6, 0.8)
+		blk.CFrame = if anchor then anchor.CFrame else w.at
+		blk.CollisionGroup = WIN_BLOCK
+		blk.Parent = gs.folder
 		if anchor then
-			local pr = X.prompt(anchor, "Rebuild", "BOARDS", R.board)
+			-- (27 Nov 2026, the owner, live: "I can't place planks". the held prompt's hold ends the moment it triggers
+			-- (R.board), the very moment the first plank was due: over a real connection the hold's end won and nothing
+			-- went up. now the press starts it (the first plank at once when you're due one) and letting go stops it, the
+			-- same on keyboard, pad and touch (Triggered / TriggerEnded): a plank every R.board s while held, each with its
+			-- knock (ZombieSounds, from the plank) and its credits)
+			-- (29 Nov 2026, in Play: on the opening's centre, 6 studs up, the prompt sat off the top of the screen once you stood
+			-- at the window, so it never showed close up. now at eye height, a stud inside)
+			local pa = Instance.new("Attachment")
+			pa.Name = "ZmBoardAt"
+			pa.Position = Vector3.new(0, -anchor.Size.Y / 2 + 1.4, -1)
+			pa.Parent = anchor
+			local pr = X.prompt(pa :: any, "Rebuild", "BOARDS", 0)
 			pr.Enabled = false
 			gs.boardPr[i] = pr
-			pr.PromptButtonHoldBegan:Connect(function(pl: Player)
+			pr.Triggered:Connect(function(pl: Player)
 				local m = X.buyerOf(g, pl)
-				if not m then return end
+				if not m or Z.game() ~= g then return end
 				local r = X.fight().root(m.f)
 				if not r or (r.Position - w.at.Position):Dot(w.n) < 0.3 then return end -- (only from inside)
-				gs.boarders[m] = { i = i, nextT = now() + R.board * boardTime(g, m) }
+				local t = R.board * boardTime(g, m)
+				local x = ms(m)
+				if now() - (x.nailT or -math.huge) >= t then nail(g, gs, m, i) end
+				gs.boarders[m] = { i = i, nextT = (x.nailT or now()) + t }
 			end)
-			pr.PromptButtonHoldEnded:Connect(function(pl: Player)
+			pr.TriggerEnded:Connect(function(pl: Player)
 				for m, b in gs.boarders do if m.p == pl and b.i == i then gs.boarders[m] = nil end end
 			end)
 		end
@@ -497,9 +541,12 @@ local function tick(g: any, _dt: number)
 			end
 		end
 	end
-	-- boarding (held F)
+	-- boarding (the prompt held)
 	for m, b in gs.boarders do
-		if not m.f.alive or not table.find(g.members, m) then gs.boarders[m] = nil; continue end
+		if not m.f.alive or not table.find(g.members, m) or (gs.planks[b.i] or 0) >= R.planks then gs.boarders[m] = nil; continue end
+		local rr = X.fight().root(m.f)
+		local wb = g.map.windows[b.i]
+		if not rr or not wb or (rr.Position - wb.at.Position).Magnitude > 12 then gs.boarders[m] = nil; continue end -- (walked off)
 		if n >= b.nextT then
 			b.nextT = n + R.board * boardTime(g, m)
 			nail(g, gs, m, b.i)
@@ -707,6 +754,11 @@ function ZombieExtra.install(zombies: any)
 			local r = Fight.root(m.f)
 			if r then dropAt(g, gs, b, X.feetOf(r) + r.CFrame.LookVector * 9 + Vector3.new(0, 3, 0)) end
 			return true
+		elseif op == "tear" then -- (tear <window> [left]: that window's planks down to `left`, 0 by default; 29 Nov)
+			local wi = tonumber(a) or 1
+			if gs.planks[wi] then gs.planks[wi] = math.clamp(tonumber(b) or 0, 0, R.planks); showPlanks(gs, wi) end
+			return gs.planks[wi]
+		elseif op == "planks" then return gs.planks[tonumber(a) or 1]
 		elseif op == "x" then
 			local mods = {}
 			for _, x in gs.mods do table.insert(mods, x.k .. string.format(" %.0fs", x.untilT - now())) end
