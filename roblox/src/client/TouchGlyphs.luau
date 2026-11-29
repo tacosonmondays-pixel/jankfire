@@ -20,7 +20,7 @@ G.CELLS = {
 -- separated": vault References/UI kit 29 Nov, Jankfire_Separated_Icons), packed by tools/roblox/hub_kit_atlas.py into
 -- touch.png, one per 128 px cell, five a row. A button with one of these shows it in its own lavender and purple (never
 -- tinted); the rest keep the drawn family above. "" = not uploaded yet: the drawn glyphs everywhere, as before
-G.KIT = ""
+G.KIT = "rbxassetid://121647380641235" -- (touch.png, 29 Nov 2026)
 G.KITCELLS = { fire = 0, aim = 1, jump = 2, crouch = 3, hook = 4, reload = 5, swap = 6, emote = 7, settings = 8 } :: { [string]: number }
 function G.kit(): boolean
 	return G.KIT ~= ""

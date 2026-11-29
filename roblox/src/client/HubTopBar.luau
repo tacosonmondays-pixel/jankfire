@@ -47,7 +47,7 @@ if phone then
 else
 	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, -24 - math.floor(H * 1.25) - 8, 0, 12)
 end
-Look.nine(hold, "bar", { Name = "Skin", Size = UDim2.fromScale(1, 1) })
+Look.nine(hold, "bar", { Name = "Skin", Size = UDim2.fromScale(1, 1), SliceScale = H / 100 }) -- (the round ends kept round at this height)
 local row = T.new("Frame", { Name = "Row", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, H), ZIndex = 2 }, hold)
 T.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 16) }, row)
 T.new("UIPadding", { PaddingLeft = UDim.new(0, 26), PaddingRight = UDim.new(0, 28) }, row)
@@ -61,8 +61,8 @@ local lv = Look.word(auto("Level", 1), "Text", "LV 1", 27, { AutomaticSize = Enu
 local xp = T.new("Frame", { Name = "Xp", BackgroundTransparency = 1, Size = UDim2.fromOffset(196, H), LayoutOrder = 2, ZIndex = 2 }, row)
 local xpText = Look.word(xp, "Text", "0 / 0 XP", 13, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 9), Size = UDim2.new(1, 0, 0, 15),
 	TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 })
-local track = Look.nine(xp, "xp_track", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 13), ZIndex = 3 })
-local fill = Look.nine(track, "xp_fill", { Size = UDim2.fromScale(0.5, 1), ZIndex = 4 })
+local track = Look.nine(xp, "xp_track", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 13), SliceScale = 13 / 36, ZIndex = 3 })
+local fill = Look.nine(track, "xp_fill", { Size = UDim2.fromScale(0.5, 1), SliceScale = 13 / 36, ZIndex = 4 })
 -- the slash between the XP and the money, drawn live
 local div = auto("Divider", 3)
 div.Size = UDim2.fromOffset(10, H); div.AutomaticSize = Enum.AutomaticSize.None
@@ -70,12 +70,14 @@ T.new("Frame", { Name = "Slash", BackgroundColor3 = Color3.new(1, 1, 1), Backgro
 	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2, 30), Rotation = 16, ZIndex = 3 }, div)
 -- coins, tickets: an icon and the number (a click opens the shop's COINS)
 local function money(name: string, icon: string, iw: number, ih: number, order: number): TextLabel
-	local f = auto(name, order)
+	-- (the pill is the button itself: a click-catcher sized 1,1 inside it was laid out by its UIListLayout and fed the
+	-- automatic size back into itself, 29 Nov Play test: the bar came out 3,400 px wide)
+	local f = T.new("TextButton", { Name = name, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, H), LayoutOrder = order, ZIndex = 2 }, row) :: TextButton
 	T.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, f)
 	Look.cell(f, icon, { Size = UDim2.fromOffset(iw, ih), LayoutOrder = 1, ZIndex = 3 })
 	local t = Look.word(f, "Text", "0", 25, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, H), LayoutOrder = 2, ZIndex = 3 })
-	local b = T.new("TextButton", { Name = "Open", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5 }, f)
-	b.Activated:Connect(function() if okS and type(ShopUI) == "table" and ShopUI.open then ShopUI.open("coins") end end)
+	f.Activated:Connect(function() if okS and type(ShopUI) == "table" and ShopUI.open then ShopUI.open("coins") end end)
 	return t
 end
 local coins = money("Coins", "coin", 30, 30, 4) -- (the icons are cut to their edges: these boxes are the icons' own size)

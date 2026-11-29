@@ -13,10 +13,10 @@ local L = {}
 
 -- (filled in after the upload; "" = not uploaded yet)
 L.IMG = {
-	atlas = "",
-	bar = "",
-	xp_track = "",
-	xp_fill = "",
+	atlas = "rbxassetid://137058210457307",
+	bar = "rbxassetid://82893660756685",
+	xp_track = "rbxassetid://136682592897024",
+	xp_fill = "rbxassetid://107402431405829",
 } :: { [string]: string }
 
 -- the atlas map (hub_kit_atlas.py prints it): x, y, w, h. each icon is cut to its own edges, so a box with ScaleType Fit
