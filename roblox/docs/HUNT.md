@@ -636,13 +636,20 @@ its own session.
   it). The cloakroom door (its leaf met the toilet) and the balcony door (walking in, it met the sofa) hinge on the
   other side, the closet's shoe island is half a stud back, the cloakroom switch moved to the latch side, and the garden
   gate swings only its own way (`SwingTo`; the other way its leaf ran along the side fence).
-- New kits built: hunt_arch15 and hunt_furn16 (with the remodel).
+- The vehicles session's final pieces (7d5c4e4, 86d14a7, 731859e): props2 also draws the washer (a deep porthole: its
+  ring stands 0.34 out of the face at z 2.4, outer radius 1.4), the coffee maker, the toaster and the hoop (a real
+  net), plus the `hx_mug` template; the beanbag is 3.3 tall. HuntFun: the washer's dome is 2.4 across, 0.5 out of the
+  kit washer's face (just proud of the ring's lip; my own ring part is gone), and the mug is `hx_mug`. The garage car
+  stays the flat port (`vehicle_port.hunt_car`): the critics preferred it to the detailed one, which is held.
+- Kits to upload: **hunt_arch14** (arch15 is the same file) and **hunt_furn17** (202.7k triangles, with the remodel and
+  the mug); the items kit is the notes folder's `holdout/hunt_items2.glb` (60.8k triangles, hiT_ / hiH_ / hiP_, final).
 
 **Waiting on Studio:**
-- Upload both kit halves (hunt_arch15, hunt_furn16), set HuntBuild's ARCH/FURN, push, then W.import > B.importExtra >
+- Upload both kit halves (hunt_arch14, hunt_furn17), set HuntBuild's ARCH/FURN, push, then W.import > B.importExtra >
   W.build > B.build > B.check > B.ambience.
 - Import the remodel's items kit (`holdout/hunt_items2.glb`: hiT_ / hiH_ / hiP_) into ReplicatedStorage.JankfireHuntIntro
-  without wiping its rooms; one Play photo of a held item on a real body (the weld is unverified).
+  without wiping its rooms; one Play photo of a held item on a real body (the weld is unverified), and one of the
+  washer's dome on its ring.
 - Clip and ZFight, the walk-through photos (before and after).
 - Place a HuntHostSpot in the Grand Rotunda.
 - Search the libraries for the sting (`/toolbox-service/v2/assets:search`).
