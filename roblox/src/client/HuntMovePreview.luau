@@ -23,12 +23,13 @@ local GREY, WHITE, DARK = Color3.fromRGB(150, 154, 160), Color3.fromRGB(214, 216
 local ACCENT = Color3.fromRGB(226, 176, 72)
 local HIT_STOMACH, KO_BACK = 81006356768412, 71597412128503 -- (the vault's boxing mocap: bx_27_hit_stomach, bx_29_knocked_out_back)
 
--- each move: the mover's clip and speed (as HuntMoves.client plays it), the hold at the haymaker's wind-up, when the
--- hit lands in that clip (s, tuned in Studio), the reaction, how far the knock carries and lifts (studs), the loop's rest
+-- each move: the mover's clip and speed (as HuntMoves.client plays it), the hold at the haymaker's wind-up, where the
+-- hit lands as a share of the clip (impact; the punch read off a Studio contact strip, 29 Nov: its fist meets the head at
+-- 0.65-0.72), the reaction and where the still holds it (rat), how far the knock carries and lifts (studs), the rest
 P.MOVES = {
-	push = { clip = "shove", speed = 1.1, impact = 0.42, react = HIT_STOMACH, rspeed = 1.3, knock = 2.6, lift = 0.3, rest = 0.9 },
-	superpush = { clip = "shove", speed = 0.85, impact = 0.55, react = KO_BACK, rspeed = 1.2, knock = 6.5, lift = 1.6, rest = 1.1 },
-	punch = { clip = "haymaker", speed = 1.0, hold = 0.35, impact = 0.78, react = KO_BACK, rspeed = 1.1, knock = 3.6, lift = 0.6, rest = 1.1 },
+	push = { clip = "shove", speed = 1.1, impact = 0.45, rat = 0.2, react = HIT_STOMACH, rspeed = 1.3, knock = 2.6, lift = 0.3, rest = 0.9 },
+	superpush = { clip = "shove", speed = 0.85, impact = 0.5, rat = 0.25, react = KO_BACK, rspeed = 1.2, knock = 6.5, lift = 1.6, rest = 1.1 },
+	punch = { clip = "haymaker", speed = 1.0, hold = 0.35, impact = 0.68, rat = 0.3, react = KO_BACK, rspeed = 1.1, knock = 3.6, lift = 0.6, rest = 1.1 },
 }
 
 local function anim(id: number): Animation
@@ -72,18 +73,19 @@ function P.mount(parent: GuiObject, move: string, opts: any?): { destroy: () -> 
 	vf.BackgroundColor3 = o.bg or Color3.fromRGB(16, 17, 21); vf.BackgroundTransparency = if o.bg == false then 1 else 0
 	vf.Ambient = Color3.fromRGB(150, 152, 158); vf.LightColor = Color3.fromRGB(255, 248, 236); vf.LightDirection = Vector3.new(-0.6, -1, -0.5)
 	local wm = Instance.new("WorldModel"); wm.Parent = vf
-	local cam = Instance.new("Camera"); cam.FieldOfView = 34; cam.Parent = vf
+	local cam = Instance.new("Camera"); cam.FieldOfView = 30; cam.Parent = vf
 	vf.CurrentCamera = cam
 	vf.Parent = parent
 	local handle = { destroy = function() alive = false; vf:Destroy() end }
 	local a, b = dummy(o.accent or ACCENT), dummy(GREY)
 	if not (a and b) then return handle end
-	-- side on: the mover on the left facing right (+x), the one taking it 2.9 studs off facing back
+	-- the mover on the left facing right (+x), the one taking it 4.4 studs off facing back (the punch steps in: closer,
+	-- they overlapped), seen three-quarter on and close (29 Nov, the Studio strip)
 	local A0 = CFrame.new(0, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
-	local B0 = CFrame.new(2.9, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
+	local B0 = CFrame.new(4.4, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
 	a:PivotTo(A0); b:PivotTo(B0)
 	a.Parent = wm; b.Parent = wm
-	cam.CFrame = CFrame.lookAt(Vector3.new(1.9, 1.2, 15.5), Vector3.new(1.9, 0.4, 0))
+	cam.CFrame = CFrame.lookAt(Vector3.new(5.5, 2.4, 11.5), Vector3.new(2.2, 0.2, 0))
 	local function track(m: Model, id: number?): AnimationTrack?
 		local hum = m:FindFirstChildOfClass("Humanoid")
 		local an = hum and hum:FindFirstChildOfClass("Animator")
@@ -99,6 +101,7 @@ function P.mount(parent: GuiObject, move: string, opts: any?): { destroy: () -> 
 	if idleA then idleA.Looped = true; idleA.Priority = Enum.AnimationPriority.Idle end
 	if idleB then idleB.Looped = true; idleB.Priority = Enum.AnimationPriority.Idle end
 	local bRoot = b:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if o.freeze and not o.at and not o.atFrac then o.atFrac = cfg.impact; o.rat = o.rat or cfg.rat end -- (the still: the move's own impact)
 	if (o.at or o.atFrac) and mover then
 		-- (a still at a chosen moment of the real clips; atFrac = a share of the clip's length)
 		task.spawn(function()
@@ -129,7 +132,7 @@ function P.mount(parent: GuiObject, move: string, opts: any?): { destroy: () -> 
 				mover:AdjustSpeed(0); task.wait(cfg.hold); mover:AdjustSpeed(cfg.speed)
 				t0 = os.clock() - wa / cfg.speed
 			end
-			while alive and mover.TimePosition < cfg.impact and mover.IsPlaying do RunService.Heartbeat:Wait() end
+			while alive and mover.TimePosition < cfg.impact * mover.Length and mover.IsPlaying do RunService.Heartbeat:Wait() end
 			if not alive then break end
 			if react then react:Play(0.05, 1, cfg.rspeed) end
 			if o.freeze then

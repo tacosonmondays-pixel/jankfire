@@ -262,32 +262,78 @@ def shower(M):
 # ---------------------------------------------------------------- bedrooms
 BED_TOP = 3.85
 
-def bed(M, w, l, head=6.0, frame=WALNUT, duvet=DUVET):
-    hw, hl = w / 2, l / 2
-    for (x, z) in ((-hw + 0.5, -hl + 0.5), (hw - 0.5, -hl + 0.5), (-hw + 0.5, hl - 0.5), (hw - 0.5, hl - 0.5)):
-        B(frame, x - 0.45, 0, z - 0.45, x + 0.45, CLEAR, z + 0.45, M, bev=0.1)
-    B(frame, -hw, CLEAR, -hl, hw, 3.05, hl, M, bev=0.2)                                 # the frame (2.7 clear under it)
-    B('ece8de', -hw + 0.3, 3.05, -hl + 0.3, hw - 0.3, 3.6, hl - 0.3, M, bev=0.3)        # the mattress
-    B(duvet, -hw + 0.1, 3.35, -hl + 3.6, hw - 0.1, BED_TOP, hl - 0.05, M, bev=0.3)     # the duvet
-    B(BLANKET, -hw, 3.7, hl - 4.5, hw, 3.95, hl + 0.05, M, bev=0.2)                    # the throw at its foot
-    n = int(w // 5) or 1; pw = (w - 1.6) / n
-    for k in range(n):                                                                  # pillows
-        x0 = -hw + 0.8 + k * pw
-        B(PILLOW, x0 + 0.1, 3.5, -hl + 0.8, x0 + pw - 0.1, 4.2, -hl + 3.2, M, bev=0.3)
-    B(frame, -hw - 0.3, 0, -hl - 0.6, hw + 0.3, head, -hl, M, bev=0.3)                  # the headboard
-    B(SOFA, -hw + 0.4, 3.7, -hl - 0.05, hw - 0.4, head - 0.55, -hl + 0.3, M, bev=0.3)  # its padded panel
+# (29 Nov, hunt-mode, the owner on the props sheet: "the bed looks really flat") the beds as soft volume, the Rivals way:
+# a thick rounded mattress, ONE fused duvet (a puffed top, a turned-down fold at the head, drapes down the sides and the
+# foot to ~1.75 so the legs read short), two shaped pillows, a padded headboard of tufted panels. Signed distance fields
+# (sdf_kit), meshed like the beanbag. The top stays at BED_TOP (the hit boxes, the bounce and the 2.7 clear under it
+# unchanged: a lying hider still rolls under, through the drape, which never collides)
+def _soft_put(f, lo, hi, col, h, tris, name, M):
+    import sdf_kit as SD
+    from mathutils import Vector
+    import bmesh
+    bm = SD.mesh(f, lo, hi, h=h, tris=tris, name=name)
+    for v in bm.verts:
+        x, y, z = v.co
+        v.co = Vector((x, z, -y))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    K.put(M_, 'plastic', col, bm, M)
 
-def bedking(M): bed(M, 14, 17, 6.0)
-def beddouble(M): bed(M, 11, 15, 5.6, OAK, 'dcd8cc')
+def _rbox(x0, y0, z0, x1, y1, z1, r):
+    import sdf_kit as SD
+    return SD.slab([(z0, y0), (z1, y0), (z1, y1), (z0, y1)], (x1 - x0) / 2, r, x0=(x0 + x1) / 2)
+
+def _soft_bed(M, hw, hl, y0, duvet, pillows=2, drape=1.0, head_fold=3.3, name='bed'):
+    """the soft layer of a bed whose frame's top is at y0: the mattress, the duvet and its drapes, the pillows"""
+    import numpy as np
+    import sdf_kit as SD
+    yt = y0 + 0.85                                                     # the duvet's top (BED_TOP over a frame at 3.0)
+    _soft_put(_rbox(-hw + 0.22, y0 - 0.05, -hl + 0.22, hw - 0.22, y0 + 0.55, hl - 0.22, 0.26),
+              (-hw, y0 - 0.2, -hl), (hw, y0 + 0.7, hl), 'ece8de', 0.07, 1200, name + '_mat', M)
+    zh = -hl + head_fold
+    yd = yt - drape                                                    # how low the drapes hang
+    top = _rbox(-hw - 0.04, yt - 0.34, zh, hw + 0.04, yt, hl + 0.1, 0.16)
+    puff = SD.ellipsoid((0.0, yt - 0.1, (zh + hl) / 2), (hw * 0.82, 0.2, (hl - zh) * 0.48))
+    sides = [_rbox(sx * (hw + 0.02) - 0.08, yd, zh, sx * (hw + 0.02) + 0.08, yt - 0.05, hl + 0.08, 0.06) for sx in (-1, 1)]
+    foot = _rbox(-hw - 0.06, yd, hl + 0.0, hw + 0.06, yt - 0.05, hl + 0.16, 0.06)
+    roll = SD.capsule((-hw - 0.02, yt - 0.05, zh + 0.12), (hw + 0.02, yt - 0.05, zh + 0.12), 0.26)
+    body = SD.union(top, puff, *sides, foot, roll, k=0.22)
+    def f(p):
+        d = body(p)
+        # soft folds down the drapes, fading out toward the top
+        low = np.clip((yt - 0.3 - p[:, 1]) / max(0.3, drape - 0.3), 0.0, 1.0)
+        return d + 0.035 * low * np.sin(3.1 * (p[:, 0] + p[:, 2]))
+    _soft_put(f, (-hw - 0.4, yd - 0.15, zh - 0.5), (hw + 0.4, yt + 0.3, hl + 0.5), duvet, 0.07, 3600, name + '_duvet', M)
+    n = max(1, pillows); pw = (2 * hw - 1.2) / n
+    for k in range(n):
+        xc = -hw + 0.6 + pw * (k + 0.5)
+        core = _rbox(xc - pw * 0.42, y0 + 0.5, -hl + 0.75, xc + pw * 0.42, y0 + 0.95, -hl + 2.55, 0.2)
+        pil = SD.union(core, SD.ellipsoid((xc, y0 + 0.78, -hl + 1.65), (pw * 0.44, 0.3, 0.92)), k=0.18)
+        _soft_put(pil, (xc - pw * 0.6, y0 + 0.3, -hl + 0.4), (xc + pw * 0.6, y0 + 1.25, -hl + 2.9), PILLOW, 0.045, 700, name + '_pil%d' % k, M)
+
+def bed(M, w, l, head=6.0, frame=WALNUT, duvet=DUVET, name='bed'):
+    hw, hl = w / 2, l / 2
+    for (x, z) in ((-hw + 0.55, -hl + 0.55), (hw - 0.55, -hl + 0.55), (-hw + 0.55, hl - 0.55), (hw - 0.55, hl - 0.55)):
+        B(frame, x - 0.42, 0, z - 0.42, x + 0.42, CLEAR, z + 0.42, M, bev=0.12)
+    B(frame, -hw, CLEAR, -hl, hw, BED_TOP - 0.85, hl, M, bev=0.18)                       # the frame (2.7 clear under it)
+    _soft_bed(M, hw, hl, BED_TOP - 0.85, duvet, pillows=2, drape=2.1, name=name)
+    # the headboard: a wooden back and a padded front of tufted panels (one SDF, the channels left open)
+    B(frame, -hw - 0.3, 0, -hl - 0.65, hw + 0.3, head, -hl - 0.15, M, bev=0.28)
+    import sdf_kit as SD
+    npn = 4 if w > 12 else 3
+    pw = (w - 0.4) / npn
+    panels = [_rbox(-hw + 0.2 + k * pw + 0.05, BED_TOP - 0.2, -hl - 0.3, -hw + 0.2 + (k + 1) * pw - 0.05, head - 0.4, -hl + 0.12, 0.26)
+              for k in range(npn)]
+    _soft_put(SD.union(*panels, k=0.0), (-hw - 0.2, BED_TOP - 0.5, -hl - 0.6), (hw + 0.2, head, -hl + 0.5), SOFA, 0.05, 1600, name + '_head', M)
+
+def bedking(M): bed(M, 14, 17, 6.0, name='bedking')
+def beddouble(M): bed(M, 11, 15, 5.6, OAK, 'dcd8cc', name='beddouble')
 
 BUNK_TOPS = (3.9, 7.8)
 def bunk(M):
     for (x, z) in ((-3.6, -7.1), (3.6, -7.1), (-3.6, 7.1), (3.6, 7.1)): B(PINE, x - 0.4, 0, z - 0.4, x + 0.4, 9.4, z + 0.4, M, bev=0.12)
-    for (y, duv) in ((CLEAR, '8aa0a8'), (6.6, 'b9a07e')):
-        B(PINE, -4, y, -7.5, 4, y + 0.4, 7.5, M, bev=0.15)                              # the deck
-        B('ece8de', -3.6, y + 0.4, -7.1, 3.6, y + 0.85, 7.1, M, bev=0.22)
-        B(duv, -3.7, y + 0.7, -4.0, 3.7, y + 1.2, 7.15, M, bev=0.25)
-        B(PILLOW, -3, y + 0.8, -6.8, 3, y + 1.45, -4.6, M, bev=0.25)
+    for (yd, duv, t) in ((CLEAR, '8aa0a8', BUNK_TOPS[0]), (6.6, 'b9a07e', BUNK_TOPS[1])):
+        B(PINE, -4, yd, -7.5, 4, t - 0.85, 7.5, M, bev=0.15)                            # the deck
+        _soft_bed(M, 3.7, 7.25, t - 0.85, duv, pillows=1, drape=0.95 if yd < 5 else 0.75, head_fold=2.6, name='bunk%d' % int(yd))
     B(PINE, -4, 8.2, -7.5, 4, 8.8, -7.0, M, bev=0.08); B(PINE, -4, 8.2, 7.0, 4, 8.8, 7.5, M, bev=0.08)
     B(PINE, 3.6, 8.2, -7.1, 4.0, 8.8, 2.0, M, bev=0.08)                                 # the top bunk's rail
     for y in (1.3, 2.6, 3.9, 5.2, 6.5): B(PINE, 3.7, y, 3.4, 4.2, y + 0.3, 6.8, M, bev=0.06)   # the ladder's rungs

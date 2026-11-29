@@ -461,7 +461,7 @@ F('golfbag', 80.5, -8.2, y=PATIO)
 F('bedking', -49, 24, y=U0, turn=1)                     # its head on the west wall
 F('nightstand', -56.4, 14.5, y=U0, turn=1); F('nightstand', -56.4, 33.5, y=U0, turn=1)
 F('dresser', -35, 38.2, y=U0, turn=2)
-F('armchair', -20, 30, y=U0, turn=3)
+F('armchair', -31, 30, y=U0, turn=3)   # (29 Nov, facing: at the bed's foot, 6 studs off, not 17 across the room)
 F('rug', -38, 24, y=U0, turn=1)
 # the main bedroom's bathroom (x -58..-36, z -8..9)
 F('bathtub', -47, -4.5, y=U0, turn=1); F('vanity', -56, 3, y=U0, turn=1); F('toilet', -38.5, 5.5, y=U0, turn=2)
@@ -469,20 +469,21 @@ F('bathtub', -47, -4.5, y=U0, turn=1); F('vanity', -56, 3, y=U0, turn=1); F('toi
 F('shoeisland', -24, -1.0, y=U0, turn=1); F('rail', -24, -7, y=U0, turn=0); F('rail', -34, 0.5, y=U0, turn=1)
 # the kids' room (x -58..-13, z -40..-9)
 F('bunk', -53.9, -17, y=U0, turn=0)
-F('desk', -36, -37, y=U0, turn=0); F('officechair', -36, -32.5, y=U0)
+F('desk', -36, -37, y=U0, turn=0); F('officechair', -36, -32.5, y=U0, turn=2)   # (29 Nov, facing: the chair to its desk)
 F('toychest', -47, -38.4, y=U0, turn=0)
 F('bookcase', -15.4, -32, y=U0, turn=3)
 F('rugsmall', -38, -22, y=U0); F('beanbag', -28, -14, y=U0)
 # the landing (x -12..12, z -23..40 round the stairwell)
-F('bookcase', -10.7, 34, y=U0, turn=1); F('armchair', -6, 36, y=U0, turn=2); F('plant', 9.5, 31.0, y=U0)   # (27 Nov: out of the guest room door's way)
+F('bookcase', -10.7, 34, y=U0, turn=1); F('armchair', -3.5, 34, y=U0, turn=3)   # (29 Nov, facing: the reading chair faces the bookcase, 2.5 off its front); F('plant', 9.5, 31.0, y=U0)   # (27 Nov: out of the guest room door's way)
 # the guest room (x 13..58, z 12..40)
 F('beddouble', 49.5, 26, y=U0, turn=3)                  # its head on the east wall
 F('nightstand', 56.4, 18.5, y=U0, turn=3); F('nightstand', 56.4, 33.5, y=U0, turn=3)
 F('wardrobe', 15, 18, y=U0, turn=1); F('dresser', 34, 13.9, y=U0, turn=0)
 # the study (x 13..58, z -8..11)
-F('desk', 44, 1.5, y=U0, turn=0); F('officechair', 44, 6, y=U0)
+F('desk', 44, 1.5, y=U0, turn=0); F('officechair', 44, 6, y=U0, turn=2)   # (29 Nov, facing: the chair to its desk)
 F('bookcase', 56.6, -4, y=U0, turn=3); F('bookcase', 40, 9.7, y=U0, turn=2)
 F('filing', 15.5, 8, y=U0, turn=1); F('sofa2', 26, -4.4, y=U0, turn=0)
+F('media', 28.5, 9.25, y=U0, turn=2); F('tvwall', 28.5, 10.7, y=U0 + 4.5, turn=2)   # (29 Nov, facing: the study's sofa gets its TV)
 # the playroom (x 13..58, z -40..-9)
 F('pooltable', 44, -26, y=U0, turn=0)
 F('media', 15.8, -32, y=U0, turn=1); F('tvwall', 13.4, -32, y=U0 + 4.5, turn=1)
@@ -642,6 +643,68 @@ def door_approach():
                 break
     return bad
 
+# (29 Nov, the owner on the props sheet: "make sure props face the right way the dryer is facing the wall") every piece
+# with a front: its front (local +z, turned like F's hit boxes) needs open floor for 2 studs in front of it, no wall and
+# no other piece; a seat must face a table, desk or TV within reach (not a wall). A piece's front is the side you use
+FRONT_OPEN = {'washer', 'stove', 'fridge', 'media', 'tvwall', 'wardrobe', 'dresser', 'toilet', 'sinkunit', 'basin',
+              'vanity', 'grill', 'storetable', 'bookcase', 'shelving', 'shelfwide', 'sideboard', 'nightstand', 'filing',
+              'workbench', 'freezer', 'pantry', 'piano', 'counter', 'hearth', 'toychest', 'console', 'bins'}
+BEDS_SIDE = {'bunk', 'bedking', 'beddouble'}   # (a bed is got into from a long side: one of them open)
+SEATS_FACE = {'sofa3', 'sofa2', 'armchair', 'chair', 'officechair', 'banquette'}
+FACE_TARGETS = ('furn_coffee', 'furn_diningtable', 'furn_nooktable', 'furn_desk', 'furn_media', 'furn_tvwall',
+                'furn_patiotable', 'furn_pooltable', 'furn_island', 'furn_pingpong', 'furn_hearth', 'furn_firepit',
+                'furn_sectional', 'furn_sofa3', 'furn_sofa2')
+NOT_IN_THE_WAY = ('grass', 'pavers', 'slab', 'invis', 'deck', 'porch', 'garagefloor')
+def boxes_at(x, y, z, r, h0, h1):
+    out = []
+    for b in SOLID:
+        if b[6] in NOT_IN_THE_WAY: continue
+        if b[0] < x + r and b[3] > x - r and b[2] < z + r and b[5] > z - r and b[1] < y + h1 and b[4] > y + h0:
+            out.append(b)
+    return out
+def facing():
+    """-> [(kind, x, y, z, turn, why)]: fronts against a wall or a piece, seats facing nothing to sit at"""
+    bad = []
+    for (kind, cx, y, cz, turn) in FURN:
+        if kind not in FRONT_OPEN and kind not in SEATS_FACE and kind not in BEDS_SIDE: continue
+        (sx, _sy, sz), _hb = KINDS[kind]
+        dx, dz = rq(0.0, 1.0, turn)        # the front
+        px, pz = rq(1.0, 0.0, turn)        # across it
+        ex, ez = cx + dx * sz / 2, cz + dz * sz / 2
+        if kind in BEDS_SIDE:
+            def side_open(sgn):
+                for out in (0.6, 1.2, 2.0):
+                    for k in (-0.3, 0.0, 0.3):
+                        x = cx + px * sgn * (sx / 2 + out) + dx * sz * k
+                        z = cz + pz * sgn * (sx / 2 + out) + dz * sz * k
+                        if boxes_at(x, y, z, 0.25, 0.4, 4.0): return False
+                return True
+            if not side_open(1) and not side_open(-1): bad.append((kind, cx, y, cz, turn, 'both long sides blocked'))
+            continue
+        if kind in FRONT_OPEN:
+            hit = None
+            for out in (0.6, 1.2, 2.0):
+                for k in (-0.3, 0.0, 0.3):
+                    x, z = ex + dx * out + px * sx * k, ez + dz * out + pz * sx * k
+                    for b in boxes_at(x, y, z, 0.25, 0.4, 4.0):
+                        if b[6] != 'furn_' + kind or abs((b[0] + b[3]) / 2 - cx) + abs((b[2] + b[5]) / 2 - cz) > max(sx, sz):
+                            hit = hit or (round(out, 1), b[6])
+            if hit: bad.append((kind, cx, y, cz, turn, 'front blocked at %.1f by %s' % hit))
+        else:
+            # a seat: walk out from its front up to 12 studs; the first box at table height must be something to sit at
+            first = None
+            for k in range(1, 49):
+                t = k * 0.25
+                x, z = ex + dx * t, ez + dz * t
+                bs = [b for b in boxes_at(x, y, z, 0.2, 0.3, 4.5) if not b[6] == 'furn_' + kind]
+                if bs:
+                    first = (round(t, 1), bs[0][6]); break
+            if first is None:
+                bad.append((kind, cx, y, cz, turn, 'faces nothing within 12'))
+            elif not first[1].startswith(FACE_TARGETS) and not (first[1].startswith('furn_') and first[0] > 2.0):
+                bad.append((kind, cx, y, cz, turn, 'faces %s at %.1f' % (first[1], first[0])))
+    return bad
+
 def spawn_check():
     bad = []
     for (x, y, z, *_r) in SPAWNS:
@@ -689,6 +752,8 @@ if __name__ == '__main__':
     print('SPAWN PROBLEMS', spawn_check())
     print('DOOR SWINGS BLOCKED', door_clear())
     print('DOORWAYS BLOCKED', door_approach())
+    _f = facing()
+    print('FACING', len(_f), _f)
     m, info = walk_check()
     print('\n'.join(info))
     print('ROOMS NOT REACHED %d %s' % (len(m), m))
