@@ -547,7 +547,8 @@ hook.Parent = ServerStorage
 
 local started = {}
 local function begin(s: Instance)
-	if not s:IsA("BasePart") then return end
+	-- (29 Nov, join-load: a spot in a map parked out of the join, ServerStorage.MapSpares, still answers GetTagged: skip it)
+	if not s:IsA("BasePart") or not s:IsDescendantOf(workspace) then return end
 	place(s)
 	for _, n in npcs do
 		if not started[n] then started[n] = true; task.spawn(life, n) end

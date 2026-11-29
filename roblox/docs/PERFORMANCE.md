@@ -153,6 +153,74 @@ the shot plays.
   The frame check: `tools/roblox/popscan.py` lists the frames where one part of the picture jumps (a cut, a flash, a
   pop-in); look at the ones that aren't cuts.
 
+## Joining: what a client downloads, and the join screen (28-29 Nov 2026)
+
+The owner, after playing the live game: "Big thing is fixing the initial loading into the experience!!".
+`workspace.StreamingEnabled` is false (checked in the 27 Nov place), so a joining client gets ALL of Workspace and
+ReplicatedStorage before `game.Loaded`. The server spawns you right away (Fight.addPlayer → LoadCharacter), so the
+wait is that download.
+
+**What it was (27 Nov place, parsed offline from Studio's auto-recovery file; 29 Nov in Studio):**
+
+| sent at join | instances | data |
+|---|---|---|
+| Workspace (Map) | 74,932 | 24.6 MB of properties (compress ~7x) + 10.4 MB collision hulls |
+| ReplicatedStorage | 5,278 | 3.4 MB of properties + 5.1 MB collision hulls |
+| built by the server at start (MeshSwap's Map.Models for Rooftop v1, NPCs, boards...) | ~10,900 | |
+| client scripts | 184 | 4.7 MB of source |
+| **total the server counts for a joiner** | **91,059** | **14.7 MB of unique hull data** |
+
+- **Collision hulls were the biggest cost.** Every MeshPart's `PhysicalConfigData` goes with it, and it doesn't
+  compress. But 22,962 of 23,470 MeshParts have CanCollide, CanQuery and CanTouch all off (the maps collide on their
+  invisible `Solid` boxes), so nothing ever uses those hulls.
+- **Spare maps** were in the join: Rooftop v1 (10.5k, plus ~3.5k MeshSwap builds at start; not in ArenaPool), the
+  school spares v1 and v2A (5.4k; Enabled false, ZombiesMap false), Map.Hub.Concourse (2.5k; HubTravel.OFF).
+
+**What changed (phase 1, no change to play or looks):**
+1. `CollisionFidelity = Box` on every decorative MeshPart (all three flags off, anchored or massless) in Workspace,
+   ReplicatedStorage and ServerStorage templates. Left as they are: rigs (Humanoid / AnimationController), door
+   parts (attribute `Shut`, `DoorBlock`), anything with "Hunt" in its full name (HOUSE HUNT's Edit checks read real
+   shapes), `ReplicatedStorage.JankfireZmKit` (ragdolls). Tool: `ServerStorage.PolishBackup.JoinWeight`:
+   `report()`, `box({ dry = true })`, `box()`. **It is slow: Studio rebuilds each shape from its mesh asset** (22,279
+   meshes in one call took 50 minutes on 29 Nov and blocked every MCP call); it now does at most 2,000 per call:
+   call it again until it reports 0 left.
+   **Run `box()` again after a map rebuild or new skins**: `JoinLoad.server` warns in Studio Play when hulls are back.
+2. Spare maps moved (not deleted) into `ServerStorage.MapSpares`: `JoinWeight.park(name)` / `unpark(name)` /
+   `parked()`. Zombies' `source(name)` also finds a school parked there, so a test can still play it (zombies-fix's
+   change, in its next push).
+3. **The join screen**, `ReplicatedFirst.JankLoading` (`src/first/JankLoading.client.luau`), UiKit B BROADCAST: a
+   black slab, JANKFIRE, one bar, LOADING. Its bar follows the instances received against the server's count
+   (`JoinLoad.server` writes `Expect` on it). It stays until your body is in a hub (player attribute `Hub`), then until
+   the meshes and pictures within 220 studs of your spawn are in (at most 4 s), then fades. In Studio it goes as soon
+   as your body is placed (workspace attribute `LoadScreenStudio = true` for the full screen). Others can wait on
+   the player attribute `JankLoaded`. THE HOUSE place can reuse it (attribute `PlacedAttr`).
+
+**Measured (Studio Play solo: loopback, so this is the client's own work, not bandwidth; bytes aren't reported):**
+
+| Studio Play (saved as v1677) | instances the server sends | unique hull data | server place loaded | client loading finished |
+|---|---|---|---|---|
+| before | 91,059 | 14.7 MB | 2.63 s | 8.32 s |
+| after | 69,305 (-24%) | ~1.2 MB | 2.22 s | 6.97 s (-16%) |
+
+- The times are Studio's own Play waypoints in the Studio log (`PSMServerLoadedCB`, `PSMClientLoadingFinished`, ms
+  since Play start). Seven Play tests before the change, that day: client loading 4.6 to 8.3 s, growing with Studio's
+  memory. Compare runs at similar Studio memory, and skip the first Play right after a long Edit operation (it ran at
+  14.1 s while Team Create was still syncing).
+- Loopback hides the network: a live joiner also stops downloading ~13 MB of incompressible hull data, so the live
+  gain is larger than these numbers. Studio Play doesn't report bytes received (`Stats.DataReceiveKbps` stays 0).
+- **Parking side effect, fixed:** `CollectionService:GetTagged` also returns tagged parts in ServerStorage, so
+  HubNPCs built (and tried to seat) NPCs inside the parked maps. HubNPCs and HubSeats now skip spots outside
+  Workspace (MiniGames already checked `IsDescendantOf(Map)`). Any new tag-driven builder must do the same.
+- **Restore the Box change on one map** (exact for maps that had no Box meshes before, as the school, Backrooms and
+  SuburbV2 had none): every MeshPart under it with CanCollide, CanQuery and CanTouch all false back to
+  `CollisionFidelity.Default` (no builder in the repo sets fidelity, so Default is what they were).
+
+**Still on the table (measure first):** arenas off the client until a match claims them (every match in a fresh copy
+from storage; audit in side-session-notes .../join-load-28nov.md: HuntRound clones two arenas directly; each match
+start then sends its copy to every client), travel hubs on demand, training behind the gate, the background preloads
+(Arsenal, GunHats, Fx, KillFx) waiting for `JankLoaded`. StreamingEnabled stays off: about 100 client paths find map
+parts by path, films park objects far off-map, and server teleports would need RequestStreamAroundAsync.
+
 ## Before and after
 
 | | fps | frame | render CPU |

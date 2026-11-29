@@ -19,7 +19,8 @@ local REACH = 12 -- (studs: further than the prompt reaches, a moving body's sla
 local sitFns: { [Instance]: (Player) -> string } = {}
 
 local function setup(p: Instance)
-	if not p:IsA("BasePart") or p:GetAttribute("HubSeatOn") then return end
+	-- (29 Nov, join-load: seats in a map parked in ServerStorage.MapSpares still answer GetTagged: skip them)
+	if not p:IsA("BasePart") or not p:IsDescendantOf(workspace) or p:GetAttribute("HubSeatOn") then return end
 	p:SetAttribute("HubSeatOn", true)
 	local seat: Seat
 	if p:IsA("Seat") then

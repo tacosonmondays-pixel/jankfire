@@ -34,6 +34,7 @@ local function scripts(): { { path: string, source: string } }
 	end
 	folder(RS.Jankfire, "src/shared"); folder(SSS.Jankfire, "src/server"); folder(SPS.Jankfire, "src/client")
 	folder(SSS, "src/server_root"); folder(SPS, "src/client_root") -- loose scripts next to the Jankfire folders
+	folder(game:GetService("ReplicatedFirst"), "src/first") -- (the join screen, JankLoading: 28 Nov)
 	-- scripts living inside models (they also travel inside the model's .rbxm; this copy is the readable one)
 	for _, d in RS:GetDescendants() do
 		if d:IsA("LuaSourceContainer") and not d:IsDescendantOf(RS.Jankfire) then
@@ -41,7 +42,7 @@ local function scripts(): { { path: string, source: string } }
 		end
 	end
 	-- the edit-time helpers worth keeping
-	for _, n in { "PropPlacer", "OverlapCheck", "CozyKit", "Hub2Colors", "StudioExport", "HubLab", "HubRotunda", "HubRotundaCentre", "HubRotundaLifts", "HubRotundaRooms", "KitImport", "HubReskin", "WeaponImport", "WeaponPaint", "WeaponKit", "SeriousPass", "StructurePass", "RooftopV2", "RooftopV2Layout", "TrainingV2", "TrainingLot", "RooftopV3", "RooftopV3Layout", "WebArena", "CrateLayout", "PlatformLayout", "BazaarLayout", "HatImport", "LootImport", "GrappleImport", "ZFight", "MiniGameImport" } do
+	for _, n in { "PropPlacer", "OverlapCheck", "CozyKit", "Hub2Colors", "StudioExport", "HubLab", "HubRotunda", "HubRotundaCentre", "HubRotundaLifts", "HubRotundaRooms", "KitImport", "HubReskin", "WeaponImport", "WeaponPaint", "WeaponKit", "SeriousPass", "StructurePass", "RooftopV2", "RooftopV2Layout", "TrainingV2", "TrainingLot", "RooftopV3", "RooftopV3Layout", "WebArena", "CrateLayout", "PlatformLayout", "BazaarLayout", "HatImport", "LootImport", "GrappleImport", "ZFight", "MiniGameImport", "JoinWeight" } do
 		local d = ST.PolishBackup:FindFirstChild(n)
 		if d and d:IsA("LuaSourceContainer") then table.insert(out, { path = "studio-tools/" .. n .. ".luau", source = (d :: any).Source }) end
 	end

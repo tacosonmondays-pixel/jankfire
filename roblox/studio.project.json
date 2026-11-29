@@ -18,6 +18,9 @@
       "JankfireFinisherKit": { "$path": "place/ReplicatedStorage/JankfireFinisherKit.rbxm" },
       "JankfireMiniGames": { "$path": "place/ReplicatedStorage/JankfireMiniGames.rbxm" }
     },
+    "ReplicatedFirst": {
+      "JankLoading": { "$path": "src/first/JankLoading.client.luau" }
+    },
     "Players": {
       "$properties": { "CharacterAutoLoads": false, "RespawnTime": 5 }
     },
@@ -64,7 +67,8 @@
         "HatImport": { "$path": "studio-tools/HatImport.luau" },
         "LootImport": { "$path": "studio-tools/LootImport.luau" },
         "GrappleImport": { "$path": "studio-tools/GrappleImport.luau" },
-        "MiniGameImport": { "$path": "studio-tools/MiniGameImport.luau" }
+        "MiniGameImport": { "$path": "studio-tools/MiniGameImport.luau" },
+        "JoinWeight": { "$path": "studio-tools/JoinWeight.luau" }
       }
     },
     "StarterPlayer": {
