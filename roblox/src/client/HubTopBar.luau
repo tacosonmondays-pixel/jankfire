@@ -87,7 +87,7 @@ if not phone then
 	local g = T.new("ImageButton", { Name = "Settings", BackgroundTransparency = 1, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 12),
 		Size = UDim2.fromOffset(math.floor(H * 1.25), H), Image = "" }, root) :: ImageButton
 	local skin = Look.cell(g, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch })
-	Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 2 })
+	Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 2 })
 	local pop = T.new("UIScale", {}, g) :: UIScale
 	g.MouseEnter:Connect(function() pop.Scale = 1.06; Look.setCell(skin, "plate_lit") end)
 	g.MouseLeave:Connect(function() pop.Scale = 1; Look.setCell(skin, "plate") end)

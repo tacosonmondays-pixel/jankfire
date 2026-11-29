@@ -120,9 +120,9 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = if isPlay then UDim2.fromScale(Look.PLAY_GLOW.X, Look.PLAY_GLOW.Y) else UDim2.fromScale(1, 1) })
 	if Look.ICON[id] then
-		-- (fitted into 80% of the tile each way: the owner's 29 Nov picture, the icons as big as the plate allows)
+		-- (fitted into 70% of the tile each way: the owner scaled them up to their 29 Nov picture, then "Actually make the icons smaller a bit")
 		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.8, 0.8), ZIndex = z + 1 })
+			Size = UDim2.fromScale(0.7, 0.7), ZIndex = z + 1 })
 	end
 	if isPlay then
 		-- (29 Nov 2026, the owner: "For the play can it have shine go across the button?" a white cut of the plate's own
