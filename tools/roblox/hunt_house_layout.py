@@ -590,7 +590,7 @@ PROPS = [   # the interactables: (kind, x, y, z, room)
     ('hoop', 82.0, 0.0, 42.4, 'driveway'),            # (29 Nov: the basketball's backboard and rim, HuntBuild; the hoop F() below)
 ]
 # the pieces with moving or working parts (HuntBuild.pieces3 hangs their templates, spouts and keys)
-P3_LIVE = ('stove', 'fridge', 'toaster', 'sinkunit', 'basin', 'vanity', 'bathtub', 'toilet', 'freezer', 'piano', 'washer', 'dryer')
+P3_LIVE = ('stove', 'fridge', 'toaster', 'sinkunit', 'basin', 'vanity', 'bathtub', 'toilet', 'freezer', 'piano', 'washer', 'dryer', 'toychest')
 BOUNCY = ['bedking', 'beddouble', 'bunk']      # beds you can bounce on (a soft Trampoline)
 ZONE = (LOT[0], -8.0, LOT[1], LOT[2], 160.0, LOT[3])    # the HuntZone box (x0, y0, z0, x1, y1, z1)
 

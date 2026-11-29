@@ -359,7 +359,7 @@ end
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
 B.ARCH = 136760859492570 -- (hunt_arch18, 29 Nov: the owner's second walk-through: the stair's back end closed, the stairwell pendant gone, the garage wall to the lawn line, the sliding door's old fixed glass gone; hunt_arch17, 29 Nov: the hall's board 7.4 wide, clear of the arch's casing; hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
-B.FURN = 135935890076975 -- (hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+B.FURN = 117138000681922 -- (hunt_furn26, 29 Nov: the swings as hx_swing on hinges, the frame without them; hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 133140881050625 -- (hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.FRIDGE_SY = 1 -- (29 Nov: props3 draws the fridge at its real 8.5; its two doors are pieces3's)
@@ -690,6 +690,8 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder): string
 			hingedAt(tf, if kind == "washer" then L3.washer_door else L3.dryer_door, piece * CF(L3.door_hinge), into,
 				if kind == "washer" then "WasherDoor" else "DryerDoor", "y", L3.door_open_deg, kind == "dryer")
 			n.door += 1
+		elseif kind == "toychest" and D.TOYCHEST then
+			hingedAt(tf, D.TOYCHEST.lid, piece * CF(D.TOYCHEST.hinge), into, "ToyChestLid", "x", D.TOYCHEST.open_deg, true); n.door += 1
 		elseif kind == "freezer" then
 			hingedAt(tf, D.FREEZER.lid, piece * CF(D.FREEZER.hinge), into, "FreezerLid", "x", D.FREEZER.open_deg, true); n.door += 1
 		elseif kind == "toilet" then
