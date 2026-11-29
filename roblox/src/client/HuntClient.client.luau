@@ -96,6 +96,13 @@ RunService.Heartbeat:Connect(function(dt)
 	if ph == "starting" or ph == "round" then refreshBoard() end -- (a running round's clock ticks too)
 end)
 
+-- (29 Nov) HOUSE HUNT's loadout menu, loaded now so the back yard tables' LOADOUT prompts open it (the dock's LOADOUT
+-- reaches it through ui-mocks' LoadoutRoute)
+task.defer(function()
+	local m = script.Parent:FindFirstChild("HuntLoadout")
+	if m and m:IsA("ModuleScript") then pcall(require, m) end
+end)
+
 -- ------------------------------------------------------------------ the keys strip
 local strip = new("ScreenGui", { Name = "HuntKeys", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false }, pg)
 local row = new("Frame", { BackgroundColor3 = T.BG, BackgroundTransparency = T.BG_A, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1),
@@ -138,43 +145,64 @@ local function shopPrice(id: string?): (number?, number?, number?)
 	if not row then return nil, nil, nil end
 	return tonumber(row.coins), tonumber(row.robux), tonumber(row.perRound)
 end
--- a key and what it does; `need` = the unlock it needs (HuntConfig.SHOP): not owned, the cap dims under a padlock and
--- its price shows
-local function item(i: number, key: string, what: string, need: string?)
+-- the move bar (29 Nov, the owner: "Currently I don't even know if I have it!"; main: the bar everywhere in HOUSE HUNT):
+-- each move with its key cap; `need` = the unlock it needs (HuntConfig.SHOP), `cd` = its cooldown (HuntMoves.client's
+-- HuntNext_<cd> / HuntCdLen_<cd>, drained over the cap). In THE HOUSE's lobby every move is yours to try (a paid one
+-- you don't own wears TRY); in a round one you don't own is dimmed under a padlock (no price, no prompt)
+local cds: { { ov: Frame, key: string } } = {}
+local function item(i: number, key: string, what: string, need: string?, cd: string?)
 	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(10, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i }, row)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 7) }, f)
-	local locked = need ~= nil and not HC.ownsAttr(me, need)
+	local inLobby = me:GetAttribute("Hunt") == "lobby"
+	local owned = need == nil or HC.ownsAttr(me, need)
+	local locked = not owned and not inLobby
 	local cap = new("TextLabel", { BackgroundColor3 = T.CARD, BorderSizePixel = 0, Text = key, TextSize = 13, TextColor3 = T.TEXT, FontFace = T.FONT_BOLD,
-		Size = UDim2.fromOffset(10, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1,
+		Size = UDim2.fromOffset(10, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, ClipsDescendants = true,
 		TextTransparency = if locked then 0.6 else 0, BackgroundTransparency = if locked then 0.5 else 0 }, f)
 	new("UICorner", { CornerRadius = UDim.new(0, 4) }, cap)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) }, cap)
+	if cd and not locked then
+		-- (its cooldown: a shade over the cap that drains down as it comes back)
+		local ov = new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, -7, 1, 0), Size = UDim2.new(1, 14, 0, 0), ZIndex = 3 }, cap)
+		table.insert(cds, { ov = ov, key = cd })
+	end
 	local w = label(f, what, 14, T.SOFT, T.FONT_BOLD)
 	w.Size = UDim2.fromOffset(10, 24); w.AutomaticSize = Enum.AutomaticSize.X; w.LayoutOrder = 2
 	if locked then
 		w.TextTransparency = 0.5
 		padlock(f, 3, T.SOFT)
-		local coins, robux = shopPrice(need)
-		if coins or robux then priceChip(f, 4, coins, robux) end
+	elseif not owned and need then
+		local t = new("TextLabel", { BackgroundColor3 = Color3.fromRGB(226, 188, 92), BorderSizePixel = 0, Text = "TRY", TextSize = 11,
+			TextColor3 = Color3.fromRGB(34, 28, 18), FontFace = T.FONT_BOLD, Size = UDim2.fromOffset(32, 17), LayoutOrder = 3 }, f)
+		new("UICorner", { CornerRadius = UDim.new(0, 3) }, t)
 	end
 end
 local function keyOf(id: string, fallback: string): string
 	local ok, l = pcall(function() return Binds.label(id) end)
 	return if ok and type(l) == "string" and l ~= "" then l else fallback
 end
+local PICKNAME: { [string]: string } = {}
+for _, it in (HC.PICKS and HC.PICKS.items or {}) do PICKNAME[it.id] = it.name end
 local function fillStrip()
 	for _, c in row:GetChildren() do if c:IsA("Frame") then c:Destroy() end end
+	cds = {}
 	local SM = HC.SHOP and HC.SHOP.on ~= nil and HC.SHOP.moves or nil
 	if SM and HC.shopOn() then
 		-- (29 Nov: each move on its own, locked or owned)
-		item(1, keyOf("fire", "CLICK"), "PUNCH", SM.punch)
-		item(2, keyOf("grapple", "E"), "PUSH", SM.push)
-		item(3, keyOf("grapple", "E") .. " HOLD", "SUPER PUSH", SM.super)
+		item(1, keyOf("fire", "CLICK"), "PUNCH", SM.punch, "punch")
+		item(2, keyOf("grapple", "E"), "PUSH", SM.push, "push")
+		item(3, keyOf("grapple", "E") .. " HOLD", "SUPER PUSH", SM.super, "super")
 		item(4, keyOf("reel", "X"), "LIE DOWN")
 	else
-		item(1, keyOf("fire", "CLICK"), "PUNCH · HOLD TO WIND UP")
-		item(2, keyOf("grapple", "E"), "PUSH · HOLD FOR SUPER PUSH")
+		item(1, keyOf("fire", "CLICK"), "PUNCH · HOLD TO WIND UP", nil, "punch")
+		item(2, keyOf("grapple", "E"), "PUSH · HOLD FOR SUPER PUSH", nil, "push")
 		item(3, keyOf("reel", "X"), "LIE DOWN")
+	end
+	-- (the round: the item you took for it, on its key)
+	local picked = me:GetAttribute("HuntPicked")
+	if type(picked) == "string" and me:GetAttribute("Hunt") == "round" then
+		item(6, keyOf("slot1", "1"), PICKNAME[picked] or string.upper(picked))
 	end
 end
 local showUntil = 0
@@ -206,13 +234,21 @@ local function overDock()
 end
 local function update()
 	local inMode = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
-	local held = false
-	pcall(function() held = Binds.down("keys") end)
-	strip.Enabled = inMode and (os.clock() < showUntil or held) and me:GetAttribute("LoadoutOpen") == nil
-	if strip.Enabled then overDock() end
+	-- (29 Nov: the move bar stays up in the house, the lobby and a round; the loadout menu and a seat at the piano hide it)
+	strip.Enabled = inMode and me:GetAttribute("LoadoutOpen") == nil and pg:FindFirstChild("HuntPianoKeys") == nil
+	if strip.Enabled then
+		overDock()
+		local now = os.clock()
+		for _, c in cds do
+			local t, len = tonumber(me:GetAttribute("HuntNext_" .. c.key)), tonumber(me:GetAttribute("HuntCdLen_" .. c.key))
+			local k = if t and len and len > 0 then math.clamp((t - now) / len, 0, 1) else 0
+			c.ov.Size = UDim2.new(1, 14, k, 0)
+		end
+	end
 end
 -- (an owned move or a locked tap: the strip again, as it is now)
 me:GetAttributeChangedSignal("HuntOwn"):Connect(function() if me:GetAttribute("Hunt") ~= nil then fillStrip() end end)
+me:GetAttributeChangedSignal("HuntPicked"):Connect(function() if me:GetAttribute("Hunt") ~= nil then fillStrip() end end)
 me:GetAttributeChangedSignal("HuntLockedTap"):Connect(function() fillStrip(); showUntil = os.clock() + 4 end)
 me:GetAttributeChangedSignal("Hunt"):Connect(function()
 	if me:GetAttribute("Hunt") ~= nil then

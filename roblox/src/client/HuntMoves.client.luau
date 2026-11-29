@@ -167,6 +167,15 @@ upGui.Parent = me:WaitForChild("PlayerGui")
 local punchDown, punchT = false, 0
 local pushDown, pushT = false, 0
 local nextPunch, nextPush, nextSuper, nextAny = 0, 0, 0, 0
+-- (29 Nov, main: in THE HOUSE's lobby everyone has all three moves, a free try-out of the paid ones; in a round they
+-- need owning while HuntConfig.SHOP is on)
+local function has(id: string): boolean
+	return me:GetAttribute("Hunt") == "lobby" or HC.ownsAttr(me, id)
+end
+-- (29 Nov, the move bar: HuntClient draws each move's cooldown from these, on this client only)
+local function pub(key: string, untilT: number, len: number)
+	me:SetAttribute("HuntNext_" .. key, untilT); me:SetAttribute("HuntCdLen_" .. key, len)
+end
 local function punchReady(): boolean
 	local cd = tonumber(me:GetAttribute("HuntCd_punch")) or 0
 	return os.clock() >= nextPunch and serverNow() >= cd
@@ -181,7 +190,7 @@ Keys.began(function(io: any, gp: boolean)
 	if not hum then return end
 	if Binds.is("fire", io) then
 		-- (29 Nov: PUNCH needs owning while HuntConfig.SHOP is on; a FIGHT BACK weapon swings regardless)
-		if not me:GetAttribute("HuntWeapon") and not HC.ownsAttr(me, HC.SHOP.moves.punch) then
+		if not me:GetAttribute("HuntWeapon") and not has(HC.SHOP.moves.punch) then
 			me:SetAttribute("HuntLockedTap", os.clock()); return
 		end
 		if not punchReady() or os.clock() < nextAny or punchDown then return end
@@ -189,7 +198,7 @@ Keys.began(function(io: any, gp: boolean)
 		Remote:FireServer("wind")
 		if not lying then windPose(hum) end
 	elseif Binds.is("grapple", io) then
-		if not HC.ownsAttr(me, HC.SHOP.moves.push) and not HC.ownsAttr(me, HC.SHOP.moves.super) then
+		if not has(HC.SHOP.moves.push) and not has(HC.SHOP.moves.super) then
 			me:SetAttribute("HuntLockedTap", os.clock()); return
 		end
 		if pushDown then return end
@@ -212,12 +221,14 @@ Keys.ended(function(io: any)
 			Remote:FireServer("jab", look())
 			nextPunch = os.clock() + (if me:GetAttribute("HuntWeapon") then MV.jab.cd else MV.punch.whiff)
 			nextAny = os.clock() + MV.lock
+			pub("punch", nextPunch, nextPunch - os.clock())
 			Sfx.play("swing", nil, 0.5)
 		else
 			if hay then hay:AdjustSpeed(1.25) end
 			Remote:FireServer("hay", look())
 			nextPunch = os.clock() + (if me:GetAttribute("HuntWeapon") then MV.hay.cd else MV.punch.whiff)
 			nextAny = os.clock() + MV.lock
+			pub("punch", nextPunch, nextPunch - os.clock())
 			Sfx.play("swing", nil, 0.8)
 		end
 	elseif Binds.is("grapple", io) and pushDown then
@@ -226,8 +237,8 @@ Keys.ended(function(io: any)
 		local held = os.clock() - pushT
 		local super = held >= MV.super.hold and os.clock() >= nextSuper
 		-- (owned or not: a super push you don't own is a push if you own that; a push you don't own is nothing)
-		if super and not HC.ownsAttr(me, HC.SHOP.moves.super) then super = false end
-		if not super and not HC.ownsAttr(me, HC.SHOP.moves.push) then me:SetAttribute("HuntLockedTap", os.clock()); return end
+		if super and not has(HC.SHOP.moves.super) then super = false end
+		if not super and not has(HC.SHOP.moves.push) then me:SetAttribute("HuntLockedTap", os.clock()); return end
 		if os.clock() < nextAny or ragOn then return end
 		if not super and os.clock() < nextPush then return end
 		if not lying then local s = HuntAnims.track(hum, "shove"); if s then s:Play(0.05, 1, if super then 0.85 else 1.1) end end
@@ -235,6 +246,8 @@ Keys.ended(function(io: any)
 		nextPush = os.clock() + MV.push.cd
 		nextAny = os.clock() + MV.lock
 		if super then nextSuper = os.clock() + MV.super.cd end
+		pub("push", nextPush, MV.push.cd)
+		if super then pub("super", nextSuper, MV.super.cd) end
 		Sfx.play("hunt_shove", nil, if super then 1 else 0.6)
 	end
 end)

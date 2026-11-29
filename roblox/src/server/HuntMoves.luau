@@ -110,6 +110,21 @@ local function knockOf(look: Vector3, kb: number, up: number, lying: boolean): V
 	return flat * kb + Vector3.new(0, up, 0)
 end
 
+-- (29 Nov, main: the lobby's free moves) a bubble round the house's arrival spots and a few seconds after anyone lands
+-- (TeleportT), so a new arrival can't be shoved straight away
+local function arrivalSafe(q: Player, r: BasePart?): boolean
+	local t = q:GetAttribute("TeleportT")
+	if type(t) == "number" and os.clock() - t < 4 then return true end
+	if not r then return false end
+	local map = workspace:FindFirstChild("Map")
+	local house = map and map:FindFirstChild(HC.HOUSE)
+	local hf = house and house:FindFirstChild("Hunt")
+	local sp = hf and hf:FindFirstChild("Spawns")
+	for _, s in (if sp then sp:GetChildren() else {}) do
+		if s:IsA("BasePart") and (s.Position - r.Position).Magnitude < 6 then return true end
+	end
+	return false
+end
 local function hit(p: Player, root: BasePart, look: Vector3, m: any, wid: string, dmg: number, onlyFirst: boolean, lying: boolean): (number, number)
 	local list = targets(p, root, look, m.reach, m.cone, lying)
 	local n, downs = 0, 0
@@ -136,6 +151,7 @@ local function hit(p: Player, root: BasePart, look: Vector3, m: any, wid: string
 			local q: Player? = if typeof(t.what) == "Instance" and t.what:IsA("Player") then t.what else nil
 			local f = if q then Fight.byPlayer[q] else t.what
 			if not f or not f.alive then continue end
+			if q and q:GetAttribute("Hunt") == "lobby" and arrivalSafe(q, (body(q))) then continue end
 			if q then v *= HuntMoves.knockScale(q) end
 			-- (damage where it's allowed: Fight.hurt asks Fight.allow, and the house says no to everyone; then it's just
 			-- the shove)
@@ -201,7 +217,9 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 		local SM = HC.SHOP and HC.SHOP.moves
 		local need = if SM then (if (op == "jab" or op == "hay") and not HuntMoves.weaponOf(p) then SM.punch
 			elseif op == "push" then SM.push elseif op == "super" then SM.super else nil) else nil
-		if need and not HuntMoves.owns(p, need) then return end
+		-- (29 Nov, main on the owner's "add like a punch push etc load out to the house hunt hub area so people can mess
+		-- around while they wait": in THE HOUSE's lobby everyone has all three, a free try-out of the paid ones)
+		if need and p:GetAttribute("Hunt") ~= "lobby" and not HuntMoves.owns(p, need) then return end
 	end
 	if attack then
 		if os.clock() < (s.lock or 0) then return end -- (one move, then a breath: no chaining all three)

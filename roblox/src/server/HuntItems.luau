@@ -678,6 +678,18 @@ local function buildTables(T: CFrame, folder: Instance, live: boolean)
 			local own = HC.shopOn() and SH.items[it.id] or nil
 			lockBadge(pt, if HC.shopOn() then 0 else (it.price or 0))
 			pt:SetAttribute("HuntItem", it.id)
+			if HC.PICKS.preMatch then
+				-- (29 Nov, the owner: "med kit bear trap etc should all be purchasable from before the match not after!")
+				-- the table's prompt opens the HOUSE HUNT loadout on that item (client/HuntLoadout); the pick is made there
+				local lp = Instance.new("ProximityPrompt")
+				lp.ActionText = "LOADOUT"; lp.ObjectText = it.name; lp.HoldDuration = 0
+				lp.KeyboardKeyCode = Enum.KeyCode.F; lp.GamepadKeyCode = Enum.KeyCode.ButtonX
+				lp.MaxActivationDistance = 7; lp.RequiresLineOfSight = false
+				lp.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+				lp:SetAttribute("HuntLoadout", it.id)
+				lp.Parent = pt
+				continue
+			end
 			if own then
 				-- (shop-gui, 29 Nov: buy straight from the lobby) F owns the item, R its "+" (HuntClient sends them on to
 				-- shop-gui's ShopBuy; each client hides what it owns)
@@ -760,11 +772,12 @@ function HuntItems.lobby(house: Model): string
 			t.TextColor3 = Color3.fromRGB(236, 238, 242); t.TextStrokeTransparency = 0.6; t.Text = SH.moveNames[mid] or mid; t.Parent = nb
 			nb.Parent = mp
 			local pr = Instance.new("ProximityPrompt")
-			pr.ActionText = "OWN"; pr.ObjectText = SH.moveNames[mid] or mid; pr.HoldDuration = 0
+			pr.ActionText = if HC.PICKS.preMatch then "LOADOUT" else "OWN"; pr.ObjectText = SH.moveNames[mid] or mid; pr.HoldDuration = 0
+			if HC.PICKS.preMatch then pr:SetAttribute("HuntLoadout", "moves") end
 			pr.KeyboardKeyCode = Enum.KeyCode.F; pr.GamepadKeyCode = Enum.KeyCode.ButtonX
 			pr.MaxActivationDistance = 6; pr.RequiresLineOfSight = false
 			pr.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
-			pr:SetAttribute("HuntBuy", mid)
+			if not HC.PICKS.preMatch then pr:SetAttribute("HuntBuy", mid) end
 			pr.Parent = mp
 		end
 	end
@@ -817,6 +830,17 @@ local function spendCoins(p: Player, n: number, why: string, key: string): (bool
 	return a == true, b
 end
 
+-- (29 Nov, the HOUSE HUNT loadout) each player's item for the next round, chosen in the lobby (client/HuntLoadout):
+-- kept for the next ones too; given when a round starts, a paid one you don't own charged then (refunded if the round
+-- stops before its hunt); nothing chosen, bandages
+local choice: { [Player]: string } = {}
+function HuntItems.setLoadout(p: Player, id: any): boolean
+	if type(id) ~= "string" or not PICK[id] then return false end
+	choice[p] = id
+	p:SetAttribute("HuntChoice", id)
+	return true
+end
+Players.PlayerRemoving:Connect(function(p: Player) choice[p] = nil end)
 -- (Studio tests) forget p's pick this round, so a test can take every one in one hide
 function HuntItems.testRepick(p: Player): string
 	local s = st[p]
@@ -847,6 +871,7 @@ function HuntItems.pick(p: Player, id: string): string
 			g.key = g.key or (game.JobId .. ":" .. tostring(os.clock()))
 			local ok, why = spendCoins(p, cost, "hunt pick " .. id, ("huntpick:%s:%d"):format(g.key, p.UserId))
 			if not ok then return if why == "already" then "taken" else "coins" end
+			s.spent = cost
 		end
 	else
 		if s.points < (it.price or 0) then return "cash" end
@@ -867,7 +892,8 @@ function HuntItems.pick(p: Player, id: string): string
 	if root then sfx("hunt_pop", root, 0.6) end
 	return "ok"
 end
-function HuntItems.onHunt(_g: any)
+function HuntItems.onHunt(g: any)
+	g.hunted = true
 	for _, pr in pickPrompts do pr:SetAttribute("Live", false); pr.Enabled = false end
 end
 
@@ -882,7 +908,18 @@ function HuntItems.onStart(g: any)
 		end
 	end
 	makeSpots(g)
-	makeTables(g)
+	if HC.PICKS.preMatch then
+		-- (29 Nov) each survivor gets the item they chose in the lobby (bandages if none, or if its coins aren't there)
+		for _, m in g.members do
+			if m.p and m.role == "hider" then
+				local want = choice[m.p] or "bandage"
+				local r = HuntItems.pick(m.p, want)
+				if r ~= "ok" and want ~= "bandage" then HuntItems.pick(m.p, "bandage") end
+			end
+		end
+	else
+		makeTables(g)
+	end
 end
 -- (Studio: a test bot gets a survivor's purse and slots, HuntBots)
 function HuntItems.addBot(b: any)
@@ -895,7 +932,20 @@ function HuntItems.onFightBack(_g: any)
 		if pr and not pt:GetAttribute("Searched") then pr.Enabled = true end
 	end
 end
-function HuntItems.onEnd(_g: any)
+function HuntItems.onEnd(g: any)
+	-- (a round stopped before its hunt: the coins spent on picks back)
+	if g and not g.hunted then
+		for p, s in st do
+			if typeof(p) == "Instance" and s.spent and s.spent > 0 then
+				if Quests2 == nil then
+					local m = script.Parent:FindFirstChild("Quests")
+					local ok, q = pcall(function() return if m then require(m) else nil end)
+					Quests2 = if ok and q then q else false
+				end
+				if Quests2 and Quests2.grant then pcall(Quests2.grant, p, s.spent, "hunt pick refund", ("huntrefund:%s:%d"):format(tostring(g.key), p.UserId)) end
+			end
+		end
+	end
 	for p, s in st do
 		if s.disguise then HuntItems.unprop(p) end
 		if s.prop then s.prop:Destroy() end
@@ -972,6 +1022,7 @@ end
 
 -- ------------------------------------------------------------------ the client's asks
 function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
+	if op == "loadout" then HuntItems.setLoadout(p, a); return true end
 	if op ~= "buy" and op ~= "use" then return false end
 	local g = G
 	local s = st[p]
