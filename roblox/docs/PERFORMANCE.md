@@ -186,8 +186,16 @@ wait is that download.
    call it again until it reports 0 left.
    **Run `box()` again after a map rebuild or new skins**: `JoinLoad.server` warns in Studio Play when hulls are back.
 2. Spare maps moved (not deleted) into `ServerStorage.MapSpares`: `JoinWeight.park(name)` / `unpark(name)` /
-   `parked()`. Zombies' `source(name)` also finds a school parked there, so a test can still play it (zombies-fix's
-   change, in its next push).
+   `parked()`. Nothing in the game reaches them: ArenaPool has no Rooftop (Map.Arena = RooftopV2, so Arena.DEFAULT's
+   "Rooftop" is never used), the zombies queue lists only ZombiesMap = true schools, and `HubTravel.OFF` has the
+   Concourse (it isn't on the HUBS list; a saved LastHub of it falls back to the default hub). **Edit-time switches
+   that need the map back first, `JoinWeight.unpark(name)`, then park it again after:**
+   - `PolishBackup.RooftopV3`'s `R.build()` (v3 copies v1's hit boxes from `Map.Rooftop`) and `R.use("v1" | "all")`;
+     `PolishBackup.RooftopV2`'s v1 switch; the old SeriousPass / StructurePass (they `WaitForChild("Rooftop")`);
+   - `PolishBackup.WebArena`'s `W.schoolVariant("v1" | "v2A")` (a parked school reports "not built");
+   - bringing the Concourse back: unpark it, then delete its line in `HubTravel.OFF`.
+   - Not needed for a zombies TEST on a spare school: Zombies' `source(name)` also finds a school parked there
+     (zombies-fix's change, in its next push).
 3. **The join screen**, `ReplicatedFirst.JankLoading` (`src/first/JankLoading.client.luau`), UiKit B BROADCAST: a
    black slab, JANKFIRE, one bar, LOADING. Its bar follows the instances received against the server's count
    (`JoinLoad.server` writes `Expect` on it). It stays until your body is in a hub (player attribute `Hub`), then until
