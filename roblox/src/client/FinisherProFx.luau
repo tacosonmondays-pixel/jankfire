@@ -207,7 +207,10 @@ local function twoTone(sc: any, s: any, on: boolean, inv: boolean)
 	for _, m in { s.kg.model, s.vg.model, sc.katModel, sc.sheathModel } do
 		if m then
 			local h = m:FindFirstChild("JankProInk") :: Highlight?
-			if on then
+			-- (a hidden body - the victim through the rush and the slice, FinisherPro - stays out of the ink frame too)
+			if on and m == s.vg.model and sc.vHidden then
+				if h then h:Destroy() end
+			elseif on then
 				local hl = h or Instance.new("Highlight")
 				hl.Name = "JankProInk"; hl.FillColor = FG; hl.FillTransparency = 0; hl.OutlineColor = BG; hl.OutlineTransparency = 0
 				hl.DepthMode = Enum.HighlightDepthMode.Occluded
@@ -452,13 +455,11 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	-- next frame with action lines out of the contact, then the whip in colour;
 	-- 12 THE CUT LANDS: two-tone for its first 2 frames
 	local hit, inv = false, false
-	if fi >= 139 and fi < 141 then
+	if fi >= 139.5 and fi < 141 then
 		hit = true
-		inv = fi >= 140
-		if fi >= 139.5 then
-			local ctr = if vL then vL.Position:Lerp(guard, 0.5) else guard
-			burstLines(sc, "hit", ctr, (fi - 139.5) / 1.5, 22, 3.2, if inv then PAPER else INK)
-		end
+		inv = fi >= 140.4
+		local ctr = if vL then vL.Position:Lerp(guard, 0.5) else guard
+		burstLines(sc, "hit", ctr, (fi - 139.5) / 1.5, 22, 3.2, if inv then PAPER else INK)
 	end
 	if fi >= 207 and fi < 209 then hit = true end
 	-- (27 Nov, the owner: "when her angle is like the bottom of her foot before she starts running, impact frame

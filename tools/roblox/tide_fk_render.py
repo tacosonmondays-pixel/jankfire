@@ -181,8 +181,11 @@ if TL:
         jobs = jobs[a_:b_]
 else:
     jobs = [(f, float(f)) for f in (range(NF) if FR == 'all' else [int(x) for x in FR.split(',')])]
+HIDEV = tuple(float(x) for x in FLAGS['--hidev'].split('-')) if '--hidev' in FLAGS else None
 for outk, fx in jobs:
     f = int(fx); al = fx - f
+    if HIDEV:
+        for o in bodies['v'].values(): o.hide_render = HIDEV[0] <= fx < HIDEV[1]
     f1 = min(f + 1, NF - 1)
     for who, seq, root in (('k', 'Tidecrest_Samurai', ROOT_K), ('v', 'Tidecrest_Enemy', ROOT_V)):
         if al > 1e-4 and f1 != f:

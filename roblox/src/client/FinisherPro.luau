@@ -72,7 +72,7 @@ local TUNE: { [string]: any } = {
 		cues = { { 7, "loot_pop", 0.3 }, { 17, "swing", 0.55 }, { 55, "loot_pop", 0.6 }, { 57, "swing", 1 },
 			{ 57, "skin_katana_sakura_swing", 0.7 }, { 86, "whoops", 0.5 }, { 119, "skin_katana_sakura_hit", 0.6 }, { 120, "zone_playground", 0.8 }, { 120, "swing", 0.9 },
 			{ 127, "swing", 0.6 }, { 136, "swing", 1 },
-			{ 138, "skin_katana_sakura_swing", 0.9 }, { 139, "round_end", 0.9 }, { 139, "skin_katana_sakura_hit", 0.7 }, { 204, "loot_pop", 0.9 }, { 205, "zone_vip", 0.8 },
+			{ 138, "skin_katana_sakura_swing", 0.9 }, { 140, "round_end", 0.9 }, { 140, "skin_katana_sakura_hit", 0.7 }, { 204, "loot_pop", 0.9 }, { 205, "zone_vip", 0.8 },
 			{ 207, "skin_katana_sakura_hit", 0.85 }, { 219, "death", 0.55 } },
 		-- (the falls under it all: Pro Sound Effects' distant waterfall, a steady stream, from Roblox's licensed library;
 		-- under the EFFECTS slider)
@@ -715,7 +715,7 @@ end
 -- the camera's life: a handheld shake on the dash, a kick on the hits, the coil's impact frame and the launch's plant
 -- (frames; decays in ~0.15 s; the coil itself held dead still)
 local SHAKE = { ["THE RUSH"] = 0.6, ["THE WHIP"] = 1.8 }
-local BUMPS = { { 11, 0.7 }, { 57, 1 }, { 119, 1.4 }, { 120, 1.2 }, { 139, 1.3 }, { 204, 0.6 }, { 207, 1 } }
+local BUMPS = { { 11, 0.7 }, { 57, 1 }, { 119, 1.4 }, { 120, 1.2 }, { 140, 1.3 }, { 204, 0.6 }, { 207, 1 } }
 
 -- the katana and its sheath on any body. 27 Nov, the owner: "it also just suddenly appears on her hip.. instead of
 -- grabbing the katana it like snaps in front her legs then back in her hands ... she doesn't really unsheathe it". The
@@ -778,7 +778,7 @@ function fadeOccluders(sc: any, s: any, cam: CFrame, focus: Vector3?)
 		-- draw's line to the torso ran through her dress and faded it)
 		local holds = focus ~= nil and segHitsBox(focus :: Vector3, focus :: Vector3, part.CFrame, hs + Vector3.new(0.3, 0.3, 0.3))
 		local hide = near or (focus ~= nil and not holds and segHitsBox(cpos, (focus :: Vector3) - (focus :: Vector3 - cpos).Unit * 0.35, part.CFrame, hs))
-		local want = if hide then 1 else 0
+		local want = if hide or (sc.vHidden and part:IsDescendantOf(s.vg.model)) then 1 else 0
 		if part.LocalTransparencyModifier ~= want then part.LocalTransparencyModifier = want end
 	end
 end
@@ -833,6 +833,16 @@ function Pro.step(s: any, w: number): (string, number, boolean)
 	local shotN = d.shot[pi_ + 1]
 	local names = d.names or {}
 	sc.shotNow = names[shotN] or tostring(shotN)
+	-- (29 Nov, the owner's slash reference: THE RUSH is the victim's own view - she rushes straight at the lens, nothing
+	-- between - so his body is hidden for it; and for THE SLICE, where he stood beside her and filled half the frame -
+	-- the reference's beat is her and the blade alone. Back for the whip)
+	local hideV = sc.shotNow == "THE RUSH" or sc.shotNow == "THE SLICE"
+	if hideV ~= (sc.vHidden == true) then
+		sc.vHidden = hideV
+		for _, x in s.vg.model:GetDescendants() do
+			if x:IsA("BasePart") or x:IsA("Decal") then x.LocalTransparencyModifier = if hideV then 1 else 0 end
+		end
+	end
 	sc.T = T
 	sc.fi = fi
 	for _, tr in sc.tracks do
