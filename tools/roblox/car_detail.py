@@ -83,9 +83,19 @@ for cy in range(H // 16):
         if (cx, cy) in KEEP: continue
         cell_fill(cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16)
 cell_fill(48, 16, 96, 32)                             # the plate: its cream, no characters
+for (cx, cy, c_) in ((5, 0, (0.74, 0.76, 0.79)), (7, 2, (0.55, 0.57, 0.6))):   # (the rim's face and its dish, measured) clean silver
+    cell_fill(cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16, col=np.array(c_))
 cell_fill(47, 32, 128, 48, col=np.array([0.07, 0.07, 0.08]))   # the sticker: gone into the black trim
 trim.pixels[:] = px.ravel()
 trim.update()
+
+# the body's painted seams were drawn as pixel staircases (the arches read as crumpled): soften them, a light blur
+tint = img('tint_t')
+tw, th = tint.size
+tp = np.array(tint.pixels[:], dtype=np.float32).reshape(th, tw, 4)
+for _ in range(2):
+    tp[:, :, :3] = (tp[:, :, :3] * 2 + np.roll(tp[:, :, :3], 1, 0) + np.roll(tp[:, :, :3], -1, 0) + np.roll(tp[:, :, :3], 1, 1) + np.roll(tp[:, :, :3], -1, 1)) / 6
+tint.pixels[:] = tp.ravel(); tint.update()
 
 # ---------------------------------------------------------------- materials for the bake (paint, trim, lamps, interior)
 def mk(name, base=None, tex=None, mult=None, rough=0.5, metal=0.0, rough_tex=None, seam=False):
@@ -95,7 +105,7 @@ def mk(name, base=None, tex=None, mult=None, rough=0.5, metal=0.0, rough_tex=Non
     uv = N.new('ShaderNodeUVMap'); uv.uv_map = 'UVMap'
     col_out = None
     if tex is not None:
-        t = N.new('ShaderNodeTexImage'); t.image = tex; t.interpolation = 'Closest'
+        t = N.new('ShaderNodeTexImage'); t.image = tex; t.interpolation = 'Linear' if seam else 'Closest'   # (the paint: no stair-steps)
         L.new(uv.outputs['UV'], t.inputs['Vector'])
         col_out = t.outputs['Color']
         if seam:                                       # (critics: no photo grain; the painted seams only, a clean dark line)
@@ -121,10 +131,10 @@ def mk(name, base=None, tex=None, mult=None, rough=0.5, metal=0.0, rough_tex=Non
     return m
 
 PAINT = hexlin(CAR['paint'])
-M_PAINT = mk('b_paint', tex=img('tint_t'), mult=PAINT, rough=0.42, seam=True)
+M_PAINT = mk('b_paint', tex=img('tint_t'), mult=PAINT, rough=0.62, seam=True)
 M_TRIM = mk('b_trim', tex=trim, rough=0.6, rough_tex=img('trim_mr'))
-M_LAMP = mk('b_lamp', base=hexlin('eee6cf'), rough=0.15)
-M_TAIL = mk('b_tail', base=hexlin('9a3a35'), rough=0.18)
+M_LAMP = mk('b_lamp', base=hexlin('eee6cf'), rough=0.3)
+M_TAIL = mk('b_tail', base=hexlin('a3221f'), rough=0.4)
 M_IND = mk('b_ind', base=hexlin('d6873a'), rough=0.2)
 M_INT = mk('b_int', base=hexlin('3b3e43'), rough=0.85)
 M_SEAT = mk('b_seat', base=hexlin('4f4c48'), rough=0.9)
@@ -206,7 +216,7 @@ def split_off(o, name, pick):
     b_.to_mesh(o.data); b_.free()
     back = nb.copy()
     back.normal_update()                                   # (a bmesh built by hand has no normals until asked)
-    for v in back.verts: v.co = v.co - v.normal * 0.025    # behind the panel...
+    for v in back.verts: v.co = v.co - v.normal * 0.05     # behind the panel (a thick panel)...
     for f in back.faces:
         f.normal_flip(); f.material_index = 0              # ...and facing the other way
     me = bpy.data.meshes.new(name); nb.to_mesh(me); nb.free()
@@ -242,10 +252,18 @@ if CAR.get('wreck'):
         me = bpy.data.meshes.new(name); b_.to_mesh(me); b_.free()
         ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); ob.data.materials.append(col)
     M_ENG = mk('b_engine', base=hexlin('55595f'), rough=0.6, metal=0.4)
+    # (critics round 3: the bay is the focal point: a few chunky readable parts, one muted accent on the valve cover)
+    M_VALVE = mk('b_valve', base=hexlin('9a4a3e'), rough=0.5)
+    M_RAD = mk('b_rad', base=hexlin('6c7075'), rough=0.55, metal=0.3)
+    M_CAP = mk('b_cap', base=hexlin('c9a23e'), rough=0.4)
     bay_box('bay_floor', 0, 0.36, 1.85, 1.45, 0.06, 1.05, M_INT, bev=0.01)
-    bay_box('bay_block', 0.05, 0.6, 1.8, 0.62, 0.45, 0.55, M_ENG, bev=0.06)
-    bay_box('bay_head', 0.05, 0.86, 1.8, 0.5, 0.12, 0.5, M_ENG, bev=0.04)
-    bay_box('bay_batt', -0.5, 0.58, 1.6, 0.22, 0.2, 0.3, M_INT, bev=0.03)
+    bay_box('bay_block', 0.05, 0.62, 1.78, 0.64, 0.46, 0.6, M_ENG, bev=0.07)
+    bay_box('bay_head', 0.05, 0.9, 1.78, 0.56, 0.14, 0.52, M_VALVE, bev=0.05)
+    bay_box('bay_rad', 0.0, 0.66, 2.2, 1.2, 0.5, 0.1, M_RAD, bev=0.03)
+    bay_box('bay_cap', 0.42, 0.95, 2.2, 0.1, 0.06, 0.1, M_CAP, bev=0.02)
+    bay_box('bay_filter', -0.45, 0.88, 1.62, 0.34, 0.12, 0.34, M_INT, bev=0.06)
+    bay_box('bay_batt', 0.55, 0.6, 1.55, 0.26, 0.24, 0.34, M_INT, bev=0.03)
+    bay_box('bay_term', 0.55, 0.74, 1.47, 0.05, 0.04, 0.05, M_CAP, bev=0.01)
 
 # ---------------------------------------------------------------- the cabin inside (car metres, three.js axes: x left, y up, z front)
 lo = Vector((1e9, 1e9, 1e9)); hi = Vector((-1e9, -1e9, -1e9))
@@ -305,6 +323,9 @@ wo = bpy.data.objects.new('int_wheel', ring); bpy.context.scene.collection.objec
 cube('int_column', S['wheel_x'], S['dash'] - 0.14, S['wheel_z'] + 0.16, 0.06, 0.06, 0.24, M_INT, bev=0.02, rx=math.radians(28))
 # the inner liner: the shell's faces copied inward and turned to face in (a dark cabin from every window)
 lb = bmesh.new(); lb.from_mesh(shell.data)
+# (critics round 3: a liner of the whole shell poked through every concave curve, the arches and the mirror's root,
+# as dark creases: only the cabin's walls and roof get one, from 0.3 below the belt up)
+bmesh.ops.delete(lb, geom=[f for f in lb.faces if f.calc_center_median().z < belt - 0.3], context='FACES')
 for v in lb.verts: v.co = v.co - v.normal * 0.035
 for f in lb.faces: f.normal_flip()
 for f in lb.faces: f.material_index = 0
@@ -350,6 +371,10 @@ try: bpy.ops.uv.pack_islands(rotate=True, margin=0.0025, shape_method='CONCAVE')
 except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=0.0025)
 bpy.ops.object.mode_set(mode='OBJECT')
 for p in BODY.data.polygons: p.use_smooth = True
+# (critics round 3: the web body's folded arch shaded as crumpled smooth surfaces: hard creases stay sharp, by angle)
+bpy.ops.object.select_all(action='DESELECT'); BODY.select_set(True); bpy.context.view_layer.objects.active = BODY
+try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38), keep_sharp_edges=True)
+except Exception as e: print('SMOOTH BY ANGLE', e)
 
 # ---------------------------------------------------------------- the bake
 sc = bpy.context.scene
@@ -387,8 +412,8 @@ def normal_detail(on):
         for n in [n for n in N if n.name.startswith('ND_')]: N.remove(n)
         for l in list(bs.inputs['Normal'].links): L.remove(l)
         if not on: continue
-        bv = N.new('ShaderNodeBevel'); bv.name = 'ND_bev'; bv.inputs['Radius'].default_value = 0.018; bv.samples = 8
-        out = bv.outputs['Normal']
+        bv = N.new('ShaderNodeBevel'); bv.name = 'ND_bev'; bv.inputs['Radius'].default_value = 0.004; bv.samples = 8
+        out = bv.outputs['Normal'] if m is not M_PAINT else None
         if m is M_PAINT:
             tex = next(n for n in N if n.type == 'TEX_IMAGE' and not n.name.startswith('BAKE_'))
             bw = N.new('ShaderNodeRGBToBW'); bw.name = 'ND_bw'; L.new(tex.outputs['Color'], bw.inputs['Color'])
@@ -396,9 +421,9 @@ def normal_detail(on):
             ad = N.new('ShaderNodeMath'); ad.name = 'ND_add'; ad.operation = 'MULTIPLY_ADD'
             L.new(nz.outputs['Fac'], ad.inputs[0]); ad.inputs[1].default_value = 0.0; L.new(bw.outputs['Val'], ad.inputs[2])
             bp = N.new('ShaderNodeBump'); bp.name = 'ND_bump'; bp.inputs['Strength'].default_value = 0.6; bp.inputs['Distance'].default_value = 0.004
-            L.new(ad.outputs['Value'], bp.inputs['Height']); L.new(bv.outputs['Normal'], bp.inputs['Normal'])
+            L.new(ad.outputs['Value'], bp.inputs['Height'])
             out = bp.outputs['Normal']
-        L.new(out, bs.inputs['Normal'])
+        if out is not None: L.new(out, bs.inputs['Normal'])
 
 def metal_to_emit(on):
     for slot in BODY.material_slots:
@@ -437,7 +462,7 @@ for p in BODY.data.polygons:
 hmap[hmap < 0] = 0.5
 for _ in range(2):                                     # (a light blur on the AO: no speckle)
     ao = (ao + np.roll(ao, 1, 0) + np.roll(ao, -1, 0) + np.roll(ao, 1, 1) + np.roll(ao, -1, 1)) / 5
-a = 0.6 + 0.4 * ao[:, :, :1]
+a = 0.78 + 0.22 * ao[:, :, :1]
 lin = col[:, :, :3] * a
 dust = np.clip((0.32 - hmap) / 0.32, 0, 1)[:, :, None] * CAR['wear']
 dirt = np.array([0.20, 0.17, 0.13])
