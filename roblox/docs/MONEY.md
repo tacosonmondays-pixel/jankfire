@@ -478,10 +478,14 @@ bear trap) stay free.
   this server who owns it already.
 - PUSH is coins only, so it can't be gifted.
 
-**Products:** eight, made 29 Nov (ids under "Every product", `Shop.PRODUCTS`). Each has its own icon: the hunt-mode
-session's renders from the items kit, approved by main, in `docs/money/icons/hunt_*.png`. The + items are their base
-item trimmed in gold inside a gold ring; PUSH, SUPER PUSH and PUNCH are an open hand, two open hands and a fist (PUSH's
-picture is kept for the shop's section; it has no product). None has text.
+**Products:** eight, made 29 Nov (ids under "Every product", `Shop.PRODUCTS`).
+- The six items' icons are the hunt-mode session's renders from the items kit, approved by main, in
+  `docs/money/icons/hunt_*.png`. The + items are their base item trimmed in gold inside a gold ring. None has text.
+- The owner rejected hand pictures for the moves ("ew don't use hands! use like dummies that repeat the motion").
+  - SUPER PUSH and PUNCH are back on the Top Hat stand-in (29 Nov, 18:33 UTC), and the hand PNGs are out of the
+    folder.
+  - PUNCH gets an approved still of the dummies next. SUPER PUSH waits for its own Mixamo clip.
+  - The shop shows the three moves as two dummies looping the move (`HuntMovePreview`).
 
 ## Developer products
 
