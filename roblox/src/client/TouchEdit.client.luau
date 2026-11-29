@@ -151,7 +151,9 @@ local function drawGhosts()
 	local pt = TL.pillTop(pg, area.AbsolutePosition, W, ts)
 	local a0 = alphaNow()
 	local seen: { [string]: boolean } = {}
+	local hider = TL.huntHider() -- (HOUSE HUNT's PUNCH / PUSH / SUPER PUSH for a hider, FIRE and GRAPPLE for everyone else)
 	for _, r in items() do
+		if not TL.huntShows(r, hider) then continue end
 		seen[r.id] = true
 		local c, s = TL.place(r, W, H, ts, sd, lf, avoid, pt)
 		placed[r.id] = { c, s }

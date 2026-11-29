@@ -250,6 +250,14 @@ local function btnDown(b: Btn)
 	end
 	if b.act == "fire" then fireThumb = true; autoReset() end
 	local key = b.A and b.A.key
+	if key and b.A.hold then
+		-- (29 Nov 2026, HOUSE HUNT's SUPER PUSH: one tap holds its key for the super shove's time, HuntConfig.MOVES.super)
+		local ok, HC = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any end)
+		local t = (if ok and HC.MOVES and HC.MOVES.super and HC.MOVES.super.hold then HC.MOVES.super.hold else 0.8) + 0.1
+		Keys.press(key, true, b.A.act)
+		task.delay(t, function() Keys.press(key, false, b.A.act) end)
+		return
+	end
 	if key then Keys.press(key, true, b.A.act) end -- (act: that action alone, TouchLayout)
 end
 local function btnUp(b: Btn)
@@ -258,6 +266,7 @@ local function btnUp(b: Btn)
 	b.scale.Scale = 1
 	if b.act == "aim" and S.aim then return end
 	if b.act == "swap" then return end
+	if b.A and b.A.hold then return end -- (SUPER PUSH lets go by itself)
 	if b.act == "fire" then
 		fireThumb = false
 		for _, o in BTNS do if o ~= b and o.down and o.act == "fire" then fireThumb = true end end -- (two FIRE buttons)
@@ -1077,18 +1086,19 @@ RunService.Heartbeat:Connect(function()
 	-- (HOLDOUT, the player attribute Hunt: FIRE punches, HOOK pushes, the lock key lies down, no YANK. the presses are
 	-- HuntMoves' through Keys; only the words change here. 27 Nov, hunt-mode's ask)
 	local hunt = me:GetAttribute("Hunt") ~= nil
+	local hider = TL.huntHider() -- (29 Nov 2026: a hider's PUNCH / PUSH / SUPER PUSH buttons in place of FIRE and GRAPPLE)
 	for _, b in BTNS do
 		local A = b.A
 		local vis = (fight or not A.fight) and not watching and not b.rec.hid and (not A.q or kat or scy) and (not A.body or onBody) and (not A.rope or onRope) and (not A.lock or lockOn or hunt) and (not A.melee or swung)
 			and (not A.zm or (me:GetAttribute("ZmOn") == true and not onRope)) -- (the flashlight: ZOMBIES, not mid-rope)
-			and not (hunt and b.act == "yank")
+			and not (hunt and b.act == "yank") and TL.huntShows(b.rec, hider)
 		if b.face.Visible ~= vis then b.face.Visible = vis end
-		do -- (HOLDOUT's words have no glyph: PUNCH, PUSH, LIE stay words alone)
-			local gk = if hunt and HUNT_WORDS[b.act] then nil else b.act
+		do -- (HOLDOUT's words have no glyph: PUNCH, PUSH, LIE stay words alone. the gunman keeps FIRE's own word and glyph)
+			local gk = if hider and HUNT_WORDS[b.act] then nil else b.act
 			if b.gk ~= gk then b.gk = gk; Glyphs.put(b.face, gk) end
 		end
 		if not A.q then
-			local word = if hunt and HUNT_WORDS[b.act] then HUNT_WORDS[b.act] else TL.label(b.rec)
+			local word = if hider and HUNT_WORDS[b.act] then HUNT_WORDS[b.act] else TL.label(b.rec)
 			if b.face.Text ~= word then b.face.Text = word end
 		end
 		if A.q then -- (the katana's WAVE, or the Scythe's FORM in its place)

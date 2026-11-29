@@ -46,6 +46,11 @@ TL.ACTIONS = {
 	reelin = { key = K.F, label = "REEL", rope = true, act = "reelin" }, -- (26 Nov 2026: hold to be pulled along your rope, Move.client)
 	lunge = { key = K.Z, label = "LUNGE", fight = true, melee = true, act = "lunge" }, -- (26 Nov 2026: the melee lunge, MeleeLunge)
 	light = { key = K.F, label = "LIGHT", zm = true, act = "light" }, -- (27 Nov 2026: the flashlight, in a ZOMBIES game only: ZombieLight.client)
+	-- (29 Nov 2026, main for HOUSE HUNT: its three moves as buttons of their own, for a hider only (TL.huntShows);
+	-- HuntMoves.client reads the same keys through Keys. hold: one tap holds the key for HuntConfig's super shove time)
+	hunt_punch = { key = MB1, label = "PUNCH", look = true, hunt = true }, -- (tap: a jab; hold: the wind-up, let go: the haymaker)
+	hunt_push = { key = K.E, label = "PUSH", look = true, hunt = true }, -- (tap: a shove; held long enough, the super shove)
+	hunt_super = { key = K.E, label = "SUPER\nPUSH", look = true, hunt = true, hold = true },
 } :: { [string]: any }
 -- the editor's ACTION list, in this order (only actions whose listeners hear Keys: the goggles' flash listens to the
 -- keyboard alone, so it isn't here)
@@ -68,6 +73,11 @@ TL.ITEMS = {
 	{ id = "reelin", kind = "btn", act = "reelin", x = 172, y = 214, d = 50, fixed = true }, -- (26 Nov 2026: by the HOOK, over STAB)
 	{ id = "lunge", kind = "btn", act = "lunge", x = 238, y = 150, d = 50, fixed = true }, -- (26 Nov 2026: left of STAB, with a melee weapon out)
 	{ id = "light", kind = "btn", act = "light", x = 236, y = 44, d = 46, fixed = true }, -- (27 Nov 2026: left of RELOAD, in ZOMBIES)
+	-- (29 Nov 2026, HOUSE HUNT: PUNCH and PUSH where a hider's FIRE and GRAPPLE were, those two hidden for a hider;
+	-- SUPER PUSH up and left of the cluster, clear of every other button's default place)
+	{ id = "hunt_punch", kind = "btn", act = "hunt_punch", x = 106, y = 98, d = 84, fixed = true },
+	{ id = "hunt_push", kind = "btn", act = "hunt_push", x = 114, y = 184, d = 56, fixed = true },
+	{ id = "hunt_super", kind = "btn", act = "hunt_super", x = 238, y = 230, d = 52, fixed = true },
 	{ id = "settings", kind = "pill", label = "SETTINGS", w = 34, keep = true }, -- (27 Nov, ui-mocks: a gear alone (TouchGlyphs), clear of the score)
 	{ id = "auto", kind = "pill", label = "AUTO", w = 88 }, -- (27 Nov, ui-mocks: the fire glyph and AUTO ON / OFF)
 	{ id = "emote", kind = "pill", label = "EMOTE", w = 76 },
@@ -104,6 +114,18 @@ function TL.canAct(r: any): boolean -- (its action can be swapped)
 	return r.kind == "btn" and not b.fixed
 end
 function TL.canHide(r: any): boolean return not TL.base(r.id).keep end
+-- (29 Nov 2026) HOUSE HUNT: a hider (the player attribute Hunt set, not the gunman) gets PUNCH / PUSH / SUPER PUSH in
+-- place of FIRE and GRAPPLE; nobody else sees those three. the game and the editor both ask
+function TL.huntHider(): boolean
+	local me = game:GetService("Players").LocalPlayer
+	return me ~= nil and me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
+end
+function TL.huntShows(r: any, hider: boolean): boolean
+	local a = TL.ACTIONS[r.act]
+	if a and a.hunt then return hider end
+	if hider and (r.act == "fire" or r.act == "hook") then return false end
+	return true
+end
 function TL.canSize(r: any): boolean return r.kind ~= "box" end
 
 local function enc(r: any): string
