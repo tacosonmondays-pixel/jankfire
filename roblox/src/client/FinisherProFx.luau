@@ -412,10 +412,15 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	-- 7 THE PASS: the smear following the blade (the skin's pink), ink afterimages below
 	local trOn, life, col = false, 0.2, WHITE
 	if fi >= 56 and fi < 66 then trOn, life, col = true, 0.28, Color3.fromRGB(236, 240, 255) end
-	-- (29 Nov, the owner's slash reference: the slash's ribbon sweeps the frame as the blade passes the lens - on through
-	-- the slice and its hit-stop)
-	if fi >= 122 and fi < 141.5 then trOn, life, col = true, 0.5, SAKURA end
+	-- (29 Nov, the owner's slash reference: the slash's ribbon sweeps the frame in the rush as she swings at the lens.
+	-- It ends at the cut to THE SLICE: that lens sits on the blade's own path, so the ribbon lay over the whole hit-stop
+	-- frame (the v1657 film) - its old segments are cleared on the cut, the blade alone across the frame)
+	if fi >= 122 and fi < 139 then trOn, life, col = true, 0.5, SAKURA end
 	trail(sc, katCF, L, trOn, life, col)
+	if fi >= 139 and fi < 145 and not sc.trailCut then
+		sc.trailCut = true
+		if sc.trail then sc.trail.t:Clear() end
+	end
 	-- 4 THE TIP: a glint where the tip stops at his nose; the sweat bead (High Noon's teardrop) at his temple
 	if fi >= 85 and fi < 89 then glint(sc, "tip", tip, 0.7 * env(fi, 85, 89) + 0.05) end
 	if fi >= 84 and fi < 94 and vH then
