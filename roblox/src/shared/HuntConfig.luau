@@ -72,15 +72,15 @@ H.RAGDOLL = { immune = 2.0, riseTime = 1.5, riseSpeed = 1.8, getUp = { R15 = 139
 
 -- ------------------------------------------------------------------ the hider's animations (mocap: the owner's Mixamo
 -- clips in the vault, retargeted by tools/blender/mixamo_r15.py [--r6]; uploaded 26 Nov 2026). HuntAnims plays them.
--- idle and run replace the avatar's own (its Animate script's ids) while you're in the mode; walk, crouch and the shove's
--- final take wait on new Mixamo downloads (the avatar's own walk and CrouchPoses' crouch until then)
+-- (28 Nov, the owner: "use the class gameplay run and crouch": the mode no longer swaps the avatar's idle and run; its
+-- walk, run, sprint, crouch and slide are the main game's. idle stays for the films' copies and the lobby's host)
 H.ANIMS = {
 	R15 = {
-		idle = 79402510903596, run = 139539319042211, haymaker = 132438005835323, jab = 123332468233314,
+		idle = 79402510903596, haymaker = 132438005835323, jab = 123332468233314,
 		liedown = 139959671656219, lying = 132632727339007, shove = 73591106098734,
 	},
 	R6 = {
-		idle = 131309729157109, run = 94895902829568, haymaker = 109065100096930, jab = 106574595043554,
+		idle = 131309729157109, haymaker = 109065100096930, jab = 106574595043554,
 		liedown = 108959127320577, lying = 72487779516021, shove = 126115043504756, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
 	},
 	-- the haymaker's wind-up ends here (s): the clip waits at this pose while the punch is held, the rest plays on release

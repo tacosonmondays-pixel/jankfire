@@ -6,8 +6,8 @@
 --   AUTO GRAPPLE (X / D-Right) lie down on your back / get up (Space gets you up too). a push from your back goes
 --                              along your whole look: look up at someone over you and they fly
 -- The server judges every hit (server/HuntMoves). Also here: the trampoline and the bouncy beds (a part with the
--- attribute Trampoline: land on it, go back up; Space as you land goes higher, up to a cap), and the mode's own idle and
--- run (HuntAnims).
+-- attribute Trampoline: land on it, go back up; Space as you land goes higher, up to a cap). Walking, running, sprint,
+-- crouch and slide are the main game's (Move.client, CrouchPoses; owner, 28 Nov: "use the class gameplay run").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,19 +40,6 @@ local function menuUp(): boolean
 	return me:GetAttribute("LoadoutOpen") ~= nil or me:GetAttribute("MiniGame") ~= nil
 end
 local function look(): Vector3 return camera.CFrame.LookVector end
-
--- ------------------------------------------------------------------ the mode's idle and run
-local animOn = false
-local function syncLocomotion()
-	local ch = me.Character
-	local want = inMode() and ch ~= nil
-	if want == animOn then return end
-	animOn = want
-	if ch then HuntAnims.locomotion(ch, want) end
-end
-me:GetAttributeChangedSignal("Hunt"):Connect(syncLocomotion)
-me:GetAttributeChangedSignal("HuntRole"):Connect(syncLocomotion)
-me.CharacterAdded:Connect(function() animOn = false; task.wait(0.5); syncLocomotion() end)
 
 -- ------------------------------------------------------------------ lying down
 local lying = false

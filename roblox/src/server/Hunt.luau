@@ -1,8 +1,8 @@
 --!strict
 -- HOLDOUT, the one-gunman hunt mode (26 Nov 2026; roblox/docs/HUNT.md): who is in it and what that changes.
 -- THE HOUSE is the mode's lobby. Anyone alive inside the house's lot (its Hunt.Zone box) is in the lobby:
---   * player attribute Hunt = "lobby" (HuntMoves.client wakes up: punch, push, super push, lie down; HuntAnims swaps
---     in the hider's mocap), NoGrapple = true (no grapple anywhere in this mode: Move.client and Main.server refuse)
+--   * player attribute Hunt = "lobby" (HuntMoves.client wakes up: punch, push, super push, lie down; the walk, run,
+--     sprint, crouch and slide stay the main game's), NoGrapple = true (no grapple anywhere in this mode: Move.client and Main.server refuse)
 --   * you respawn in the house (Fight.spawnAt, chained), and nobody can hurt anybody there (the house is Zone "hub" to
 --     the rest of the game: weapons holstered, Matches.allow says no; the moves only shove)
 --   * ReplicatedStorage attribute HuntPlayers: how many are in the house (the PLAY screen's HOLDOUT card, the board)

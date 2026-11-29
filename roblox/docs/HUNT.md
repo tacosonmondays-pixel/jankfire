@@ -154,7 +154,7 @@ New files (all ours):
 | `server/HuntServer.server.luau` | start-up, the remote `JankfireRemotes.Hunt`, the Studio test hook `ServerStorage.JankHuntTest` |
 | `client/HuntClient.client.luau` | the HUD, the trap menu, prompts, the gunman's passives on screen |
 | `client/HuntMoves.client.luau` | the move keys, aim of a push, the wind-up |
-| `client/HuntAnims.luau` | the hider animation set (stand, walk, run, crouch, lie down, shove, wind-up punch) on R15 and R6 |
+| `client/HuntAnims.luau` | the hider's own moves (lie down, lying, shove, jab, wind-up punch) on R15 and R6; the walk, run, crouch are the main game's |
 | `client/HuntFx.luau` | the cube break-up, trap effects, the spray blur |
 | `studio-tools/HuntBuild.luau`, `HuntHouseLayout.luau` | the house's builder and layout |
 
@@ -307,16 +307,17 @@ Animation under the owner, with ids in `HuntConfig.ANIMS`.
 
 | move | source | loop |
 |---|---|---|
-| stand | vault `mixamo-17nov/05_dune_breathing_idle` (or 16_idle_male) | yes |
-| walk | Mixamo "Walking" (new download) | yes |
-| run | vault `mixamo-19nov/02_sprint_standard` | yes |
-| crouch (still / moving) | Mixamo "Crouch Idle" + "Crouched Walking" (new) | yes |
+| stand (the films' copies and the lobby's host only) | vault `mixamo-17nov/05_dune_breathing_idle` (or 16_idle_male) | yes |
 | lie down / lying | Mixamo "Lying Down" + "Laying Idle" (new) | the idle loops |
 | shove | Mixamo "Push" (new) | no |
 | wind-up punch | vault `mixamo-18nov-boxing/30_knockdown_punch` (the haymaker): the hold freezes at the wind-up, the release plays the rest | no |
 
-- `HuntAnims` plays these from the walk speed and the move state on the local body. The Animate script stands down
-  while the body has `HuntAnim`, and Roblox replicates the tracks to everyone.
+- **Walking, running, sprint, crouch and slide are the main game's** for everyone in the mode (owner, 28 Nov: "the
+  run is really stupid for house hunt can we just use the class gameplay run and crouch and stuff?"): Move.client,
+  CrouchPoses and the avatar's own Animate, with the same keys, pad buttons and phone buttons (RUN, SLIDE) as a match.
+  The mode's Mixamo run and its idle swap are retired; grapple stays off (`NoGrapple`).
+- `HuntAnims` plays the mode's own moves on the local body (lie down, the shove, the jab, the wind-up punch), and
+  Roblox replicates the tracks to everyone. The ragdoll's get-up is `HuntConfig.RAGDOLL.getUp`.
 - The gunman keeps the main game's own animations and gun poses.
 - The FBX files stay in the vault, never in git.
 
@@ -655,6 +656,8 @@ its own session.
 - Place a HuntHostSpot in the Grand Rotunda.
 - Search the libraries for the sting (`/toolbox-service/v2/assets:search`).
 - Test every fun prop in Play, two clients for "others see it".
+- Play: the main game's walk, run, sprint, crouch and slide in the house and a round, for a survivor and the hunter, on
+  R15 and R6 (the mode's own idle and run are retired); lie down, the shove and the punch still play over them.
 - The washer's porthole, the coffee maker and the toaster are our own models (the remodel left them as they were).
 - The owner creates the place; its id goes in `HuntConfig.PLACE_ID`.
 - THE HOUSE place, once made:
