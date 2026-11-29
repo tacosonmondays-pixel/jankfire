@@ -103,6 +103,17 @@ local skeyT = skey:FindFirstChild("Letter") :: TextLabel?
 if skeyT then skeyT.Text = "SPACE"; skeyT.TextSize = 10; skeyT.ZIndex = 6 end
 local fadeF = new("Frame", { Name = "Fade", BorderSizePixel = 0, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
 	Size = UDim2.fromScale(1, 1), ZIndex = 10 }, gui)
+-- (29 Nov, test knob for films: workspace FinisherStamp = true draws the scene time in ms as 16 bits of white/black
+-- 10 px squares after one white marker, in the bottom-left corner of the bottom bar. A slowed film (FinisherSpeed)
+-- recorded at Studio's unfocused 15 fps is rebuilt at an even 60 fps from it, and the corner blacked out
+-- (tools/roblox/film_stamp.py). Hidden without the knob)
+local stampF = new("Frame", { Name = "Stamp", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -3),
+	Size = UDim2.fromOffset(17 * 12, 10), Visible = false, ZIndex = 11 }, gui)
+local stampBits = {}
+for i = 0, 16 do
+	stampBits[i] = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(i * 12, 0),
+		Size = UDim2.fromOffset(10, 10), ZIndex = 11 }, stampF)
+end
 local BAR = 0.105 -- (each letterbox bar, of the screen's height)
 
 -- ------------------------------------------------------------------ the clip's data
@@ -655,6 +666,14 @@ local function stepScene(s: any)
 	-- the take's first. A black lead of the first 3 frames (50 ms, as a cut from the game reads), then the film)
 	s.sceneN = (s.sceneN or 0) + 1
 	fadeF.BackgroundTransparency = if s.sceneN <= 3 then 0 else 1 - endK
+	local stampOn = workspace:GetAttribute("FinisherStamp") == true
+	stampF.Visible = stampOn
+	if stampOn then
+		local v = math.clamp(math.floor(s.w * 1000 + 0.5), 0, 65535)
+		for i = 1, 16 do
+			stampBits[i].BackgroundColor3 = if bit32.extract(v, i - 1) == 1 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+		end
+	end
 	hideScreens()
 	postEffects(true)
 	Replay.hideLive(true)

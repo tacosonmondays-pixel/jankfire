@@ -391,8 +391,43 @@ function Fx.coilAndDash(sc: any, s: any, fi: number, w: number, tip: Vector3, gu
 end
 
 -- the frames, his numbering (24 fps); fi is the frame on screen
+-- (29 Nov, test knob: workspace FinisherSpeed slows the cut for a slowed film, recorded at Studio's unfocused 15 fps and
+-- sped back up in post (FinisherStamp, Finisher.luau). The scene runs on scene time, but the set's and the kit's own
+-- effects run on real time - the falls' beam flow, particles, trails - so they slow with it, or the film shows them 4x
+-- fast. Nothing happens without the knob)
+local function slowKnob(sc: any): number
+	local k = workspace:GetAttribute("FinisherSpeed")
+	k = if type(k) == "number" then math.clamp(k, 0.02, 1) else 1
+	if k == 1 and not sc.slowEver then return 1 end
+	sc.slowEver = true
+	if k == sc.slowK and os.clock() - (sc.slowAt or 0) < 0.5 then return k end
+	sc.slowK, sc.slowAt = k, os.clock()
+	local mine = sc.trail and sc.trail.t
+	for _, root in { sc.folder, sc.katModel, sc.sheathModel } do
+		if root then
+			for _, d in root:GetDescendants() do
+				if d:IsA("Beam") then
+					local o = d:GetAttribute("JankSlow0")
+					if o == nil then o = d.TextureSpeed; d:SetAttribute("JankSlow0", o) end
+					d.TextureSpeed = o * k
+				elseif d:IsA("ParticleEmitter") then
+					local o = d:GetAttribute("JankSlow0")
+					if o == nil then o = d.TimeScale; d:SetAttribute("JankSlow0", o) end
+					d.TimeScale = o * k
+				elseif d:IsA("Trail") and d ~= mine then
+					local o = d:GetAttribute("JankSlow0")
+					if o == nil then o = d.Lifetime; d:SetAttribute("JankSlow0", o) end
+					d.Lifetime = o / k
+				end
+			end
+		end
+	end
+	return k
+end
+
 function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFrame, L: number)
 	sc.fxUsed = {}
+	local slowK = slowKnob(sc)
 	sc.floorY = sc.floorY or 600 -- (FinisherPro sets the floor's height)
 	local tip = katCF * Vector3.new(0, 0.181 * (1 + 1.6 * math.clamp((L - 1.5) / 8.5, 0, 1)), GZ + (-3.84 - GZ) * L)
 	local guard = katCF * Vector3.new(0, 0, GZ)
@@ -416,7 +451,7 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	-- It ends at the cut to THE SLICE: that lens sits on the blade's own path, so the ribbon lay over the whole hit-stop
 	-- frame (the v1657 film) - its old segments are cleared on the cut, the blade alone across the frame)
 	if fi >= 122 and fi < 139 then trOn, life, col = true, 0.5, SAKURA end
-	trail(sc, katCF, L, trOn, life, col)
+	trail(sc, katCF, L, trOn, life / slowK, col)
 	if fi >= 139 and fi < 145 and not sc.trailCut then
 		sc.trailCut = true
 		if sc.trail then sc.trail.t:Clear() end
