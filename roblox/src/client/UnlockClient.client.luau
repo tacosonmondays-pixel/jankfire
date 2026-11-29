@@ -38,6 +38,7 @@ local function drawChip()
 	fill.Size = UDim2.fromScale(r.progress, 1)
 	xpText.Text = ("%d / %d XP"):format(r.into, r.need)
 	chip.Visible = me:GetAttribute("LoadoutOpen") ~= true and me:GetAttribute("Zone") ~= "match" -- (not mid-match)
+		and me:GetAttribute("TopBar") ~= true -- (28 Nov 2026: the hub's top bar (HubTopBar, the owner's mock) shows the level)
 end
 
 -- the toast
@@ -82,6 +83,7 @@ end
 for _, a in { "Level", "Xp", "StatsSave" } do me:GetAttributeChangedSignal(a):Connect(onLevel) end
 me:GetAttributeChangedSignal("LoadoutOpen"):Connect(drawChip)
 me:GetAttributeChangedSignal("Zone"):Connect(drawChip) -- (hidden mid-match)
+me:GetAttributeChangedSignal("TopBar"):Connect(drawChip) -- (28 Nov 2026: hidden under the hub's top bar)
 onLevel()
 
 me:GetAttributeChangedSignal("LevelTest"):Connect(function()

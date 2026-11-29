@@ -140,7 +140,8 @@ RunService.Heartbeat:Connect(function()
 		inviteF = if f and f:IsA("GuiObject") then f else nil
 	end
 	-- (a phone's touch buttons have a row along the top right, y 12 to 46: the card goes under it there)
-	local y = if inviteF and inviteF.Visible then 24 + 78 + 8 elseif Keys.isTouch() then 64 else 24
+	local y = if inviteF and inviteF.Visible then 24 + 78 + 8 elseif Keys.isTouch() then 64
+		elseif me:GetAttribute("TopBar") == true then 80 else 24 -- (29 Nov 2026: under the hub's top bar, HubTopBar)
 	if card.Position.Y.Offset ~= y then card.Position = UDim2.new(0.5, 0, 0, y) end
 end)
 

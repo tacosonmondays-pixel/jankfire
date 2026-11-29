@@ -16,16 +16,27 @@ G.CELLS = {
 	camera = 10, emote = 11, wave = 12, yank = 13, reel = 14, reelin = 15, lunge = 16, board = 17, settings = 18, auto = 19,
 } :: { [string]: number }
 
+-- the owner's own icons (29 Nov 2026: "Some of those icons replace the gameplay buttons. That's why they're
+-- separated": vault References/UI kit 29 Nov, Jankfire_Separated_Icons), packed by tools/roblox/hub_kit_atlas.py into
+-- touch.png, one per 128 px cell, five a row. A button with one of these shows it in its own lavender and purple (never
+-- tinted); the rest keep the drawn family above. "" = not uploaded yet: the drawn glyphs everywhere, as before
+G.KIT = ""
+G.KITCELLS = { fire = 0, aim = 1, jump = 2, crouch = 3, hook = 4, reload = 5, swap = 6, emote = 7, settings = 8 } :: { [string]: number }
+function G.kit(): boolean
+	return G.KIT ~= ""
+end
+
 function G.tint(face: GuiObject)
 	local g = face:FindFirstChild("Glyph") :: ImageLabel?
 	if g and face:IsA("TextButton") then
-		g.ImageColor3 = face.TextColor3
+		g.ImageColor3 = if g:GetAttribute("Kit") then Color3.new(1, 1, 1) else face.TextColor3 -- (the owner's icons keep their colours)
 		g.ImageTransparency = face.TextTransparency
 	end
 end
 
 function G.put(face: TextButton, key: string?, mode: string?)
-	local i = if key then G.CELLS[key] else nil
+	local own = key ~= nil and G.KIT ~= "" and G.KITCELLS[key] ~= nil
+	local i = if key then (if own then G.KITCELLS[key] else G.CELLS[key]) else nil
 	local g = face:FindFirstChild("Glyph") :: ImageLabel?
 	local pad = face:FindFirstChild("GlyphPad") :: UIPadding?
 	if i == nil then
@@ -58,6 +69,8 @@ function G.put(face: TextButton, key: string?, mode: string?)
 	end
 	local gl, pd = g :: ImageLabel, pad :: UIPadding
 	local idx = i :: number
+	gl.Image = if own then G.KIT else G.SHEET -- (both sheets: 128 px cells, five a row)
+	gl:SetAttribute("Kit", if own then true else nil)
 	gl.ImageRectOffset = Vector2.new((idx % G.COLS) * G.CELL, (idx // G.COLS) * G.CELL)
 	if mode == "pill" then
 		-- (the glyph at the left, the word right-aligned after it)
@@ -69,7 +82,7 @@ function G.put(face: TextButton, key: string?, mode: string?)
 		face.Text = ""
 	else
 		-- (a round button: the glyph in the upper middle, its word under it near the rim)
-		gl.AnchorPoint = Vector2.new(0.5, 0.5); gl.Position = UDim2.fromScale(0.5, 0.4); gl.Size = UDim2.fromScale(0.42, 0.42)
+		gl.AnchorPoint = Vector2.new(0.5, 0.5); gl.Position = UDim2.fromScale(0.5, 0.4); gl.Size = UDim2.fromScale(if own then 0.46 else 0.42, if own then 0.46 else 0.42)
 		pd.PaddingBottom = UDim.new(0.15, 0); pd.PaddingRight = UDim.new(0, 0)
 		face.TextXAlignment = Enum.TextXAlignment.Center; face.TextYAlignment = Enum.TextYAlignment.Bottom
 	end

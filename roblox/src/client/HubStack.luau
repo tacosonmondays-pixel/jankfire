@@ -17,7 +17,40 @@ HubStack.SMALL = { Hubs = true, Profile = true } :: { [string]: boolean } -- (th
 HubStack.GAP_AFTER = { Play = 14, Shop = 12 } :: { [string]: number } -- (the rest 2)
 local X, PLAY_X, BOTTOM, GAP, H = 46, 16, -40, 2, 34
 
+-- ---------------------------------------------------------------- the owner's dock (28-29 Nov 2026): HubLook
+-- the hub's menu is one row of round icon buttons at the bottom, on a computer and a phone alike (the owner: "We also
+-- only really need the button icons, the left ones aren't needed anymore!!"), in the mock's order with the big glowing
+-- PLAY in the middle. each button is made once by its own script, so its own script still drives it (its key, its click,
+-- when it shows); HubStack only places and draws it. the dock shows in the hub (THE HOUSE counts as hub): in a fight
+-- zone (training) it would sit on the HUD, and the menus' keys still open them there
+local Look = require(script.Parent:WaitForChild("HubLook"))
+HubStack.DOCK_ORDER = { "Loadout", "Shop", "Quests", "Play", "Party", "Hubs", "Profile" }
+-- the owner's slanted backplates (5:4): a tile's width and height, PLAY's, the gap, the feet over the screen's bottom.
+-- a phone's are smaller so the row clears the stick at the left and JUMP / SLIDE / GRAPPLE at the right on 780 points
+local function dims(): (number, number, number, number, number, number)
+	if Look.dock() then return 58, 46, 76, 61, 6, 26 end
+	return 76, 61, 98, 78, 12, 30 -- (29 Nov: a touch bigger, the owner)
+end
+local function dockSize(id: string): UDim2
+	local tw, th, pw, ph = dims()
+	return if id == "Play" then UDim2.fromOffset(pw, ph) else UDim2.fromOffset(tw, th)
+end
+local function dockPos(id: string): UDim2
+	-- (centred; every tile's foot `foot` over the screen's bottom, its word under it)
+	local tw, th, pw, ph, gap, foot = dims()
+	local total = (#HubStack.DOCK_ORDER - 1) * tw + pw + (#HubStack.DOCK_ORDER - 1) * gap
+	local x = -total / 2
+	for _, n in HubStack.DOCK_ORDER do
+		local w = if n == "Play" then pw else tw
+		local h = if n == "Play" then ph else th
+		if n == id then return UDim2.new(0.5, x, 1, -foot - h) end
+		x += w + gap
+	end
+	return UDim2.new(0.5, 0, 1, -foot - th)
+end
+
 function HubStack.pos(id: string): UDim2
+	if Look.ready() then return dockPos(id) end
 	local y = BOTTOM
 	for i = #HubStack.ORDER, 1, -1 do
 		local n = HubStack.ORDER[i]
@@ -29,11 +62,133 @@ function HubStack.pos(id: string): UDim2
 	return UDim2.new(0, X, 1, y)
 end
 function HubStack.size(id: string): UDim2
+	if Look.ready() then return dockSize(id) end
 	return UDim2.fromOffset(HubStack.WIDTH[id] or 200, HubStack.HEIGHT[id] or H)
+end
+
+-- the dock's look for one button: the owner's slanted plate (PLAY's purple and glowing), its icon, its word under it, live.
+-- its key still works; its cap isn't drawn (the mock has none). under the pointer or a pad's selection the plate lights purple
+local barStarted = false
+local docked: { GuiObject } = {}
+local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
+	if not barStarted then -- (once, with the first button: the top bar, and the dock's zone watch)
+		barStarted = true
+		task.spawn(function()
+			local ok, Bar = pcall(require, script.Parent:WaitForChild("HubTopBar"))
+			if ok and type(Bar) == "table" then (Bar :: any).start() end
+		end)
+		local me = game:GetService("Players").LocalPlayer
+		game:GetService("RunService").Heartbeat:Connect(function()
+			local z = me:GetAttribute("Zone")
+			local here = z == nil or z == "hub"
+			for _, b in docked do
+				local holder = b.Parent
+				if holder and holder:IsA("GuiObject") and holder.Visible ~= here then holder.Visible = here end
+			end
+		end)
+	end
+	local box = sized or face
+	table.insert(docked, box)
+	box.Size = dockSize(id)
+	box.Position = dockPos(id)
+	box:SetAttribute("HubLook", "dock")
+	box:SetAttribute("Docked", true) -- (TouchControls leaves a docked button where it is in the hub)
+	for _, c in face:GetChildren() do
+		if c:IsA("UICorner") or c:IsA("UIStroke") then c:Destroy() end
+	end
+	if sized then
+		for _, c in sized:GetChildren() do
+			if c:IsA("UICorner") or c:IsA("UIStroke") then c:Destroy() end
+		end
+		sized.BackgroundTransparency = 1
+	end
+	local key = face:FindFirstChild("Key") :: GuiObject?
+	if key then
+		key.Visible = false
+		key:GetPropertyChangedSignal("Visible"):Connect(function() if key.Visible then key.Visible = false end end)
+	end
+	local pad = face:FindFirstChildOfClass("UIPadding")
+	if pad then pad.PaddingLeft = UDim.new(0, 0) end
+	face.AutoButtonColor = false
+	face.BackgroundTransparency = 1
+	face.TextTransparency = 1
+	face.TextStrokeTransparency = 1
+	local z = face.ZIndex
+	local isPlay = id == "Play"
+	-- (the dark plate; PLAY's purple one with its glow round it, drawn bigger than the button by the glow's margin)
+	local skin = Look.cell(face, if isPlay then "plate_play" else "plate", { Name = "Skin", ZIndex = z, ScaleType = Enum.ScaleType.Stretch,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = if isPlay then UDim2.fromScale(Look.PLAY_GLOW.X, Look.PLAY_GLOW.Y) else UDim2.fromScale(1, 1) })
+	if Look.ICON[id] then
+		-- (fitted into 80% of the tile each way: the owner's 29 Nov picture, the icons as big as the plate allows)
+		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.8, 0.8), ZIndex = z + 1 })
+	end
+	if isPlay then
+		-- (29 Nov 2026, the owner: "For the play can it have shine go across the button?" a white cut of the plate's own
+		-- shape over the plate and its icon, seen only through a narrow slanted band (a UIGradient) that sweeps left to
+		-- right every few seconds: the light stays on the plate, never on the glow round it)
+		local shine = Look.cell(face, "shine", { Name = "Shine", ScaleType = Enum.ScaleType.Stretch, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = z + 2 })
+		local g = Instance.new("UIGradient")
+		g.Rotation = 18 -- (the band leans like the plate's sides)
+		g.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.46, 0.62),
+			NumberSequenceKeypoint.new(0.49, 0.3), NumberSequenceKeypoint.new(0.52, 0.62), NumberSequenceKeypoint.new(0.56, 1),
+			NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(0.62, 0.7), NumberSequenceKeypoint.new(0.64, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		g.Offset = Vector2.new(-1, 0)
+		g.Parent = shine
+		local TS = game:GetService("TweenService")
+		local sweep = TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+		task.spawn(function()
+			task.wait(1)
+			while face.Parent do
+				if face.Visible and (box.Parent == nil or not box.Parent:IsA("GuiObject") or (box.Parent :: GuiObject).Visible) then
+					g.Offset = Vector2.new(-1, 0)
+					local t = TS:Create(g, sweep, { Offset = Vector2.new(1, 0) })
+					t:Play(); t.Completed:Wait()
+				end
+				task.wait(2.4)
+			end
+		end)
+	end
+	-- (its word under it, in the mock's round bold face with a dark edge)
+	local w = Instance.new("TextLabel")
+	w.Name = "Label"; w.BackgroundTransparency = 1; w.FontFace = Look.ROUND; w.Text = Look.DOCKWORD[id] or id
+	w.TextSize = if isPlay then 18 else 14; w.TextColor3 = Color3.new(1, 1, 1)
+	w.AnchorPoint = Vector2.new(0.5, 0); w.Position = UDim2.new(0.5, 0, 1, if isPlay then 2 else 3); w.Size = UDim2.new(1.8, 0, 0, 18); w.ZIndex = z + 1
+	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(20, 20, 26); st.Thickness = 1.6; st.Parent = w
+	w.Parent = face
+	if id == "Shop" then
+		-- (29 Nov 2026: a live "!" while the shop has something new: the player attribute ShopNew, set and cleared by
+		-- shop-gui's Deals.luau and ShopUI.open; nil while the save loads = no badge. Quests' "!" is QuestClient's)
+		local me = game:GetService("Players").LocalPlayer
+		local badge = Look.badge(face, 22, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 2, 0, -8), ZIndex = z + 3 })
+		local function news() badge.Visible = me:GetAttribute("ShopNew") == true end
+		me:GetAttributeChangedSignal("ShopNew"):Connect(news)
+		news()
+	end
+	-- lit: the purple plate (PLAY's is purple already: it grows a touch), and a touch bigger
+	local sc = box:FindFirstChild("HubPop") :: UIScale?
+	if not sc then
+		local nu = Instance.new("UIScale"); nu.Name = "HubPop"; nu.Parent = box; sc = nu
+	end
+	local u = sc :: UIScale
+	local function lit(on: boolean)
+		u.Scale = if on then 1.07 else 1
+		if not isPlay then Look.setCell(skin, if on then "plate_lit" else "plate") end
+	end
+	face.MouseEnter:Connect(function() lit(true) end)
+	face.MouseLeave:Connect(function() lit(false) end)
+	face.SelectionGained:Connect(function() lit(true) end)
+	face.SelectionLost:Connect(function() lit(false) end)
 end
 
 -- the look of one button (A). `sized` is what carries the size when the face fills a holder (LoadoutUI's button)
 function HubStack.style(face: TextButton, id: string, sized: GuiObject?)
+	if Look.ready() then dockStyle(face, id, sized); return end -- (the owner's dock, once its art is uploaded)
 	local T = require(script.Parent:WaitForChild("Theme")) :: any
 	local K = require(script.Parent:WaitForChild("UiKit")) :: any
 	local box = sized or face

@@ -32,7 +32,11 @@ do
 end
 local hintText = T.text(hint, "Text", "SETTINGS", 13, T.TEXT, T.FONT_HEAVY)
 hintText.TextStrokeTransparency = 0.78
-lp:GetAttributeChangedSignal("Zone"):Connect(function() hint.Visible = lp:GetAttribute("Zone") ~= "match" end)
+-- (28 Nov 2026: hidden while the hub's top bar (HubTopBar, the owner's mock) is up: its gear opens settings)
+local function hintShow() hint.Visible = lp:GetAttribute("Zone") ~= "match" and lp:GetAttribute("TopBar") ~= true end
+lp:GetAttributeChangedSignal("Zone"):Connect(hintShow)
+lp:GetAttributeChangedSignal("TopBar"):Connect(hintShow)
+hintShow()
 hintText.Position = UDim2.fromOffset(36, 0)
 hintText.Size = UDim2.new(1, -40, 1, 0)
 local function hintKey()

@@ -327,9 +327,29 @@ local BONE, INK = Color3.fromRGB(229, 226, 219), Color3.fromRGB(29, 31, 35)
 -- (the all-B alternative, ReplicatedStorage UiLook "B": dark slab discs with white words, FIRE Butter)
 local ALT = game:GetService("ReplicatedStorage"):GetAttribute("UiLook") == "B"
 if ALT then BONE, INK = Color3.fromRGB(13, 14, 16), Color3.fromRGB(240, 240, 236) end
+-- (29 Nov 2026, the owner's kit: once the owner's icons are uploaded (TouchGlyphs.KIT), the buttons wear the kit's
+-- Mobile look: charcoal discs with a faint white rim, white words, the owner's lavender icons; held on or switched on,
+-- the kit's purple; FIRE's rim the kit's lavender. UiLook "A" keeps A PLATE)
+local KIT = Glyphs.kit() and not ALT and game:GetService("ReplicatedStorage"):GetAttribute("UiLook") ~= "A"
+local KIT_PURPLE, KIT_LAVENDER = Color3.fromRGB(99, 50, 200), Color3.fromRGB(181, 138, 255)
+if KIT then BONE, INK = Color3.fromRGB(244, 244, 250), Color3.fromRGB(26, 27, 36) end -- (the kit's white #F4F4FA, charcoal #1A1B24)
 local HUNT_WORDS = { fire = "PUNCH", hook = "PUSH", reel = "LIE" } -- (HOLDOUT's words: placeAll)
 local function style(face: TextButton, lit: boolean, accentEdge: boolean?, own: number?)
 	local a = math.clamp(S.alpha * (own or 1), 0.1, 1)
+	if KIT then
+		face.BackgroundColor3 = if lit then KIT_PURPLE else INK
+		face.BackgroundTransparency = 1 - a * 0.85
+		face.TextColor3 = BONE
+		face.TextTransparency = (1 - a) * 0.55
+		local st = face:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = if accentEdge then KIT_LAVENDER else BONE
+			st.Thickness = if accentEdge then 3 else 1.5
+			st.Transparency = if accentEdge then 1 - a * 0.95 else 1 - a * 0.4
+		end
+		Glyphs.tint(face)
+		return
+	end
 	local dark = lit ~= (accentEdge == true) -- (FIRE is ink at rest and bone while held; the rest the other way round)
 	face.BackgroundColor3 = if ALT and accentEdge and not lit then Color3.fromRGB(245, 221, 138) elseif dark then INK else BONE
 	face.BackgroundTransparency = 1 - a * 0.9
@@ -901,6 +921,7 @@ end
 local function placeHub(mode: string?) -- "hub": the right side; "away": off the screen (a fight outside a match)
 	for _, h in HUB do
 		local o = hubButton(h[1], h[2])
+		if o and mode == "hub" and o:GetAttribute("Docked") then o = nil end -- (28-29 Nov 2026: in the hub a button of the owner's dock (HubStack) stays put; in a fight it still goes away)
 		if o then
 			if mode == "away" then
 				if not moved[o] then moved[o] = o.Position end

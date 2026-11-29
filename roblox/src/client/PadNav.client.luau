@@ -364,6 +364,16 @@ local function barTargets(): ({ GuiObject }, string, string)
 	for _, n in { "JankLoadoutButton", "JankPlayButton", "JankShopButton", "JankProfileButton", "JankQuestsButton", "JankHubsButton", "JankDevButton" } do -- (JankDevButton: the owner's only, OwnerDev.client; JankHubsButton: HubTravelUI)
 		addShown(out, pg:FindFirstChild(n))
 	end
+	-- (29 Nov 2026: the owner's dock (HubStack, HubLook): the menu is one row at the bottom, left to right, PLAY first in
+	-- focus (startBar))
+	for _, o in out do
+		if o:GetAttribute("HubLook") == "dock" or (o.Parent and o.Parent:GetAttribute("HubLook") == "dock") then
+			table.sort(out, function(a, b) return a.AbsolutePosition.X < b.AbsolutePosition.X end)
+			local hd = hint()
+			if hd then table.insert(out, hd) end
+			return out, "row", "menus"
+		end
+	end
 	table.sort(out, function(a, b) return a.AbsolutePosition.Y < b.AbsolutePosition.Y end)
 	local h = hint()
 	if h then table.insert(out, h) end
@@ -398,7 +408,12 @@ local function startBar(auto: boolean?)
 		table.insert(barLinks, o)
 	end
 	bar = list
-	GuiService.SelectedObject = list[1]
+	local first = list[1]
+	if kind == "menus" and how == "row" then -- (the dock: PLAY is where the selection starts)
+		local pb = pg:FindFirstChild("JankPlayButton")
+		for _, o in list do if pb and o.Name == "Play" and o:IsDescendantOf(pb) then first = o end end
+	end
+	GuiService.SelectedObject = first
 end
 
 -- ------------------------------------------------------------------ every frame: where the selection may be

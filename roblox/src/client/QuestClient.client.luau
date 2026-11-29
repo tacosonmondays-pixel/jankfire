@@ -129,7 +129,7 @@ local function refresh()
 			p.Text = face.Text; p.Font = face.FontFace; p.Size = face.TextSize; p.Width = 1000
 			return game:GetService("TextService"):GetTextBoundsAsync(p)
 		end)
-		count.Position = UDim2.new(0, if ok and v then math.ceil(v.X) + 12 else 110, 0.5, 0)
+		if not face:GetAttribute("HubLook") then count.Position = UDim2.new(0, if ok and v then math.ceil(v.X) + 12 else 110, 0.5, 0) end
 	end)
 	count.BackgroundColor3 = Color3.fromRGB(245, 221, 138); count.BackgroundTransparency = if news then 0 else 1 -- (round 7: Butter, the one accent; bone read as a debug label)
 	do local st = count:FindFirstChildOfClass("UIStroke"); if st then st.Enabled = false end end
@@ -137,6 +137,23 @@ local function refresh()
 	count.TextStrokeTransparency = if news then 1 else 0.8
 	count.TextTransparency = if (tonumber(me:GetAttribute("QuestsDone")) or 0) >= 3 then 0 else 0.3 -- (A: all three done = full white)
 	dot.Visible = false -- (27 Nov: NEW in the count says it)
+	local hl = face:GetAttribute("HubLook")
+	if hl then -- (28 Nov 2026, the owner's mock (HubLook): the stack's pill has n/3 or NEW at its right end; the dock a live red "!")
+		local Look = require(script.Parent:WaitForChild("HubLook")) :: any
+		local badge = (face:FindFirstChild("Badge") or Look.badge(face, if hl == "dock" then 22 else 20)) :: Frame
+		badge.ZIndex = face.ZIndex + 3
+		if hl == "dock" then
+			count.Visible = false
+			badge.AnchorPoint = Vector2.new(1, 0); badge.Position = UDim2.new(1, 2, 0, -8)
+			badge.Visible = news
+		else
+			badge.Visible = false
+			count.Visible = true
+			count.Text = if news then " NEW " else ("%d/3"):format(tonumber(me:GetAttribute("QuestsDone")) or 0)
+			count.FontFace = Look.DISPLAY; count.TextSize = 15; count.ZIndex = face.ZIndex + 2
+			count.AnchorPoint = Vector2.new(1, 0.5); count.Position = UDim2.new(1, -30, 0.5, 0)
+		end
+	end
 end
 for _, a in { "Brass", "CrateTickets", "QuestsDone", "QuestNews" } do me:GetAttributeChangedSignal(a):Connect(refresh) end
 for _, prop in { "Text", "FontFace", "TextSize" } do face:GetPropertyChangedSignal(prop):Connect(refresh) end -- (HubStack styles the word later)
@@ -146,5 +163,6 @@ RunService.Heartbeat:Connect(function()
 	local ready = me:GetAttribute("QuestSave") ~= nil and me:GetAttribute("QuestSave") ~= "loading"
 	local show = ready and not QuestUI.isOpen() and not me:GetAttribute("LoadoutOpen") and me:GetAttribute("Zone") ~= "match"
 	if face.Visible ~= show then face.Visible = show end
-	if wallet.Visible ~= show then wallet.Visible = show end
+	local wshow = show and me:GetAttribute("TopBar") ~= true -- (28 Nov 2026: the hub's top bar (HubTopBar) shows the money)
+	if wallet.Visible ~= wshow then wallet.Visible = wshow end
 end)
