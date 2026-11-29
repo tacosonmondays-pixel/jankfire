@@ -106,7 +106,7 @@ def _bean_field():
     import numpy as np
     import sdf_kit as SD
     base = SD.ellipsoid((0.0, 1.0, 0.15), (2.15, 1.05, 1.95))
-    back = SD.ellipsoid((0.0, 1.75, -1.0), (1.8, 1.2, 0.95))
+    back = SD.ellipsoid((0.0, 2.0, -1.05), (1.8, 1.4, 0.95))
     sack = SD.union(base, back, k=0.7)
     dip = SD.ellipsoid((0.0, 2.45, 0.45), (1.3, 1.25, 1.2))
     seat = SD.carve(sack, dip, k=0.55)                         # the hollow you sit in
@@ -135,7 +135,7 @@ def beanbag(M):
     from mathutils import Vector
     import bmesh
     f, cls = _bean_field()
-    pieces = SD.mesh_paint(f, cls, ['bag', 'seam'], (-2.5, -0.1, -2.2), (2.5, 3.1, 2.4), h=0.075, tris=1400, floor=60, name='bean')
+    pieces = SD.mesh_paint(f, cls, ['bag', 'seam'], (-2.5, -0.1, -2.2), (2.5, 3.5, 2.4), h=0.075, tris=1400, floor=60, name='bean')
     for lab, col in (('bag', BEAN), ('seam', BEAN_SEAM)):
         bm = pieces[lab]
         for v in bm.verts:
@@ -405,15 +405,19 @@ def washer(M, h=WASHER_TOP, model=None):
     cy = h / 2 + 0.1
     dr = min(1.5, cy - 0.35)                                     # the door ring's outer radius
     Md = M @ Tr(0, cy, 2.4) @ Rx(D(90))                          # (the ring round +y turned to face +z)
-    _ring(mdl, 'aeb3b8', dr - 0.17, 0.17, Md, seg=30, rseg=8)
-    _lathe(mdl, '9fb6c2', [(0.0, 0.16), (dr * 0.55, 0.12), (dr - 0.3, 0.02), (dr - 0.3, -0.05), (0.0, -0.05)], Md, segs=28, kind='glass')
+    _lathe(mdl, 'b9bec3', [(dr - 0.02, -0.02), (dr, 0.08), (dr - 0.05, 0.28), (dr - 0.2, 0.34), (dr - 0.32, 0.3), (dr - 0.38, 0.12), (dr - 0.38, -0.02)], Md, segs=32)   # the thick ring
+    _ring(mdl, '8a9096', dr - 0.36, 0.05, Md @ Tr(0, 0.12, 0), seg=30, rseg=6)                                                  # its chrome lip
+    _lathe(mdl, '3c4a55', [(0.0, 0.1), (dr * 0.45, 0.08), (dr - 0.38, 0.0), (dr - 0.38, -0.04), (0.0, -0.04)], Md, segs=28, kind='glass')   # the dark glass, set back
     K.B(mdl, '8f9499', dr - 0.12, cy - 0.45, 2.45, dr + 0.18, cy + 0.45, 2.75, bev=0.1, M=M)   # the handle on its right
-    K.B(mdl, 'dcdad3', -2.2, h - 0.75, 2.3, -0.8, h - 0.25, 2.5, bev=0.08, M=M)        # the drawer
-    K.B(mdl, '8f9499', -1.85, h - 0.58, 2.48, -1.15, h - 0.45, 2.56, bev=0.04, M=M)    # its pull
-    K.B(mdl, W_, -2.45, h - 0.05, -2.45, 2.45, h + 0.55, -1.85, bev=0.2, M=M)        # the backsplash
-    K.B(mdl, '3e4247', -1.9, h + 0.12, -1.88, 1.3, h + 0.42, -1.8, bev=0.05, M=M)      # its dark display strip
-    K.cyl(mdl, 'c9ccce', 0, 0, 0, 0.24, 0.14, segs=16, bev=0.05, M=M @ Tr(1.75, h + 0.27, -1.85) @ Rx(D(90)))   # the dial
-    for x in (-1.3, -0.7): K.cyl(mdl, '8f9499', 0, 0, 0, 0.1, 0.08, segs=10, bev=0.03, M=M @ Tr(x, h + 0.27, -1.8) @ Rx(D(90)))
+    K.B(mdl, '6f7479', -2.25, h - 0.8, 2.3, -0.75, h - 0.2, 2.42, bev=0.06, M=M)       # the drawer's recess
+    K.B(mdl, 'dcdad3', -2.18, h - 0.74, 2.32, -0.82, h - 0.26, 2.46, bev=0.06, M=M)     # the drawer
+    K.B(mdl, '8f9499', -1.85, h - 0.6, 2.44, -1.15, h - 0.5, 2.52, bev=0.04, M=M)       # its pull
+    # the console: one raised block along the back of the top, its face sloping toward you (display, dial, buttons on it)
+    Mc = M @ Tr(0, h - 0.1, -2.45) @ Rx(D(-24))
+    K.B(mdl, W_, -2.45, 0.0, 0.0, 2.45, 0.75, 1.0, bev=0.28, M=Mc)
+    K.B(mdl, '3e4247', -1.9, 0.18, 0.96, 1.2, 0.5, 1.04, bev=0.05, M=Mc)                 # the display strip
+    K.cyl(mdl, 'c9ccce', 0, 0, 0, 0.25, 0.14, segs=16, bev=0.05, M=Mc @ Tr(1.75, 0.36, 0.98) @ Rx(D(90)))   # the dial
+    for x in (-1.3, -0.7): K.cyl(mdl, '8f9499', 0, 0, 0, 0.1, 0.07, segs=10, bev=0.03, M=Mc @ Tr(x, 0.6, 0.98) @ Rx(D(90)))
 
 def golfbag(M):
     C('3f5a4c', 0, 0, 0, 0.75, 3.0, M, segs=14, bev=0.18)
@@ -744,7 +748,7 @@ KINDS2 = {
     'coffee':     ((10, 1.4, 6), [(-5, 0, -3, 5, 1.4, 3)]),
     'media':      ((16, 1.8, 3.5), [(-8, 0, -1.75, 8, 1.8, 1.75)]),
     'pingpong':   ((15, 3.75, 8.5), [(-7.5, 2.85, -4.25, 7.5, 3.15, 4.25), (-6.4, 0, -3.4, -5.6, 2.85, 3.4), (5.6, 0, -3.4, 6.4, 2.85, 3.4)]),
-    'beanbag':    ((4.4, 2.9, 4.2), None),
+    'beanbag':    ((4.4, 3.3, 4.2), None),
     'piano':      ((10, 4.4, 4), [(-5, 0, -2, 5, 4.4, 2)]),
     'toychest':   ((6, 1.8, 3), [(-3, 0, -1.5, 3, 1.8, 1.5)]),
     'counter':    ((4, WORKTOP, 4), [(-2, 0, -2, 2, WORKTOP, 2)]),

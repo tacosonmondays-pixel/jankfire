@@ -35,9 +35,9 @@ def hexlin(h): return tuple(srgb_to_lin(int(h[i:i + 2], 16) / 255) for i in (0, 
 
 # each car: its web model, the footprint (studs, Roblox axes: x0, y0, z0, x1, y1, z1), the paint, the glass, the wear
 CARS = {
-    'huntcar': dict(src='p_car_hatch', box=(-4.5, 0.0, -10.0, 4.5, 7.0, 10.0), paint='4e6b85', glass='26323b', wear=0.12,
+    'huntcar': dict(src='p_car_hatch', box=(-4.5, 0.0, -10.0, 4.5, 7.0, 10.0), paint='4e6b85', glass='1d262d', wear=0.05,
                     seats=dict(front=0.25, rear=-0.72, cushion=0.56, back=1.12, dash=1.02, wheel_x=0.36, wheel_z=0.82)),
-    'forestcar': dict(src='p_car_sedan', box=None, paint='b5afa3', glass='2b3236', wear=0.55, wreck=True, neon_ind='ffa448',
+    'forestcar': dict(src='p_car_sedan', box=None, paint='b5afa3', glass='2b3236', wear=0.3, wreck=True, neon_ind='ffa448',
                       seats=dict(front=0.3, rear=-0.7, cushion=0.56, back=1.12, dash=1.12, wheel_x=0.38, wheel_z=0.92)),
 }
 CAR = CARS[CID]
@@ -75,6 +75,13 @@ def cell_fill(x0, y0, x1, y1, col=None):
         vals, counts = np.unique(q, axis=0, return_counts=True)
         col = vals[counts.argmax()] / 255.0
     px[r0:r1, x0:x1, :3] = col
+# (critics: the cells' pixel grain read as photo grime) every 16-px cell of the atlas flattened to its own most common
+# colour, but the grille's and the tread's patterned cells (which carry their shapes in pixels)
+KEEP = set()                                          # (critics round 2: the grille's honeycomb too: plain dark plastic)
+for cy in range(H // 16):
+    for cx in range(W // 16):
+        if (cx, cy) in KEEP: continue
+        cell_fill(cx * 16, cy * 16, cx * 16 + 16, cy * 16 + 16)
 cell_fill(48, 16, 96, 32)                             # the plate: its cream, no characters
 cell_fill(47, 32, 128, 48, col=np.array([0.07, 0.07, 0.08]))   # the sticker: gone into the black trim
 trim.pixels[:] = px.ravel()
@@ -91,9 +98,12 @@ def mk(name, base=None, tex=None, mult=None, rough=0.5, metal=0.0, rough_tex=Non
         t = N.new('ShaderNodeTexImage'); t.image = tex; t.interpolation = 'Closest'
         L.new(uv.outputs['UV'], t.inputs['Vector'])
         col_out = t.outputs['Color']
-        if seam:                                       # (the painted seams twice as dark: tint x tint)
-            sq = N.new('ShaderNodeMix'); sq.data_type = 'RGBA'; sq.blend_type = 'MULTIPLY'; sq.inputs['Factor'].default_value = 1.0
-            L.new(col_out, sq.inputs['A']); L.new(col_out, sq.inputs['B']); col_out = sq.outputs['Result']
+        if seam:                                       # (critics: no photo grain; the painted seams only, a clean dark line)
+            bw = N.new('ShaderNodeRGBToBW'); L.new(col_out, bw.inputs['Color'])
+            ramp = N.new('ShaderNodeValToRGB'); L.new(bw.outputs['Val'], ramp.inputs['Fac'])
+            ramp.color_ramp.elements[0].position = 0.55; ramp.color_ramp.elements[0].color = (0.32, 0.32, 0.32, 1)
+            ramp.color_ramp.elements[1].position = 0.7; ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+            col_out = ramp.outputs['Color']
         if mult is not None:
             mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
             L.new(col_out, mx.inputs['A']); mx.inputs['B'].default_value = mult
@@ -111,13 +121,13 @@ def mk(name, base=None, tex=None, mult=None, rough=0.5, metal=0.0, rough_tex=Non
     return m
 
 PAINT = hexlin(CAR['paint'])
-M_PAINT = mk('b_paint', tex=img('tint_t'), mult=PAINT, rough=0.26, seam=True)
+M_PAINT = mk('b_paint', tex=img('tint_t'), mult=PAINT, rough=0.42, seam=True)
 M_TRIM = mk('b_trim', tex=trim, rough=0.6, rough_tex=img('trim_mr'))
 M_LAMP = mk('b_lamp', base=hexlin('eee6cf'), rough=0.15)
 M_TAIL = mk('b_tail', base=hexlin('9a3a35'), rough=0.18)
 M_IND = mk('b_ind', base=hexlin('d6873a'), rough=0.2)
 M_INT = mk('b_int', base=hexlin('3b3e43'), rough=0.85)
-M_SEAT = mk('b_seat', base=hexlin('6e6860'), rough=0.9)
+M_SEAT = mk('b_seat', base=hexlin('4f4c48'), rough=0.9)
 M_PRIMER = mk('b_primer', base=hexlin('7a7c7f'), rough=0.75)   # (the inside of a bonnet or a door: primer grey)
 SWAP = {'tint': M_PAINT, 'trim': M_TRIM, 'lamp': M_LAMP, 'tail': M_TAIL, 'ind': M_IND}
 
@@ -195,9 +205,10 @@ def split_off(o, name, pick):
     bmesh.ops.delete(b_, geom=picked, context='FACES')
     b_.to_mesh(o.data); b_.free()
     back = nb.copy()
+    back.normal_update()                                   # (a bmesh built by hand has no normals until asked)
+    for v in back.verts: v.co = v.co - v.normal * 0.025    # behind the panel...
     for f in back.faces:
-        f.normal_flip(); f.material_index = 0
-    for v in back.verts: v.co = v.co - v.normal * 0.02
+        f.normal_flip(); f.material_index = 0              # ...and facing the other way
     me = bpy.data.meshes.new(name); nb.to_mesh(me); nb.free()
     mb = bpy.data.meshes.new(name + '_in'); back.to_mesh(mb); back.free()
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
@@ -265,7 +276,7 @@ def cube(name, cx, cy, cz, sx, sy, sz, mat, bev=0.03, rx=0.0):
 floor_y = 0.32
 cube('int_floor', 0, floor_y, (S['front'] + S['rear']) / 2, gx * 2, 0.06, 2.2, M_INT, bev=0.01)
 for x in (-gx * 0.48, gx * 0.48):                      # the front seats: a cushion and a leaning back each
-    cube('int_seatf', x, S['cushion'] - 0.07, S['front'], 0.52, 0.16, 0.52, M_SEAT, bev=0.075)
+    cube('int_seatf', x, S['cushion'] - 0.07, S['front'], 0.52, 0.18, 0.52, M_SEAT, bev=0.085)
     cube('int_backf', x, (S['cushion'] + S['back']) / 2, S['front'] - 0.3, 0.5, S['back'] - S['cushion'], 0.16, M_SEAT, bev=0.075, rx=math.radians(-12))
     cube('int_headf', x, S['back'] + 0.08, S['front'] - 0.4, 0.28, 0.17, 0.12, M_SEAT, bev=0.06)
     cube('int_basef', x, (floor_y + S['cushion']) / 2 - 0.05, S['front'], 0.4, S['cushion'] - floor_y - 0.12, 0.4, M_INT, bev=0.02)
@@ -286,12 +297,12 @@ for i in range(16):
     A_, B_ = rings[i], rings[(i + 1) % 16]
     for j in range(6):
         b.faces.new((A_[j], A_[(j + 1) % 6], B_[(j + 1) % 6], B_[j]))
-bmesh.ops.create_cone(b, cap_ends=True, segments=10, radius1=0.06, radius2=0.06, depth=0.05)
+bmesh.ops.create_cone(b, cap_ends=True, segments=10, radius1=0.045, radius2=0.045, depth=0.04)
 bmesh.ops.rotate(b, verts=b.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-62), 3, 'X'))
 bmesh.ops.translate(b, verts=b.verts, vec=T(S['wheel_x'], S['dash'] - 0.02, S['wheel_z']))
 b.to_mesh(ring); b.free()
 wo = bpy.data.objects.new('int_wheel', ring); bpy.context.scene.collection.objects.link(wo); wo.data.materials.append(M_INT); parts.append(wo)
-cube('int_column', S['wheel_x'], S['dash'] - 0.08, S['wheel_z'] + 0.14, 0.07, 0.07, 0.3, M_INT, bev=0.02, rx=math.radians(28))
+cube('int_column', S['wheel_x'], S['dash'] - 0.14, S['wheel_z'] + 0.16, 0.06, 0.06, 0.24, M_INT, bev=0.02, rx=math.radians(28))
 # the inner liner: the shell's faces copied inward and turned to face in (a dark cabin from every window)
 lb = bmesh.new(); lb.from_mesh(shell.data)
 for v in lb.verts: v.co = v.co - v.normal * 0.035
@@ -383,7 +394,7 @@ def normal_detail(on):
             bw = N.new('ShaderNodeRGBToBW'); bw.name = 'ND_bw'; L.new(tex.outputs['Color'], bw.inputs['Color'])
             nz = N.new('ShaderNodeTexNoise'); nz.name = 'ND_nz'; nz.inputs['Scale'].default_value = 260.0
             ad = N.new('ShaderNodeMath'); ad.name = 'ND_add'; ad.operation = 'MULTIPLY_ADD'
-            L.new(nz.outputs['Fac'], ad.inputs[0]); ad.inputs[1].default_value = 0.04; L.new(bw.outputs['Val'], ad.inputs[2])
+            L.new(nz.outputs['Fac'], ad.inputs[0]); ad.inputs[1].default_value = 0.0; L.new(bw.outputs['Val'], ad.inputs[2])
             bp = N.new('ShaderNodeBump'); bp.name = 'ND_bump'; bp.inputs['Strength'].default_value = 0.6; bp.inputs['Distance'].default_value = 0.004
             L.new(ad.outputs['Value'], bp.inputs['Height']); L.new(bv.outputs['Normal'], bp.inputs['Normal'])
             out = bp.outputs['Normal']
@@ -406,7 +417,7 @@ def metal_to_emit(on):
 
 os.makedirs(OUT, exist_ok=True)
 col = bake('DIFFUSE', target('t_col'), pass_filter={'COLOR'})
-sc.cycles.samples = 64
+sc.cycles.samples = 256
 ao = bake('AO', target('t_ao', 'Non-Color'))
 sc.cycles.samples = 8
 rough = bake('ROUGHNESS', target('t_rough', 'Non-Color'))
@@ -424,18 +435,20 @@ for p in BODY.data.polygons:
     y0, y1 = int(min(u.y for u in us) * RES), int(max(u.y for u in us) * RES) + 1
     hmap[max(0, y0):min(RES, y1), max(0, x0):min(RES, x1)] = (h - zmin) / max(zmax - zmin, 1e-6)
 hmap[hmap < 0] = 0.5
-a = 0.55 + 0.45 * ao[:, :, :1]
+for _ in range(2):                                     # (a light blur on the AO: no speckle)
+    ao = (ao + np.roll(ao, 1, 0) + np.roll(ao, -1, 0) + np.roll(ao, 1, 1) + np.roll(ao, -1, 1)) / 5
+a = 0.6 + 0.4 * ao[:, :, :1]
 lin = col[:, :, :3] * a
 dust = np.clip((0.32 - hmap) / 0.32, 0, 1)[:, :, None] * CAR['wear']
 dirt = np.array([0.20, 0.17, 0.13])
 lin = lin * (1 - dust) + dirt * dust
 if CAR['wear'] > 0.3:                                  # the wreck: noisy grime patches over everything
     rng = np.random.default_rng(7)
-    nz = rng.random((RES // 16, RES // 16)).astype(np.float32)
-    nz = np.kron(nz, np.ones((16, 16), np.float32))
-    for _ in range(3):                                 # (soften the blocks: a few box blurs)
+    nz = rng.random((RES // 32, RES // 32)).astype(np.float32)
+    nz = np.kron(nz, np.ones((32, 32), np.float32))
+    for _ in range(6):                                 # (soften the blocks: a few box blurs)
         nz = (np.roll(nz, 4, 0) + np.roll(nz, -4, 0) + np.roll(nz, 4, 1) + np.roll(nz, -4, 1) + nz) / 5
-    g = np.clip((nz - 0.55) * 2.2, 0, 1)[:, :, None] * 0.35
+    g = np.clip((nz - 0.6) * 1.6, 0, 1)[:, :, None] * 0.18     # (critics: grime soft and sparing)
     lin = lin * (1 - g) + np.array([0.16, 0.12, 0.09]) * g
 def save(arr, name, srgb=False):
     """a (RES, RES, 3) array in Blender's row order (bottom first) to <id>_<name>.png"""

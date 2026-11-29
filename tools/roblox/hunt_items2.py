@@ -117,11 +117,11 @@ def rrect(hw, hh, rad, n=5):
 
 # ---------------------------------------------------------------- the palette (the house's quiet colours, one accent each)
 RED, PALE, RUBBER, STEEL, HANDLE = 'b4473f', 'e4e1d8', '3a3c41', 'a9aeb3', '2f3034'
-BAND, BAND2, SAGE, SAGE2 = 'd8c4a3', 'c4ad89', '7f9a86', '6c8572'
+BAND, BAND2, SAGE, SAGE2 = 'ece6d6', 'd9d0bc', '7f9a86', '6c8572'
 WOOD, WOOD2, TAPE = 'b98c5c', 'a47a4e', '3d3f45'
 CAN, CANBAND = 'c4743c', 'e3d8c4'
 TBODY, TYELLOW, TDARK = '44474d', 'd3b247', '2c2d31'
-TRAP, TRAP2, TRAPD, RUST = '8e939a', '7a7f86', '5a5f66', 'a1623f'
+TRAP, TRAP2, TRAPD, RUST = 'a3a8ae', '5f646b', '50555c', 'a1623f'
 TOY, TOYCREAM, TOYDARK, ORB = '5c9497', 'e6dfcf', '34373c', 'a98bd6'
 
 # ---------------------------------------------------------------- the items, each in its HOLD frame
@@ -158,8 +158,6 @@ def bandage_roll(m, M, r=0.24, w=0.8, unroll=0.0):
     for s in (-1, 1):
         y0 = w / 2 - 0.05 if s > 0 else -w / 2
         cyl(m, BAND2, r * 0.97, y0, y0 + 0.05, Mx, segs=22, bev=0.02)
-    for y in (-w * 0.17, w * 0.17):
-        torus(m, BAND2, r, 0.014, Mx @ Tr(0, y, 0), seg=22, rseg=5)
     cyl(m, 'b9a789', r * 0.32, -w / 2 - 0.01, w / 2 + 0.01, Mx, segs=12, bev=0.01)   # the core
     if unroll > 0:
         # the loose end: a strip leaving the roll's underside and curling away along -z, a clip near its end
@@ -170,7 +168,7 @@ def bandage_roll(m, M, r=0.24, w=0.8, unroll=0.0):
             pts.append((0.0, -r - 0.01 - 0.3 * t * t, -0.02 - unroll * t))
         for k in range(n):
             A, L = along(pts[k], pts[k + 1])
-            K.B(m, BAND, -w / 2 + 0.05, 0, -0.012, w / 2 - 0.05, L + 0.01, 0.012, bev=0.006, segs=1, M=M @ A)
+            K.B(m, BAND, -w / 2 + 0.05, 0, -0.028, w / 2 - 0.05, L + 0.01, 0.028, bev=0.015, segs=1, M=M @ A)
         A, L = along(pts[n - 2], pts[n - 1])
         K.B(m, STEEL, -0.16, L * 0.3, -0.035, 0.16, L * 0.7, 0.035, bev=0.015, segs=1, M=M @ A)
 
@@ -187,36 +185,43 @@ def bandage_table(m, M):
     for (x, z) in ((0.42, -0.25), (0.98, -0.05)):
         cyl(m, BAND, 0.3, 0.0, 0.75, M, x=x, z=z, segs=22, bev=0.05)
         cyl(m, BAND2, 0.292, 0.69, 0.755, M, x=x, z=z, segs=22, bev=0.02)
-        torus(m, BAND2, 0.3, 0.014, M @ Tr(x, 0.37, z), seg=22, rseg=5)
+        # a loose tail: one strip peeling off its side, bending out and lying on the table
+        a_ = D(35)
+        cx, cz = x + 0.305 * math.cos(a_), z + 0.305 * math.sin(a_)
+        Mt = M @ Tr(cx, 0.0, cz) @ Ry(-a_ + math.pi / 2)
+        pts = [(0.0, 0.6, 0.0), (0.0, 0.3, 0.02), (0.0, 0.1, 0.08), (0.0, 0.015, 0.22), (0.0, 0.015, 0.5)]
+        for k in range(len(pts) - 1):
+            A_, L_ = along(pts[k], pts[k + 1])
+            K.B(m, BAND, -0.17, -0.01, -0.03, 0.17, L_ + 0.01, 0.03, bev=0.02, segs=1, M=Mt @ A_)
         cyl(m, 'b9a789', 0.095, 0.0, 0.76, M, x=x, z=z, segs=12, bev=0.01)
     bandage_roll(m, M @ Tr(0.55, 0.3, 0.55) @ Ry(D(12)), r=0.3, w=0.75)
     K.B(m, BAND, 0.62, 0.0, 0.62, 1.35, 0.03, 0.95, bev=0.008, segs=1, M=M @ Ry(D(12)))   # its strip, flat on the table
 
 def bat(m, M):
     # a wooden bat: the knob, the taped handle through the fist, the taper, the barrel with a rounded end. Along +y
-    prof = [(0.0, -0.9), (0.17, -0.9), (0.235, -0.86), (0.25, -0.8), (0.23, -0.74), (0.165, -0.7), (0.15, -0.64),
+    prof = [(0.0, -0.92), (0.14, -0.92), (0.21, -0.9), (0.248, -0.86), (0.255, -0.82), (0.235, -0.78), (0.19, -0.74), (0.158, -0.7), (0.15, -0.64),
             (0.15, 0.55), (0.165, 0.85), (0.21, 1.25), (0.275, 1.7), (0.322, 2.15), (0.334, 2.55), (0.334, 2.86),
             (0.318, 2.98), (0.27, 3.05), (0.15, 3.09), (0.0, 3.1)]
     lathe(m, WOOD, prof, M, segs=24)
     # the grip tape (a sleeve a hair proud of the handle) and its spiral wraps
-    lathe(m, TAPE, [(0.0, -0.66), (0.163, -0.66), (0.168, -0.62), (0.168, 0.42), (0.163, 0.46), (0.0, 0.46)], M, segs=20)
+    lathe(m, TAPE, [(0.0, -0.68), (0.156, -0.68), (0.168, -0.64), (0.168, 0.4), (0.158, 0.46), (0.0, 0.46)], M, segs=20)
     for k in range(7):
         y = -0.5 + k * 0.14
         torus(m, '34363b', 0.168, 0.016, M @ Tr(0, y, 0) @ Rx(D(10)), seg=20, rseg=6)
-    torus(m, WOOD2, 0.2, 0.03, M @ Tr(0, -0.8, 0), seg=20, rseg=6)       # a darker ring on the knob
 
 def spray(m, M):
     # a pepper-spray canister in the fist: a slim orange can, a pale band near its top, a chunky dark actuator wider than
     # the can with the spout facing forward (-z) and a thumb tab, a dark flip-top guard stood back on its hinge, a steel
     # belt clip down its back (+z)
-    lathe(m, CAN, [(0.0, -0.66), (0.15, -0.66), (0.19, -0.63), (0.2, -0.57), (0.2, 0.46), (0.19, 0.51), (0.16, 0.54), (0.0, 0.54)], M, segs=22)
+    lathe(m, CAN, [(0.0, -0.66), (0.15, -0.66), (0.19, -0.63), (0.2, -0.57), (0.2, 0.42), (0.19, 0.5), (0.16, 0.56), (0.13, 0.6), (0.0, 0.6)], M, segs=22)
     lathe(m, CANBAND, [(0.0, 0.2), (0.206, 0.2), (0.208, 0.23), (0.208, 0.4), (0.206, 0.43), (0.0, 0.43)], M, segs=22)
     lathe(m, TDARK, [(0.0, -0.68), (0.17, -0.68), (0.208, -0.64), (0.208, -0.5), (0.0, -0.5)], M, segs=22)   # the foot
-    cyl(m, TDARK, 0.17, 0.52, 0.64, M, segs=18, bev=0.03)                 # the collar
+    lathe(m, TDARK, [(0.0, 0.55), (0.15, 0.55), (0.165, 0.6), (0.2, 0.66), (0.0, 0.66)], M, segs=18)   # the collar, flaring
     box(m, TDARK, -0.21, 0.62, -0.3, 0.21, 0.96, 0.2, M, bev=0.09)        # the actuator
     rod(m, TDARK, (0, 0.79, -0.26), (0, 0.79, -0.4), 0.09, M, segs=14)    # the spout...
     cyl(m, '1f2023', 0.045, 0.0, 0.02, M @ Tr(0, 0.79, -0.4) @ Rx(D(-90)), segs=10, bev=0.005)   # ...its hole
-    box(m, '4d5056', -0.12, 0.96, -0.2, 0.12, 1.02, 0.02, M, bev=0.02)    # the thumb tab
+    box(m, '4d5056', -0.14, 0.95, -0.24, 0.14, 1.0, 0.06, M, bev=0.03)     # the finger pad
+    box(m, '5b5e63', -0.1, 0.995, -0.2, 0.1, 1.02, 0.02, M, bev=0.01)
     box(m, TDARK, -0.2, 0.9, 0.16, 0.2, 1.24, 0.22, M @ Tr(0, 0.93, 0.2) @ Rx(D(14)) @ Tr(0, -0.93, -0.2), bev=0.04)   # the guard
     # the clip: down the can's back, its top looped over the collar
     box(m, STEEL, -0.07, -0.25, 0.215, 0.07, 0.6, 0.25, M, bev=0.02)
@@ -232,17 +237,20 @@ def taser(m, M):
     for y in (-0.36, -0.08, 0.2):                                      # finger grooves down the grip's front
         grip = SD.carve(grip, SD.capsule((-0.25, y, -0.12 - 0.13 * (0.2 - y)), (0.25, y, -0.12 - 0.13 * (0.2 - y)), 0.09), k=0.05)
     f = SD.union(body, grip, k=0.12)
+    for sx in (-1, 1):                                                 # the panels' shallow pockets in the flanks
+        f = SD.carve(f, SD.slab([(-0.84, 0.6), (0.28, 0.6), (0.28, 1.0), (-0.84, 1.0)], 0.06, 0.03, x0=sx * 0.29), k=0.02)
+    f = SD.carve(f, SD.slab([(-1.45, 0.48), (-1.28, 0.48), (-1.28, 1.1), (-1.45, 1.1)], 0.19, 0.05), k=0.03)   # the recessed face
     def cls(p):
         import numpy as np
-        head = p[:, 2] < -0.99
-        panel = (np.abs(p[:, 0]) > 0.21) & (p[:, 2] > -0.86) & (p[:, 2] < 0.3) & (p[:, 1] > 0.58) & (p[:, 1] < 1.02)
+        head = (p[:, 2] < -0.99) & ~((p[:, 2] < -1.26) & (np.abs(p[:, 0]) < 0.2) & (p[:, 1] > 0.5) & (p[:, 1] < 1.08))
+        panel = (np.abs(p[:, 0]) > 0.2) & (p[:, 2] > -0.83) & (p[:, 2] < 0.27) & (p[:, 1] > 0.62) & (p[:, 1] < 0.98)
         return np.where(head | panel, 1, np.where(p[:, 1] < 0.48, 2, 0))
     pieces = SD.mesh_paint(f, cls, ['body', 'yellow', 'grip'], (-0.45, -0.8, -1.5), (0.45, 1.4, 0.6), h=0.02, tris=2600, name='tz')
     sdf_put(m, TBODY, pieces['body'], M); sdf_put(m, TYELLOW, pieces['yellow'], M); sdf_put(m, TDARK, pieces['grip'], M)
-    for y in (0.64, 0.96):                                             # the probe tips, each in a dark cup
-        cyl(m, TDARK, 0.1, 0.0, 0.05, M @ Tr(0, y, -1.34) @ Rx(D(-90)), segs=12, bev=0.02)
-        rod(m, STEEL, (0, y, -1.36), (0, y, -1.52), 0.045, M, segs=10)
-        cyl(m, STEEL, 0.065, 0.0, 0.03, M @ Tr(0, y, -1.52) @ Rx(D(-90)), segs=10, bev=0.01)
+    for y in (0.62, 0.96):                                             # the probes: big steel prongs out of the recessed face
+        cyl(m, TDARK, 0.12, 0.0, 0.06, M @ Tr(0, y, -1.28) @ Rx(D(-90)), segs=12, bev=0.02)
+        rod(m, STEEL, (0, y, -1.3), (0, y, -1.62), 0.065, M, r2=0.04, segs=10)
+        cyl(m, STEEL, 0.085, 0.0, 0.04, M @ Tr(0, y, -1.62) @ Rx(D(-90)), segs=10, bev=0.015)
     box(m, TDARK, -0.1, 1.12, 0.0, 0.1, 1.24, 0.28, M, bev=0.04)              # the safety
     f2 = SD.tube([(0.0, 0.48, -0.62), (0.0, 0.08, -0.6), (0.0, 0.0, -0.36), (0.0, 0.1, -0.22)], [0.055, 0.055, 0.055, 0.055], k=0.1)
     sdf_put(m, TDARK, SD.mesh(f2, (-0.15, -0.15, -0.8), (0.15, 0.6, -0.05), h=0.012, tris=500, name='tz_guard'), M)
@@ -304,34 +312,35 @@ def coil(m, col, x0, x1, rc, rt, turns, M, y=0.0, z=0.0, seg=10):
 def beartrap(m, M, shut=False, chain=True, stake='down', links=4):
     R, HY = 0.95, 0.16                                                # the jaws' radius, the hinge line's height
     # the frame: a chamfered bar with round bosses at the hinges
-    box(m, TRAPD, -1.15, 0.0, -0.16, 1.15, 0.16, 0.16, M, bev=0.06)
+    box(m, TRAPD, -1.15, 0.0, -0.2, 1.15, 0.2, 0.2, M, bev=0.08)
     for sx in (-1, 1):
         cyl(m, TRAPD, 0.17, -0.12, 0.12, M @ Tr(sx * R, HY, 0) @ Rz(D(90)), segs=14, bev=0.04)
         # a coiled spring off each end, its far end on a round eye
-        coil(m, TRAP2, sx * 1.12, sx * 1.75, 0.16, 0.045, 4.5, M, y=0.17)
-        torus(m, TRAP2, 0.17, 0.05, M @ Tr(sx * 1.92, 0.12, 0) @ Rx(D(90)), seg=16, rseg=7)
+        coil(m, TRAP2, sx * 1.12, sx * 1.72, 0.22, 0.095, 2.5, M, y=0.23)
+        torus(m, TRAP2, 0.19, 0.075, M @ Tr(sx * 1.95, 0.16, 0) @ Rx(D(90)), seg=16, rseg=7)
     # the pan (the round trigger plate): a rimmed disc in the one accent, its dog bar
     cyl(m, RUST, 0.4, 0.04, 0.17, M, segs=24, bev=0.04)
     torus(m, '8a5236', 0.37, 0.045, M @ Tr(0, 0.17, 0), seg=24, rseg=6)
     box(m, TRAPD, -0.05, 0.12, -0.06, 0.55, 0.2, 0.06, M, bev=0.03)
     # the two jaws: solid curved bands with a row of chunky teeth; shut, each turns 90 degrees up about the hinge line
     for sz in (-1, 1):
-        J = M @ Tr(0, HY, 0) @ (Rx(D(-90) if sz > 0 else D(90)) if shut else I4)
+        ang = 90 if shut else 32                                       # (set: the jaws stand a little open, as a cartoon trap)
+        J = M @ Tr(0, HY, 0) @ Rx(D(-ang) if sz > 0 else D(ang))
         a0, a1 = (0.0, math.pi) if sz > 0 else (math.pi, 2 * math.pi)
-        band(m, TRAP, R, 0.075, 0.075, J, a0, a1, seg=26)
-        n = 7
+        band(m, TRAP, R, 0.12, 0.11, J, a0, a1, seg=26)
+        n = 6
         for k in range(n):
-            t_ = a0 + (a1 - a0) * (k + (0.6 if sz > 0 else 1.1)) / (n + 0.7)
+            t_ = a0 + (a1 - a0) * (k + (0.55 if sz > 0 else 1.05)) / (n + 0.6)
             x, z = R * math.cos(t_), R * math.sin(t_)
-            T = J @ Tr(x, 0.05, z) @ Ry(-t_ + math.pi / 2)
-            plate(m, STEEL, [(-0.12, 0.0), (0.12, 0.0), (0.035, 0.27), (-0.035, 0.27)], 0.1, T, bev=0.02)
+            T = J @ Tr(x, 0.09, z) @ Ry(-t_ + math.pi / 2)
+            plate(m, STEEL, [(-0.16, 0.0), (0.16, 0.0), (0.05, 0.36), (-0.05, 0.36)], 0.16, T, bev=0.03)
     if chain:
         # stretched oval links off the right spring's eye to a ring and the stake
         x = 2.15
         for k in range(links):
-            T = M @ Tr(x + k * 0.3, 0.12 if k % 2 == 0 else 0.05, 0.0) @ (Rx(D(90)) if k % 2 == 0 else I4) @ Matrix.Diagonal((1.5, 1.0, 1.0, 1.0))
-            torus(m, TRAP2, 0.11, 0.045, T, seg=14, rseg=7)
-        xe = x + links * 0.3 + 0.1
+            T = M @ Tr(x + k * 0.36, 0.16 if k % 2 == 0 else 0.07, 0.0) @ (Rx(D(90)) if k % 2 == 0 else I4) @ Matrix.Diagonal((1.5, 1.0, 1.0, 1.0))
+            torus(m, TRAP2, 0.14, 0.07, T, seg=14, rseg=7)
+        xe = x + links * 0.36 + 0.12
         torus(m, TRAPD, 0.19, 0.05, M @ Tr(xe, 0.06, 0.0), seg=16, rseg=7)
         if stake == 'down':                                            # driven into the ground: its head and a little shank
             cyl(m, TRAPD, 0.07, 0.0, 0.34, M, x=xe + 0.16, z=0.0, segs=10, bev=0.02)

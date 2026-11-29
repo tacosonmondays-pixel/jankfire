@@ -43,7 +43,7 @@ for i, it in enumerate(HI.ITEMS):
     x, z = TABLE_AT[it]
     r = 5.5 if it not in ('bat',) else 7.5
     for (tag, a, h) in (('a', 35, 2.6), ('b', 145, 2.0), ('c', 250, 4.2)):
-        views.append(('%s_%s' % (it, tag), (x + r * math.sin(D(a)), h, z + r * math.cos(D(a))), (x, 0.5, z), 50))
+        views.append(('%s_%s' % (it, tag), (x + r * math.sin(D(a)), h + (0.6 if it == 'spray' else 0), z + r * math.cos(D(a))), (x, 1.25 if it == 'spray' else 0.5, z), 46 if it == 'spray' else 50))
     hx = -18 + i * 7
     views.append(('%s_hand' % it, (hx + 6.5, 4.6, 14 - 7.5), (hx + 0.8, 3.0, 14 - 1.5), 45))
     views.append(('%s_hang' % it, (hx + 5.5, 3.6, 26 - 6.5), (hx + 0.6, 2.3, 26), 45))
