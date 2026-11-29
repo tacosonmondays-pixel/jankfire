@@ -2,7 +2,7 @@
 -- JankLoading (ReplicatedFirst, 28 Nov 2026). The owner, after playing the live game: "Big thing is fixing the initial
 -- loading into the experience!!". This is the join screen: it takes over from Roblox's default screen the moment the
 -- client starts, and leaves as soon as the hub you spawn in is ready to look at. roblox/docs/PERFORMANCE.md "Joining".
---   * Look: UiKit's B BROADCAST (a black slab, the wordmark in Oswald, one white bar, LOADING in Builder Sans). It is
+--   * Look: UiKit's B BROADCAST (a black slab, the wordmark, one white bar, LOADING; all Builder Sans Bold). It is
 --     built here from plain values, because ReplicatedFirst runs before ReplicatedStorage (and UiKit) arrive.
 --   * Steps: 1 the world arrives (the bar follows the instances received against the server's count, the attribute
 --     Expect that JoinLoad.server writes on this script); 2 your body is placed in a hub (the player's Hub attribute);
@@ -39,7 +39,8 @@ local SLAB = Color3.fromRGB(13, 14, 16)
 local LINE = Color3.fromRGB(34, 36, 41)
 local WHITE = Color3.fromRGB(242, 241, 238)
 local MUTED = Color3.fromRGB(150, 152, 156)
-local COND = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
+-- (the wordmark is Builder Sans too: on 29 Nov an Oswald wordmark stayed blank through the whole join, its face not
+-- fetched yet while the world downloads; Builder Sans is the face Roblox's own UI has already loaded)
 local SANS_BOLD = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
 
 local function new(class: string, props: { [string]: any }, parent: Instance?): any
@@ -54,7 +55,7 @@ local gui = new("ScreenGui", { Name = "JankLoading", IgnoreGuiInset = true, Rese
 local back = new("Frame", { Name = "Back", BackgroundColor3 = SLAB, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, gui)
 local mid = new("Frame", { Name = "Mid", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(360, 120) }, back)
-local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, FontFace = COND, Text = "JANKFIRE", TextColor3 = WHITE,
+local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, FontFace = SANS_BOLD, Text = "JANKFIRE", TextColor3 = WHITE,
 	TextScaled = true, Size = UDim2.new(1, 0, 0, 64), Position = UDim2.fromOffset(0, 0) }, mid)
 local track = new("Frame", { Name = "Track", BackgroundColor3 = LINE, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 4),
 	Position = UDim2.fromOffset(0, 82) }, mid)
