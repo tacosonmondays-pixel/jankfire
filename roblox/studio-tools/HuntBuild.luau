@@ -255,11 +255,21 @@ local function props(H: any, O: Vector3, tf: Folder, into: Folder): string
 			if tpl then
 				b.Transparency = 1
 				local sc = 2.0 / 2.4 -- (the template is 2.4 across)
+				local dm = ServerStorage:FindFirstChild("PolishBackup") and ServerStorage.PolishBackup:FindFirstChild("HuntProps3Data")
+				local surf = nil
+				if dm then local ok, D = pcall(function() return require(dm:Clone()) end); if ok and D and D.BALL then surf = D.BALL.surface end end
 				for _, d in tpl:GetDescendants() do
 					if d:IsA("BasePart") then
 						local c = d:Clone()
 						c.Size = d.Size * sc; c.CFrame = CF(pos) * (CFrame.new(d.Position * sc) * d.CFrame.Rotation)
 						c.Anchored = false; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.Massless = true
+						-- (the vehicles session's ball maps, main-approved: the c86a30 key wears them; HuntProps3Data.BALL.surface)
+						if c:IsA("MeshPart") and string.find(c.Name, "c86a30") then
+							local sa = Instance.new("SurfaceAppearance")
+							sa.ColorMap = surf and surf.color or "rbxassetid://85156596977288"
+							sa.NormalMap = surf and surf.normal or "rbxassetid://132410661421113"
+							sa.Parent = c
+						end
 						c.Parent = b
 						local w = Instance.new("WeldConstraint"); w.Part0 = b; w.Part1 = c; w.Parent = c
 					end
@@ -361,7 +371,7 @@ end
 B.ARCH = 136760859492570 -- (hunt_arch18, 29 Nov: the owner's second walk-through: the stair's back end closed, the stairwell pendant gone, the garage wall to the lawn line, the sliding door's old fixed glass gone; hunt_arch17, 29 Nov: the hall's board 7.4 wide, clear of the arch's casing; hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
 B.FURN = 117138000681922 -- (hunt_furn26, 29 Nov: the swings as hx_swing on hinges, the frame without them; hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
-B.ITEMS = 133140881050625 -- (hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
+B.ITEMS = 93214590909526 -- (hunt_items3, 29 Nov: the vehicles session's items again, the prop gun's grip no longer inside out; hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.FRIDGE_SY = 1 -- (29 Nov: props3 draws the fridge at its real 8.5; its two doors are pieces3's)
 local MAT = { plastic = Enum.Material.SmoothPlastic, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = Enum.Material.SmoothPlastic }
 local SEE = { glass = 0.35, water = 0.25 }
