@@ -206,8 +206,8 @@ def coffeemaker(M):
 
 def toaster(M):
     B('c9cdd0', -1.0, 0, -0.6, 1.0, 1.2, 0.6, M, bev=0.3)
-    for x in (-0.4, 0.4): B('3a3c40', x - 0.15, 1.15, -0.45, x + 0.15, 1.22, 0.45, M, bev=0.03, segs=1)   # the slots
-    B('3a3c40', 1.0, 0.5, -0.1, 1.1, 0.8, 0.1, M, bev=0.03, segs=1)                      # the lever
+    for x in (-0.4, 0.4): B('3a3c40', x - 0.15, 1.15, -0.45, x + 0.15, 1.22, 0.45, M, bev=0.03)   # the slots
+    B('3a3c40', 1.0, 0.5, -0.1, 1.1, 0.8, 0.1, M, bev=0.03)                      # the lever
 
 def stove(M):
     counter(M, 5.0, '2f3135')
