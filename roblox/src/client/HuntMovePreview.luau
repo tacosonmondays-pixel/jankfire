@@ -94,11 +94,34 @@ function P.mount(parent: GuiObject, move: string, opts: any?): { destroy: () -> 
 			local half = Vector3.new(math.max(s.X, s.Z), s.Y, math.max(s.X, s.Z)) / 2
 			lo = lo:Min(cf.Position - half); hi = hi:Max(cf.Position + half)
 		end
-		hi += Vector3.new(1.6, 0, 0)
+		-- (29 Nov, main on the shop's SUPER PUSH loop: the knocked dummy flew out of the frame) room for this move's own
+		-- knock and hop, and a knocked-out fall lies a body length further
+		hi += Vector3.new(cfg.knock + (if cfg.react == KO_BACK then 3.2 else 0.8), cfg.lift, 0)
+		-- fitted to the frame's own shape (a shop tile is wider than a lobby square): every corner of that box inside the
+		-- view with a small margin, again whenever the frame changes size
 		local c = (lo + hi) / 2
-		local r = (hi - lo).Magnitude / 2
-		local dist = r / math.sin(math.rad(cam.FieldOfView / 2)) * 0.9
-		cam.CFrame = CFrame.lookAt(c + Vector3.new(3.3, 2.2, 11.5).Unit * dist, c)
+		local fwd = -Vector3.new(3.3, 2.2, 11.5).Unit
+		local orient = CFrame.lookAt(Vector3.zero, fwd)
+		local right, up = orient.RightVector, orient.UpVector
+		local function fit()
+			local asz = vf.AbsoluteSize
+			local aspect = if asz.Y > 1 then asz.X / asz.Y else 1
+			local tv = math.tan(math.rad(cam.FieldOfView / 2)) * 0.9
+			local th = tv * aspect
+			local need = 0
+			for _, px in { lo.X, hi.X } do
+				for _, py in { lo.Y, hi.Y } do
+					for _, pz in { lo.Z, hi.Z } do
+						local d = Vector3.new(px, py, pz) - c
+						local z = d:Dot(fwd)
+						need = math.max(need, math.abs(d:Dot(right)) / th - z, math.abs(d:Dot(up)) / tv - z)
+					end
+				end
+			end
+			cam.CFrame = CFrame.lookAt(c - fwd * need, c)
+		end
+		fit()
+		vf:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	end
 	local function track(m: Model, id: number?): AnimationTrack?
 		local hum = m:FindFirstChildOfClass("Humanoid")
