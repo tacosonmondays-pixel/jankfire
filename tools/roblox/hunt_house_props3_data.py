@@ -15,7 +15,9 @@ DRAW3_KINDS = ['armchair',
  'stove',
  'toaster',
  'toilet',
+ 'toychest',
  'vanity',
+ 'washer',
  'workbench']
 TEMPLATES3 = ['hx_toast',
  'hx_ovendoor',
@@ -29,10 +31,15 @@ TEMPLATES3 = ['hx_toast',
  'hx_toiletlid',
  'hx_freezerlid',
  'hx_doorback6',
- 'hx_doorback7']
+ 'hx_doorback7',
+ 'hx_washerdoor',
+ 'hx_dryerdoor',
+ 'hx_toychestlid',
+ 'hx_bball']
 KINDS3 = {'fridge': ((6, 8.5, 5), [(-3, 0, -2.5, 3, 8.5, 2.5)]),
  'shelving': ((12, 8, 3), [(-6, 0, -1.5, 6, 8, 1.5)]),
- 'dryer': ((5, 3.3, 5), [(-2.5, 0, -2.5, 2.5, 3.3, 2.5)])}
+ 'dryer': ((5, 4.0, 5), [(-2.5, 0, -2.5, 2.5, 4.0, 2.5)]),
+ 'washer': ((5, 4.0, 5), [(-2.5, 0, -2.5, 2.5, 4.0, 2.5)])}
 NO_SQUASH = ['fridge', 'shelving']
 TOASTER = {'slots': [(-0.4, 1.25, 0.0), (0.4, 1.25, 0.0)],
  'toast_down': [(-0.4, 0.81, 0.0), (0.4, 0.81, 0.0)],
@@ -86,7 +93,19 @@ DOORS = {'hx_doorback6': {'opening': 6.0, 'leaf': (5.9, 9.45, 0.44), 'x0': 0.05}
  'hx_doorback7': {'opening': 7.0, 'leaf': (6.9, 9.45, 0.44), 'x0': 0.05},
  'handle_from_free_edge': 0.45,
  'handle_y': 4.55}
-DRYER = {'door_centre': (0.0, 1.75, 2.4), 'lint': (0.0, 3.3, 1.7)}
+LAUNDRY = {'size': (5, 4.0, 5),
+ 'drum': {'centre': (0.0, 2.0, 0.1), 'radius': 1.62, 'z0': -1.95, 'z1': 2.15, 'axis': (0, 0, 1)},
+ 'opening_r': 1.5,
+ 'door_hinge': (-1.66, 2.0, 2.4),
+ 'door_axis': (0, 1, 0),
+ 'door_open_deg': -100,
+ 'washer_door': 'hx_washerdoor',
+ 'dryer_door': 'hx_dryerdoor',
+ 'player_scale': 0.55,
+ 'player_at': (0.0, 2.0, 0.3)}
+TOYCHEST = {'hinge': (0.0, 1.45, -1.5), 'axis': (1, 0, 0), 'open_deg': -100, 'lid': 'hx_toychestlid', 'inside': (-2.7, 0.25, -1.2, 2.7, 1.45, 1.2)}
+BALL = {'template': 'hx_bball', 'radius': 1.2, 'key': 'c86a30', 'maps': ('basketball_color.png', 'basketball_normal.png')}
+FUNSIZE3 = {'washer': (5, 4.0, 5)}
 SHELVING = {'size': (12, 8, 3), 'shelves': (0.35, 2.85, 5.35, 7.75)}
 BIKES = {'bikes': [-2.2, 2.2], 'wheel_r': 1.4, 'axles_z': (-2.6, 2.6)}
 PIANO = {'press_deg': 4.0,

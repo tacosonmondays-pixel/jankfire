@@ -11,7 +11,8 @@
 #     fridge (hollow, shelves; drawn at its real 8.5 studs: no SQUASH), piano (the case and the bench; keys apart)
 #   templates3() draws the moving pieces, each SHUT, its origin on its pivot (the way hx_grilllid is):
 #     hx_toast, hx_ovendoor, hx_fridgetop, hx_fridgebot, hx_slide + hx_slidefixed, hx_pkey_w, hx_pkey_b,
-#     hx_toiletseat, hx_toiletlid, hx_freezerlid, hx_doorback6, hx_doorback7
+#     hx_toiletseat, hx_toiletlid, hx_freezerlid, hx_doorback6, hx_doorback7, hx_washerdoor, hx_dryerdoor,
+#     hx_toychestlid, hx_bball (the basketball, its maps from basketball_tex.py)
 #   later the same day (main, the owner's walk-throughs): toilet, vanity, bathtub, dryer, freezer, workbench, shelving,
 #   bikes, sofa3, sofa2, armchair, sectional
 #   tables for the wiring: TOASTER, OVEN, SINK, BASIN, FRIDGE, SLIDE, PIANO (pivots, axes, angles, travel, the spout tip
@@ -109,6 +110,22 @@ def lathe(col, prof, M, segs=20, kind='plastic', model=MODEL):
             elif len(b_) > 1: bm.faces.new((a_[0], b_[j], b_[i]))
     if len(rings[0]) > 1: bm.faces.new(rings[0][::-1])
     if len(rings[-1]) > 1: bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for e in bm.edges: e.smooth = False
+    K.put(model, kind, col, bm, M)
+
+def lathe_ring(col, prof, M, segs=32, kind='plastic', model=MODEL):
+    """a turned RING round +y: prof [(radius, y)] is a closed loop (its last point joins its first), no caps: an annulus
+    (29 Nov: lathe() caps both ends of an open profile, which turned the washer's door ring into a solid disc over the
+    window: "both doors still show solid black behind the glass")"""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / segs), h, r * math.sin(2 * math.pi * i / segs))) for i in range(segs)] for r, h in prof]
+    n = len(rings)
+    for k in range(n):
+        a_, b_ = rings[k], rings[(k + 1) % n]
+        for i in range(segs):
+            j = (i + 1) % segs
+            bm.faces.new((a_[i], a_[j], b_[j], b_[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for e in bm.edges: e.smooth = False
     K.put(model, kind, col, bm, M)
@@ -458,9 +475,12 @@ def slide_leaf(model='hx_slide', M=None):
     M = M if M is not None else Matrix.Identity(4)
     c = SLIDE_COLS
     _slide_panel(model, 0.3, SLIDE['meet'], 0.0, M)
-    for y in (3.4, 6.4): rod(c['handle'], (0.95, y, -0.13), (0.95, y, -0.36), 0.05, M, segs=6, model=model)
-    K.cyl(model, c['handle'], 0, 0, 0, 0.07, 3.3, segs=10, bev=0.02, M=M @ Tr(0.95, 3.25, -0.4))         # the pull bar inside
-    B(c['handle'], 0.8, 4.3, 0.13, 1.1, 5.5, 0.17, M, bev=0.02, model=model)                          # a flush pull outside
+    # (the owner, 29 Nov: "sliding door handle is on the wrong side!": the pulls are on the leaf's FREE edge, the jamb side
+    # at x 0.3, away from the fixed panel; you pull it toward the panel (+x) and it runs behind it)
+    for y in (3.4, 6.4): rod(c['handle'], (0.75, y, -0.13), (0.75, y, -0.38), 0.055, M, segs=8, model=model)
+    K.cyl(model, c['handle'], 0, 0, 0, 0.075, 3.3, segs=12, bev=0.02, M=M @ Tr(0.75, 3.25, -0.42))       # the bar pull, inside (-z)
+    B('4a4e54', 0.55, 4.1, 0.1, 0.95, 5.7, 0.135, M, bev=0.02, model=model)                            # the outside pull: a recessed cup
+    frame_xy(c['handle'], 0.5, 1.7, 0.08, 0.36, 1.56, 0.06, 0.13, 0.16, M, cx=0.75, cy=4.9, bev=0.01, model=model)   # its rim
 
 # ================================================================ 6. the piano: an upright with real keys
 # The case on the old footprint (x +-5, z -2..2, 4.4 tall) and the bench before it (z 3.2..4.6, its seat at 1.5).
@@ -632,37 +652,7 @@ def bathtub(M):
         for a in (0, 90): rod(CHROME, (x - 0.22 * math.cos(D(a)), y + 0.36, z - 0.22 * math.sin(D(a))), (x + 0.22 * math.cos(D(a)), y + 0.36, z + 0.22 * math.sin(D(a))), 0.045, M, segs=8)
         cyl('b54a3f' if x < 0 else '4a6e9a', x, y + 0.36, z, 0.06, 0.05, M, segs=8, bev=0.0)           # hot / cold dots
 
-# ================================================================ 8. the dryer (laundry), matching the washer
-DRYER_COLS = dict(body=APPLIANCE, ring='b9bec3', glass='3c4a55', dark='3e4247', grey='8f9499', lint='6f7479', lip='8a9096')
-DRYER = {'door_centre': (0.0, 1.75, 2.4), 'lint': (0.0, 3.3, 1.7)}
-
-def dryer(M, h=3.3):
-    """a front-loading dryer the washer's twin (5 x 3.3 x 5): the rounded cabinet on four feet, a big round door (a flat
-    ring and a flat dark window, a handle recess), the lint trap's grille in the top at the front, the sloped console at
-    the back (a big dial, buttons, a display), the vent collar low on the back"""
-    c = DRYER_COLS
-    K.B(MODEL, c['body'], -2.45, 0.18, -2.45, 2.45, h, 2.4, bev=0.35, M=M)
-    for (x, z) in ((-2.0, -2.0), (2.0, -2.0), (-2.0, 2.0), (2.0, 2.0)): K.cyl(MODEL, c['grey'], x, 0, z, 0.22, 0.2, segs=10, bev=0.05, M=M)
-    cy = h / 2 + 0.1
-    dr = 1.5
-    Md = M @ Tr(0, cy, 2.4) @ Rx(D(90))
-    lathe(c['ring'], [(dr - 0.02, -0.02), (dr, 0.06), (dr - 0.06, 0.18), (dr - 0.22, 0.22), (dr - 0.36, 0.16), (dr - 0.4, 0.04), (dr - 0.4, -0.02)], Md, segs=32)
-    lathe(c['glass'], [(0.0, 0.02), (dr - 0.4, 0.02), (dr - 0.4, -0.04), (0.0, -0.04)], Md, segs=28)                    # the flat window
-    lathe(c['lip'], [(dr - 0.42, 0.0), (dr - 0.42, 0.06), (dr - 0.5, 0.06), (dr - 0.5, 0.0)], Md, segs=28)
-    B(c['dark'], dr - 0.05, cy - 0.5, 2.36, dr + 0.2, cy + 0.5, 2.44, M, bev=0.03)                       # the handle recess
-    B(c['grey'], dr + 0.02, cy - 0.38, 2.42, dr + 0.15, cy + 0.38, 2.55, M, bev=0.03)
-    # the lint trap: a grille in the top at the front, its pull tab
-    B(c['lint'], -1.5, h - 0.04, 1.35, 1.5, h + 0.02, 2.0, M, bev=0.02)
-    for k in range(7): B(c['dark'], -1.35 + k * 0.45, h - 0.03, 1.45, -1.15 + k * 0.45, h + 0.03, 1.9, M, bev=0.0)
-    B(c['grey'], -0.3, h + 0.02, 1.85, 0.3, h + 0.1, 2.0, M, bev=0.02)
-    # the console
-    Mc = M @ Tr(0, h - 0.1, -2.45) @ Rx(D(-24))
-    K.B(MODEL, c['body'], -2.45, 0.0, 0.0, 2.45, 0.75, 1.0, bev=0.28, M=Mc)
-    K.B(MODEL, c['dark'], -0.9, 0.18, 0.96, 1.0, 0.5, 1.04, bev=0.05, M=Mc)
-    K.cyl(MODEL, 'c9ccce', 0, 0, 0, 0.32, 0.16, segs=18, bev=0.05, M=Mc @ Tr(-1.6, 0.36, 0.98) @ Rx(D(90)))
-    K.B(MODEL, c['dark'], -1.62, 0.36, 1.12, -1.58, 0.62, 1.16, bev=0.0, M=Mc)
-    for x in (1.45, 1.85): K.cyl(MODEL, c['grey'], 0, 0, 0, 0.1, 0.07, segs=10, bev=0.03, M=Mc @ Tr(x, 0.36, 0.98) @ Rx(D(90)))
-    cyl_z(c['grey'], -2.75, -2.45, 1.6, 0.9, 0.45, M, segs=16)                                          # the vent collar
+# ================================================================ 8. (the dryer: with the washer, a hollow drum each, section 12)
 
 # ================================================================ 9. the half-glazed back door's leaf, sized to its opening
 # (main, 29 Nov: "the half-glazed interior DOOR leaf: it's too small for its frame". The backhall's back door is 7 wide;
@@ -957,6 +947,15 @@ def _soft(f, lo, hi, col, h, tris, name, M, model=MODEL):
         x, y, z = v.co
         v.co = Vector((x, z, -y))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # (an SDF skin cut by its box can come out open, and recalc may turn it inside out: outward skins enclose a positive
+    # signed volume; 29 Nov, two sofa pieces were inverted)
+    bm.verts.ensure_lookup_table()
+    c = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
+    vol = 0.0
+    for f in bm.faces:
+        vs = [v.co - c for v in f.verts]
+        for i in range(1, len(vs) - 1): vol += vs[0].dot(vs[i].cross(vs[i + 1]))
+    if vol < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     K.put(model, 'plastic', col, bm, M)
 
 def _rb(x0, y0, z0, x1, y1, z1, r):
@@ -1003,9 +1002,143 @@ def sectional(M):
     for (x, z) in ((10.45, 7.5), (4.4, 7.5)): lathe(WALNUT, [(0.0, 0.0), (0.16, 0.0), (0.22, 0.32), (0.0, 0.32)], M @ Tr(x, 0, z), segs=10)
 
 
+# ================================================================ 12. the laundry, hollow: a real drum behind each round door
+# (the owner, 29 Nov: "for the washing machine, can it be hollow so it doesn't look so cramped? I think a lot of props are
+# just too [solid] when there needs to be like an opening". Main: a perforated steel drum with paddles and a rear wall,
+# deep enough that a player in it reads as in a drum; the door glass shows into it; the door opens on its hinge.)
+# The cabinet grows to 4.0 tall so a drum 3.24 across fits: an R15 at scale 0.55 (2.9 tall) spins round the drum's axis
+# inside it (HuntFun: scale the body by LAUNDRY['player_scale'] and pivot it at LAUNDRY['player_at'], spinning about z).
+LAUNDRY_H = 4.0
+LAUNDRY = {
+    'size': (5, LAUNDRY_H, 5),
+    'drum': {'centre': (0.0, 2.0, 0.1), 'radius': 1.62, 'z0': -1.95, 'z1': 2.15, 'axis': (0, 0, 1)},
+    'opening_r': 1.5,
+    'door_hinge': (-1.66, 2.0, 2.4), 'door_axis': (0, 1, 0), 'door_open_deg': -100,   # hinge * CFrame.Angles(0, math.rad(-100), 0)
+    'washer_door': 'hx_washerdoor', 'dryer_door': 'hx_dryerdoor',
+    'player_scale': 0.55, 'player_at': (0.0, 2.0, 0.3),
+}
+LAUNDRY_COLS = dict(body=APPLIANCE, drum='c3c8cc', holes='5d6268', paddle='d5d9dc', seal='7d8287', ring='b9bec3', glass='a9c3cc',
+                    dark='3e4247', grey='8f9499', lint='6f7479', drawer='dcdad3')
+
+def _circle(R, z, cx=0.0, cy=0.0, n=8):
+    return ring_xy(2 * R, 2 * R, R - 1e-3, z, cx, cy, n)
+
+def _laundry(M, kind):
+    c = LAUNDRY_COLS
+    h = LAUNDRY_H
+    cx, cy, _ = LAUNDRY['drum']['centre']
+    R, z0, z1 = LAUNDRY['drum']['radius'], LAUNDRY['drum']['z0'], LAUNDRY['drum']['z1']
+    Ro = LAUNDRY['opening_r']
+    ych = (h + 0.18) / 2
+    # the cabinet: one solid with a round mouth in its front and a round cavity behind it (the drum hangs in that)
+    rings = [ring_xy(4.9, h - 0.18, 0.35, -2.45, 0, ych, 8), ring_xy(4.9, h - 0.18, 0.35, 2.22, 0, ych, 8), ring_xy(4.78, h - 0.3, 0.3, 2.4, 0, ych, 8),
+             _circle(Ro, 2.4, cx, cy), _circle(Ro, 2.26, cx, cy), _circle(R + 0.1, 2.2, cx, cy), _circle(R + 0.1, -2.2, cx, cy)]
+    loft(c['body'], rings, M, bev=0.0)
+    for (x, z) in ((-2.0, -2.0), (2.0, -2.0), (-2.0, 2.0), (2.0, 2.0)): K.cyl(MODEL, c['grey'], x, 0, z, 0.22, 0.2, segs=10, bev=0.05, M=M)
+    # the seal round the mouth
+    bm = bmesh.new()
+    seg, rseg, Rr, rr_ = 36, 6, Ro + 0.02, 0.09
+    rs = [[bm.verts.new((cx + (Rr + rr_ * math.cos(2 * math.pi * j / rseg)) * math.cos(2 * math.pi * i / seg), cy + (Rr + rr_ * math.cos(2 * math.pi * j / rseg)) * math.sin(2 * math.pi * i / seg),
+                         2.3 + rr_ * math.sin(2 * math.pi * j / rseg))) for j in range(rseg)] for i in range(seg)]
+    for i in range(seg):
+        A_, B_ = rs[i], rs[(i + 1) % seg]
+        for j in range(rseg): bm.faces.new((A_[j], A_[(j + 1) % rseg], B_[(j + 1) % rseg], B_[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(MODEL, 'plastic', c['seal'], bm, M)
+    # the drum: a thin steel cup, open at the front, its back wall inside
+    loft(c['drum'], [_circle(R + 0.06, z0 - 0.1, cx, cy), _circle(R + 0.06, z1, cx, cy), _circle(R, z1, cx, cy), _circle(R, z0, cx, cy)], M, bev=0.0)
+    for k in range(9):                                                                                # perforations, row by row
+        z = z0 + 0.3 + k * (z1 - z0 - 0.6) / 8
+        for j in range(18):
+            a = 2 * math.pi * (j + 0.5 * (k % 2)) / 18
+            K.cyl(MODEL, c['holes'], 0, -0.012, 0, 0.055, 0.02, segs=6, bev=0.0,
+                  M=M @ Tr(cx + (R - 0.004) * math.cos(a), cy + (R - 0.004) * math.sin(a), z) @ Rz(a - math.pi / 2))
+    for j in range(3):                                                                                # three paddles (lifters)
+        a = 2 * math.pi * j / 3 + math.pi / 2
+        u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+        tri = lambda z: [(cx + u[0] * (R - 0.01) + v[0] * s, cy + u[1] * (R - 0.01) + v[1] * s, z) for s in (-0.2, 0.2)] + [(cx + u[0] * (R - 0.36), cy + u[1] * (R - 0.36), z)]
+        loft(c['paddle'], [tri(z0 + 0.05), tri(z1 - 0.12)], M, bev=0.03)
+    cyl_z(c['holes'], z0 - 0.01, z0 + 0.03, cx, cy, 0.35, M, segs=16)                                 # the back wall's boss
+    for j in range(6):
+        a = 2 * math.pi * j / 6
+        rod(c['paddle'], (cx + 0.3 * math.cos(a), cy + 0.3 * math.sin(a), z0 + 0.03), (cx + (R - 0.1) * math.cos(a), cy + (R - 0.1) * math.sin(a), z0 + 0.03), 0.035, M, segs=6)
+    # the console along the back of the top, sloping toward you
+    Mc = M @ Tr(0, h - 0.1, -2.45) @ Rx(D(-24))
+    K.B(MODEL, c['body'], -2.45, 0.0, 0.0, 2.45, 0.75, 1.0, bev=0.28, M=Mc)
+    K.B(MODEL, c['dark'], -0.9 if kind == 'dryer' else -1.9, 0.18, 0.96, 1.0 if kind == 'dryer' else 1.2, 0.5, 1.04, bev=0.05, M=Mc)
+    dx = -1.6 if kind == 'dryer' else 1.75
+    K.cyl(MODEL, 'c9ccce', 0, 0, 0, 0.3, 0.15, segs=18, bev=0.05, M=Mc @ Tr(dx, 0.36, 0.98) @ Rx(D(90)))
+    for x in ((1.45, 1.85) if kind == 'dryer' else (-1.3, -0.7)):
+        K.cyl(MODEL, c['grey'], 0, 0, 0, 0.1, 0.07, segs=10, bev=0.03, M=Mc @ Tr(x, 0.6 if kind != 'dryer' else 0.36, 0.98) @ Rx(D(90)))
+    if kind == 'washer':                                                                              # the detergent drawer
+        B(c['lint'], -2.25, h - 0.8, 2.3, -0.95, h - 0.22, 2.42, M, bev=0.05)
+        B(c['drawer'], -2.18, h - 0.74, 2.34, -1.02, h - 0.28, 2.47, M, bev=0.05)
+        B(c['grey'], -1.85, h - 0.6, 2.46, -1.35, h - 0.5, 2.53, M, bev=0.03)
+    else:                                                                                             # the lint trap in the top
+        B(c['lint'], -1.5, h - 0.04, 1.35, 1.5, h + 0.02, 2.0, M, bev=0.02)
+        for k in range(7): B(c['dark'], -1.35 + k * 0.45, h - 0.03, 1.45, -1.15 + k * 0.45, h + 0.03, 1.9, M, bev=0.0)
+        B(c['grey'], -0.3, h + 0.02, 1.85, 0.3, h + 0.1, 2.0, M, bev=0.02)
+        cyl_z(c['grey'], -2.75, -2.45, 1.6, 0.9, 0.45, M, segs=16)                                    # the vent collar
+
+def washer(M): _laundry(M, 'washer')
+def dryer(M): _laundry(M, 'dryer')
+
+def _laundry_door(model, dome, M=None):
+    """the round door drawn SHUT: its origin on the hinge (the ring's left edge, LAUNDRY['door_hinge']); a thick ring, a
+    see-through glass (a dome for the washer, flat for the dryer), a handle on the right"""
+    M = M if M is not None else Matrix.Identity(4)
+    c = LAUNDRY_COLS
+    dr = 1.66
+    Md = M @ Tr(dr, 0, 0) @ Rx(D(90))                           # (the ring round +y turned to face +z; its middle dr right of the hinge)
+    lathe_ring(c['ring'], [(dr - 0.02, -0.02), (dr, 0.08), (dr - 0.05, 0.26), (dr - 0.2, 0.32), (dr - 0.32, 0.28), (dr - 0.38, 0.12), (dr - 0.38, -0.02)], Md, segs=36, model=model)
+    if dome:
+        lathe(c['glass'], [(0.0, -0.1), (dr - 0.38, -0.06), (dr - 0.38, 0.02), (dr * 0.6, 0.12), (0.0, 0.16)], Md, segs=32, kind='glass', model=model)
+    else:
+        lathe(c['glass'], [(0.0, 0.0), (dr - 0.38, 0.0), (dr - 0.38, 0.08), (0.0, 0.08)], Md, segs=32, kind='glass', model=model)
+    B(c['grey'], 2 * dr - 0.14, -0.45, 0.06, 2 * dr + 0.16, 0.45, 0.36, M, bev=0.1, model=model)       # the handle
+    B(c['grey'], -0.12, -0.35, -0.05, 0.12, 0.35, 0.12, M, bev=0.04, model=model)                      # the hinge block
+
+def washer_door(model='hx_washerdoor', M=None): _laundry_door(model, True, M)
+def dryer_door(model='hx_dryerdoor', M=None): _laundry_door(model, False, M)
+
+# ================================================================ 13. the toy chest: hollow, its lid on a back hinge
+TOYCHEST = {'hinge': (0.0, 1.45, -1.5), 'axis': (1, 0, 0), 'open_deg': -100, 'lid': 'hx_toychestlid', 'inside': (-2.7, 0.25, -1.2, 2.7, 1.45, 1.2)}
+TOY_COLS = dict(pine='c9a46e', birch='e2cfa8', dark='4a4642', red='b85c4a', blue='5d7a99', yellow='d7b04a', green='6d9a72')
+
+def toychest(M):
+    """the playroom's toy chest, 6 x 3, 1.8 tall shut (as before): a hollow pine box, toys inside; the lid is a template"""
+    c = TOY_COLS
+    loft(c['pine'], [ring_xz(6.0, 3.0, 0.25, 0.0), ring_xz(6.0, 3.0, 0.25, 1.45), ring_xz(5.5, 2.5, 0.15, 1.45), ring_xz(5.5, 2.5, 0.15, 0.25)], M, bev=0.03)
+    for sx in (-1, 1): B(c['dark'], sx * 3.05 - 0.12, 0.8, -0.45, sx * 3.05 + 0.12, 1.15, 0.45, M, bev=0.04)       # the handles
+    for k, (x, z, s, col) in enumerate(((-1.8, -0.4, 0.8, c['red']), (-0.8, 0.3, 0.7, c['blue']), (0.5, -0.3, 0.75, c['yellow']), (1.7, 0.4, 0.6, c['green']))):
+        B(col, x - s / 2, 0.25, z - s / 2, x + s / 2, 0.25 + s, z + s / 2, M @ Ry(D(12 * k)), bev=0.08)               # blocks
+    ball('d0693a', 1.0, 0.75, 0.55, 0.45, M, segs=14, rings=8)
+
+def toychest_lid(model='hx_toychestlid', M=None):
+    """hx_toychestlid: the lid SHUT; origin on the hinge at its back edge (TOYCHEST['hinge'])"""
+    M = M if M is not None else Matrix.Identity(4)
+    c = TOY_COLS
+    loft(c['birch'], [ring_xz(6.2, 3.2, 0.3, 0.0, 0, 1.5), ring_xz(6.2, 3.2, 0.3, 0.22, 0, 1.5), ring_xz(6.0, 3.0, 0.25, 0.35, 0, 1.5)], M, bev=0.0, model=model)
+
+# ================================================================ 14. the basketball: a smooth sphere, our own pebbled map
+# A UV sphere (40 x 20: 1,520 triangles, smooth) whose pieces carry the colour key BALL['key'], so the kit's `surfaces`
+# can give it the maps from tools/roblox/basketball_tex.py (orange pebbled leather, black seams; no logos, no text).
+BALL = {'template': 'hx_bball', 'radius': 1.2, 'key': 'c86a30', 'maps': ('basketball_color.png', 'basketball_normal.png')}
+
+def basketball(model='hx_bball', M=None):
+    """hx_bball: the ball at its own origin (its middle), radius 1.2 (the old Ball part's size), UV'd for its maps"""
+    M = M if M is not None else Matrix.Identity(4)
+    bm = bmesh.new()
+    bm.loops.layers.uv.new('UVMap')                              # (calc_uvs fills a UV layer only if one exists)
+    bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=BALL['radius'], calc_uvs=True)
+    for e in bm.edges: e.smooth = True
+    K.put(model, 'plastic', BALL['key'], bm, M)
+    K.TANGENTS = True                                            # (its normal map needs tangents in the kit's glb)
+
 # ================================================================ the templates, the draws, the data
 TEMPLATES3 = ('hx_toast', 'hx_ovendoor', 'hx_fridgetop', 'hx_fridgebot', 'hx_slide', 'hx_slidefixed', 'hx_pkey_w', 'hx_pkey_b',
-              'hx_toiletseat', 'hx_toiletlid', 'hx_freezerlid', 'hx_doorback6', 'hx_doorback7')
+              'hx_toiletseat', 'hx_toiletlid', 'hx_freezerlid', 'hx_doorback6', 'hx_doorback7', 'hx_washerdoor', 'hx_dryerdoor',
+              'hx_toychestlid', 'hx_bball')
 
 def templates3():
     """every moving piece, SHUT, at its own origin (its pivot): hunt-mode calls this from hunt_house_models.templates()"""
@@ -1013,14 +1146,17 @@ def templates3():
     slide_leaf('hx_slide'); slide_fixed('hx_slidefixed'); key_white('hx_pkey_w'); key_black('hx_pkey_b')
     toilet_seat('hx_toiletseat'); toilet_lid('hx_toiletlid'); freezer_lid('hx_freezerlid')
     door_back('hx_doorback6'); door_back('hx_doorback7')
+    washer_door('hx_washerdoor'); dryer_door('hx_dryerdoor'); toychest_lid('hx_toychestlid'); basketball('hx_bball')
 
 DRAW3 = {'toaster': toaster, 'stove': stove, 'sinkunit': sinkunit, 'basin': basin, 'fridge': fridge, 'piano': piano,
          'toilet': toilet, 'vanity': vanity, 'bathtub': bathtub, 'dryer': dryer, 'freezer': freezer, 'workbench': workbench,
-         'shelving': shelving, 'bikes': bikes, 'sofa3': sofa3, 'sofa2': sofa2, 'armchair': armchair, 'sectional': sectional}
+         'shelving': shelving, 'bikes': bikes, 'sofa3': sofa3, 'sofa2': sofa2, 'armchair': armchair, 'sectional': sectional,
+         'washer': washer, 'toychest': toychest}
 
 # the footprints that change (the others keep props2's KINDS2): (size x, y, z), hit boxes
 KINDS3 = {'fridge': ((6, 8.5, 5), [(-3, 0, -2.5, 3, 8.5, 2.5)]), 'shelving': ((12, 8, 3), [(-6, 0, -1.5, 6, 8, 1.5)]),
-          'dryer': ((5, 3.3, 5), [(-2.5, 0, -2.5, 2.5, 3.3, 2.5)])}
+          'dryer': ((5, LAUNDRY_H, 5), [(-2.5, 0, -2.5, 2.5, LAUNDRY_H, 2.5)]), 'washer': ((5, LAUNDRY_H, 5), [(-2.5, 0, -2.5, 2.5, LAUNDRY_H, 2.5)])}
+FUNSIZE3 = {'washer': (5, LAUNDRY_H, 5)}   # (the washer's fun anchor grows with it)
 NO_SQUASH = ('fridge', 'shelving')          # (drawn at their real heights: the layout's SQUASH must not shrink them again)
 
 def data():
@@ -1029,7 +1165,7 @@ def data():
             for k in PIANO['keys']]
     return dict(DRAW3_KINDS=sorted(DRAW3), TEMPLATES3=list(TEMPLATES3), KINDS3=KINDS3, NO_SQUASH=list(NO_SQUASH),
                 TOASTER=TOASTER, OVEN=OVEN, SINK=SINK, BASIN=BASIN, VANITY=VANITY, BATH=BATH, TOILET=TOILET, FRIDGE=FRIDGE,
-                FREEZER=FREEZER, SLIDE=SLIDE, DOORS=DOORS, DRYER=DRYER, SHELVING=SHELVING,
+                FREEZER=FREEZER, SLIDE=SLIDE, DOORS=DOORS, LAUNDRY=LAUNDRY, TOYCHEST=TOYCHEST, BALL=BALL, FUNSIZE3=FUNSIZE3, SHELVING=SHELVING,
                 BIKES={'bikes': [b[0] for b in BIKES['bikes']], 'wheel_r': BIKES['wheel_r'], 'axles_z': BIKES['axles_z']},
                 PIANO=dict(press_deg=PIANO['press_deg'], white=PIANO['white'], black=PIANO['black'], samples=PIANO['samples'], keys=keys))
 

@@ -104,6 +104,16 @@ def sdf_put(m, col, bm, M, kind='plastic'):
         x, y, z = v.co
         v.co = Vector((x, z, -y))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # (29 Nov 2026, the owner's screenshot: the prop gun's grip rendered see-through. A painted piece of a skin is OPEN at
+    # its seam, so recalc can turn it inside out (Roblox then culls its outside). Orient it by its signed volume: an
+    # outward skin encloses a positive one.)
+    bm.verts.ensure_lookup_table()
+    c = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
+    vol = 0.0
+    for f in bm.faces:
+        vs = [v.co - c for v in f.verts]
+        for i in range(1, len(vs) - 1): vol += vs[0].dot(vs[i].cross(vs[i + 1]))
+    if vol < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     K.put(m, kind, col, bm, M)
 
 def rrect(hw, hh, rad, n=5):
