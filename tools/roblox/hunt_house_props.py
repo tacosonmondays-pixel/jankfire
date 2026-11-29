@@ -77,8 +77,10 @@ def media(M):
     B(DARK, -7.6, 0, -1.5, 7.6, 0.4, 1.5, M, bev=0.05)
 
 def tvwall(M):
-    B('3a3f46', -6.5, -0.1, -0.3, 6.5, 7.1, 0.55, M, bev=0.3)                           # (judge rounds 2 and 8: a real bezel)
-    B('5c6670', -5.4, 0.6, 0.35, 5.4, 6.4, 0.5, M, bev=0.03)                         # (round 5: slate glass)
+    # (29 Nov, the owner: "tv is clipping the ceiling": 13 x 7.2 ran through the cornice in every room; 9.6 x 5.4, 16:9,
+    # under the 1-stud cornice with the bottom where each room hangs it)
+    B('3a3f46', -4.8, 0.0, -0.3, 4.8, 5.4, 0.55, M, bev=0.3)                            # (judge rounds 2 and 8: a real bezel)
+    B('5c6670', -4.25, 0.5, 0.35, 4.25, 4.9, 0.5, M, bev=0.03)                         # (round 5: slate glass)
 
 def bookcase(M, w=8.0, h=12.0):
     hw = w / 2
@@ -117,9 +119,10 @@ def hearth(M):
     # the fireplace (it stands against the west wall; front +z = into the room): a stone hearth, a chunky surround and
     # a mantel shelf, the firebox dark; the TV hangs over it
     B(STONE, -5, 0, -1.0, 5, 0.6, 3.0, M, bev=0.15)
-    B(OFFWHITE, -5.5, 0, -2.0, -3.2, 6.2, 0.4, M, bev=0.2); B(OFFWHITE, 3.2, 0, -2.0, 5.5, 6.2, 0.4, M, bev=0.2)
-    B(OFFWHITE, -5.5, 4.4, -2.0, 5.5, 6.2, 0.4, M, bev=0.2)
-    B(WALNUT, -6.2, 6.2, -2.0, 6.2, 6.8, 0.9, M, bev=0.15)                            # the mantel
+    # (29 Nov: the mantel down to 5.0, so the TV over it clears the cornice)
+    B(OFFWHITE, -5.5, 0, -2.0, -3.2, 5.0, 0.4, M, bev=0.2); B(OFFWHITE, 3.2, 0, -2.0, 5.5, 5.0, 0.4, M, bev=0.2)
+    B(OFFWHITE, -5.5, 4.4, -2.0, 5.5, 5.0, 0.4, M, bev=0.2)
+    B(WALNUT, -6.2, 5.0, -2.0, 6.2, 5.5, 0.9, M, bev=0.15)                            # the mantel
     B('5a534d', -3.2, 0.6, -2.0, 3.2, 4.4, -0.2, M, bev=0.05)                         # the firebox (round 4: mid grey)
     B('e07a3a', -2.4, 0.6, -1.7, 2.4, 1.05, -0.4, M, bev=0.15, kind='neon')            # embers (judge round 4: a real glow)
     for sx in (-1, 1): B(OFFWHITE, sx * 3.6 - 0.4, 0, -0.2, sx * 3.6 + 0.4, 4.4, 0.7, M, bev=0.2)   # the surround's chamfered jambs
@@ -379,7 +382,9 @@ def pooltable(M):
         K.sphere(M_, c, 0, 0, 0, 0.35, 12, 8) if False else C(c, x, 5.0, z, 0.35, 0.6, M, segs=12, bev=0.25)
 
 def console(M):
-    B(DARK, -1.2, 3.0, -0.8, 1.2, 3.6, 0.8, M, bev=0.15)
+    # (29 Nov, the owner: "this dvd player is floating": it sat at the old media unit's 3.0; now it rests on what it's
+    # placed on, its bottom at the layout's y)
+    B(DARK, -1.2, 0.0, -0.8, 1.2, 0.6, 0.8, M, bev=0.15)
 
 def bench(M):
     B(OAK, -4, 2.4, -1.25, 4, 3.0, 1.25, M, bev=0.2)
@@ -586,6 +591,7 @@ def shed(M):
         B(W_, x0, 0, z0, x1, 10, z1, M, bev=0.1)
     B(WHITE, -3.6, 0, 7.6, -3.0, 8.4, 8.4, M, bev=0.1); B(WHITE, 3.0, 0, 7.6, 3.6, 8.4, 8.4, M, bev=0.1)
     B(WHITE, -3.6, 8.0, 7.6, 3.6, 8.6, 8.4, M, bev=0.1)
+    B(W_, -3.0, 8.6, 7, 3.0, 10, 8, M, bev=0.1)                                         # (29 Nov, the owner: the wall over the door's frame)
     for sz in (-1, 1):                                                                  # a gable roof along x (judge round 1: its ridge was
         Mr = M @ Tr(0, 10 + 8.0 * math.tan(math.radians(24)), 0) @ K.Rx(sz * math.radians(24))   # under the wall tops, unseen)
         B('6a6e74', -12, -0.3, 0 if sz > 0 else -9.8, 12, 0.3, 9.8 if sz > 0 else 0, Mr, bev=0.1)

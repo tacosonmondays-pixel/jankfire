@@ -145,7 +145,9 @@ H.MAPS = {
 		outroWalk = { path = { { -4, 5.6, 37 }, { -5, 5.6, 29 }, { -10, 5.6, 24 }, { -18, 5.6, 25 } },  -- (owner: "walk forward more")
 			looks = { { -30, 4.5, 33 }, { -36, 4.0, 13 }, { -46, 4.2, 32 }, { -52, 4.0, 16 } } },        -- (and slower looks round)
 		outroGroup = { -2, 0, 14, 180 },
-		tables = { 82, -1, 56, 180 }, -- (the item tables: on the driveway in front of the garage, facing the street)
+		-- (29 Nov, the owner: "can the tables be in the back yard?") the item tables on the lawn east of the patio, facing the
+		-- house; the layout's ITEM_TABLES keeps the spot clear (hunt_house_layout.py)
+		tables = { 60, -1.5, -76, 180 },
 		outroGroupWalk = { from = { -1, 0, 20 }, to = { -1, 0, 38.5 } }, -- (owner on v6: "walking out toward the door": up the hall to the front door)
 		outroDoor = { -3.5, 3.5, 41, 0, 9.8 }, -- (the front doorway: x from, x to, z, floor, height: two leaves swing out as she nears it)
 		-- the wreck along his walk (main, 27 Nov: "start the walk with destroyed place"): { piece, x, y, z, yaw, pitch, roll }

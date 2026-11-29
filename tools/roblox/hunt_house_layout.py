@@ -71,11 +71,13 @@ LVY = {'G': G0, 'U': U0}
 # ================================================================ walls (holes: (a0, a1, y0, y1, kind), local to the storey)
 DOORS = []        # every door leaf HuntBuild hangs: dict(id, kind, axis, line, a0, a1, y0, y1, hinge, swing, rooms)
 WINDOWS = []      # (axis, c0, c1, a0, a1, y0, y1, kind): the kit's frames and glass
+WALLS = []        # (axis, c0, c1, a0, a1, y0, holes in world y): for wall_base()
 def W_(axis, c0, c1, a0, a1, lv, y1, holes, m, ext=False):
     """a wall on one storey. axis 'x': it runs along x (a0..a1), c0..c1 its thickness in z; 'z' the other way.
     holes are local to the storey's floor (y 0 = its floor top)"""
     b = LVY[lv]
     y0 = GROUND if (ext and lv == 'G') else b
+    WALLS.append((axis, c0, c1, a0, a1, y0, [(h[0], h[1], b + h[2]) for h in holes]))
     hs = []
     for (h0, h1, hy0, hy1, kind) in holes:
         hs.append((h0, h1, b + hy0, b + hy1, kind))
@@ -103,7 +105,7 @@ W_('x', -42, -40, X0, X1, 'G', 13, [D(-50, -30, 'slide', 10.0), WIN(-24, -16), D
                                     WIN(22, 34, 'win', 5.8, 10.0), D(44, 50, 'back', DOOR_H)], 'brick', ext=True)
 W_('z', -60, -58, Z0 + 2, Z1 - 2, 'G', 13, [WIN(35, 39), WIN(3, 7), WIN(-38, -30)], 'brick', ext=True)
 W_('z', 58, 60, Z0 + 2, GZ0, 'G', 13, [WIN(-34, -24, 'win', 5.8, 10.0)], 'brick', ext=True)      # the kitchen's east wall, outside the garage
-W_('z', 58, 60, GZ0, Z1 - 2, 'G', 13, [D(-9, -3)], 'brick')                     # the wall to the garage
+W_('z', 58, 60, GZ0, Z1 - 2, 'G', 13, [D(-9, -3)], 'brick', ext=True)            # the wall to the garage (29 Nov, the owner's void strip: down to the lawn line, the garage floor is a step down)
 door('front', 'front', 'x', 41, -3.5, 3.5, 'G', 'a0', -1, h=10.0)
 door('slide', 'slide', 'x', -41, -50, -30, 'G', 'a1', 1, h=10.0)
 door('backhall', 'back', 'x', -41, -3.5, 3.5, 'G', 'a1', -1)
@@ -179,6 +181,9 @@ for k in range(1, 14):
 for k in range(3, 14):
     z_hi, z_lo = STAIR_BOTTOM - 1.4 * (k - 1), STAIR_BOTTOM - 1.4 * k
     box(3.5, 0.0, z_lo, 4.0, k - 2.0, z_hi, 'plaster')
+# (29 Nov, the owner: "can you fill the wall where the staircase is?") the stair's back end closed: a plaster wall
+# under the top step, floor to the landing, so the treads' undersides don't show from the hall
+W_('x', STAIR_TOP - 0.5, STAIR_TOP, 4.0, 12.0, 'G', 12, [], 'plaster')
 # the stair's balustrade (solid, 3.4 over the step line) and the gallery's round the hole
 for k in range(1, 14, 2):
     z_hi, z_lo = STAIR_BOTTOM - 1.4 * (k - 1), max(STAIR_TOP, STAIR_BOTTOM - 1.4 * (k + 1))
@@ -272,7 +277,7 @@ KINDS = {
     'sectional':  ((22, 5.5, 16), [(-11, 0, -8, 11, 2.8, -1), (-11, 0, -8, 11, 5.5, -6), (4, 0, -8, 11, 2.8, 8), (9, 0, -8, 11, 5.5, 8)]),
     'armchair':   ((7, 5.5, 7), [(-3.5, 0, -3.5, 3.5, 2.8, 3.5), (-3.5, 0, -3.5, 3.5, 5.5, -1.5)]),
     'coffee':     ((10, 2.2, 6), [(-5, 0, -3, 5, 2.2, 3)]),
-    'media':      ((16, 3, 3.5), [(-8, 0, -1.75, 8, 3, 1.75)]),
+    'media':      ((16, 1.8, 3.5), [(-8, 0, -1.75, 8, 1.8, 1.75)]),   # (29 Nov: hunt_house_props2's low unit, its top 1.8)
     'bookcase':   ((8, 12, 2.5), [(-4, 0, -1.25, 4, 12, 1.25)]),
     'shelfwide':  ((14, 9, 2.5), [(-7, 0, -1.25, 7, 9, 1.25)]),
     'hearth':     ((10, 0.6, 4), None),
@@ -326,7 +331,7 @@ KINDS = {
     'shoeisland': ((8, 4, 5), [(-4, 0, -2.5, 4, 4, 2.5)]),
     'rail':       ((12, 9, 2.5), None),            # hanging clothes
     'pooltable':  ((14, 5, 8), [(-7, 3.2, -4, 7, 5, 4), (-6, 0, -3, 6, 3.2, 3)]),
-    'tvwall':     ((12, 7, 0.6), None),
+    'tvwall':     ((9.6, 5.4, 0.6), None),          # (29 Nov: 9.6 x 5.4, under the cornice; was 12 x 7)
     'console':    ((8, 2.6, 3), [(-4, 0, -1.5, 4, 2.6, 1.5)]),
     'bench':      ((8, 3, 2.5), [(-4, 0, -1.25, 4, 3, 1.25)]),
     'coatrack':   ((6, 9, 1.5), None),
@@ -349,7 +354,7 @@ KINDS = {
     'swingset':   ((20, 13, 9), [(-10.4, 0, -4.0, -9.4, 12.5, 4.0), (9.4, 0, -4.0, 10.4, 12.5, 4.0)]),
     'tree':       ((30, 34, 30), [(-2, 0, -2, 2, 14, 2)]),
     'treebench':  ((12, 3, 12), None),
-    'shed':       ((22, 13, 16), [(-11, 0, -8, 11, 10, -7), (-11, 0, 7, -3, 10, 8), (3, 0, 7, 11, 10, 8), (-11, 0, -8, -10, 10, 8), (10, 0, -8, 11, 10, 8),
+    'shed':       ((22, 13, 16), [(-11, 0, -8, 11, 10, -7), (-11, 0, 7, -3, 10, 8), (3, 0, 7, 11, 10, 8), (-11, 0, -8, -10, 10, 8), (10, 0, -8, 11, 10, 8), (-3, 8.6, 7, 3, 10, 8),
                                   (-12, 10, -9, 12, 11.5, 9)]),
     'flowerbed':  ((20, 1.6, 4), [(-10, 0, -2, 10, 1.6, 2)]),
     'hedge':      ((20, 5, 4), [(-10, 0, -2, 10, 5, 2)]),
@@ -399,7 +404,7 @@ def rq(x, z, turn):
 # the fireplace on the west wall (the chimney outside, z 15..27), bookcases either side, the TV over the mantel; the sofa
 # faces it, the armchairs either end of the coffee table; the piano on the wall by the hall arch
 F('hearth', -55.5, 21, turn=1)
-F('tvwall', -57.6, 21, y=7.0, turn=1)
+F('tvwall', -57.6, 21, y=5.55, turn=1)          # (29 Nov, the owner: "tv is clipping the ceiling": over the lowered mantel, under the cornice)
 F('bookcase', -56.4, 11.5, turn=1); F('bookcase', -56.4, 30.5, turn=1)
 F('rug', -40, 21, turn=1)
 F('sofa3', -32, 21, turn=3)
@@ -487,7 +492,7 @@ F('media', 28.5, 9.25, y=U0, turn=2); F('tvwall', 28.5, 10.7, y=U0 + 4.5, turn=2
 # the playroom (x 13..58, z -40..-9)
 F('pooltable', 44, -26, y=U0, turn=0)
 F('media', 15.8, -32, y=U0, turn=1); F('tvwall', 13.4, -32, y=U0 + 4.5, turn=1)
-F('console', 18.8, -32, y=U0, turn=1, solid=False)
+F('console', 16.2, -29.0, y=U0 + 1.8, turn=1, solid=False)   # (29 Nov, the owner: "this dvd player is floating": on the media unit's top)
 F('sofa2', 24.5, -30.0, y=U0, turn=3)   # (27 Nov: 2 back from the balcony door's way through)
 F('toychest', 55.5, -36, y=U0, turn=3); F('beanbag', 28, -14, y=U0, turn=2); F('shelfwide', 50, -10.3, y=U0, turn=2)
 # the family bathroom (x -12..12, z -40..-24)
@@ -495,7 +500,7 @@ F('bathtub', 4.5, -36.5, y=U0, turn=1); F('vanity', -10, -30, y=U0, turn=1); F('
 # ---------------------------------------------------------------- the patio (x -60..52, z -64..-42) and the garden
 # (owner, 29 Nov: "can you remove the coins crown and cases from house hunt lobby map?") no store tables: the pergola
 # shades two patio seating groups, a round table and four chairs facing it each (the shop stays in the menu; the
-# HOUSE HUNT items are on the driveway's tables)
+# HOUSE HUNT items are on the back lawn's tables, ITEM_TABLES)
 STORE = []
 for gx in (-44.0, -19.0):
     F('patiotable', gx, -54.0, y=DECK)
@@ -509,6 +514,12 @@ for px in (PERGOLA['x0'], (PERGOLA['x0'] + PERGOLA['x1']) / 2, PERGOLA['x1']):
 F('grill', 34, -61, y=DECK, turn=0)
 F('patiotable', 26, -50, y=DECK); F('patiochair', 22, -50, y=DECK, turn=1); F('patiochair', 30, -50, y=DECK, turn=3)
 F('lounger', 40, -50, y=DECK, turn=0)
+# (29 Nov, the owner: "can the tables be in the back yard?") the item tables' row (HuntItems lays them at HuntConfig's
+# house `tables` = this spot): on the lawn east of the patio, facing the house, clear of the seating, the grill, the
+# trampoline and the play bay. Its footprint is solid here so the checks keep furniture and paths off it
+ITEM_TABLES = dict(x=60.0, z=-76.0, y=GROUND, yaw=180, w=46.0, d=6.0)
+box(ITEM_TABLES['x'] - ITEM_TABLES['w'] / 2, GROUND, ITEM_TABLES['z'] - ITEM_TABLES['d'] / 2,
+    ITEM_TABLES['x'] + ITEM_TABLES['w'] / 2, GROUND + 2.6, ITEM_TABLES['z'] + ITEM_TABLES['d'] / 2, 'furn_itemtables')
 TRAMP = dict(x=-24.0, z=-104.0, r=13.0, top=2.6, y=GROUND)      # the trampoline: its mat's centre, radius, top (HuntBuild's
 F('trampoline', TRAMP['x'], TRAMP['z'], y=GROUND)              #  round mat and padded ring are the hit shapes)
 F('tree', 54.0, -118.0, y=GROUND); F('treebench', 54.0, -118.0, y=GROUND)
@@ -704,8 +715,18 @@ def facing():
                 if bs:
                     first = (round(t, 1), bs[0][6]); break
             if kind == 'beanbag':
-                # (a beanbag may face the room: 4 studs of open floor in front of it)
-                if first is not None and first[0] < 4.0 and not first[1].startswith(FACE_TARGETS): bad.append((kind, cx, y, cz, turn, 'faces %s at %.1f' % (first[1], first[0])))
+                # (29 Nov, the owner: "bean bags around the map face the wall", the game room's by the pool table) a beanbag
+                # faces a TV, a table or a sofa within 12, or the room: its front the most open way (8+ studs of floor and
+                # no less than behind it)
+                def open_to(ddx, ddz):
+                    for k in range(1, 81):
+                        t = k * 0.25
+                        if [bb for bb in boxes_at(cx + ddx * (sz / 2 + t), y, cz + ddz * (sz / 2 + t), 0.2, 0.3, 4.5) if bb[6] != 'furn_' + kind]: return t
+                    return 20.0
+                fwd, back = open_to(dx, dz), open_to(-dx, -dz)
+                aimed = first is not None and first[1].startswith(FACE_TARGETS)
+                if not aimed and (fwd < 8.0 or fwd < back):
+                    bad.append((kind, cx, y, cz, turn, 'faces a wall: %.1f open ahead, %.1f behind' % (fwd, back)))
             elif first is None:
                 bad.append((kind, cx, y, cz, turn, 'faces nothing within 12'))
             elif not first[1].startswith(FACE_TARGETS) and not (first[1].startswith('furn_') and first[0] > 2.0):
@@ -751,6 +772,84 @@ def wall_mount():
     bw, bh = BOARD['size']
     ue = bw / 2 + 0.5 + 0.9
     test('board', bx, by, bz, [(bx - fx * 0.35 - fz * u, by + dy, bz - fz * 0.35 + fx * u) for u in (-ue, -bw / 2, 0.0, bw / 2, ue) for dy in (-bh / 2, bh / 2)])
+    return bad
+
+# (29 Nov, the owner's void strip in the garage) every wall's base meets the floor on both its faces: no floor top lower
+# than the wall's bottom by more than 0.05 (a slot under it shows the sky)
+FLOORISH = ('slab', 'garagefloor', 'grass', 'pavers', 'porch', 'porchstep', 'concrete', 'balcony', 'deck')
+def floor_top(x, z, below):
+    t = None
+    for b in SOLID:
+        if b[6] not in FLOORISH: continue
+        if b[0] <= x <= b[3] and b[2] <= z <= b[5] and below - 2.5 <= b[4] <= below + 0.06:   # (a floor at its foot: a step down at most)
+            t = b[4] if t is None else max(t, b[4])
+    return t
+def wall_base():
+    bad = []
+    for (axis, c0, c1, a0, a1, y0, holes) in WALLS:
+        a = a0 + 0.5
+        while a < a1 - 0.4:
+            if not any(h0 - 0.1 <= a <= h1 + 0.1 and hy0 <= y0 + 1.6 for (h0, h1, hy0) in holes):   # (not across a doorway)
+                for c in (c0 - 0.3, c1 + 0.3):
+                    x, z = (a, c) if axis == 'x' else (c, a)
+                    t = floor_top(x, z, y0)
+                    if t is not None and t < y0 - 0.05:
+                        bad.append((axis, round((c0 + c1) / 2, 1), round(a, 1), 'base %.2f over the floor at %.2f' % (y0, t))); break
+            a += 2.0
+    # one line per wall: the first gap found
+    seen, out = set(), []
+    for b in bad:
+        if (b[0], b[1]) in seen: continue
+        seen.add((b[0], b[1])); out.append(b)
+    return out
+
+# (29 Nov, the owner: "tv is clipping the ceiling") no piece reaches into the ceiling, its cornice (1 deep, 1 out from
+# the walls) or the beams and coffers (a mirror of hunt_house_models.ceilings()'s numbers)
+CEIL_LOW = [(bx - 0.9, 10.6, 2.0, bx + 0.9, 12.0, 40.0) for bx in (-52.0, -35.5, -19.0)] +            [(-58.0, 10.8, bz - 0.8, -13.0, 12.0, bz + 0.8) for bz in (11.0, 31.0)] +            [(a, 11.2, b, c, 12.0, d) for (a, b, c, d) in ((24, 14, 44, 15.2), (24, 28.8, 44, 30), (24, 14, 25.2, 30), (42.8, 14, 44, 30))] +            [(a, 10.8, b, c, 12.0, d) for (a, b, c, d) in ((24.5, -23.5, 43.5, -22.0), (24.5, -14.0, 43.5, -12.5), (24.5, -23.5, 26.0, -12.5),
+                                                        (42.0, -23.5, 43.5, -12.5), (14.0, -12.5, 24.5, -11.0), (14.0, -3.0, 24.5, -1.5), (23.0, -12.5, 24.5, -1.5))]
+def piece_box(kind, cx, y, cz, turn):
+    (sx, sy, sz), _ = KINDS[kind]
+    sy = sy * SQUASH.get(kind, 1.0)
+    hx, hz = (sz / 2, sx / 2) if turn % 2 else (sx / 2, sz / 2)
+    return (cx - hx, y, cz - hz, cx + hx, y + sy, cz + hz)
+def ceiling_check():
+    bad = []
+    for (kind, cx, y, cz, turn) in FURN:
+        x0, y0, z0, x1, y1, z1 = piece_box(kind, cx, y, cz, turn)
+        for r in ROOMS:
+            rx0, rz0, rx1, rz1 = r['r']
+            lv = LVY[r['lv']]
+            if not (rx0 <= cx <= rx1 and rz0 <= cz <= rz1 and lv - 0.5 <= y <= lv + CLEAR - 1): continue
+            top = lv + (13.0 if r['id'] == 'garage' else CLEAR)
+            near = x0 < rx0 + 1.0 or x1 > rx1 - 1.0 or z0 < rz0 + 1.0 or z1 > rz1 - 1.0
+            lim = top - (1.0 if near and r['id'] != 'garage' else 0.0)
+            if y1 > lim + 0.02: bad.append((kind, cx, y, cz, 'top %.2f over %s %.2f' % (y1, 'the cornice' if near else 'the ceiling', lim)))
+            if r['lv'] == 'G':
+                for (a, by0, b, c, by1, d) in CEIL_LOW:
+                    if x0 < c and x1 > a and z0 < d and z1 > b and y1 > by0 + 0.02:
+                        bad.append((kind, cx, y, cz, 'top %.2f into a beam at %.2f' % (y1, by0))); break
+            break
+    return bad
+# (29 Nov, the owner: "this dvd player is floating") a piece standing on another (y over its floor) rests on its top:
+# the highest hit box or furniture top under its middle is within 0.05 of its bottom
+ON_TOPS = {'media': 1.8}     # (tops where the drawn piece differs from its hit box)
+def resting_check():
+    bad = []
+    mounted = ('tvwall', 'coatrack', 'switch', 'lamp')
+    for (kind, cx, y, cz, turn) in FURN:
+        if kind in mounted: continue
+        floor = max((v for v in (GROUND, PATIO, DECK, G0, U0) if v <= y + 0.01), default=GROUND)
+        if y - floor < 0.05: continue
+        best = None
+        for (k2, x2, y2, z2, t2) in FURN:
+            if (k2, x2, z2) == (kind, cx, cz): continue
+            a0, b0, c0, a1, b1, c1 = piece_box(k2, x2, y2, z2, t2)
+            top = y2 + ON_TOPS.get(k2, b1 - y2)
+            if a0 <= cx <= a1 and c0 <= cz <= c1 and top <= y + 0.06: best = top if best is None else max(best, top)
+        for b in SOLID:
+            if b[6].startswith('furn_'): continue
+            if b[0] <= cx <= b[3] and b[2] <= cz <= b[5] and b[4] <= y + 0.06: best = b[4] if best is None else max(best, b[4])
+        if best is None or y - best > 0.05: bad.append((kind, cx, y, cz, 'bottom %.2f over %s' % (y, 'nothing' if best is None else '%.2f' % best)))
     return bad
 
 def spawn_check():
@@ -804,6 +903,12 @@ if __name__ == '__main__':
     print('FACING', len(_f), _f)
     _w = wall_mount()
     print('WALL MOUNT', len(_w), _w)
+    _b = wall_base()
+    print('WALL BASE', len(_b), _b)
+    _c = ceiling_check()
+    print('CEILING', len(_c), _c)
+    _r = resting_check()
+    print('RESTING', len(_r), _r)
     m, info = walk_check()
     print('\n'.join(info))
     print('ROOMS NOT REACHED %d %s' % (len(m), m))

@@ -824,10 +824,8 @@ def lights():
         K.cyl('hh_glow_' + rid, 'fff1dc', x, yc - 1.08, z, 1.45, 0.1, segs=24, bev=0.03, kind='neon')       # (judge round 2: it glows; its switch dims it)
         K.light('spot', x, yc - 1.3, z, (0, -1, 0), 2.0, rng, 130, 'ffdcb8'); LIGHTROOMS.append((rid, x, yc - 1.3, z))
     K.light('point', -54.6, 1.4, 21.0, (0, -1, 0), 1.8, 16.0, 0, 'ff9a52'); LIGHTROOMS.append(('living', -54.6, 1.4, 21.0))   # embers
-    # the stairwell's pendant: a drum shade hung from the upper ceiling over the void
-    K.cyl('hh_lamp', DARK, 8.0, 18.5, 24.4, 0.08, 6.5, segs=6, bev=0.02)
-    K.cyl('hh_lamp', 'e8e1d2', 8.0, 16.6, 24.4, 2.4, 2.2, segs=24, bev=0.25)
-    K.light('point', 8.0, 16.0, 24.4, (0, -1, 0), 0.8, 24.0, 0, 'ffe6c8'); LIGHTROOMS.append(('entry', 8.0, 16.0, 24.4))
+    # (29 Nov, the owner: "the ceiling light above the stairs should be removed": the stairwell's drum pendant on its long
+    # cord is gone; the hall and the landing light the stair)
     # wall lanterns either side of the glass doors to the patio
     for x in (-52.6, -27.4):
         K.B('hh_ext', DARK, x - 0.8, 7.2, -42.9, x + 0.8, 9.6, -42.0, bev=0.2)
