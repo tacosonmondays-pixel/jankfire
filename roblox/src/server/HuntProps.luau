@@ -29,7 +29,7 @@ local function sfx(name: string, at: BasePart, vol: number?)
 	task.delay(math.max(2, c.TimeLength + 0.5), function() c:Destroy() end)
 end
 
-local function prompt(at: BasePart, action: string, dist: number?): ProximityPrompt
+local function prompt(at: Instance, action: string, dist: number?): ProximityPrompt
 	local p = Instance.new("ProximityPrompt")
 	p.ActionText = action; p.ObjectText = ""
 	p.KeyboardKeyCode = Enum.KeyCode.F; p.GamepadKeyCode = Enum.KeyCode.ButtonX
@@ -51,7 +51,7 @@ local function roots(): { BasePart }
 end
 
 -- ------------------------------------------------------------------ doors
-type Door = { m: Model, hinge: BasePart, closed: CFrame, w: number, slide: number?, to: Vector3?, open: boolean, lastNear: number, tw: Tween?, pr: ProximityPrompt? }
+type Door = { m: Model, hinge: BasePart, closed: CFrame, w: number, slide: number?, step: number?, to: Vector3?, open: boolean, lastNear: number, tw: Tween?, pr: ProximityPrompt? }
 local function swingTo(d: Door, cf: CFrame, t: number)
 	if d.tw then d.tw:Cancel() end
 	local tw = TweenService:Create(d.hinge, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = cf })
@@ -67,7 +67,7 @@ local function openDoor(d: Door, from: Vector3)
 	local cf: CFrame
 	if d.slide then
 		-- (lift and slide: back off the fixed half's plane first, then along the track behind it)
-		local back = d.closed * CFrame.new(0, 0, -0.4)
+		local back = d.closed * CFrame.new(0, 0, -(d.step or 0.4))
 		swingTo(d, back, 0.12)
 		task.delay(0.12, function() if d.open then swingTo(d, back * CFrame.new(d.slide, 0, 0), P.doorOpen * 1.4) end end)
 		if d.pr then d.pr.ActionText = "CLOSE" end
@@ -89,7 +89,7 @@ local function shutDoor(d: Door)
 	if not d.open then return end
 	d.open = false
 	if d.slide then
-		local back = d.closed * CFrame.new(0, 0, -0.4)
+		local back = d.closed * CFrame.new(0, 0, -(d.step or 0.4))
 		swingTo(d, back, P.doorOpen * 1.4)
 		task.delay(P.doorOpen * 1.4, function() if not d.open then swingTo(d, d.closed, 0.12) end end)
 	else
@@ -211,22 +211,95 @@ local function props(pf: Instance, zone: BasePart?)
 				sfx("remote_click", tv, 0.5)
 			end)
 		elseif kind == "tap" and p:IsA("BasePart") then
+			-- (29 Nov, the owner: "sink isnt hollow it should be able to fill up with water, water comes out above the
+			-- faucet") the tap part sits at the spout's tip (props3): the stream falls from there to the bowl's floor, and
+			-- the bowl fills while it runs (a water part rising to its Fill height) and drains when it's turned off
 			local tap = p
 			local at = Instance.new("Attachment"); at.Name = "Spout"; at.Parent = tap
+			local bowl, bsz, fill = tap:GetAttribute("Bowl"), tap:GetAttribute("BowlSize"), tonumber(tap:GetAttribute("Fill"))
+			local drop = if typeof(bowl) == "CFrame" then math.max(0.3, tap.Position.Y - bowl.Position.Y) else 1.6
+			local v0, g = 2.5, 70
+			local fall = (-v0 + math.sqrt(v0 * v0 + 2 * g * drop)) / g -- (the seconds a drop takes to the bowl's floor)
 			local e = Instance.new("ParticleEmitter")
-			e.Name = "Water"; e.Enabled = false; e.Rate = 70; e.Lifetime = NumberRange.new(0.25, 0.35)
-			e.Speed = NumberRange.new(2, 3); e.SpreadAngle = Vector2.new(4, 4); e.Acceleration = Vector3.new(0, -70, 0)
-			e.EmissionDirection = Enum.NormalId.Bottom; e.Size = NumberSequence.new(0.18, 0.08)
-			e.Color = ColorSequence.new(Color3.fromRGB(196, 222, 236)); e.Transparency = NumberSequence.new(0.25, 0.6)
+			e.Name = "Water"; e.Enabled = false; e.Rate = 80; e.Lifetime = NumberRange.new(fall * 0.95, fall)
+			e.Speed = NumberRange.new(v0 - 0.3, v0 + 0.3); e.SpreadAngle = Vector2.new(2, 2); e.Acceleration = Vector3.new(0, -g, 0)
+			e.EmissionDirection = Enum.NormalId.Bottom; e.Size = NumberSequence.new(0.16, 0.1)
+			e.Color = ColorSequence.new(Color3.fromRGB(196, 222, 236)); e.Transparency = NumberSequence.new(0.25, 0.5)
 			e.LightEmission = 0.1; e.Parent = at
-			local running = false
-			prompt(tap, "TAP", 6).Triggered:Connect(function()
-				if running then return end
-				running = true
-				e.Enabled = true
-				sfx("hunt_tap", tap, 0.5)
-				task.delay(P.tap, function() e.Enabled = false; running = false end)
-			end)
+			local water: Part? = nil
+			if typeof(bowl) == "CFrame" and typeof(bsz) == "Vector3" and fill then
+				local w = Instance.new("Part")
+				w.Name = "Water"; w.Anchored = true; w.CanCollide = false; w.CanQuery = false; w.CanTouch = false; w.CastShadow = false
+				w.Material = Enum.Material.Glass; w.Color = Color3.fromRGB(150, 196, 214); w.Transparency = 1
+				w.Size = Vector3.new(bsz.X, 0.05, bsz.Z); w.CFrame = bowl * CFrame.new(0, 0.025, 0)
+				w.Parent = tap
+				water = w
+			end
+			local function level(): number
+				return if water and water.Transparency < 1 then water.Size.Y else 0
+			end
+			local function toLevel(h: number, t: number)
+				local w = water
+				if not (w and typeof(bowl) == "CFrame" and typeof(bsz) == "Vector3") then return end
+				local hh = math.max(0.05, h)
+				if h > 0.02 then w.Transparency = 0.35 end
+				local tw = TweenService:Create(w, TweenInfo.new(math.max(0.05, t), Enum.EasingStyle.Linear), { Size = Vector3.new(bsz.X, hh, bsz.Z), CFrame = bowl * CFrame.new(0, hh / 2, 0) })
+				tw:Play()
+				if h <= 0.02 then tw.Completed:Connect(function(st) if st == Enum.PlaybackState.Completed then w.Transparency = 1 end end) end
+			end
+			local on, gen = false, 0
+			local pr = prompt(tap, "TAP", 6)
+			local function turn(v: boolean)
+				on = v; gen += 1
+				local my = gen
+				e.Enabled = v
+				pr.ActionText = if v then "OFF" else "TAP"
+				if v then
+					sfx("hunt_tap", tap, 0.5)
+					if fill then toLevel(fill, (fill - level()) / fill * P.tapFill) end
+					task.delay(P.tapOn, function() if gen == my and on then turn(false) end end) -- (nobody leaves one running)
+				elseif fill then
+					toLevel(0, level() / fill * P.tapDrain)
+				end
+			end
+			pr.Triggered:Connect(function() turn(not on) end)
+		elseif kind == "hinged" and p:IsA("Model") then
+			-- (29 Nov, props3: the oven's door, the fridge's two doors, the freezer's lid, the toilet's lid) opens and
+			-- shuts on its prompt; its Open attribute drives it too (HuntFun opens the oven's door for a climb-in)
+			local m = p :: Model
+			local hinge = m.PrimaryPart
+			local leaf = m:FindFirstChild("Leaf") :: BasePart?
+			if not (hinge and leaf) then continue end
+			local closed = hinge.CFrame
+			local deg = math.rad(tonumber(m:GetAttribute("OpenDeg")) or 90)
+			local axis = m:GetAttribute("Axis")
+			local openCF = closed * (if axis == "y" then CFrame.Angles(0, deg, 0) elseif axis == "z" then CFrame.Angles(0, 0, deg) else CFrame.Angles(deg, 0, 0))
+			local inside = hinge:FindFirstChild("Inside") :: PointLight?
+			local fridge = string.sub(m.Name, 1, 6) == "Fridge"
+			local isOpen = false
+			local tw: Tween? = nil
+			local pr: ProximityPrompt? = nil
+			local function set(v: boolean)
+				if v == isOpen then return end
+				isOpen = v
+				if tw then tw:Cancel() end
+				local t = TweenService:Create(hinge, TweenInfo.new(if v then 0.35 else 0.45, Enum.EasingStyle.Quad), { CFrame = if v then openCF else closed })
+				tw = t
+				t:Play()
+				if inside then
+					if v then inside.Enabled = true else t.Completed:Connect(function(st) if st == Enum.PlaybackState.Completed and not isOpen then inside.Enabled = false end end) end
+				end
+				if pr then pr.ActionText = if v then "CLOSE" else "OPEN" end
+				if fridge then sfx("hunt_fridge", leaf, 0.45) else sfx(if v then "hunt_door_open" else "hunt_door_shut", leaf, 0.3) end
+				if m:GetAttribute("Open") ~= v then m:SetAttribute("Open", v) end
+			end
+			if not m:GetAttribute("NoPrompt") then
+				local q = prompt(leaf, "OPEN", 7)
+				q.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+				q.Triggered:Connect(function() set(not isOpen) end)
+				pr = q
+			end
+			m:GetAttributeChangedSignal("Open"):Connect(function() set(m:GetAttribute("Open") == true) end)
 		elseif kind == "toilet" and p:IsA("BasePart") then
 			local t = p
 			local busy = false
@@ -359,12 +432,13 @@ function HuntProps.wire(model: Instance): string
 		local to = m:GetAttribute("SwingTo")
 		local d: Door = { m = m, hinge = m.PrimaryPart, closed = m.PrimaryPart.CFrame, w = tonumber(m:GetAttribute("Width")) or 6,
 			slide = if type(slide) == "number" then slide else nil, to = if typeof(to) == "Vector3" then to else nil,
+			step = tonumber(m:GetAttribute("Step")),
 			open = false, lastNear = -math.huge }
 		-- (29 Nov, the owner: "doors in general open but you cant close them back") the leaf's prompt opens and closes it,
 		-- away from whoever pressed it; nothing opens or shuts a door on its own any more
 		local leaf = m:FindFirstChild("Leaf") :: BasePart?
 		if leaf then
-			local pr = prompt(leaf, "OPEN", 8)
+			local pr = prompt(leaf:FindFirstChild("Handle") or leaf, "OPEN", 8) -- (29 Nov: at the handle, the leaf's free edge)
 			pr.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 			pr.Triggered:Connect(function(who: Player)
 				if d.open then shutDoor(d) else

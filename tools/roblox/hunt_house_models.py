@@ -506,12 +506,7 @@ def door_frames():
             for (face, s) in ((c0, -1), (c1, +1)):
                 lo, hi = (face, face + s * 0.5) if s > 0 else (face + s * 0.5, face)
                 bx('hh_trim', WALNUT, a0 - 1.2, y1 - 0.1, lo, a1 + 1.2, y1 + 1.4, hi, bev=0.2)
-        if kind == 'slide':                                               # the fixed glass half (the moving half: hx_slide)
-            cm = (c0 + c1) / 2 + 0.35
-            am = (a0 + a1) / 2
-            bx('hh_win', GLASS, am, y0 + 0.4, cm - 0.1, a1 - 0.4, y1 - 0.4, cm + 0.1, bev=0.02)
-            for (u0, v0, u1, v1) in ((am, y0, a1, y0 + 0.5), (am, y1 - 0.5, a1, y1), (am, y0, am + 0.5, y1), (a1 - 0.5, y0, a1, y1)):
-                bx('hh_win', TRIM, u0, v0, cm - 0.25, u1, v1, cm + 0.25, bev=0.08)
+        # (29 Nov: the sliding door's fixed half, its frame, sill and head are props3's hx_slidefixed now, HuntBuild)
     # the front door's porch surround: pilasters and a head round the door and its side lights
     for x in (-8.2, 7.0):
         K.B('hh_ext', TRIM, x, 0, 42.0, x + 1.2, 10.8, 42.55, bev=0.15)
@@ -857,6 +852,10 @@ def furniture():
 def templates():
     import hunt_house_props2 as P2
     P2.templates2()                                        # (28 Nov: the grill's lid hx_grilllid and its coals hx_grillember)
+    # (29 Nov, the vehicles session's remodel 2: the toast, the oven door, the fridge's two doors, the sliding door's leaf
+    # and its fixed half, the piano keys, the toilet's seat and lid, the freezer's lid, the back doors 6 and 7 wide)
+    import hunt_house_props3 as P3
+    P3.templates3()
     T = 'hx_doorint'
     K.B(T, 'f2efe8', 0.05, 0, -0.2, 5.95, 9.45, 0.2, bev=0.1)
     for (u0, v0, u1, v1) in ((0.8, 5.2, 5.2, 8.6), (0.8, 0.8, 5.2, 4.4)):
@@ -881,11 +880,6 @@ def templates():
     K.B(T, FENCEB, 0.1, 0, -0.2, 5.9, 6.8, 0.2, bev=0.05)
     for v in (1.0, 5.6): K.B(T, '9d8569', 0.1, v, -0.45, 5.9, v + 0.6, -0.15, bev=0.1, segs=1)
     oriented(T, '9d8569', (0.4, 1.6, -0.3), norm((5.2, 4.0, 0)), norm((-4.0, 5.2, 0)), (0, 0, 1), 0, -0.3, -0.15, 6.4, 0.3, 0.15, bev=0.08)
-    T = 'hx_slide'
-    for (u0, v0, u1, v1) in ((0, 0, 10, 0.5), (0, 9.5, 10, 10), (0, 0, 0.5, 10), (9.5, 0, 10, 10)):
-        K.B(T, 'f2efe8', u0, v0, -0.25, u1, v1, 0.25, bev=0.08, segs=1)
-    K.B(T, GLASS, 0.5, 0.5, -0.1, 9.5, 9.5, 0.1, bev=0.02, kind='glass')
-    K.B(T, STEEL, 8.6, 3.5, 0.25, 8.9, 6.5, 0.55, bev=0.08, segs=1)
     T = 'hx_rollup'
     for k in range(4):
         v0 = k * 2.75
@@ -898,10 +892,6 @@ def templates():
     T = 'hx_ball'
     K.sphere(T, 'b26a40', 0, 0, 0, 1.2, 20, 12)
     K.B(T, '3a2c24', -1.22, -0.06, -1.22, 1.22, 0.06, 1.22, bev=0.0, segs=1) if False else None
-    T = 'hx_fridgedoor'
-    fs = L.FRIDGE_SY                                       # (28 Nov: the fridge brought down; its door with it)
-    K.B(T, APPLIANCE, 0.05, 0, 0, 5.75, 5.0 * fs, 0.32, bev=0.15)
-    K.B(T, STEEL, 5.0, 0.6 * fs, 0.32, 5.3, 3.6 * fs, 0.55, bev=0.05, segs=1)
     T = 'hx_switch'
     K.B(T, 'f5f2eb', -0.35, -0.55, 0, 0.35, 0.55, 0.12, bev=0.05, segs=1)
     K.B(T, 'e3ded3', -0.15, -0.25, 0.1, 0.15, 0.25, 0.2, bev=0.04, segs=1)
@@ -940,8 +930,10 @@ def hunt_luau():
     tvs = [(cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k == 'tvwall']
     o.append('\t\t-- the TVs (their screen faces the turn\'s front): x, y, z, turn')
     o.append('\t\ttvs = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in tvs))
-    fr = [(cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k == 'fridge']
-    o.append('\t\tfridges = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in fr))
+    # (29 Nov: the props3 pieces with working parts: HuntBuild.pieces3 hangs their doors, lids, slices, spouts and keys)
+    p3 = [(k, cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k in L.P3_LIVE]
+    o.append('		-- the props3 pieces with working parts: kind, x, y, z, turn')
+    o.append('		p3 = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in p3))
     # (owner, 28 Nov: the fun props: the washing machines, the oven, the coffee maker, the grill, the shower, the toaster; HuntFun)
     fun = [(k, cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k in ('washer', 'stove', 'grill', 'shower', 'coffeemaker', 'toaster')]
     o.append('		fun = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in fun))

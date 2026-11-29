@@ -799,6 +799,10 @@ def draw(kind, cx, y, cz, turn, tab=None):
     import hunt_house_layout as L
     # (28 Nov, the vehicles session: the furniture at the avatar's scale, the beanbag, the grill: hunt_house_props2)
     import hunt_house_props2 as P2
+    # (29 Nov, the vehicles session's remodel 2: hunt_house_props3 draws these first, at their real heights)
+    import hunt_house_props3 as P3
+    if kind in P3.DRAW3:
+        P3.DRAW3[kind](Tr(cx, y, cz) @ Ry(turn * math.pi / 2)); return
     if kind not in L.SQUASH and P2.draw2(kind, cx, y, cz, turn, tab):
         if kind == 'storetable' and tab in ('vip', 'coins', 'cases'):
             storegoods(Tr(cx, y, cz) @ Ry(turn * math.pi / 2), tab, P2.STORE_TOP)

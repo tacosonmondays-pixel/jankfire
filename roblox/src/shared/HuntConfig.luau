@@ -93,9 +93,19 @@ H.ANIMS = {
 H.BOUNCE = { base = 42, keep = 0.92, boost = 14, max = 96, gap = 0.18 }
 
 -- ------------------------------------------------------------------ the house's props
+-- THE HOUSE's piano (29 Nov, the owner: "can you make the piano better modeled with keys that work, and it can be
+-- playable?"): one recorded note per key, C4..C6 (Roblox Creator Store audio by the verified creator I_AmKota, free;
+-- never code-made sound). HuntPiano plays each key's own note at the key, for everyone near
+H.PIANO = {
+	notes = { ["C4"] = 78413131279275, ["C#4"] = 72998150378307, ["D4"] = 105581334194673, ["D#4"] = 86516725681894, ["E4"] = 132881598286319, ["F4"] = 133575380950758, ["F#4"] = 126196495975202, ["G4"] = 114434657963330, ["G#4"] = 133080223235416, ["A4"] = 136348068040461, ["A#4"] = 128661535499577, ["B4"] = 128462707908914, ["C5"] = 121997668450827, ["C#5"] = 121413839180669, ["D5"] = 90740749235134, ["D#5"] = 113030261877109, ["E5"] = 140406182404884, ["F5"] = 119631153742000, ["F#5"] = 70828942309686, ["G5"] = 131269431485825, ["G#5"] = 118262323318899, ["A5"] = 125853393278154, ["A#5"] = 99745152176175, ["B5"] = 138660648674060, ["C6"] = 110812706317973 },
+	volume = 0.6, near = 70, -- (its loudness; heard this far)
+	perSecond = 24, -- (the server's cap on one player's notes)
+}
+
 H.PROPS = {
 	doorOpen = 0.32, doorReach = 7.5, doorShut = 3.0, -- (a door swings open as you walk into it, shuts this long after)
 	tap = 4.0, -- (a tap runs this long)
+	tapFill = 5.0, tapDrain = 3.0, tapOn = 25.0, -- (29 Nov: an empty bowl fills in tapFill, a full one drains in tapDrain; a tap left on shuts itself after tapOn)
 	fridge = 4.0,
 	rollup = 1.6, -- (the garage door's travel)
 	ballHome = 12.0, -- (the ball goes home this long after it leaves the lot)

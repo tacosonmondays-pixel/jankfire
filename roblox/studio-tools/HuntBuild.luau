@@ -126,12 +126,36 @@ local function doors(H: any, O: Vector3, tf: Folder, into: Folder): number
 		leaf:SetAttribute("Mat", "wood")
 		local lw = Instance.new("WeldConstraint"); lw.Part0 = hinge; lw.Part1 = leaf; lw.Parent = leaf
 		local tname = TEMPLATE[d.kind] or "hx_doorint"
-		-- (29 Nov, the owner: "sliding door isnt flush with the static door") the sliding glass door's moving half shut in
-		-- the wall's own plane beside the fixed half; HuntProps steps it back before it slides (lift and slide)
+		-- (29 Nov, props3: the half-glazed back door drawn to its opening, 6 or 7 wide)
+		if d.kind == "back" and tf:FindFirstChild("hx_doorback6") then tname = if w >= 6.9 then "hx_doorback7" else "hx_doorback6" end
+		-- (29 Nov, the owner: "sliding door isnt flush with the static door") props3's sliding door: the leaf shut in one
+		-- plane with the fixed half (hx_slidefixed: the panel, one frame round the opening, the sill's two rails, the
+		-- head), in doors()' own frame; HuntProps steps it back, then slides it behind the fixed panel
 		local tat = at
-		hang(tf, tname, tat, m, hinge, Vector2.new(leafW, h))
+		hang(tf, tname, tat, m, hinge, if d.kind == "slide" then nil else Vector2.new(leafW, h))
+		if d.kind == "slide" then
+			local fx = tf:FindFirstChild("hx_slidefixed")
+			if fx then
+				local fm = Instance.new("Model"); fm.Name = "Fixed"
+				for _, q in fx:GetDescendants() do
+					if q:IsA("BasePart") then
+						local c = q:Clone(); c.CFrame = tat * q.CFrame; c.Anchored = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
+						c.Parent = fm
+					end
+				end
+				fm.Parent = m
+				-- (its hit box: the fixed panel's half of the opening)
+				local fb = part(m, "FixedBox", at * CF(leafW + leafW / 2, h / 2, 0), V3(leafW, h, 0.4), true)
+				fb:SetAttribute("Mat", "glass")
+			end
+		end
+		-- (29 Nov, the owner: "sliding door handle is on the wrong side!") where the hand goes: the leaf's free edge (a
+		-- hinged leaf's far end from its hinge; the sliding leaf's open end, away from the fixed panel); the prompt sits here
+		local hand = Instance.new("Attachment"); hand.Name = "Handle"
+		hand.Position = V3(if d.kind == "slide" then -leafW / 2 + 0.45 else leafW / 2 - 0.45, math.min(4.55, h - 0.5) - h / 2, 0)
+		hand.Parent = leaf
 		m:SetAttribute("Kind", d.kind); m:SetAttribute("Width", leafW); m:SetAttribute("Id", d.id)
-		if d.kind == "slide" then m:SetAttribute("Slide", leafW) end
+		if d.kind == "slide" then m:SetAttribute("Slide", 9.6); m:SetAttribute("Step", 0.35) end
 		if d.kind == "front" then m:SetAttribute("Front", true) end
 		-- (28 Nov: a gate swings only its own way; the other way its leaf ran along the side fence)
 		if d.kind == "gate" then m:SetAttribute("SwingTo", if d.axis == "x" then V3(0, 0, d.swing) else V3(d.swing, 0, 0)) end
@@ -203,7 +227,7 @@ local function props(H: any, O: Vector3, tf: Folder, into: Folder): string
 	local nt, nw, nf, nl = 0, 0, 0, 0
 	for _, t in H.tvs do -- the screen: a thin panel just proud of the TV's dark screen (HuntProps lights it)
 		local at = turnCF(t[1], t[2], t[3], t[4], O)
-		local s = part(into, "TV", at * CF(0, 3.5, 0.62), V3(11.0, 6.0, 0.08)) -- (0.62: clear of the TV mesh's own screen, round 7)
+		local s = part(into, "TV", at * CF(0, 2.7, 0.62), V3(8.4, 4.3, 0.08)) -- (0.62: clear of the TV mesh's own screen, round 7; 29 Nov: the 9.6 x 5.4 TV's glass)
 		s.Transparency = 0; s.Material = Enum.Material.Neon; s.Color = Color3.fromRGB(100, 110, 122); s.CanQuery = false -- (rounds 6-9: a lit slate glow, never a black slab)
 		s:SetAttribute("Kind", "tv")
 		nt += 1
@@ -228,23 +252,7 @@ local function props(H: any, O: Vector3, tf: Folder, into: Folder): string
 			b.Parent = into
 		end
 	end
-	for _, f in H.fridges do -- the fridge's upper door: hinged at its front edge (the fridge's local -x side)
-		local fs = B.FRIDGE_SY -- (28 Nov: the fridge brought down to 8.5 studs, the layout's SQUASH; its door with it)
-		local at = turnCF(f[1], f[2], f[3], f[4], O) * CF(-2.85, 6.8 * fs, 2.2)
-		local m = Instance.new("Model"); m.Name = "Fridge"
-		local hinge = part(m, "Hinge", at, V3(0.4, 0.4, 0.4))
-		m.PrimaryPart = hinge
-		local leaf = part(m, "Leaf", at * CF(2.85, 2.5 * fs, 0.16), V3(5.7, 5.0 * fs, 0.32), true)
-		leaf.Anchored = false; leaf.Massless = true
-		local w = Instance.new("WeldConstraint"); w.Part0 = hinge; w.Part1 = leaf; w.Parent = leaf
-		hang(tf, "hx_fridgedoor", at, m, hinge)
-		local light = Instance.new("PointLight"); light.Name = "Inside"; light.Range = 9; light.Brightness = 0.8
-		light.Color = hex("e8f2ff"); light.Enabled = false; light.Parent = hinge
-		m:SetAttribute("Kind", "fridge")
-		m.Parent = into
-		nf += 1
-	end
-	return ("%d TVs, %d taps, %d fridge, %d toilets, the ball"):format(nt, nw, nf, nl)
+	return ("%d TVs, the ball"):format(nt)
 end
 
 -- the seats: the cushion top of each, local to the piece (its front +z); several on a sofa or a bench
@@ -318,11 +326,11 @@ end
 -- the architecture through W.import("HuntHouse", ARCH) as any arena, then the furniture and the moving pieces with
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
-B.ARCH = 104259717381139 -- (hunt_arch17, 29 Nov: the hall's board 7.4 wide, clear of the arch's casing; hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
-B.FURN = 92483882650104 -- (hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+B.ARCH = 136760859492570 -- (hunt_arch18, 29 Nov: the owner's second walk-through: the stair's back end closed, the stairwell pendant gone, the garage wall to the lawn line, the sliding door's old fixed glass gone; hunt_arch17, 29 Nov: the hall's board 7.4 wide, clear of the arch's casing; hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
+B.FURN = 135935890076975 -- (hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 133140881050625 -- (hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
-B.FRIDGE_SY = 8.5 / 12 -- (tools/roblox/hunt_house_layout.py SQUASH.fridge: keep the two equal)
+B.FRIDGE_SY = 1 -- (29 Nov: props3 draws the fridge at its real 8.5; its two doors are pieces3's)
 local MAT = { plastic = Enum.Material.SmoothPlastic, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = Enum.Material.SmoothPlastic }
 local SEE = { glass = 0.35, water = 0.25 }
 function B.importExtra(id: number?): string
@@ -580,6 +588,106 @@ function B.importIntroExtra(id: number?): string
 		if bad > 0 then ", " .. bad .. " unnamed" else "", table.concat(names, ", "))
 end
 
+-- ------------------------------------------------------------------ the props3 pieces' working parts (29 Nov)
+-- (the vehicles session's hunt_house_props3; its numbers in PolishBackup.HuntProps3Data) each moving piece's template
+-- hung on a hinge part (HuntProps opens and shuts it: Kind "hinged", Axis, OpenDeg; its Open attribute drives it), the
+-- toaster's slices, a spout part at each tap's tip with its bowl (HuntProps fills and drains it), the toilet's flush
+-- lever, and the piano's 25 keys and its bench (HuntPiano plays it)
+local function tplBox(tf: Folder, name: string): (Vector3, Vector3)
+	local tpl = tf:FindFirstChild(name)
+	local lo, hi = V3(math.huge, math.huge, math.huge), V3(-math.huge, -math.huge, -math.huge)
+	for _, d in (if tpl then tpl:GetDescendants() else {}) do
+		if d:IsA("BasePart") then
+			local h = d.Size / 2
+			for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+				local c = d.CFrame * V3(sx * h.X, sy * h.Y, sz * h.Z)
+				lo = lo:Min(c); hi = hi:Max(c)
+			end end end
+		end
+	end
+	if lo.X == math.huge then return V3(0, 0, 0), V3(1, 1, 1) end
+	return (lo + hi) / 2, hi - lo
+end
+local function hingedAt(tf: Folder, tname: string, at: CFrame, into: Instance, name: string, axis: string, deg: number, prompt: boolean): Model
+	local m = Instance.new("Model"); m.Name = name
+	local hinge = part(m, "Hinge", at, V3(0.3, 0.3, 0.3))
+	m.PrimaryPart = hinge
+	local c, sz = tplBox(tf, tname)
+	local leaf = part(m, "Leaf", at * CF(c), V3(math.max(sz.X, 0.3), math.max(sz.Y, 0.3), math.max(sz.Z, 0.3)), true)
+	leaf.Anchored = false; leaf.Massless = true
+	local w = Instance.new("WeldConstraint"); w.Part0 = hinge; w.Part1 = leaf; w.Parent = leaf
+	hang(tf, tname, at, m, hinge)
+	m:SetAttribute("Kind", "hinged"); m:SetAttribute("Axis", axis); m:SetAttribute("OpenDeg", deg)
+	if not prompt then m:SetAttribute("NoPrompt", true) end
+	m.Parent = into
+	return m
+end
+local function boxCF(piece: CFrame, b: { number }): (CFrame, Vector3)
+	return piece * CF((b[1] + b[4]) / 2, b[2], (b[3] + b[6]) / 2), V3(b[4] - b[1], 0, b[6] - b[3])
+end
+local function spout(into: Instance, piece: CFrame, tip: Vector3, bowl: { number }, full: number): BasePart
+	local a = part(into, "Tap", piece * CF(tip), V3(0.3, 0.3, 0.3))
+	a:SetAttribute("Kind", "tap")
+	local floorCF, size = boxCF(piece, bowl)
+	a:SetAttribute("Bowl", floorCF); a:SetAttribute("BowlSize", V3(size.X - 0.1, 0, size.Z - 0.1))
+	a:SetAttribute("Fill", math.max(0.1, full - bowl[2]))
+	return a
+end
+local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder): string
+	local mod = ServerStorage:FindFirstChild("PolishBackup") and ServerStorage.PolishBackup:FindFirstChild("HuntProps3Data")
+	if not mod then return "no HuntProps3Data" end
+	local D = require(mod:Clone()) :: any
+	local n = { door = 0, tap = 0, key = 0 }
+	for _, p in (H.p3 or {}) do
+		local kind = p[1]
+		local piece = turnCF(p[2], p[3], p[4], p[5], O)
+		if kind == "stove" then
+			hingedAt(tf, "hx_ovendoor", piece * CF(D.OVEN.hinge), into, "OvenDoor", "x", D.OVEN.open_deg, true); n.door += 1
+		elseif kind == "fridge" then
+			for _, k in { "top", "bottom" } do
+				local f = D.FRIDGE[k]
+				local m = hingedAt(tf, f.template, piece * CF(f.hinge), into, if k == "top" then "FridgeTop" else "FridgeBottom", "y", D.FRIDGE.open_deg, true)
+				local light = Instance.new("PointLight"); light.Name = "Inside"; light.Range = 9; light.Brightness = 0.8
+				light.Color = hex("e8f2ff"); light.Enabled = false; light.Parent = m.PrimaryPart
+				n.door += 1
+			end
+		elseif kind == "freezer" then
+			hingedAt(tf, D.FREEZER.lid, piece * CF(D.FREEZER.hinge), into, "FreezerLid", "x", D.FREEZER.open_deg, true); n.door += 1
+		elseif kind == "toilet" then
+			-- the lid opens (onto the hollow bowl and its water); the seat stays down; the lever flushes
+			hingedAt(tf, D.TOILET.seat, piece * CF(D.TOILET.hinge), into, "ToiletSeat", "x", D.TOILET.seat_open, false)
+			hingedAt(tf, D.TOILET.lid, piece * CF(D.TOILET.hinge), into, "ToiletLid", "x", D.TOILET.lid_open, true); n.door += 1
+			local f = part(into, "Toilet", piece * CF(D.TOILET.lever), V3(0.8, 0.8, 0.8))
+			f:SetAttribute("Kind", "toilet")
+		elseif kind == "sinkunit" then
+			spout(into, piece, D.SINK.spout, D.SINK.bowl, D.SINK.full); n.tap += 1
+		elseif kind == "basin" then
+			spout(into, piece, D.BASIN.spout, D.BASIN.bowl, D.BASIN.full); n.tap += 1
+		elseif kind == "vanity" then
+			for i, tip in D.VANITY.spouts do spout(into, piece, tip, D.VANITY.bowl_boxes[i], D.VANITY.full); n.tap += 1 end
+		elseif kind == "bathtub" then
+			spout(into, piece, D.BATH.spout, D.BATH.bowl, D.BATH.full); n.tap += 1
+		elseif kind == "piano" then
+			local pm = Instance.new("Model"); pm.Name = "Piano"
+			pm:SetAttribute("Kind", "piano")
+			for i, k in D.PIANO.keys do
+				local at = piece * CF(k.x, k.y, k.z)
+				local root = part(pm, "Key" .. i, at, V3(0.2, 0.2, 0.2))
+				root:SetAttribute("Note", k.note); root:SetAttribute("Index", i); root:SetAttribute("Black", k.black)
+				hang(tf, if k.black then "hx_pkey_b" else "hx_pkey_w", at, root, root)
+				n.key += 1
+			end
+			-- the bench: a HubSeat (its LookVector the way you face: at the keys)
+			local pos = (piece * CF(0, 1.5, 3.9)).Position
+			local bench = part(pm, "Bench", CFrame.lookAt(pos, pos + piece.LookVector), V3(2.0, 0.2, 2.0))
+			bench:SetAttribute("Piano", true)
+			CollectionService:AddTag(bench, "HubSeat")
+			pm.Parent = into
+		end
+	end
+	return ("props3: %d doors and lids, %d taps, %d piano keys"):format(n.door, n.tap, n.key)
+end
+
 function B.build(): string
 	local L = layout()
 	local H = L.hunt
@@ -599,7 +707,9 @@ function B.build(): string
 	table.insert(out, rollup(H, O, tf, folder(hf, "Garage")))
 	local ns, nl = switches(H, O, tf, root, folder(hf, "Switches"))
 	table.insert(out, ("%d switches, %d lights by room"):format(ns, nl))
-	table.insert(out, props(H, O, tf, folder(hf, "Props")))
+	local pf = folder(hf, "Props")
+	table.insert(out, props(H, O, tf, pf))
+	table.insert(out, pieces3(H, O, tf, pf))
 	local tables = folder(hf, "Tables")
 	for _, t in H.tables do
 		local p = part(tables, "Table", CFrame.lookAt(O + V3(t[2], t[3] + 1.9, t[4] + 3.4), O + V3(t[2], t[3] + 1.9, t[4] + 10)), V3(9, 4, 1)) -- (28 Nov: the tables' top 3.1)
@@ -631,6 +741,12 @@ function B.build(): string
 		local piece = turnCF(f[2], f[3], f[4], f[5], O)
 		local p = part(ff, "Fun", piece * CF(0, sz.Y / 2, 0), sz)
 		p:SetAttribute("Kind", f[1])
+		if f[1] == "toaster" then
+			-- (29 Nov, props3) the two slices down in their slots (HuntFun pops them and hands one over)
+			local mod = ServerStorage:FindFirstChild("PolishBackup") and ServerStorage.PolishBackup:FindFirstChild("HuntProps3Data")
+			local D = if mod then (require(mod:Clone()) :: any) else nil
+			if D then for i, v in D.TOASTER.toast_down do cloneAt("hx_toast", piece * CF(v), p, "Toast" .. i) end end
+		end
 		if f[1] == "grill" then
 			-- (the vehicles session's barrel grill: its lid hangs on its own hinge line; its coals glow while the fire's on)
 			cloneAt("hx_grilllid", piece * CF(-0.4, 3.0, -1.2), p, "Lid")

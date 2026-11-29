@@ -186,7 +186,17 @@ local function setupOven(anchor: BasePart)
 		if not (ch and r) then return end
 		busy = true
 		p:SetAttribute("HuntFun", "oven")
-		sfx("hunt_door_open", anchor, 0.5)
+		-- (29 Nov, the owner: "oven doesnt open") props3's door, hinged on its bottom edge, drops open for it (HuntProps)
+		local door: Instance? = nil
+		local house = anchor:FindFirstAncestorWhichIsA("Model")
+		local bd = 8.0
+		for _, d in (if house then house:GetDescendants() else {}) do
+			if d:IsA("Model") and d.Name == "OvenDoor" and d.PrimaryPart then
+				local dd = (d.PrimaryPart.Position - anchor.Position).Magnitude
+				if dd < bd then door, bd = d, dd end
+			end
+		end
+		if door then door:SetAttribute("Open", true) else sfx("hunt_door_open", anchor, 0.5) end
 		-- in: hidden inside the cabinet a moment (not a hiding spot: straight back out)
 		local saved: { [BasePart]: number } = {}
 		for _, d in ch:GetDescendants() do
@@ -199,7 +209,7 @@ local function setupOven(anchor: BasePart)
 		for d, v in saved do if d.Parent then (d :: any).Transparency = v end end
 		r.Anchored = false
 		outFront(p, anchor, 2.2)
-		sfx("hunt_door_shut", anchor, 0.5)
+		if door then task.delay(0.6, function() if door and door.Parent then door:SetAttribute("Open", false) end end) else sfx("hunt_door_shut", anchor, 0.5) end
 		puff(anchor, Color3.fromRGB(70, 66, 62), 14, 1.2)
 		-- sooty: a dark cartoon tint everyone sees for a few seconds (Occluded: never through walls)
 		local hl = Instance.new("Highlight")
@@ -413,11 +423,19 @@ end
 -- ------------------------------------------------------------------------------------------------------- the toaster
 local function setupToaster(anchor: BasePart)
 	local f = anchor.CFrame
-	local slices = {}
-	for _, x in { -0.4, 0.4 } do
-		local s = part({ Name = "Toast", Size = Vector3.new(0.25, 0.8, 0.8), Color = Color3.fromRGB(196, 146, 88),
-			CFrame = f * CFrame.new(x, anchor.Size.Y / 2 - 0.45, 0) }, anchor)
-		table.insert(slices, s)
+	-- (29 Nov, props3) the slices: HuntBuild's two hx_toast models in the slots (Toast1, Toast2), else two plain ones;
+	-- every part of them pops up together
+	local slices: { BasePart } = {}
+	for i = 1, 2 do
+		local t = anchor:FindFirstChild("Toast" .. i)
+		if t and t:IsA("Model") then for _, d in t:GetDescendants() do if d:IsA("BasePart") then table.insert(slices, d) end end end
+	end
+	if #slices == 0 then
+		for _, x in { -0.4, 0.4 } do
+			local s = part({ Name = "Toast", Size = Vector3.new(0.25, 0.8, 0.8), Color = Color3.fromRGB(196, 146, 88),
+				CFrame = f * CFrame.new(x, anchor.Size.Y / 2 - 0.45, 0) }, anchor)
+			table.insert(slices, s)
+		end
 	end
 	local busy = false
 	local downs = {}
@@ -437,7 +455,7 @@ local function setupToaster(anchor: BasePart)
 		task.wait(2)
 		sfx("loot_pop", anchor, 0.5)
 		for i, sl in slices do
-			TweenService:Create(sl, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = downs[i] * CFrame.new(0, 0.55, 0) }):Play()
+			TweenService:Create(sl, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = downs[i] + f.UpVector * 0.5 }):Play()
 		end
 		tp.ActionText = "Take"; tp:SetAttribute("Ready", true); tp.Enabled = true
 		busy = false
