@@ -444,7 +444,7 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	if sc.lines2d or slk > 0 then speedLines(sc, slk, 1, w) end
 	if sc.lines2d then sc.lines2d.g.Enabled = slk > 0 end
 	dust(sc, s.kg, w, (fi >= 68 and fi < 74) or (fi >= 94 and fi < 139))
-	dust(sc, s.vg, w, fi >= 100 and fi < 139)
+	dust(sc, s.vg, w, fi >= 100 and fi < 139 and not sc.vHidden) -- (his steps' dust stays off while he is hidden: the rush starts at his feet)
 	-- 7 THE PASS: two ink afterimages of the killer, a moment behind
 	if fi >= 131 and fi < 139 then -- (the blitz's last strides: ink copies a beat behind her)
 		Fx.afterimages(sc, s, fi)
@@ -455,7 +455,9 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	-- next frame with action lines out of the contact, then the whip in colour;
 	-- 12 THE CUT LANDS: two-tone for its first 2 frames
 	local hit, inv = false, false
-	if fi >= 139.5 and fi < 141 then
+	-- (29 Nov: the hit-stop opens in colour - the reference's beat, the blade huge across the lens - and the ink punch
+	-- lands on its last part, its inverse as she bursts on)
+	if fi >= 140 and fi < 141 and not (sc.holdT ~= nil and sc.holdT < 0.17) then
 		hit = true
 		inv = fi >= 140.4
 		local ctr = if vL then vL.Position:Lerp(guard, 0.5) else guard

@@ -68,7 +68,7 @@ def main(take_p, scan_p, out_p):
     # ---------------------------------------------------------------- the shots: (first frame, name, anchor, weight)
     # (27 Nov, round 3: THE PASS - his run, visibly jogging - is gone; the flash-step runs on to the slice)
     SHOTS = [(0, 'THE GRIP', 'mouth', 1.0), (16, 'THE DRAW', 'kUT', 0.8), (56, 'THE LENGTH', 'kH', 0.3), (82, 'THE TIP', 'vH', 1.0),
-             (94, 'THE COIL', 'kLT', 1.0), (120, 'THE RUSH', 'kLT', 0.0), (139, 'THE SLICE', 'kLT', 0.0),
+             (94, 'THE COIL', 'kLT', 1.0), (120, 'THE RUSH', 'kLT', 0.0), (139, 'THE SLICE', 'kRH', 1.0),
              (141, 'THE WHIP', 'kLT', 0.0),
              (145, 'THE PATH', 'kLT', 0.0), (161, 'STILLNESS', 'vH', 1.0), (181, 'THE SHEATHE', 'kUT', 0.7),
              (207, 'THE CUT LANDS', 'vUT', 0.8), (221, 'THE END', 'kH', 0.5)]
@@ -164,7 +164,9 @@ def main(take_p, scan_p, out_p):
     for f in range(a, b + 1):
         # (the lens out along the blade's outer half, looking back along it to the guard: the near blade huge, her hand
         # 3 studs off and out of the way - an earlier spot by the guard was filled by her arm)
-        L[f] = look([3.0, -0.1, -27.8], P['guard'][140], roll_deg=0.0, fov=85)
+        # (29 Nov, in game: at 0.64 studs the game's slim katana was a thin line beside her silhouette - 0.42 now, held to
+        # her real right hand, kRH, so the lens keeps its place against the real blade on any avatar)
+        L[f] = look([3.0, -0.4, -27.6], P['guard'][140], roll_deg=-30.0, fov=80)
     # 8 THE WHIP (the reference's overshoot): she bursts at the lens - her body fills it - and the lens is flung back and up
     # the lane away from her, turning to watch her skid in to her landing, small in the frame
     a, b = span(7)

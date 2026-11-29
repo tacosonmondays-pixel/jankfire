@@ -334,6 +334,25 @@ rotating angles strong leg perspective" and "instead of lightning, theyre petals
   - In Studio v1548; the pool's ripple crests doubled after it (see-through 0.5, tint 190/205/235: the night dims a
     texture with its part, and at 0.72 they only showed in the brighter lenses), v1553. Film: notes
     `video/tidecrest_katana_finisher_round4b(_small).mp4`. Sheet: `finisher-boards/tidecrest_round4b_before_after.jpg`.
+- **Round 5, the slash (29 Nov).** The owner sent a slash clip: "This is the dynamic and perspective I wanted for the
+  slash can we retry it like this but instead of daggers it's our katana?" We took its camera language, not its look.
+  The dash-slash (take f120-144) is four shots (`tide_lens.py` spans 5-7):
+  - **THE RUSH** is the victim's view. She vanishes off the coil. A lens a hand off the floor at his feet pans the empty
+    lane and the pool round to face her (f120-127, 0.3 speed), rising to his eyes. She shows far off and rushes straight
+    at it. `FinisherPro` hides his body (`sc.vHidden`, LocalTransparencyModifier; `fadeOccluders` keeps his
+    accessories hidden) for THE RUSH and THE SLICE. While he is hidden, his dust is off (it covered the low lens) and
+    `twoTone` skips his outline.
+  - **THE SLICE** is the hit-stop (0.3 s, `HOLDS` 140.0): the take's f140 blade, with the lens 0.4 studs off its outer
+    half at [3.0, -0.4, -27.6], roll -30, fov 80, anchored on her right hand (`kRH`). The katana is the frame's main
+    shape, a thick diagonal through the middle, with her body cropped behind. The lens was found by a grid search over
+    position, aim, roll and fov on the take's own blade. The first lens (0.6 studs, the far side) had her arm over the
+    blade. The hold shows the colour frame for 0.17 s, then the ink frame and its inverse (`burstLines` from f140).
+  - **THE WHIP** (f141): her body fills the lens, which is flung back and up the lane to watch her land, small.
+  - Cues: swings at 127/136/138, `round_end` and the sakura hit at 140. Shake RUSH 0.6 / WHIP 1.8, bump at 140.
+    The scene is 16.74 s. Offline previews: `tide_fk_render.py --timeline=<lens json> --hidev=120-141`.
+  - In Studio v1657 (push F). Cold-run film at 60 fps, worst frame 36 ms, prewarm 81 assets in 0.29 s.
+  - **Trap, the recorder:** Studio empties `tmp-capture-storage/mcp` when Play stops. Copy a `video_capture` MP4 out
+    before you stop Play. The first slash film was lost this way.
 - **The effects (FinisherProFx `coilAndDash`):**
   - petals gathering into a slow swirl round him as he sinks, on take time so the slow motion slows them;
   - a gold glint along the blade at the held breath;
