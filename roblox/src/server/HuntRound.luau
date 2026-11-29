@@ -319,7 +319,7 @@ local function cleanup()
 	end
 	for _, sm in g.standins do if sm.Parent then sm:Destroy() end end
 	if g.map then g.map:Destroy() end
-	pub("HuntPhase", "lobby"); pub("HuntWinner", nil); pub("HuntGun", nil); pub("HuntPassives", nil); pub("HuntMap", nil)
+	pub("HuntPhase", "lobby"); pub("HuntWinner", nil); pub("HuntGun", nil); pub("HuntPassives", nil); pub("HuntMap", nil); pub("HuntLeft", nil)
 	phase(nil, nil)
 end
 HuntRound.returning = {} :: { [Player]: boolean }
@@ -399,6 +399,7 @@ function HuntRound.tick()
 		end
 		local hiders, gunUp = 0, g.gunman ~= nil and alive(g.gunman)
 		for _, m in g.members do if m.role == "hider" and alive(m) then hiders += 1 end end
+		pub("HuntLeft", hiders) -- (28 Nov: the hall's board shows a running round's survivors to the house)
 		if hiders == 0 then finish("gunman", "every hider is down"); return end
 		if not gunUp then finish("hiders", "the gunman is down"); return end
 		if t >= g.huntEnd then finish("hiders", "time"); return end

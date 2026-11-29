@@ -73,6 +73,37 @@ function HuntTravel.go(p: Player): (boolean, string?)
 	return moveTo(p, cf), nil
 end
 
+-- (owner, 28 Nov: "There will be an npc in the lobby you can interact with!! He'll take you to house hunt") you and your
+-- party: the leader takes everyone in the hub with them, together (one teleport once THE HOUSE is its own place: the
+-- place's own matchmaking puts a party into an open server with room, or a new one: "it'll just look for an open lobby")
+function HuntTravel.goGroup(p: Player): (boolean, string?)
+	local Party: any = nil
+	local pm = script.Parent:FindFirstChild("Party")
+	if pm then local ok, r = pcall(require, pm); if ok then Party = r end end
+	local leader, list = nil, nil
+	if Party then leader, list = Party.groupOf(p) end
+	if not list or #list <= 1 then return HuntTravel.go(p) end
+	if leader and leader ~= p then return false, "the party's leader takes it" end
+	local ready: { Player } = {}
+	for _, m in list do
+		if m.Parent and m:GetAttribute("Zone") == "hub" and not m:GetAttribute("MiniGame") then table.insert(ready, m) end
+	end
+	if #ready == 0 then return false, "no one free" end
+	for _, m in ready do lastGo[m] = os.clock() end
+	if HC.PLACE_ID then
+		local opts = Instance.new("TeleportOptions")
+		opts:SetTeleportData({ from = "hub", party = true })
+		local ok, err = pcall(function() TeleportService:TeleportAsync(HC.PLACE_ID, ready, opts) end)
+		return ok, if ok then nil else tostring(err)
+	end
+	local moved = 0
+	for _, m in ready do
+		local cf = HuntTravel.spawnAt()
+		if cf and moveTo(m, cf) then moved += 1 end
+	end
+	return moved > 0, if moved > 0 then nil else "the house isn't built"
+end
+
 function HuntTravel.back(p: Player): (boolean, string?)
 	local t = lastGo[p]
 	if t and os.clock() - t < HuntTravel.COOLDOWN then return false, "wait" end

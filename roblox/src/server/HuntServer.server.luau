@@ -38,7 +38,7 @@ local rate: { [Player]: { t: number, n: number } } = {}
 	if not r or now - r.t > 1 then r = { t = now, n = 0 }; rate[p] = r end
 	r.n += 1
 	if r.n > 30 then return end
-	if op == "go" then HuntTravel.go(p)
+	if op == "go" then HuntTravel.goGroup(p) -- (28 Nov: with your party)
 	elseif op == "back" then HuntTravel.back(p)
 	elseif HuntItems.handle(p, op, a, b) then return
 	else HuntMoves.handle(p, op, a, b) end

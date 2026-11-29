@@ -58,7 +58,20 @@ local function refreshBoard()
 	if phase == "starting" and type(nextT) == "number" then
 		bigLine.Text = ("NEXT ROUND IN %d"):format(math.max(0, math.ceil(nextT - workspace:GetServerTimeNow())))
 	elseif phase == "round" then
-		bigLine.Text = "ROUND IN PLAY"
+		-- (owner, 28 Nov: "If one is currently active you walk around the house buying time") the running round's
+		-- state for those waiting: its phase, the time left, the survivors left (numbers, no flavour text)
+		local rp = ReplicatedStorage:GetAttribute("HuntRoundPhase")
+		local re = ReplicatedStorage:GetAttribute("HuntRoundEnd")
+		local left = ReplicatedStorage:GetAttribute("HuntLeft")
+		local name = if rp == "hide" then "HIDE" elseif rp == "hunt" then (if ReplicatedStorage:GetAttribute("HuntFightBack") then "FIGHT BACK" else "HUNT") else "ROUND IN PLAY"
+		local clock = ""
+		if type(re) == "number" then
+			local s = math.max(0, math.ceil(re - workspace:GetServerTimeNow()))
+			clock = ("  %d:%02d"):format(s // 60, s % 60)
+		end
+		bigLine.Text = name .. clock
+		subLine.Text = (if type(left) == "number" then ("%d SURVIVORS LEFT · "):format(left) else "") .. ("%d WAITING · NEXT ROUND AFTER"):format(n)
+		return
 	else
 		bigLine.Text = "WAITING FOR PLAYERS"
 	end
@@ -73,12 +86,14 @@ task.spawn(function()
 end)
 ReplicatedStorage:GetAttributeChangedSignal("HuntPlayers"):Connect(refreshBoard)
 ReplicatedStorage:GetAttributeChangedSignal("HuntPhase"):Connect(refreshBoard)
+ReplicatedStorage:GetAttributeChangedSignal("HuntLeft"):Connect(refreshBoard)
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
 	acc += dt
 	if acc < 0.5 then return end
 	acc = 0
-	if ReplicatedStorage:GetAttribute("HuntPhase") == "starting" then refreshBoard() end
+	local ph = ReplicatedStorage:GetAttribute("HuntPhase")
+	if ph == "starting" or ph == "round" then refreshBoard() end -- (a running round's clock ticks too)
 end)
 
 -- ------------------------------------------------------------------ the keys strip

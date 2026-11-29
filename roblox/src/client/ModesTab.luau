@@ -252,7 +252,6 @@ function ModesTab.draw(ctx: any): number
 			local rf = ReplicatedStorage:FindFirstChild("JankfireRemotes")
 			local r = rf and rf:FindFirstChild("Hunt")
 			if not r then ctx.notice(title .. " isn't open yet"); return end
-			if ctx.n > 1 then ctx.notice(title .. ": go to the house one by one, then play together there"); return end
 			(r :: RemoteEvent):FireServer("go")
 		end)
 		y += hH + 8
