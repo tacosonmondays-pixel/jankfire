@@ -14,7 +14,14 @@
 --   ("get")        -> { ok, day, left (s), free, robux, deals = { { skin, weapon, name, rarity, pct, was, price, bought,
 --                     owned } } }
 --   ("buy", skin)  -> while free: { ok, why? }
--- Studio test: ServerStorage.JankDealsTest (BindableFunction): ("state", p), ("reset", p) (new picks on the next get)
+--   ("seen")       -> { ok }: the shop was opened (ShopClient sends it), so ShopNew goes false
+-- THE SHOP'S "NEW" FLAG (29 Nov 2026, for the hub dock's red "!"): the player attribute ShopNew, kept here, true when
+--   since the player last opened the shop the daily rotation turned over (Shop.day: new featured bundle, dailies and
+--   deals) or an offer went on sale that wasn't when they looked (a bundle, a skin set, a container). what they saw is
+--   in this save (seen = { day, live = offer ids }), so it doesn't come back on every join for the same day. checked on
+--   join and every TICK s; nil while the save loads. never for being able to afford something (kept calm)
+-- Studio test: ServerStorage.JankDealsTest (BindableFunction): ("state", p), ("reset", p) (new picks on the next get),
+--   ("shopnew", p) -> { new, seen, live }, ("unseen", p) (forget what they saw: ShopNew true again)
 -- docs: roblox/docs/SHOP.md (The owner's deals)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -30,12 +37,15 @@ local STUDIO = RunService:IsStudio()
 local Deals = {}
 
 local store = Profiles.new("JankfireDeals_v1" .. (if STUDIO then "_studio" else ""), function()
-	return { day = -1, deals = {} }
+	return { day = -1, deals = {}, seen = { day = -1, live = {} } }
 end)
 local profs: { [Player]: any } = {}
 local lastAsk: { [Player]: number } = {}
 local rng = Random.new()
 local started = false
+local TICK = 20 -- s between ShopNew checks (a new day, an offer gone on sale)
+local seenAsk: { [Player]: number } = {}
+local seenLater: { [Player]: boolean } = {} -- opened before the save loaded: marked seen once it has
 
 local function day(): number return math.floor(os.time() / 86400) end
 
@@ -164,7 +174,57 @@ local function view(p: Player, d: any): any
 	return { ok = true, day = d.day, left = (d.day + 1) * 86400 - os.time(), free = Shop.free(), robux = Shop.ROBUX == true, deals = list }
 end
 
+-- the shop's "new" flag. what's on sale now, as offer ids: the bundles and skin sets on show, the containers sold
+local function liveIds(): { string }
+	local out = {}
+	for _, b in Shop.shown(true) do table.insert(out, b.id) end
+	for _, c in Shop.containers do if Shop.onSale(c.id) then table.insert(out, c.id) end end
+	table.sort(out)
+	return out
+end
+local function loaded(p: Player): any?
+	local prof = profs[p]
+	if not prof or (prof.state ~= "cloud" and prof.state ~= "off") then return nil end
+	return prof
+end
+-- something new since they looked: another day, or an offer on sale now that wasn't then (one taken off isn't news)
+local function fresh(seen: any, t: number, ids: { string }): boolean
+	if type(seen) ~= "table" or seen.day ~= t or type(seen.live) ~= "table" then return true end
+	local had = {}
+	for _, id in seen.live do had[id] = true end
+	for _, id in ids do if not had[id] then return true end end
+	return false
+end
+local function setNew(p: Player, v: boolean)
+	if p:GetAttribute("ShopNew") ~= v then p:SetAttribute("ShopNew", v) end
+end
+local function refresh(p: Player, t: number?, ids: { string }?)
+	local prof = loaded(p)
+	if not prof then return end
+	setNew(p, fresh(prof.data.seen, t or Shop.day(), ids or liveIds()))
+end
+local function markSeen(p: Player)
+	local prof = loaded(p)
+	if not prof then seenLater[p] = true; return end
+	seenLater[p] = nil
+	local t, ids = Shop.day(), liveIds()
+	local s = prof.data.seen
+	if type(s) ~= "table" or s.day ~= t or table.concat(s.live or {}, ",") ~= table.concat(ids, ",") then
+		prof.data.seen = { day = t, live = ids }
+		prof.dirty = true
+	end
+	setNew(p, false)
+end
+
 local function handle(p: Player, op: unknown, a: unknown): any
+	-- (the shop opened: its own limit, before the deals' 0.4 s one, so it never costs a "get" its turn)
+	if op == "seen" then
+		local t = os.clock()
+		if (seenAsk[p] or 0) > t - 1 then return { ok = true } end
+		seenAsk[p] = t
+		markSeen(p)
+		return { ok = true }
+	end
 	local now = os.clock()
 	if (lastAsk[p] or 0) > now - 0.4 then return { ok = false, why = "slow down" } end
 	lastAsk[p] = now
@@ -188,6 +248,7 @@ local function joined(p: Player)
 	if not prof then return end
 	if not p.Parent then Profiles.release(store, prof); return end
 	profs[p] = prof
+	if seenLater[p] then markSeen(p) else refresh(p) end
 end
 
 function Deals.test(op: string, a: any): any
@@ -196,6 +257,8 @@ function Deals.test(op: string, a: any): any
 	if not prof then return nil end
 	if op == "state" then return { day = prof.data.day, deals = prof.data.deals, state = prof.state } end
 	if op == "reset" then prof.data.day = -1; prof.dirty = true; return true end
+	if op == "shopnew" then return { new = a:GetAttribute("ShopNew"), seen = prof.data.seen, live = liveIds(), day = Shop.day() } end
+	if op == "unseen" then prof.data.seen = { day = -1, live = {} }; prof.dirty = true; refresh(a); return true end
 	return nil
 end
 
@@ -220,9 +283,20 @@ function Deals.start()
 	end
 	Players.PlayerAdded:Connect(function(p) task.spawn(joined, p) end)
 	for _, p in Players:GetPlayers() do task.spawn(joined, p) end
+	-- (the shop's "new" flag: a new day, or an offer gone on sale, while they're in the game)
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			local ok, err = pcall(function()
+				local t, ids = Shop.day(), liveIds()
+				for p in profs do refresh(p, t, ids) end
+			end)
+			if not ok then warn("[jankfire] deals: ShopNew: " .. tostring(err)) end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		local prof = profs[p]
-		profs[p] = nil; lastAsk[p] = nil
+		profs[p] = nil; lastAsk[p] = nil; seenAsk[p] = nil; seenLater[p] = nil
 		if prof then Profiles.release(store, prof) end
 	end)
 	if STUDIO then

@@ -323,6 +323,26 @@ Tested in solo Play (place version 569), as the owner:
 - At phone size (844 x 390) all five tabs fit, with the wallet in the pill's place (`shop-deals-phone.jpg`).
 - Put back afterwards: the owner's inventory (through the loot remote) and the test deals (`JankDealsTest` reset).
 
+## Something new in the shop: `ShopNew` (29 Nov)
+
+The hub dock's red "!" on Shop reads the player attribute **`ShopNew`** (a boolean the server sets; `nil` while the
+player's save loads). It is true when, since the player last opened the shop:
+- the daily rotation turned over (`Shop.day`): a new featured bundle, new dailies, new deals;
+- or an offer went on sale that wasn't on sale when they looked: a bundle, a skin set or a container.
+
+An offer taken off sale is not news. Being able to afford something never sets it, to keep the "!" calm.
+
+How it works:
+- **Server:** `Deals.luau` keeps it, in the player's deals save (`seen = { day, live = offer ids }`). So it doesn't come
+  back on every join for the same day. It is checked on join and every 20 s (`TICK`).
+- **Clearing:** opening the shop clears it. `ShopUI.open` sets the client attribute `ShopOpen`, and `ShopClient` then
+  sends `Deals:InvokeServer("seen")`. A new one turning up while the shop is open is cleared the same way. ShopUI
+  itself is untouched.
+- **Studio:** `ServerStorage.JankDealsTest`:
+  - `("shopnew", p)` returns `{ new, seen, live, day }`;
+  - `("unseen", p)` forgets what they saw, so `ShopNew` turns true again;
+  - `ReplicatedStorage`'s `ShopDayTest` attribute moves the day (the flag follows it within 20 s).
+
 ## Try anything in training (17 Nov)
 
 The owner: "when you're in the training hub you're free to use any weapon, and when you leave it reloads your previous

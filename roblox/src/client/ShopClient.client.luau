@@ -68,6 +68,20 @@ me:GetAttributeChangedSignal("ShopTest"):Connect(function()
 	end
 end)
 
+-- the shop's "new" flag (29 Nov 2026): the server keeps the player attribute ShopNew (Deals.luau: a new day's rotation,
+-- or a bundle, skin set or container gone on sale since they last looked; the hub dock's red "!"). opening the shop
+-- (ShopUI sets ShopOpen) tells the server it's been seen; so does a new one turning up while the shop is open
+local function seen()
+	if me:GetAttribute("ShopOpen") ~= true or me:GetAttribute("ShopNew") ~= true then return end
+	local f = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
+	local rf = f and f:FindFirstChild("Deals")
+	if rf and rf:IsA("RemoteFunction") then
+		task.spawn(function() pcall(function() (rf :: RemoteFunction):InvokeServer("seen") end) end)
+	end
+end
+me:GetAttributeChangedSignal("ShopOpen"):Connect(seen)
+me:GetAttributeChangedSignal("ShopNew"):Connect(seen)
+
 -- the button: a plate like the HUD's, just over the LOADOUT button, with its key
 local hud = T.new("ScreenGui", { Name = "JankShopButton", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, pg)
 local face = T.new("TextButton", {
