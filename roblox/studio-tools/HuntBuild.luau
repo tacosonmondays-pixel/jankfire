@@ -688,6 +688,36 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder): string
 	return ("props3: %d doors and lids, %d taps, %d piano keys"):format(n.door, n.tap, n.key)
 end
 
+-- (29 Nov, the owner: "sitting on the swings you don't really sit on them can you also swing from them?") each swing
+-- hangs from the beam on a hinge: its plank a Seat (tagged HubSeat: the house's Sit prompt) with the template's ropes
+-- and plank welded to it, stopped at 75 degrees; HuntSwing gives the rider its physics, HuntSwing.client pumps it
+local function swings(H: any, O: Vector3, tf: Folder, into: Folder): number
+	local n = 0
+	for _, w in (H.swings or {}) do
+		local pivotCF = CF(O + V3(w[1], w[2], w[3]))
+		local m = Instance.new("Model"); m.Name = "Swing"
+		local pivot = part(m, "Pivot", pivotCF, V3(0.4, 0.4, 0.4))
+		local seat = Instance.new("Seat")
+		seat.Name = "SwingSeat"; seat.Size = V3(3.2, 0.7, 1.8); seat.Transparency = 1
+		seat.CanCollide = false; seat.CanTouch = false; seat.CanQuery = false; seat.CastShadow = false
+		seat.TopSurface = Enum.SurfaceType.Smooth; seat.BottomSurface = Enum.SurfaceType.Smooth
+		seat.CFrame = pivotCF * CF(0, -9.35, 0); seat.Anchored = false
+		seat:SetAttribute("Swing", true)
+		seat.Parent = m
+		hang(tf, "hx_swing", pivotCF, m, seat)
+		local a0 = Instance.new("Attachment"); a0.Name = "Hinge"; a0.Parent = pivot
+		local a1 = Instance.new("Attachment"); a1.Name = "Hinge"; a1.Position = V3(0, 9.35, 0); a1.Parent = seat
+		local hc = Instance.new("HingeConstraint")
+		hc.Attachment0 = a0; hc.Attachment1 = a1
+		hc.LimitsEnabled = true; hc.LowerAngle = -75; hc.UpperAngle = 75; hc.Restitution = 0
+		hc.Parent = m
+		CollectionService:AddTag(seat, "HubSeat")
+		m.Parent = into
+		n += 1
+	end
+	return n
+end
+
 function B.build(): string
 	local L = layout()
 	local H = L.hunt
@@ -710,6 +740,7 @@ function B.build(): string
 	local pf = folder(hf, "Props")
 	table.insert(out, props(H, O, tf, pf))
 	table.insert(out, pieces3(H, O, tf, pf))
+	table.insert(out, ("%d swings"):format(swings(H, O, tf, pf)))
 	local tables = folder(hf, "Tables")
 	for _, t in H.tables do
 		local p = part(tables, "Table", CFrame.lookAt(O + V3(t[2], t[3] + 1.9, t[4] + 3.4), O + V3(t[2], t[3] + 1.9, t[4] + 10)), V3(9, 4, 1)) -- (28 Nov: the tables' top 3.1)

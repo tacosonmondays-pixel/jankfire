@@ -102,6 +102,13 @@ H.PIANO = {
 	perSecond = 24, -- (the server's cap on one player's notes)
 }
 
+-- THE HOUSE's swings (29 Nov, the owner: "can you also swing from them?"): pumping and the creak (HuntSwing.client); a
+-- recorded loop, Pro Sound Effects' slow wagon (metal jingling, squeaks), quiet and following the swing's speed
+H.SWING = {
+	pump = 1.7, damp = 0.35, capDeg = 60, wMax = 3.0, -- (rad/s added a second while pumping; the slowing; pumping stops past capDeg)
+	creak = 9112892531, creakVol = 0.3,
+}
+
 H.PROPS = {
 	doorOpen = 0.32, doorReach = 7.5, doorShut = 3.0, -- (a door swings open as you walk into it, shuts this long after)
 	tap = 4.0, -- (a tap runs this long)

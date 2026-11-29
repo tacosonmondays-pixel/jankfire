@@ -530,7 +530,11 @@ TRAMP = dict(x=-24.0, z=-104.0, r=13.0, top=2.6, y=GROUND)      # the trampoline
 F('trampoline', TRAMP['x'], TRAMP['z'], y=GROUND)              #  round mat and padded ring are the hit shapes)
 F('tree', 54.0, -118.0, y=GROUND); F('treebench', 54.0, -118.0, y=GROUND)
 F('swingset', 12.0, -106.0, y=GROUND, turn=0)   # (moved 26 Nov: the deck's paver path runs at x -10..-6)                  # two swings (HubSeat seats on them: HuntBuild)
-SWINGS = [(0.0, GROUND + 2.6, -108.0), (8.0, GROUND + 2.6, -108.0)]
+# (29 Nov, the owner: "sitting on the swings you don't really sit on them") each swing's hang point under the beam,
+# from the set itself (the old list still had the set's place before 26 Nov's move: one seat in the air, one off its
+# plank): HuntBuild hangs hx_swing there on a hinge along the beam
+SWINGSET = (12.0, GROUND, -106.0)
+SWINGS = [(SWINGSET[0] + sx, SWINGSET[1] + 12.0, SWINGSET[2]) for sx in (-4.0, 4.0)]
 F('shed', 90.0, -140.0, y=GROUND, turn=0)
 F('deck', -8.0, -134.0, y=GROUND)                               # (judge round 2: a centre with height) its steps face the house
 F('firepit', -8.0, -134.0, y=GROUND + 1.5)                      # (judge round 1: big things in the big garden)

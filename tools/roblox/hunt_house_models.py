@@ -892,6 +892,10 @@ def templates():
     T = 'hx_ball'
     K.sphere(T, 'b26a40', 0, 0, 0, 1.2, 20, 12)
     K.B(T, '3a2c24', -1.22, -0.06, -1.22, 1.22, 0.06, 1.22, bev=0.0, segs=1) if False else None
+    # (29 Nov) a swing: its two ropes and its plank, origin at the beam's underside where it hangs (the layout's SWINGS)
+    T = 'hx_swing'
+    for dx in (-1.1, 1.1): K.B(T, '9e8a70', dx - 0.35, -9.1, -0.35, dx + 0.35, 0.0, 0.35, bev=0.1)
+    K.B(T, '5d6f63', -1.6, -9.7, -0.9, 1.6, -9.0, 0.9, bev=0.25)
     T = 'hx_switch'
     K.B(T, 'f5f2eb', -0.35, -0.55, 0, 0.35, 0.55, 0.12, bev=0.05, segs=1)
     K.B(T, 'e3ded3', -0.15, -0.25, 0.1, 0.15, 0.25, 0.2, bev=0.04, segs=1)
@@ -924,9 +928,10 @@ def hunt_luau():
     o.append('\t\t-- beds you can bounce on: kind, x, y, z, turn')
     o.append('\t\tbeds = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in beds))
     seats = [(k, cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k in ('sofa3', 'sofa2', 'armchair', 'chair', 'stool', 'bench', 'patiochair', 'lounger', 'officechair', 'treebench', 'beanbag')]
-    seats += [('swing', x, y, z, 0) for (x, y, z) in L.SWINGS]
     o.append('\t\t-- seats (HubSeat): kind, x, y, z, turn')
     o.append('\t\tseats = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in seats))
+    o.append('		-- the swings: where each hangs under the swing set beam (HuntBuild hangs hx_swing there on a hinge): x, y, z')
+    o.append('		swings = { %s },' % ', '.join('{ %s }' % ', '.join(fmt(v) for v in sw) for sw in L.SWINGS))
     tvs = [(cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k == 'tvwall']
     o.append('\t\t-- the TVs (their screen faces the turn\'s front): x, y, z, turn')
     o.append('\t\ttvs = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in tvs))

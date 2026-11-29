@@ -757,10 +757,8 @@ def swingset(M):
             K.B(M_, 'b7a083', -0.75, 0, -0.75, 0.75, 13.0, 0.75, bev=0.25, M=M @ Tr(x, 0, s * 3.6) @ K.Rx(-s * math.radians(16)))
         K.B(M_, 'b7a083', x - 0.55, 4.0, -2.8, x + 0.55, 5.0, 2.8, bev=0.15, M=M)
     K.B(M_, '9e8a70', -11.2, 12.0, -0.85, 11.2, 13.7, 0.85, bev=0.3, M=M)
-    for sx in (-4.0, 4.0):
-        for dz in (-0.9, 0.9): K.B(M_, DARK, sx - 1.1 - 0.1, 2.9, dz - 0.1, sx - 1.1 + 0.1, 12.3, dz + 0.1, bev=0.03, M=M) if False else None
-        for dx in (-1.1, 1.1): K.B(M_, '9e8a70', sx + dx - 0.35, 2.9, -0.35, sx + dx + 0.35, 12.0, 0.35, bev=0.1, M=M)
-        K.B(M_, '5d6f63', sx - 1.6, 2.3, -0.9, sx + 1.6, 3.0, 0.9, bev=0.25, M=M)
+    # (29 Nov, the owner: "sitting on the swings you don't really sit on them can you also swing from them?") the two
+    # swings, ropes and plank, are the template hx_swing now, hung on a hinge at the beam (HuntBuild, HuntSwing)
 
 def pergola(x0, x1, z0, z1, top):
     # (not a FURN kind: hunt_house_models.py draws it from the layout's PERGOLA)
