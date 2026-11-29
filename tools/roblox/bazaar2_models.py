@@ -351,8 +351,13 @@ def web_wagons():
     for (x0, y0, z0, x1, y1, z1) in WAGON_BOXES:
         cz = (z0 + z1) / 2
         yaw = 0.0 if cz < 0 else math.pi                     # (the tongues toward the courtyard's middle line)
-        M = VP.fit(body, (x0 + 0.35, y0, z0, x1 - 0.35, y1 - 0.5, z1), yaw=yaw)
-        n += VP.place('bz_wagon', body + tongue, M)
+        if '--web-wagons' in K.FLAGS:
+            M = VP.fit(body, (x0 + 0.35, y0, z0, x1 - 0.35, y1 - 0.5, z1), yaw=yaw)
+            n += VP.place('bz_wagon', body + tongue, M)
+        else:                                       # (28 Nov 2026, main: Rivals' language: toy_vehicles.wagon)
+            import toy_vehicles as TV
+            M_, L_, W_, H_ = TV.place_box((x0 + 0.35, y0, z0, x1 - 0.35, y1 - 0.5, z1), yaw)
+            TV.wagon('bz_wagon', M_, L_, W_, H_)
         # the load: a canvas bundle over the bed, out to the box's sides, two rope bands round it
         B('bz_wagon', CLOTH2, x0 + 0.15, 2.6, z0 + 1.6, x1 - 0.15, y1 - 0.05, z1 - 2.2, bev=0.9)
         for k in (0.33, 0.67):

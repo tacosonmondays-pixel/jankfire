@@ -289,7 +289,12 @@ def lifeboats():
     for h in hulls:
         top = max(b[4] for b in BOATS if b[0] >= h[0] - 0.1 and b[3] <= h[3] + 0.1 and b[2] >= h[2] - 0.1 and b[5] <= h[5] + 0.1)
         box = (h[0], h[1], h[2], h[3], top, h[5])
-        VP.place('pf_boats', tris, VP.fit(tris, box, yaw=-math.pi / 2))     # (front -X; its door, +X, to the deck)
+        if '--web-boats' in K.FLAGS:
+            VP.place('pf_boats', tris, VP.fit(tris, box, yaw=-math.pi / 2))     # (front -X; its door, +X, to the deck)
+        else:                                       # (28 Nov 2026, main: Rivals' language: toy_vehicles.lifeboat on the same box)
+            import toy_vehicles as TV
+            M_, L_, W_, H_ = TV.place_box(box, -math.pi / 2)
+            TV.lifeboat('pf_boats', M_, L_, W_, H_, cols=dict(hull=ORANGE))
         # the davits: a post on the deck's side, an arm out over the boat, a fall down to its roof
         # (round 2, the critics: chunkier, and seated: each post stands on a bracket bolted to the deck's side, no end
         # hanging below it)

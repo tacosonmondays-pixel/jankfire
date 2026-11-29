@@ -357,6 +357,17 @@ def furniture():
     # vehicles on all maps be made a bit better?") it is the web game's own toy train (public/models/p_toytrain.glb,
     # 600 x 270 studs, exactly this track's footprint: every face one flat colour sampled from its atlas, in the room's
     # muted toy colours: vehicle_port); --box-train brings back the boxes below
+    if '--box-train' not in K.FLAGS and '--web-train' not in K.FLAGS:
+        # (28 Nov 2026, main: Rivals' language: the track as before, chamfered; toy_vehicles.toytrain on the old train's
+        # spot, its engine toward -x)
+        import toy_vehicles as TV
+        for zz in (-790, -550):
+            B(m, '7d8389', 180, F, zz, 780, F + 12, zz + 30, bev=4.0)
+        for x in range(198, 780, 42):
+            B(m, WOOD2, x, F, -790, x + 12, F + 8, -520, bev=2.5)
+        M_, L_, W_, H_ = TV.place_box((300, F, -715, 560, F + 165, -595), -math.pi / 2)
+        TV.toytrain(m, M_, L_, W_, H_, cols=dict(body=CLAY, trim=MUSTARD))
+        return
     if '--box-train' not in K.FLAGS:
         import vehicle_port as VP
         rules = {'*': [('ff60df', 'plastic', '7d8389'), ('ff60bf', 'plastic', '7d8389'),                # the rails

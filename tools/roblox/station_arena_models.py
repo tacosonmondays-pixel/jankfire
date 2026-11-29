@@ -145,6 +145,10 @@ def track():
 
 # ================================================================ the train
 NEW_TRAIN = '--box-train' not in K.FLAGS          # (27 Nov 2026, the vehicles pass: the dress below; --box-train: the old)
+# (28 Nov 2026, main: every vehicle in Rivals' language: stylised, chamfered, bold flat colour blocks, toy-solid. TOY is
+# that dress, over the same hit boxes; --web-train: the 27 Nov dress)
+TOY = NEW_TRAIN and '--web-train' not in K.FLAGS
+TOYC = dict(body='2f7660', band='ebdfc2', skirt='33373b', roof='a9adb0', door='d4a23e', frame='2c2f33', wheel='2b2d30', rim='aeb3b8')
 def train():
     m = 'sa_train'
     mi = 'sa_carin'
@@ -161,6 +165,11 @@ def train():
                         # (27 Nov 2026, the vehicles pass: an open bogie you can read, not a black box: two side frames,
                         # a bolster across, an axle box over each wheel, a coil spring each side, the axles)
                         for sx in (-1, 1):
+                            if TOY:                                 # (toy: one chunky chamfered side frame, big axle boxes)
+                                B(m, TOYC['frame'], sx * 3.05 - 0.45, -3.25, zc - 3.1, sx * 3.05 + 0.45, -1.95, zc + 3.1, bev=0.4)
+                                for zz in (zc - 1.7, zc + 1.7):
+                                    B(m, TOYC['skirt'], sx * 3.6 - 0.35, -3.45, zz - 0.6, sx * 3.6 + 0.35, -2.3, zz + 0.6, bev=0.25)
+                                continue
                             B(m, UNDER2, sx * 3.0 - 0.3, -3.05, zc - 3.0, sx * 3.0 + 0.3, -2.1, zc + 3.0, bev=0.25)
                             for zz in (zc - 1.7, zc + 1.7):
                                 B(m, UNDER, sx * 3.45 - 0.25, -3.3, zz - 0.45, sx * 3.45 + 0.25, -2.45, zz + 0.45, bev=0.12)
@@ -168,7 +177,10 @@ def train():
                         B(m, UNDER2, -3.0, -2.6, zc - 0.7, 3.0, -1.65, zc + 0.7, bev=0.2)
                         for zz in (zc - 1.7, zc + 1.7):
                             for xr in (-2.15, 2.15):                 # (on the rails, as before: Clip, round 1 had them off)
-                                cylx(m, '2c2d30', xr - 0.25, xr + 0.25, -2.9, zz, 1.05, segs=16, bev=0.05)
+                                cylx(m, TOYC['wheel'] if TOY else '2c2d30', xr - 0.25, xr + 0.25, -2.9, zz, 1.05, segs=12 if TOY else 16, bev=0.08 if TOY else 0.05)
+                                if TOY:                                  # a bright steel rim ring on the wheel's outer face
+                                    sx_ = 1 if xr > 0 else -1
+                                    cylx(m, TOYC['rim'], xr + sx_ * 0.25 - (0.06 if sx_ > 0 else 0.0), xr + sx_ * 0.25 + (0.0 if sx_ > 0 else 0.06), -2.9, zz, 0.72, segs=12, bev=0.03)
                             cylx(m, '5c5f63', -1.9, 1.9, -2.9, zz, 0.22, segs=8, bev=0.0)
                         continue
                     B(m, UNDER2, -3.6, -3.6, zc - 3.0, 3.6, -1.6, zc + 3.0, bev=0.3)
@@ -179,14 +191,25 @@ def train():
                         B(m, UNDER, xr - 0.2, -3.2, zc - 2.6, xr + 0.2, -2.0, zc + 2.6, bev=0.08)
                 if NEW_TRAIN:
                     # the equipment hung under the floor between the bogies: boxes of three lengths
-                    z, k = bz0 + 10.5, 0
-                    while z < bz1 - 12.5:
-                        ln = (3.6, 2.4, 4.2)[k % 3]
-                        B(m, (UNDER2, IRON, UNDER)[k % 3], -2.4, -2.85, z, 2.4, -1.6, min(z + ln, bz1 - 10.5), bev=0.2)
-                        z += ln + 1.4; k += 1
+                    if TOY:                                 # (toy: two chunky chamfered boxes)
+                        mid = (bz0 + bz1) / 2
+                        for (za, zb_) in ((mid - 7.5, mid - 1.2), (mid + 1.2, mid + 7.5)):
+                            B(m, TOYC['skirt'], -2.5, -2.9, za, 2.5, -1.5, zb_, bev=0.4)
+                    else:
+                        z, k = bz0 + 10.5, 0
+                        while z < bz1 - 12.5:
+                            ln = (3.6, 2.4, 4.2)[k % 3]
+                            B(m, (UNDER2, IRON, UNDER)[k % 3], -2.4, -2.85, z, 2.4, -1.6, min(z + ln, bz1 - 10.5), bev=0.2)
+                            z += ln + 1.4; k += 1
             elif mt == 'train' and by0 >= y1 - 1.41:                # the roof (you can stand on it)
                 mark(b)
-                if NEW_TRAIN:
+                if TOY:
+                    # (toy: faceted: the flat walkable top, a big chamfer facet each side, a thick eave overhanging)
+                    xa, xb = bx0 - 0.35, bx1 + 0.35
+                    w, xc = (xb - xa) / 2, (xa + xb) / 2
+                    prof_ = [(xa, by0 - 0.15), (xa, by1 - 0.75), (xc - w * 0.62, by1), (xc + w * 0.62, by1), (xb, by1 - 0.75), (xb, by0 - 0.15)]
+                    plate(m, TOYC['roof'], prof_, (bz1 + 0.3) - (bz0 - 0.3), Tr(0, 0, bz0 - 0.3), bev=0.18)
+                elif NEW_TRAIN:
                     # a cambered roof (its walkable middle at the box's top, the eaves half a stud lower), a rain
                     # gutter along each eave
                     xa, xb = bx0 - 0.08, bx1 + 0.08
@@ -201,21 +224,26 @@ def train():
                 B('sa_glow', LAMP, -0.45, by0 - 0.5, bz0 + 3.0, 0.45, by0 - 0.4, bz1 - 3.0, bev=0.0, kind='neon')
             elif mt == 'train':                                     # walls: green out, cream in, the band
                 mark(b)
-                B(m, TRAIN, bx0, by0, bz0, bx1, by1, bz1, bev=0.06)
+                B(m, TOYC['body'] if TOY else TRAIN, bx0, by0, bz0, bx1, by1, bz1, bev=0.06)
                 if (bx1 - bx0) <= 0.61:                             # a side wall piece
                     out = 1 if bx0 > 0 else -1
                     xo = bx1 if out > 0 else bx0
                     xi = bx0 if out > 0 else bx1
                     B(mi, INNER, xi - 0.06 if out > 0 else xi, by0, bz0, xi if out > 0 else xi + 0.06, by1, bz1, bev=0.0)
-                    if by0 <= 2.7 and by1 >= 3.5:
+                    if TOY:                                         # (toy: a thick chamfered band and a chunky skirt, proud)
+                        if by0 <= 2.6 and by1 >= 3.7:
+                            B(m, TOYC['band'], xo - 0.02 if out > 0 else xo - 0.2, 2.55, bz0, xo + 0.2 if out > 0 else xo + 0.02, 3.75, bz1, bev=0.12)
+                        if by0 <= 0.61 and by1 >= 1.2:
+                            B(m, TOYC['skirt'], xo - 0.02 if out > 0 else xo - 0.22, by0 - 0.2, bz0, xo + 0.22 if out > 0 else xo + 0.02, by0 + 1.0, bz1, bev=0.14)
+                    elif by0 <= 2.7 and by1 >= 3.5:
                         B(m, CREAM, xo - 0.02 if out > 0 else xo - 0.08, 2.7, bz0, xo + 0.08 if out > 0 else xo + 0.02, 3.5, bz1, bev=0.0)
-                    if by0 <= 0.61 and by1 >= 1.2:
+                    if not TOY and by0 <= 0.61 and by1 >= 1.2:
                         B(m, TRAIN2, xo - 0.02 if out > 0 else xo - 0.1, by0, bz0, xo + 0.1 if out > 0 else xo + 0.02, by0 + 0.5, bz1, bev=0.0)
                 else:                                               # an end wall: a gangway door (shut), buffers
                     s = -1 if bz0 <= z0 + 0.01 else 1
                     zo = bz0 if s < 0 else bz1
                     zi = bz1 if s < 0 else bz0
-                    B(m, TRAIN2, -1.6, 0.8, zo - 0.06 if s < 0 else zo - 0.02, 1.6, 8.0, zo + 0.02 if s < 0 else zo + 0.06, bev=0.04)
+                    B(m, TOYC['door'] if TOY else TRAIN2, -1.6, 0.8, zo - 0.06 if s < 0 else zo - 0.02, 1.6, 8.0, zo + 0.02 if s < 0 else zo + 0.06, bev=0.04)
                     B(mi, INNER, -4.4, 0.6, zi if s < 0 else zi - 0.06, 4.4, by1, zi + 0.06 if s < 0 else zi, bev=0.0)
                     for xr in (-3.2, 3.2):
                         cylz(m, UNDER2, min(zo, zo + s * 0.7), max(zo, zo + s * 0.7), xr, 0.0, 0.32, segs=10, bev=0.03)
@@ -223,10 +251,11 @@ def train():
                     if NEW_TRAIN:
                         # the gangway's rubber frame round the end door, two lamps by the buffers, the coupler
                         g0, g1 = (zo + s * 0.02, zo + s * 0.4)
-                        for (ax0, ax1, ay0, ay1) in ((-2.2, -1.6, 0.6, 8.6), (1.6, 2.2, 0.6, 8.6), (-2.2, 2.2, 8.0, 8.6)):
-                            B(m, UNDER2, ax0, ay0, min(g0, g1), ax1, ay1, max(g0, g1), bev=0.15)
+                        gk = 0.35 if TOY else 0.0
+                        for (ax0, ax1, ay0, ay1) in ((-2.2 - gk, -1.6, 0.6, 8.6 + gk), (1.6, 2.2 + gk, 0.6, 8.6 + gk), (-2.2 - gk, 2.2 + gk, 8.0, 8.6 + gk)):
+                            B(m, UNDER2, ax0, ay0, min(g0, g1), ax1, ay1, max(g0, g1) + (s * 0.15 if TOY and s > 0 else 0), bev=0.2 if TOY else 0.15)
                         for xr in (-3.3, 3.3):
-                            cylz(m, 'c8c2b0', min(zo, zo + s * 0.18), max(zo, zo + s * 0.18), xr, 1.9, 0.36, segs=14, bev=0.04)
+                            cylz(m, 'f1e6c8' if TOY else 'c8c2b0', min(zo, zo + s * 0.22), max(zo, zo + s * 0.22), xr, 1.9, 0.5 if TOY else 0.36, segs=12 if TOY else 14, bev=0.08 if TOY else 0.04)
                         B(m, UNDER2, -0.45, -0.35, min(zo, zo + s * 0.9), 0.45, 0.35, max(zo, zo + s * 0.9), bev=0.12)
             elif mt == 'seat':
                 mark(b)
@@ -241,9 +270,11 @@ def train():
             xo = ox1 if out > 0 else ox0
             f0, f1 = (xo - 0.02, xo + 0.14) if out > 0 else (xo - 0.14, xo + 0.02)
             if kind == 'window':
-                for (a0, b0, a1, b1) in ((oz0 - 0.3, oy1, oz1 + 0.3, oy1 + 0.3), (oz0 - 0.3, oy0 - 0.3, oz1 + 0.3, oy0), (oz0 - 0.3, oy0, oz0, oy1), (oz1, oy0, oz1 + 0.3, oy1)):
-                    B(m, DARK, f0, b0, a0, f1, b1, a1, bev=0.0)
-                if NEW_TRAIN:                                       # a sill under the window, standing a little proud
+                fw = 0.45 if TOY else 0.3                            # (toy: a thick frame, proud and chamfered)
+                ff0, ff1 = ((xo - 0.02, xo + 0.24) if out > 0 else (xo - 0.24, xo + 0.02)) if TOY else (f0, f1)
+                for (a0, b0, a1, b1) in ((oz0 - fw, oy1, oz1 + fw, oy1 + fw), (oz0 - fw, oy0 - fw, oz1 + fw, oy0), (oz0 - fw, oy0, oz0, oy1), (oz1, oy0, oz1 + fw, oy1)):
+                    B(m, TOYC['frame'] if TOY else DARK, ff0, b0, a0, ff1, b1, a1, bev=0.08 if TOY else 0.0)
+                if NEW_TRAIN and not TOY:                           # a sill under the window, standing a little proud
                     s0, s1 = (xo - 0.02, xo + 0.24) if out > 0 else (xo - 0.24, xo + 0.02)
                     B(m, CREAM, s0, oy0 - 0.55, oz0 - 0.45, s1, oy0 - 0.3, oz1 + 0.45, bev=0.06)
             else:
@@ -253,7 +284,7 @@ def train():
                 s = -1 if (oz0 - z0) < (z1 - oz1) else 1
                 la, lb = (oz0 - 3.9, oz0 - 0.4) if s < 0 else (oz1 + 0.4, oz1 + 3.9)
                 g0, g1 = (xo + 0.15, xo + 0.4) if out > 0 else (xo - 0.4, xo - 0.15)
-                B(m, TRAIN2, g0, oy0 + 0.1, la, g1, oy1 - 0.2, lb, bev=0.06)
+                B(m, TOYC['door'] if TOY else TRAIN2, g0, oy0 + 0.1, la, g1, oy1 - 0.2, lb, bev=0.12 if TOY else 0.06)
                 gx0, gx1 = (g1 - 0.02, g1 + 0.03) if out > 0 else (g0 - 0.03, g0 + 0.02)
                 B(m, GLASS, gx0, oy0 + 4.0, la + 0.6, gx1, oy1 - 1.2, lb - 0.6, bev=0.0)
         light('point', 0.0, 7.6, (z0 + z1) / 2, (0, -1, 0), 0.6, 20, 0, 'fff1df')

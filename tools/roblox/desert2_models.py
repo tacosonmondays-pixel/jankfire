@@ -258,8 +258,13 @@ def web_wagons():
         x0, y0, z0, x1, y1, z1 = b[:6]
         along_x = (x1 - x0) >= (z1 - z0)
         yaw = (math.pi / 2 if s > 0 else -math.pi / 2) if along_x else (0.0 if s > 0 else math.pi)
-        M = VP.fit(body, (x0, y0, z0, x1, y1, z1), yaw=yaw)
-        n += VP.place('ds_wagon', body + off, M)
+        if '--web-wagons' in K.FLAGS:
+            M = VP.fit(body, (x0, y0, z0, x1, y1, z1), yaw=yaw)
+            n += VP.place('ds_wagon', body + off, M)
+        else:                                       # (28 Nov 2026, main: Rivals' language: toy_vehicles.wagon, broken)
+            import toy_vehicles as TV
+            M_, L_, W_, H_ = TV.place_box((x0, y0, z0, x1, y1, z1), yaw)
+            TV.wagon('ds_wagon', M_, L_, W_, H_, broken=True)
     print('WAGONS: %d, the web open wagon, broken (%d triangles placed)' % (len(L.WAGONS), n))
 
 def wagons():

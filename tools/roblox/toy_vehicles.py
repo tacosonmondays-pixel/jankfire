@@ -1,0 +1,308 @@
+# The arenas' vehicles in Rivals' language (main, 28 Nov 2026: "carry on with the other vehicles in the same Rivals
+# language: stylised, chamfered, bold flat colour blocks, toy-solid proportions, same footprints and collision"). The
+# same build as toy_cars.py: chamfered extruded profiles (one crisp facet on every hard edge), chunky parts, flat colours,
+# one accent each, few triangles. Each is drawn in its own frame (front +z, feet on y 0, centred) at the size of the
+# collision box it dresses, and placed with place_box(), the way vehicle_port.fit placed the web ports:
+#   wagon(model, M, L, W, H, cols, broken=False)       a farm wagon (Desert v2: broken; Bazaar v2: under its load)
+#   lifeboat(model, M, L, W, H, cols)                  an enclosed lifeboat (Platform)
+#   rowboat(model, M, L, W, H, cols)                   a rowing boat (Arctic Cabin)
+#   toytrain(model, M, L, W, H, cols)                  the giant toy train (Crate's backdrop)
+import math
+import bmesh
+from mathutils import Matrix, Vector
+import arenakit as K
+from arenakit import Tr, Ry, Rx, Rz
+from toy_cars import extrude_zy, arc, side_plate, _ring_x
+
+D = math.radians
+
+def place_box(box, yaw):
+    """(M, L, W, H): the frame that puts a vehicle drawn front +z, centred, feet on y 0 over the box, turned yaw; its
+       length L along its own z and width W along its own x, the box's sizes as the yaw lays them"""
+    x0, y0, z0, x1, y1, z1 = box
+    side = abs(math.sin(yaw)) > 0.5
+    L, W = ((x1 - x0), (z1 - z0)) if side else ((z1 - z0), (x1 - x0))
+    return Tr((x0 + x1) / 2, y0, (z0 + z1) / 2) @ Ry(yaw), L, W, y1 - y0
+
+def spoke_wheel(model, col, rimcol, r, w, M, spokes=6, hubcol=None):
+    """a chunky wooden-style wheel round local +x: a squarish tyre ring, a hub, `spokes` chunky spokes"""
+    Mw = M @ Rz(D(-90))                                         # (local +y of the parts turned to +x)
+    _ring_x(model, rimcol, r - 0.16 * r / 1.2, 0.16 * r / 1.2 + 0.04, Mw, seg=18, rseg=6)
+    K.cyl(model, hubcol or col, 0, -w * 0.6, 0, r * 0.22, w * 1.2, segs=10, bev=0.08, M=Mw)
+    for k in range(spokes):
+        a = 2 * math.pi * k / spokes
+        K.B(model, col, -w * 0.18, -r * 0.08, r * 0.15, w * 0.18, r * 0.08, r * 0.85, bev=0.05, segs=1, flat=True, M=Mw @ Ry(a))
+
+# ---------------------------------------------------------------- the farm wagon
+WAGON_COLS = dict(bed='7e5234', board='c99358', cap='5e3b27', iron='4a4642', wheel='a8473c', rim='3e3a36', groove='8a5a36')
+# (28 Nov 2026, critics against Rivals: "one bold accent, such as red hubs and spokes": the wheels are it; round 2: "split the
+# wood into a clean two-tone: lighter plank faces, darker top rim and rails")
+
+def wagon(model, M, L, W, H, cols=None, broken=False):
+    c = dict(WAGON_COLS, **(cols or {}))
+    def _KB(*a, **k): k.setdefault('segs', 1); k.setdefault('flat', True); return K.B(*a, **k)
+    hw = W / 2
+    R_ = min(H * 0.36, 1.75)                                    # (big wheels, the rear a touch bigger)
+    Rf = R_ * 0.86
+    zr, zf = -L / 2 + R_ + 0.2, L / 2 - Rf - 0.4
+    bed0, bed1 = R_ * 0.95, R_ * 0.95 + 0.5                     # the bed's underside and top
+    top = min(H * 0.82, bed1 + 1.6)                             # the boards' top
+    Mb = M @ (Tr(-hw * 0.62, 0, 0) @ Rz(D(-4.0)) @ Tr(hw * 0.62, 0, 0) if broken else Matrix.Identity(4))
+    bx = hw * 0.66                                              # the bed's half width (the wheels outboard of it)
+    # the bed and its side and end boards, chamfered, with plank grooves and iron straps
+    _KB(model, c['bed'], -bx, bed0, -L / 2 + 0.3, bx, bed1, L / 2 - 0.3, bev=0.18, M=Mb)
+    for sx in (-1, 1):
+        _KB(model, c['board'], sx * bx - (0.32 if sx > 0 else 0), bed1, -L / 2 + 0.3, sx * bx + (0 if sx > 0 else 0.32), top, L / 2 - 0.3, bev=0.14, M=Mb)
+        for y in (bed1 + (top - bed1) * 0.36, bed1 + (top - bed1) * 0.68):      # plank grooves on the board's outer face
+            gx0, gx1 = (bx - 0.01, bx + 0.04) if sx > 0 else (-bx - 0.04, -bx + 0.01)
+            _KB(model, c['groove'], gx0, y - 0.05, -L / 2 + 0.45, gx1, y + 0.05, L / 2 - 0.45, bev=0.0, M=Mb)
+        for z in (-L / 2 + 0.9, 0.0, L / 2 - 0.9):              # iron straps over the boards
+            _KB(model, c['iron'], sx * bx - (0.05 if sx > 0 else 0.33), bed0 + 0.1, z - 0.22, sx * bx + (0.33 if sx > 0 else 0.05), top + 0.06, z + 0.22, bev=0.06, M=Mb)
+    for sz in (-1, 1):
+        _KB(model, c['board'], -bx, bed1, sz * (L / 2 - 0.3) - (0.32 if sz > 0 else 0), bx, top - 0.35, sz * (L / 2 - 0.3) + (0 if sz > 0 else 0.32), bev=0.14, M=Mb)
+        _KB(model, c['cap'], -bx + 0.3, top - 0.4, sz * (L / 2 - 0.3) - (0.38 if sz > 0 else -0.06), bx - 0.3, top - 0.18, sz * (L / 2 - 0.3) + (0.06 if sz > 0 else 0.38), bev=0.07, M=Mb)
+    for sx in (-1, 1):                                          # the dark rim cap along each side board's top
+        _KB(model, c['cap'], sx * bx - (0.4 if sx > 0 else 0.36), top, -L / 2 + 0.24, sx * bx + (0.36 if sx > 0 else 0.4), top + 0.24, L / 2 - 0.24, bev=0.08, M=Mb)
+    # the axles and the wheels outboard of the bed
+    for (z, r) in ((zr, R_), (zf, Rf)):
+        _KB(model, c['iron'], -hw + 0.4, r - 0.18, z - 0.2, hw - 0.4, r + 0.18, z + 0.2, bev=0.08, M=Mb)
+        for sx in (-1, 1):
+            if broken and sx > 0 and z == zf: continue          # (this one is off, lying beside)
+            spoke_wheel(model, c['wheel'], c['rim'], r, 0.42, Mb @ Tr(sx * (hw - 0.3), r, z))
+    if broken:                                                   # the off wheel, flat on the ground beside the front
+        spoke_wheel(model, c['wheel'], c['rim'], Rf, 0.42, M @ Tr(hw + Rf * 0.75, 0.25, zf + 0.8) @ Rz(D(90)))   # (its axle upright)
+
+# ---------------------------------------------------------------- the enclosed lifeboat
+LIFEBOAT_COLS = dict(hull='d9662e', band='f1ebdf', canopy=None, glass='2b3640', rub='3d4045', hatch='d9662e')   # (canopy: the hull's orange, lighter)
+
+def lifeboat(model, M, L, W, H, cols=None):
+    c = dict(LIFEBOAT_COLS, **(cols or {}))
+    if not c.get('canopy'):                                      # (an enclosed lifeboat is one orange capsule: the canopy
+        h_ = c['hull']                                           # the hull's orange a step lighter, not a white superstructure)
+        c['canopy'] = ''.join('%02x' % min(255, int(int(h_[i:i + 2], 16) * 1.12 + 8)) for i in (0, 2, 4))
+    hl, hw = L / 2, W / 2
+    hy = H * 0.5                                                 # the hull's sheer line
+    hull = [(-hl, hy), (-hl + 0.4, H * 0.18), (-hl + L * 0.22, 0.0), (hl - L * 0.22, 0.0), (hl - 0.3, H * 0.2), (hl, hy)]
+    def taper(z, y):
+        u = abs(z) / hl
+        return max(0.18, 1.0 - 0.85 * max(0.0, (u - 0.45) / 0.55) ** 2) * (0.72 + 0.28 * min(1.0, y / hy))
+    extrude_zy(model, c['hull'], hull, -hw, hw, M, bev=0.35, taper=taper)
+    # the white band under the sheer and the dark rubbing strake on it
+    band = [(-hl + 0.2, hy - 0.55), (hl - 0.2, hy - 0.55), (hl - 0.1, hy - 0.05), (-hl + 0.1, hy - 0.05)]
+    extrude_zy(model, c['band'], band, -hw * 1.01, hw * 1.01, M, bev=0.12, taper=lambda z, y: taper(z, y) * 1.01)
+    extrude_zy(model, c['rub'], [(-hl + 0.15, hy - 0.05), (hl - 0.15, hy - 0.05), (hl - 0.1, hy + 0.22), (-hl + 0.1, hy + 0.22)], -hw * 1.03, hw * 1.03, M, bev=0.08,
+               taper=lambda z, y: taper(z, hy) * 1.03)
+    # the canopy: one rounded, chamfered cap over the hull, a raised steering hump, a row of dark windows each side
+    cw = hw * 0.86
+    can = [(-hl * 0.86, hy + 0.2), (hl * 0.86, hy + 0.2), (hl * 0.7, H * 0.86), (-hl * 0.7, H * 0.86)]
+    def ctaper(z, y): return taper(z, hy) * (1.0 - 0.32 * max(0.0, (y - hy) / (H * 0.36)))
+    extrude_zy(model, c['canopy'], can, -cw, cw, M, bev=0.75, taper=ctaper)
+    hump = [(-hl * 0.18, H * 0.84), (hl * 0.18, H * 0.84), (hl * 0.12, H), (-hl * 0.12, H)]
+    extrude_zy(model, c['canopy'], hump, -cw * 0.45, cw * 0.45, M, bev=0.25)
+    for sx in (-1, 1):
+        for k in range(5):
+            z = -hl * 0.55 + k * hl * 0.275
+            xo = sx * cw * ctaper(z, H * 0.7) * 0.98
+            side_plate(model, c['glass'], [(z - 0.45, H * 0.66), (z + 0.45, H * 0.66), (z + 0.4, H * 0.76), (z - 0.4, H * 0.76)], xo, 0.08, M, bev=0.03)
+        # the boarding hatch (the accent's frame), each side
+        xo = sx * cw * ctaper(0, hy + 0.6) * 0.99
+        side_plate(model, c['rub'], [(-0.95, hy + 0.3), (0.95, hy + 0.3), (0.85, H * 0.6), (-0.85, H * 0.6)], xo, 0.1, M, bev=0.05)
+    for z in (-hl * 0.62, hl * 0.62):                            # the hoist hooks
+        K.B(model, c['rub'], -0.25, H * 0.84, z - 0.25, 0.25, H + 0.35, z + 0.25, bev=0.1, M=M)
+        _ring_x(model, c['rub'], 0.32, 0.09, M @ Tr(0, H + 0.55, z) @ Rx(D(90)))
+
+# ---------------------------------------------------------------- the rowing boat
+ROWBOAT_COLS = dict(hull='4f7a8c', band='ece5d6', inside='a7855e', floor='5e4632', seat='c9a06a', oar='b8935f', dark='34383d')
+
+def _dense(poly, step, closed=True):
+    """the outline with points added along its long edges, so a taper(z, y) bends the long sides too (a taper only moves
+       the outline's own points: on 28 Nov 2026 the rowboat's walls ran straight from stern to bow at the top and its
+       seats poked out through them)"""
+    out = []
+    n = len(poly)
+    for i in range(n if closed else n - 1):
+        (z0, y0), (z1, y1) = poly[i], poly[(i + 1) % n]
+        k = max(1, int(math.ceil(math.hypot(z1 - z0, y1 - y0) / step)))
+        out += [(z0 + (z1 - z0) * j / k, y0 + (y1 - y0) * j / k) for j in range(k)]
+    if not closed: out.append(poly[-1])
+    return out
+
+def _loft(model, col, rings, M, bev=0.08, kind='plastic'):
+    """a solid through cross-sections: rings = [[(x, y, z), ...] per station], each the same count, quads between
+       stations, the two ends capped; chamfered where faces meet at a hard angle (one facet), flat-shaded"""
+    bm = bmesh.new()
+    vs = [[bm.verts.new(p) for p in r] for r in rings]
+    n = len(rings[0])
+    for i in range(len(vs) - 1):
+        A_, B_ = vs[i], vs[i + 1]
+        for j in range(n):
+            bm.faces.new((A_[j], A_[(j + 1) % n], B_[(j + 1) % n], B_[j]))
+    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.bevel(bm, bev, 1, sharp=0.6)
+    for e in bm.edges: e.smooth = False
+    K.put(model, kind, col, bm, M)
+
+def _lerp_pts(pts, z):
+    for (z0, y0), (z1, y1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1: return y0 + (y1 - y0) * (z - z0) / max(z1 - z0, 1e-9)
+    return pts[0][1] if z < pts[0][0] else pts[-1][1]
+
+def rowboat(model, M, L, W, H, cols=None):
+    """an open boat, upright and flat-bottomed: thick side walls lofted station by station (so their faces follow the
+       plan's curve: 28 Nov 2026, an extruded profile's triangulated sides cut corners and the seats showed through),
+       sweeping in to a pointed bow (+z); a square transom; a chunky cream gunwale capping the walls; inside, a solid
+       bottom to the floor boards, two thwarts between the walls, the oars lying along them, dark rowlocks"""
+    c = dict(ROWBOAT_COLS, **(cols or {}))
+    hl, hw = L / 2, W / 2
+    ytop = lambda z: H * 0.8 + (H * 0.2 - 0.1) * ((z + hl) / L) ** 2.2        # the sheer, rising to a raked bow (the rim's top at H)
+    def taper(z, y):
+        u = z / hl
+        bow = max(0.04, 1.0 - max(0.0, (u - 0.2) / 0.8) ** 1.7)                # (pointed at the bow, +z)
+        stern = 1.0 - 0.22 * max(0.0, (-u - 0.55) / 0.45)                     # (a narrower square transom)
+        return bow * stern * (0.8 + 0.2 * min(1.0, max(0.0, y) / H))           # (the sides nearly upright)
+    keel = [(-hl, H * 0.4), (-hl + 0.1, H * 0.33), (-hl + L * 0.22, 0.0), (hl - L * 0.34, 0.0), (hl - L * 0.14, H * 0.3), (hl, ytop(hl) - 0.05)]
+    ylo = lambda z: _lerp_pts(keel, z)
+    zs = [-hl + L * k / 28 for k in range(29)]
+    wt = 0.34                                                                   # the walls' thickness
+    fy = H * 0.36                                                               # the floor's height
+    for sx in (-1, 1):
+        rings = []
+        for z in zs:
+            y0, y1 = ylo(z), ytop(z)
+            xi0, xo0 = (hw - wt) * taper(z, y0), hw * taper(z, y0)
+            xi1, xo1 = (hw - wt) * taper(z, y1), hw * taper(z, y1)
+            rings.append([(sx * xi0, y0, z), (sx * xo0, y0, z), (sx * xo1, y1, z), (sx * xi1, y1, z)])
+        _loft(model, c['hull'], rings, M, bev=0.1)
+        # the gunwale: a chunky cream cap over the wall's top, proud of it both sides
+        rings = []
+        for z in zs:
+            y1 = ytop(z); k = taper(z, y1)
+            xi, xo = (hw - wt) * k - 0.1, hw * k + 0.1
+            rings.append([(sx * xi, y1 - 0.3, z), (sx * xo, y1 - 0.3, z), (sx * xo, y1 + 0.1, z), (sx * xi, y1 + 0.1, z)])
+        _loft(model, c['band'], rings, M, bev=0.08)
+        # a wood lining on the wall's inside, floor to rim, and a dark strip inlaid under the rim outside
+        rings = []
+        for z in zs:
+            y0, y1 = max(ylo(z), fy), ytop(z) - 0.3
+            if y1 - y0 < 0.1: continue
+            rings.append([(sx * ((hw - wt) * taper(z, y0) - 0.07), y0, z), (sx * ((hw - wt) * taper(z, y0) + 0.03), y0, z),
+                          (sx * ((hw - wt) * taper(z, y1) + 0.03), y1, z), (sx * ((hw - wt) * taper(z, y1) - 0.07), y1, z)])
+        if len(rings) > 1: _loft(model, c['inside'], rings, M, bev=0.03)
+        rings = []
+        for z in zs[:-1]:
+            y0, y1 = ytop(z) - 0.62, ytop(z) - 0.42
+            if y0 < ylo(z) + 0.05: continue
+            rings.append([(sx * (hw * taper(z, y0) - 0.03), y0, z), (sx * (hw * taper(z, y0) + 0.05), y0, z),
+                          (sx * (hw * taper(z, y1) + 0.05), y1, z), (sx * (hw * taper(z, y1) - 0.03), y1, z)])
+        if len(rings) > 1: _loft(model, c['dark'], rings, M, bev=0.02)
+    # the bottom, solid between the walls up to the floor
+    rings = []
+    zb = [z for z in zs if ylo(z) < fy - 0.05]
+    for z in zb:
+        y0 = ylo(z); k0, k1 = taper(z, y0), taper(z, fy)
+        x0, x1 = (hw - wt * 0.5) * k0, (hw - wt * 0.5) * k1
+        rings.append([(-x0, y0, z), (x0, y0, z), (x1, fy, z), (-x1, fy, z)])
+    _loft(model, c['hull'], rings, M, bev=0.05)
+    # the transom across the stern, inside the walls' ends, capped
+    zt = -hl + 0.02
+    rings = []
+    for z in (zt, zt + 0.32):
+        y0, y1 = ylo(z) - 0.02, ytop(z) - 0.05
+        rings.append([(-(hw - wt * 0.5) * taper(z, y0), y0, z), ((hw - wt * 0.5) * taper(z, y0), y0, z), ((hw - wt * 0.5) * taper(z, y1), y1, z), (-(hw - wt * 0.5) * taper(z, y1), y1, z)])
+    _loft(model, c['hull'], rings, M, bev=0.08)
+    rings = []
+    for z in (-hl - 0.06, -hl + 0.4):
+        y1 = ytop(-hl); k = taper(z, y1)
+        rings.append([(-hw * k - 0.06, y1 - 0.3, z), (hw * k + 0.06, y1 - 0.3, z), (hw * k + 0.06, y1 + 0.1, z), (-hw * k - 0.06, y1 + 0.1, z)])
+    _loft(model, c['band'], rings, M, bev=0.08)
+    # floor boards on the bottom, between the walls
+    rings = []
+    for z in [-hl * 0.8 + (hl * 1.3) * k / 10 for k in range(11)]:
+        x = (hw - wt - 0.1) * taper(z, fy)
+        rings.append([(-x, fy - 0.03, z), (x, fy - 0.03, z), (x, fy + 0.09, z), (-x, fy + 0.09, z)])
+    _loft(model, c['floor'], rings, M, bev=0.04)
+    # two thwarts, wall to wall (their ends in the walls), and the rowlocks on the gunwale beside the forward one
+    ys0, ys1 = H * 0.5, H * 0.61
+    for z in (-hl * 0.35, hl * 0.15):
+        w_ = (hw - wt) * min(taper(z - 0.45, ys0), taper(z + 0.45, ys0)) - 0.02
+        K.B(model, c['seat'], -w_, ys0, z - 0.45, w_, ys1, z + 0.45, bev=0.08, segs=1, flat=True, M=M)
+    zr = hl * 0.15 - 0.9
+    for sx in (-1, 1):
+        xr = sx * (hw - wt / 2) * taper(zr, ytop(zr))
+        K.B(model, c['dark'], xr - 0.13, ytop(zr) + 0.08, zr - 0.13, xr + 0.13, ytop(zr) + 0.42, zr + 0.13, bev=0.06, segs=1, flat=True, M=M)
+    # the oars, laid along inside on the thwarts, blades toward the stern
+    for sx in (-1, 1):
+        xo = sx * 0.55
+        K.B(model, c['oar'], xo - 0.11, ys1, -hl * 0.55, xo + 0.11, ys1 + 0.2, hl * 0.36, bev=0.05, segs=1, flat=True, M=M)
+        K.B(model, c['oar'], xo - 0.3, ys1 - 0.02, -hl * 0.82, xo + 0.3, ys1 + 0.16, -hl * 0.52, bev=0.06, segs=1, flat=True, M=M)
+        K.B(model, c['dark'], xo - 0.14, ys1 - 0.02, hl * 0.3, xo + 0.14, ys1 + 0.23, hl * 0.42, bev=0.05, segs=1, flat=True, M=M)    # (the grip)
+
+# ---------------------------------------------------------------- the giant toy train (Crate's backdrop)
+TOYTRAIN_COLS = dict(body='b8473f', trim='d8a43c', rim='ece5d6', dark='2c2f33')
+# (28 Nov 2026, both critics against Rivals: "too many colours ... soft, clay-like bevels": one base colour, the dark, one
+# accent and the rims' cream; every block chamfered with ONE crisp facet and flat-shaded)
+
+def toytrain(model, M, L, W, H, cols=None):
+    """an engine (front +z) coupled to an open wagon of blocks, end to end along z, the whole thing L long"""
+    c = dict(TOYTRAIN_COLS, **(cols or {}))
+    c.update(boiler=c['body'], cab=c['body'], roof=c['dark'], wheel=c['dark'], wagon=c['body'], block1=c['trim'], block2=c['rim'], block3=c['trim'])
+    class _K:                                                    # (the kit's calls, crisp: one facet, flat shading)
+        @staticmethod
+        def B(*a, **k): k.setdefault('segs', 1); k.setdefault('flat', True); return K.B(*a, **k)
+        cyl = staticmethod(K.cyl)
+    hw = W / 2
+    s = H / 10.0                                                 # (proportions on a 10-tall train)
+    Le = L * 0.58                                                # the engine's length; the wagon takes the rest
+    ez0, ez1 = L / 2 - Le, L / 2
+    wz0, wz1 = -L / 2, ez0 - 0.6 * s
+    R_ = 1.6 * s                                                 # the wheels
+    # the engine: a chassis, a faceted boiler along z, the smokebox front, a flared funnel, a dome, the cab, a cowcatcher
+    _K.B(model, c['body'], -hw, R_ * 0.9, ez0, hw, R_ * 0.9 + 1.0 * s, ez1 - 0.4 * s, bev=0.35 * s, M=M)
+    by = R_ * 0.9 + 1.0 * s + 1.9 * s                            # the boiler's axis height
+    br = 1.9 * s
+    oct_ = [(br * math.cos(D(22.5 + 45 * k)), by + br * math.sin(D(22.5 + 45 * k))) for k in range(8)]
+    # (the boiler as an octagon in the x-y plane pushed along z: built through extrude_zy's frame by turning 90 degrees)
+    Mb = M @ Ry(D(90))                                           # (extrude_zy pushes along local x: here that is world z)
+    extrude_zy(model, c['boiler'], [(x, y) for (x, y) in oct_], -(ez1 - 0.3 * s) , -(ez0 + Le * 0.36), Mb, bev=0.25 * s)
+    extrude_zy(model, c['dark'], [(x * 1.04, by + (y - by) * 1.04) for (x, y) in oct_], -(ez1 - 0.05 * s), -(ez1 - 0.45 * s), Mb, bev=0.2 * s)
+    for zb in (ez1 - Le * 0.22, ez1 - Le * 0.5):                 # two accent bands round the boiler
+        extrude_zy(model, c['trim'], [(x * 1.05, by + (y - by) * 1.05) for (x, y) in oct_], -(zb + 0.3 * s), -(zb - 0.3 * s), Mb, bev=0.08 * s)
+    for (zz, h_, r0, r1) in ((ez1 - 1.6 * s, 2.6 * s, 0.8 * s, 1.15 * s),):
+        K.cyl(model, c['dark'], 0, by + br * 0.85, zz, r0, h_, segs=8, bev=0.12 * s, r2=r1, M=M)            # the funnel
+        K.cyl(model, c['trim'], 0, by + br * 0.85 + h_, zz, r1 * 1.1, 0.45 * s, segs=8, bev=0.12 * s, M=M)  # its lip
+    K.cyl(model, c['cab'], 0, by + br * 0.85, ez1 - Le * 0.3, 0.75 * s, 0.9 * s, segs=8, bev=0.3 * s, M=M)  # the dome
+    cz0, cz1 = ez0 + 0.2 * s, ez0 + Le * 0.36
+    _K.B(model, c['cab'], -hw * 0.92, R_ * 0.9 + 1.0 * s, cz0, hw * 0.92, H * 0.88, cz1, bev=0.35 * s, M=M)  # the cab
+    _K.B(model, c['roof'], -hw * 1.02, H * 0.88, cz0 - 0.4 * s, hw * 1.02, H, cz1 + 0.4 * s, bev=0.3 * s, M=M)
+    for sx in (-1, 1):                                           # its windows
+        side_plate(model, c['trim'], [(cz0 + 0.3 * s, H * 0.55), (cz1 - 0.3 * s, H * 0.55), (cz1 - 0.3 * s, H * 0.83), (cz0 + 0.3 * s, H * 0.83)],
+                   sx * hw * 0.92, 0.08 * s, M, bev=0.04 * s)
+        side_plate(model, c['dark'], [(cz0 + 0.55 * s, H * 0.59), (cz1 - 0.55 * s, H * 0.59), (cz1 - 0.55 * s, H * 0.79), (cz0 + 0.55 * s, H * 0.79)],
+                   sx * (hw * 0.92 + 0.08 * s), 0.06 * s, M, bev=0.03 * s)
+    cow = [(ez1 - 0.4 * s, R_ * 0.9 + 1.0 * s), (ez1 - 0.4 * s, 0.4 * s), (ez1 + 1.6 * s, 0.4 * s)]
+    extrude_zy(model, c['dark'], cow, -hw * 0.8, hw * 0.8, M, bev=0.15 * s)
+    # big drive wheels with bright rims and a coupling rod
+    for sx in (-1, 1):
+        zs = [ez0 + Le * 0.22, ez0 + Le * 0.5, ez0 + Le * 0.78]
+        for z in zs:
+            wheel_x = sx * (hw + 0.1 * s)
+            Mw = M @ Tr(wheel_x, R_, z) @ Rz(D(-90 if sx > 0 else 90))
+            K.cyl(model, c['wheel'], 0, -0.4 * s, 0, R_, 0.8 * s, segs=12, bev=0.25 * s, M=Mw)
+            _ring_x(model, c['rim'], R_ * 0.72, 0.16 * s, Mw @ Tr(0, 0.42 * s, 0), seg=16, rseg=6)
+            K.cyl(model, c['rim'], 0, 0.4 * s, 0, 0.35 * s, 0.25 * s, segs=8, bev=0.08 * s, M=Mw)
+        _K.B(model, c['trim'], sx * (hw + 0.5 * s) - 0.15 * s, R_ - 0.2 * s, zs[0], sx * (hw + 0.5 * s) + 0.15 * s, R_ + 0.2 * s, zs[-1], bev=0.08 * s, M=M)
+    # the wagon: a chamfered open box on its wheels, toy blocks stacked in it
+    _K.B(model, c['dark'], -hw * 0.9, R_ * 0.9, wz0 + 0.3 * s, hw * 0.9, R_ * 0.9 + 0.6 * s, wz1 - 0.3 * s, bev=0.2 * s, M=M)
+    _K.B(model, c['wagon'], -hw, R_ * 0.9 + 0.6 * s, wz0, hw, H * 0.62, wz1, bev=0.4 * s, M=M)
+    _K.B(model, c['trim'], -hw - 0.12 * s, H * 0.62 - 0.9 * s, wz0 + 0.25 * s, hw + 0.12 * s, H * 0.62 - 0.35 * s, wz1 - 0.25 * s, bev=0.12 * s, M=M)
+    for sx in (-1, 1):
+        for z in (wz0 + (wz1 - wz0) * 0.25, wz0 + (wz1 - wz0) * 0.75):
+            Mw = M @ Tr(sx * (hw + 0.1 * s), R_ * 0.95, z) @ Rz(D(-90 if sx > 0 else 90))
+            K.cyl(model, c['wheel'], 0, -0.4 * s, 0, R_ * 0.95, 0.8 * s, segs=12, bev=0.25 * s, M=Mw)
+            _ring_x(model, c['rim'], R_ * 0.68, 0.16 * s, Mw @ Tr(0, 0.42 * s, 0), seg=16, rseg=6)
+    bs = 2.0 * s
+    for (dx, dz, k) in ((-0.55, -0.5, 1), (0.45, -0.35, 2), (-0.1, 0.45, 3), (0.5, 0.55, 1), (-0.5, 0.6, 2)):
+        x = dx * hw * 0.9; z = (wz0 + wz1) / 2 + dz * (wz1 - wz0) * 0.5 * 0.8
+        _K.B(model, c['block%d' % k], x - bs / 2, H * 0.62 - 0.5 * s, z - bs / 2, x + bs / 2, H * 0.62 - 0.5 * s + bs, z + bs / 2, bev=0.3 * s, M=M @ Tr(0, 0, 0))
+    _K.B(model, c['dark'], -0.4 * s, R_ * 0.9 + 0.2 * s, wz1 - 0.4 * s, 0.4 * s, R_ * 0.9 + 0.9 * s, ez0 + 0.4 * s, bev=0.1 * s, M=M)   # the coupling

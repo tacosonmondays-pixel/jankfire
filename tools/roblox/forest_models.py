@@ -329,6 +329,8 @@ def rocks(items):
 # the broken-down car (27 Nov 2026, the vehicles pass: "Can the vehicles on all maps be made a bit better?"): the web
 # game's own sedan over the web car's boxes (broken_car below); --box-car brings back the old dressed boxes
 WEB_CAR = '--box-car' not in K.FLAGS
+TOY_CAR = '--web-car' not in K.FLAGS    # (28 Nov 2026: the toy saloon, toy_car(), won 6/6 blind pairs over the detailed bake;
+                                         # --web-car: the web sedan port, broken_car())
 CAR_REGION = (L.lx(-10.45), -1.0, L.lz(55.0), L.lx(-5.55), 7.0, L.lz(58.4))    # (local studs: the car's boxes)
 CAR_MATS = ('carrust', 'glassdark', 'chrome', 'tire', 'hazard2')
 def in_car(b):
@@ -535,6 +537,16 @@ def broken_car():
     n = VP.place('fo_road', car, M)
     print('BROKEN CAR: the web sedan, %d triangles' % n)
 
+def toy_car():
+    """the broken-down car in Rivals' language (28 Nov 2026, main: "bring the Forest wreck up to the same stylised
+    language too, if two critics prefer it"): toy_cars.saloon_wreck, built at its size (5.5 x 13.8 studs, about 4.4
+    tall) on the web car's body box, front +X, the wheels on the road; the same story: the bonnet up over an open bay,
+    the rear door on the road's south side open, the north front tyre flat, the hazards Neon ffa448 for ForestLife"""
+    import toy_cars as TC
+    cx, cz = L.lx(-8.0), L.lz(56.2)
+    TC.saloon_wreck(Tr(cx, 0.0, cz) @ Matrix.Rotation(math.pi / 2, 4, 'Y'), model='fo_road')
+    print('BROKEN CAR: the toy saloon')
+
 def dock_extras():
     # posts down to the lake bed (their boxes stop just under the water), a lamp on a post at the dock's end
     for (b, mat, w) in L.KEPT:
@@ -592,7 +604,7 @@ def edge():
 bpy.ops.wm.read_factory_settings(use_empty=True)
 ground(); lake(); trees(); undergrowth(); dress()
 cabin_extras(); camp_extras(); tower_extras(); mast_extras(); road_extras(); dock_extras(); edge()
-if WEB_CAR: broken_car()
+if WEB_CAR: (toy_car() if TOY_CAR else broken_car())
 
 HIT = L.MATS
 solid = [(b[0], b[1], b[2], b[3], b[4], b[5]) + HIT[b[6]] for b in L.HIT_SOLID]

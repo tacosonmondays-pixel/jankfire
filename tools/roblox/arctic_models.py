@@ -511,6 +511,11 @@ def furniture():
             B('ac_out', ROCK2, x0 + 0.2, y1 - 0.6, z0 + 0.2, x1 - 0.2, y1, z1 - 0.2, bev=0.25)
             cyl('ac_out', IRON, (x0 + x1) / 2, y1, (z0 + z1) / 2 + 0.6, 0.35, 10.5, segs=10, bev=0.0)
             light('point', (x0 + x1) / 2 - 2.0 * (1 if x0 < 0 else -1), 5.0, (z0 + z1) / 2, (0, -1, 0), 0.6, 12, 0, 'ffbf86')
+        elif kind == 'boat' and '--box-boat' not in K.FLAGS and '--loft-boat' not in K.FLAGS:
+            # (28 Nov 2026, main: Rivals' language: toy_vehicles.rowboat on the boat's cover box, along x, the bow +x)
+            import toy_vehicles as TV
+            M_, L_, W_, H_ = TV.place_box((x0, 0.0, z0, x1, y1, z1), math.pi / 2)
+            TV.rowboat('ac_boat', M_, L_, W_, H_)
         elif kind == 'boat' and '--box-boat' not in K.FLAGS:
             rowboat(x0, z0, x1, z1, y1)
         elif kind == 'boat':
@@ -860,6 +865,7 @@ VIEWS = [
     ('woods', (-60, 6, 104), (40, 6, 70), 20),
     ('boat', (-80, 7, 50), (-94, 1.2, 39), 36),
     ('boat2', (-106, 5, 30), (-94, 1.2, 39), 36),
+    ('boat3', (-90.5, 4.8, 47.5), (-94, 1.0, 39), 30),        # (28 Nov 2026: inside the boathouse; boat2 stands outside its wall)
 ]
 if os.environ.get('ARCTIC_VIEWS'):
     VIEWS = [v for v in VIEWS if v[0] in os.environ['ARCTIC_VIEWS'].split(',')]

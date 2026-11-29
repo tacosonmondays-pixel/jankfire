@@ -154,3 +154,104 @@ def hatch(M, model='hp_furn', cols=None):
     for sx in (-1, 1):
         for cz in (-WZ, WZ):
             wheel(model, c, sx * (4.45 - WW / 2), WY, cz, WR, WW, M, sx)
+
+
+# ---------------------------------------------------------------- the Forest's broken-down saloon, in the same language
+WRECK_COLS = dict(body='e3ded2', clad='3a3d42', glass='232c34', hi='4f6170', light='efe8d4', bezel='2a2d31', tail='a8352c',
+                  ind='ffa448', tyre='2b2d31', rim='aeb3b8', hub='7d8389', plate='d9d3c4', primer='8a8d90', bay='2b2e33',
+                  block='6c7075', valve='a8352c', cap='c9a23e')
+
+def saloon_wreck(M, model='fo_road', cols=None):
+    """a three-box saloon, 5.5 wide, 13.8 long, about 4.4 tall (feet on y 0, front +z), broken down as the Forest tells
+       it: the bonnet stood up over an open engine bay, the rear door on its left (-x) swung open on a dark doorway, the
+       front right tyre flat, the hazards on (the indicators Neon, in the colour ForestLife's blinker finds)"""
+    c = dict(WRECK_COLS, **(cols or {}))
+    WZ, WY, WR, WW = 4.35, 1.08, 1.08, 0.95
+    AR = WR + 0.16
+    by = 0.55
+    hw = 2.75
+    dz = math.sqrt(max(AR * AR - (WY - by) ** 2, 0.0))
+    ang = math.degrees(math.asin((by - WY) / AR))
+    rear_arch = arc(-WZ, WY, AR, 180 - ang, ang, 9)
+    front_arch = arc(WZ, WY, AR, 180 - ang, ang, 9)
+    # the body: the boot, the sills, the arches cut, and the bonnet's bay open (the notch between the firewall at z 2.65
+    # and the radiator header at 6.35; the wings are their own walls below)
+    prof = [(-6.75, 0.75), (-WZ - dz, by)] + rear_arch[1:-1] + [(-WZ + dz, by), (WZ - dz, by)] + front_arch[1:-1] + [(WZ + dz, by),
+            (6.7, 0.75), (6.9, 1.05), (6.9, 1.85), (6.6, 2.15), (6.35, 2.15), (6.35, 1.35), (2.65, 1.35), (2.65, 2.15),
+            (2.45, 2.15), (2.4, 2.62), (-3.55, 2.62), (-3.7, 2.5), (-6.55, 2.42), (-6.9, 2.0), (-6.9, 1.05)]
+    def taper(z, y):
+        k = 1.0
+        if z > 5.6: k -= 0.06 * (z - 5.6) / 1.3
+        if z < -5.6: k -= 0.05 * (-5.6 - z) / 1.3
+        return k
+    extrude_zy(model, c['body'], prof, -hw, hw, M, bev=0.3, taper=taper)
+    for sx in (-1, 1):                                                                   # the wings, the bay's side walls
+        x0, x1 = sorted((sx * (hw - 0.42), sx * hw))
+        extrude_zy(model, c['body'], [(2.6, 1.3), (6.4, 1.3), (6.4, 2.15), (2.6, 2.15)], x0, x1, M, bev=0.12, taper=taper)
+    # the bay: a dark floor, the engine block, its red cam cover and a round air filter, the radiator and its brass cap,
+    # the battery
+    K.B(model, c['bay'], -hw + 0.44, 1.3, 2.67, hw - 0.44, 1.45, 6.33, bev=0.03, M=M)
+    K.B(model, c['block'], -1.0, 1.45, 3.3, 1.0, 2.0, 5.3, bev=0.2, M=M)
+    K.B(model, c['valve'], -0.85, 2.0, 3.4, 0.85, 2.28, 5.2, bev=0.12, M=M)
+    K.cyl(model, c['clad'], 0, 2.28, 4.3, 0.55, 0.26, segs=14, bev=0.07, M=M)
+    K.B(model, c['block'], -1.9, 1.45, 5.85, 1.9, 2.1, 6.25, bev=0.1, M=M)
+    K.B(model, c['cap'], 1.15, 2.1, 5.95, 1.45, 2.24, 6.15, bev=0.05, M=M)
+    K.B(model, c['bay'], 1.3, 1.45, 2.9, 2.2, 2.05, 3.9, bev=0.1, M=M)
+    # the bonnet: its own chamfered panel, hinged at the windscreen's foot and stood up; its underside primer grey
+    Mh = M @ Tr(0, 2.2, 2.55) @ Rx(D(-74)) @ Tr(0, -2.2, -2.55)
+    extrude_zy(model, c['body'], [(2.55, 2.15), (6.6, 2.15), (6.75, 2.35), (2.6, 2.48)], -hw * 0.94, hw * 0.94, Mh, bev=0.1)
+    K.B(model, c['primer'], -hw * 0.85, 2.03, 2.75, hw * 0.85, 2.16, 6.45, bev=0.03, M=Mh)
+    # the cabin: a dark glass house, the roof its own chamfered top, the B pillars and one highlight band on the same
+    # taper as the glass (so nothing stands proud of it)
+    cab = [(-3.55, 2.6), (2.4, 2.6), (1.2, 4.35), (-2.3, 4.4), (-3.55, 2.75)]
+    def ctaper(z, y): return 1.0 - 0.12 * max(0.0, (y - 2.6) / 1.8)
+    extrude_zy(model, c['glass'], cab, -hw * 0.92, hw * 0.92, M, bev=0.22, taper=ctaper)
+    yr = 4.1
+    zf = 2.4 - (yr - 2.6) / (4.35 - 2.6) * (2.4 - 1.2)
+    zb = -2.3 - (4.4 - yr) / (4.4 - 2.75) * (3.55 - 2.3)
+    extrude_zy(model, c['body'], [(zb, yr), (zf, yr), (1.2, 4.37), (-2.3, 4.42)], -hw * 0.94, hw * 0.94, M, bev=0.2, taper=ctaper)
+    extrude_zy(model, c['body'], [(-0.4, 2.6), (0.2, 2.6), (0.15, yr + 0.05), (-0.35, yr + 0.05)], -hw * 0.935, hw * 0.935, M, bev=0.05, taper=ctaper)
+    extrude_zy(model, c['hi'], [(-2.55, 3.86), (1.35, 3.86), (1.3, 3.96), (-2.5, 3.96)], -hw * 0.925, hw * 0.925, M, bev=0.0, taper=ctaper)
+    # charcoal sills, the arch flares, a charcoal rubbing strip, the door seams; the bumpers and plates
+    for sx in (-1, 1):
+        xo = sx * hw
+        side_plate(model, c['clad'], [(-WZ + dz + 0.05, by), (WZ - dz - 0.05, by), (WZ - dz - 0.15, 1.0), (-WZ + dz + 0.15, 1.0)], xo, 0.08, M, bev=0.03)
+        for cz in (-WZ, WZ):
+            side_plate(model, c['clad'], arc(cz, WY, AR + 0.22, 180 - ang + 2, ang - 2, 9) + arc(cz, WY, AR, ang - 2, 180 - ang + 2, 9), xo * 0.995, 0.16, M, bev=0.06)
+        side_plate(model, c['clad'], [(-WZ + dz + 0.1, 1.62), (WZ - dz - 0.1, 1.62), (WZ - dz - 0.1, 1.8), (-WZ + dz + 0.1, 1.8)], xo, 0.07, M, bev=0.03)
+        side_plate(model, '2f3236', [(0.12, 1.02), (0.17, 1.02), (0.17, 2.58), (0.12, 2.58)], xo, 0.02, M, bev=0.0)
+        if sx > 0:
+            side_plate(model, '2f3236', [(-2.27, 1.02), (-2.22, 1.02), (-2.22, 2.58), (-2.27, 2.58)], xo, 0.02, M, bev=0.0)
+    K.B(model, c['clad'], -hw + 0.05, 0.5, 6.6, hw - 0.05, 1.15, 7.05, bev=0.14, M=M)
+    K.B(model, c['clad'], -hw + 0.05, 0.5, -7.05, hw - 0.05, 1.15, -6.6, bev=0.14, M=M)
+    K.B(model, c['plate'], -0.8, 0.65, 7.02, 0.8, 1.05, 7.1, bev=0.03, M=M)
+    K.B(model, c['plate'], -0.8, 0.65, -7.1, 0.8, 1.05, -7.02, bev=0.03, M=M)
+    # the rear door on the left (-x), swung out about its front edge (z 0.12, the B pillar): its outer skin, the
+    # glass, its inner face primer grey; behind it the doorway, dark, a seat's edge in it
+    Md = M @ Tr(-hw, 0, 0.12) @ Ry(D(70)) @ Tr(hw, 0, -0.12)
+    K.B(model, c['body'], -hw - 0.04, 1.0, -2.25, -hw + 0.16, 2.6, 0.08, bev=0.06, M=Md)
+    K.B(model, c['clad'], -hw - 0.1, 1.62, -2.1, -hw - 0.03, 1.8, -0.05, bev=0.02, M=Md)
+    K.B(model, c['primer'], -hw + 0.16, 1.05, -2.2, -hw + 0.22, 2.55, 0.03, bev=0.02, M=Md)
+    K.B(model, c['glass'], -hw + 0.0, 2.6, -2.05, -hw + 0.12, 3.85, -0.05, bev=0.04, M=Md)
+    K.B(model, c['body'], -hw - 0.02, 2.6, -2.25, -hw + 0.14, 2.7, 0.08, bev=0.03, M=Md)
+    K.B(model, c['body'], -hw - 0.02, 3.85, -2.25, -hw + 0.14, 3.98, 0.08, bev=0.03, M=Md)
+    K.B(model, c['body'], -hw - 0.02, 2.6, -2.25, -hw + 0.14, 3.98, -2.1, bev=0.03, M=Md)
+    side_plate(model, c['bay'], [(-2.2, 1.02), (0.08, 1.02), (0.08, 2.58), (-2.2, 2.58)], -hw, 0.025, M, bev=0.0)
+    K.B(model, '4f4c48', -hw - 0.06, 1.05, -2.0, -hw + 0.1, 1.55, -0.4, bev=0.08, M=M)            # (the seat's edge)
+    # lights: headlights in bezels, wrap tails, the hazards (neon)
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * 1.15, sx * 2.45))
+        K.B(model, c['bezel'], x0 - 0.08, 1.2, 6.65, x1 + 0.08, 1.85, 6.95, bev=0.12, M=M)
+        K.B(model, c['light'], x0, 1.28, 6.75, x1, 1.78, 7.0, bev=0.1, M=M)
+        K.B(model, c['ind'], sx * 2.45 - 0.25, 1.05, 6.72, sx * 2.45 + 0.25, 1.2, 6.98, bev=0.03, kind='neon', M=M)
+        tx0, tx1 = sorted((sx * 1.4, sx * 2.65))
+        K.B(model, c['tail'], tx0, 1.6, -7.0, tx1, 2.25, -6.6, bev=0.1, M=M)
+        K.B(model, c['ind'], tx0, 1.45, -6.98, tx1, 1.6, -6.65, bev=0.03, kind='neon', M=M)
+    K.B(model, c['bezel'], -1.0, 1.25, 6.75, 1.0, 1.85, 6.95, bev=0.08, M=M)            # the grille
+    # the wheels (the front right one flat: squashed onto the road, a little wider)
+    for sx in (-1, 1):
+        for cz in (-WZ, WZ):
+            if sx > 0 and cz > 0:
+                wheel(model, c, sx * (hw + 0.02 - WW / 2), WY, cz, WR, WW * 1.1, M @ Matrix.Diagonal((1.0, 0.74, 1.0, 1.0)), sx)
+            else:
+                wheel(model, c, sx * (hw + 0.02 - WW / 2), WY, cz, WR, WW, M, sx)
