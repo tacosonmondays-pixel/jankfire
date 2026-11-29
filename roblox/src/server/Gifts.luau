@@ -93,6 +93,7 @@ local function words(o: any): string
 	if o.type == "vipgift" then return "VIP" end
 	if o.type == "single" then return "the " .. tostring(o.name) .. " skin" end
 	if o.type == "container" then return "a " .. tostring(o.name) end
+	if o.type == "hunt" then return tostring(o.name) .. " for HOUSE HUNT" end
 	if o.set then return "the " .. tostring(o.name) .. " skin set" end
 	return "the " .. tostring(o.name) .. " bundle"
 end
@@ -107,6 +108,8 @@ local function revealItems(o: any): { any }
 		return { { type = "container", id = o.id, name = o.name, rarity = o.rarity or "rare", n = 1 } }
 	elseif o.type == "single" then
 		return { { type = o.kind, id = o.item, name = o.name, rarity = o.rarity, weapon = o.weapon } }
+	elseif o.type == "hunt" then
+		return { { type = "hunt", id = o.id, name = o.name, rarity = o.rarity or "epic" } }
 	end
 	local Roster = require(Shared:WaitForChild("Roster")) :: any
 	for _, wid in (o.weapons or {}) :: { string } do
@@ -184,6 +187,13 @@ local function giveOne(p: Player, g: any, gid: string): boolean
 			return okE and resE == true
 		end
 		return true
+	end
+	-- a HOUSE HUNT unlock (29 Nov), for good in the Purchases ledger
+	if o.type == "hunt" then
+		local P = module("Purchases")
+		if not P or type(P.huntUnlock) ~= "function" then return false end
+		local ok, res = pcall(P.huntUnlock, p, o.id, "gift", gid)
+		return ok and res == true
 	end
 	-- a container: one in their stock, or its coins where Roblox's policy keeps them from paid random items
 	if o.type == "container" then

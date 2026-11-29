@@ -206,6 +206,7 @@ function Shop.robuxFor(o: any): boolean
 	if not Shop.coinsOnly() then return true end
 	if o.type == "single" then return o.kind == "skin" end
 	if o.type == "container" or o.type == "coins" or o.type == "pass" or o.type == "vipgift" then return true end
+	if o.type == "hunt" then return true end -- (29 Nov: HOUSE HUNT's unlocks, the owner's one exception: Shop.MONEY.hunt)
 	if o.type == "bundle" then return o.set ~= nil end
 	return false
 end
@@ -1015,6 +1016,7 @@ function Shop.onSale(id: string, t: number?): boolean
 	if (o :: any).weapons and (not Shop.weaponBundlesOn() or Shop.coinsOnly()) then return false end -- (the weapon bundles: coins in the armory now, never the shop's Robux)
 	if o.type == "vipgift" and not Shop.giftsOn() then return false end -- (VIP as a gift: the gifts' switch)
 	if (o :: any).legacy then return false end -- (the first Spray Can: not sold any more, 20 Nov)
+	if o.type == "hunt" then return ((o :: any).robux or 0) > 0 end -- (HOUSE HUNT: a Robux unlock with its price set)
 	if o.type ~= "single" then return true end
 	local now = t or os.time()
 	if table.find(Shop.rotation(Shop.day(now)).daily, id) then return true end
@@ -1155,9 +1157,44 @@ end
 Shop.vipGift = { id = "vipgift", type = "vipgift", name = "VIP", rarity = "vip", robux = Shop.MONEY.vip, productId = nil,
 	blurb = "VIP for someone else: the Ducky pack, the VIP room and its daily reward, for good." } :: any
 Shop.byId.vipgift = Shop.vipGift
+
+-- ---------------------------------------------------------------- HOUSE HUNT unlocks (29 Nov 2026, the owner: "Some
+-- items are coins, but you can buy them permanently with robux and the upgraded versions are only robux push you can
+-- get with coins super push and punch are robux"): THE ROBUX RULE's one exception, HOUSE HUNT only (Shop.robuxFor).
+-- each is owned for good in the Purchases ledger (Purchases.huntOwns / huntUnlock / huntBuyCoins; the player attribute
+-- HuntOwn), and the Robux ones are giftable like a skin. per row: robux = its developer product's price (Shop.PRODUCTS
+-- [id]), coins = a one-time coin unlock, perRound = the coins a round HOUSE HUNT takes to use it without owning it (the
+-- hunt-mode session's side), base = the item a "+" one includes. a price still nil waits for the owner's yes: not sold.
+-- (the owner approved this table, 29 Nov: "Approve the table")
+Shop.MONEY.hunt = {
+	hunt_medkit = { name = "MEDKIT", perRound = 15, robux = 59 },
+	hunt_taser = { name = "TASER", perRound = 15, robux = 59 },
+	hunt_propgun = { name = "PROP GUN", perRound = 15, robux = 59 },
+	hunt_medkit_plus = { name = "MEDKIT+", base = "hunt_medkit", robux = 159 },
+	hunt_taser_plus = { name = "TASER+", base = "hunt_taser", robux = 159 },
+	hunt_propgun_plus = { name = "PROP GUN+", base = "hunt_propgun", robux = 159 },
+	hunt_push = { name = "PUSH", coins = 50 },
+	hunt_superpush = { name = "SUPER PUSH", robux = 1999 }, -- (the owner's price)
+	hunt_punch = { name = "PUNCH", robux = 2400 }, -- (the owner's price, not rounded to a 9)
+} :: { [string]: any }
+Shop.HUNT_ORDER = { "hunt_medkit", "hunt_medkit_plus", "hunt_taser", "hunt_taser_plus", "hunt_propgun", "hunt_propgun_plus",
+	"hunt_push", "hunt_superpush", "hunt_punch" }
+function Shop.huntPrice(id: any): any?
+	return if type(id) == "string" then (Shop.MONEY.hunt :: any)[id] else nil
+end
+-- their offers (type "hunt"): Shop.offer("hunt_punch"), a prompt's ShopOpen = "hunt_punch"
+Shop.hunt = {} :: { any }
+for _, id in Shop.HUNT_ORDER do
+	local m = (Shop.MONEY.hunt :: any)[id]
+	local o = { id = id, type = "hunt", name = m.name, rarity = if m.base then "legendary" else "epic", blurb = "",
+		robux = m.robux or 0, productId = nil, base = m.base } :: any
+	table.insert(Shop.hunt, o)
+	Shop.byId[id] = o
+end
 function Shop.giftable(o: any): boolean
 	if type(o) ~= "table" then return false end
 	-- (19 Nov, the owner's rule: gifts are what Robux buys. a weapon skin, a skin set, coins, a container, VIP)
+	if o.type == "hunt" then return (o.robux or 0) > 0 end -- (HOUSE HUNT's Robux unlocks, 29 Nov)
 	if o.type == "coins" or o.type == "vipgift" or o.type == "container" then return true end
 	if o.type == "single" then return o.kind == "skin" end
 	if o.type == "bundle" then return o.set ~= nil end
@@ -1258,6 +1295,10 @@ Shop.PRODUCTS = {
 	["coins:coins_70000"] = 3733204487,
 	-- (the weapon bundles and VIP as a gift: made 19 Nov 2026, prompted only while their switches are on)
 	wbundle_assault = 3733671860, wbundle_explosives = 3733671907, vipgift = 3733671921,
+	-- (HOUSE HUNT's Robux unlocks, made 29 Nov 2026: the owner's exception to THE ROBUX RULE, Shop.MONEY.hunt)
+	hunt_medkit = 3737602949, hunt_taser = 3737602961, hunt_propgun = 3737602973,
+	hunt_medkit_plus = 3737603034, hunt_taser_plus = 3737603043, hunt_propgun_plus = 3737603055,
+	hunt_superpush = 3737603063, hunt_punch = 3737603077,
 } :: { [string]: number }
 Shop.byProduct = {} :: { [number]: string } -- product id -> offer id, or a tier ("wrap:epic")
 for key, pid in Shop.PRODUCTS do

@@ -36,6 +36,15 @@ the receipts follow it.
 - the owner's deals (a coin discount on a skin);
 - the weapon bundles (Assault, Explosives): coin bundles in the armory (below).
 
+**The one exception: HOUSE HUNT (29 Nov 2026).** The owner: "Some items are coins, but you can buy them
+permanently with robux and the upgraded versions are only robux push you can get with coins super push and punch are
+robux". In HOUSE HUNT only, `Shop.robuxFor` also lets Robux buy these unlocks (`Shop.MONEY.hunt`), each owned for good.
+See "HOUSE HUNT unlocks" below for the details.
+- MEDKIT, TASER, PROP GUN: coins each round, or Robux once to own.
+- MEDKIT+, TASER+, PROP GUN+: Robux only.
+- PUSH: coins, once.
+- SUPER PUSH, PUNCH: Robux only.
+
 **The shop has no WEAPONS tab** (its page is never opened; a prompt for it opens FEATURED).
 
 **Already bought for Robux stays bought.** The weapon and weapon-bundle developer products are OFF SALE
@@ -414,8 +423,11 @@ Why these numbers:
   (its full price) and its 25% deal 9. Look at `Shop.dealPrice` before deals ever go on sale for Robux.
 - **Weapons for coins.** An active player earns roughly 1,000-1,500 coins a week from quests and the weekly track, so a
   weapon is 3-5 weeks of play.
-- **No pay-to-win beyond what was already planned.** The four weapons were already the Robux exclusives
-  (PROGRESSION.md). They now also come from play, with coins.
+- **No pay-to-win beyond what was already planned, and one exception the owner chose.** The four weapons were already
+  the Robux exclusives (PROGRESSION.md). They now also come from play, with coins.
+  - The exception (29 Nov, the owner's decision): HOUSE HUNT's MEDKIT+, TASER+, PROP GUN+, SUPER PUSH and PUNCH are
+    Robux only. They are gameplay advantages in that mode, not looks.
+  - The main game stays as above.
 
 ## The VIP game pass
 
@@ -425,6 +437,51 @@ Why these numbers:
 
 `Shop.VIP_PASS = 2093409349`. `Vip.luau` checks `UserOwnsGamePassAsync` on join. While the shop is free, anyone can
 still claim VIP from the shop (unchanged). With Robux on, GET VIP shows the pass prompt.
+
+## HOUSE HUNT unlocks (29 Nov 2026)
+
+The owner's one exception to THE ROBUX RULE (top of this file). The ids and prices are `Shop.MONEY.hunt`. The owner
+approved this table on 29 Nov ("Approve the table"); SUPER PUSH and PUNCH are the owner's own prices.
+
+| Id | Item | How you get it | Price |
+|---|---|---|---|
+| `hunt_medkit`, `hunt_taser`, `hunt_propgun` | MEDKIT, TASER, PROP GUN | coins each round, or Robux once to own | **15 coins a round, or 59 Robux** |
+| `hunt_medkit_plus`, `hunt_taser_plus`, `hunt_propgun_plus` | the + versions (each includes its base) | Robux only | **159 each** |
+| `hunt_push` | PUSH | coins, once | **50 coins** |
+| `hunt_superpush` | SUPER PUSH | Robux only | **1,999** (the owner's price) |
+| `hunt_punch` | PUNCH | Robux only | **2,400** (the owner's price, not rounded to a 9) |
+
+A price left nil in `Shop.MONEY.hunt` is not on sale (`Shop.onSale`). The free picks (bandages, bat, pepper spray,
+bear trap) stay free.
+
+**Who does what:**
+- The hunt-mode session owns the gameplay: ownership checks in the round, the per-round coin charges (its own spend
+  id, nothing owned), the free pick a + item gives, and the lobby tables.
+- This side owns the money: `Shop.luau` (catalog, `robuxFor`, `onSale`, `giftable`), the ledger, receipts, gifts and the
+  products.
+
+**The ledger:** `Purchases.luau`, the same session-locked save as the Robux weapons (`data.hunt`).
+- `Purchases.huntOwns(p, id)`: a base id counts as owned when its `_plus` is.
+- `Purchases.huntUnlock(p, id, how, ref)`: idempotent; how is "robux", "gift", "coins" or "dev".
+- `Purchases.huntBuyCoins(p, id)`: a coin unlock (PUSH). It makes the same three writes as a weapon's coin buy:
+  - a pending mark;
+  - `Quests.spendBrass` with the id "hunt:<id>";
+  - the unlock, settled on the next join if a crash cut it short.
+- The player attribute **`HuntOwn`**: the raw owned ids, sorted and comma-separated; nil when none. Only Purchases sets it.
+- The remote: `Purchases ("hunt", id)` is the coin unlock, and `("state")` also answers `hunt = { [id] = true }`.
+- Studio: `ServerStorage.JankHuntOwnTest` takes `("owns" | "give" | "forget" | "coins", player, id)`.
+
+**Receipts and gifts:**
+- ShopReceipts grants a HOUSE HUNT product with `Purchases.huntUnlock(..., "robux", purchaseId)`.
+- It never prompts one you own (a + one counts for its base).
+- A gift of one goes through the gift box like a skin's (`Gifts`, how "gift"). It isn't prompted for a receiver in
+  this server who owns it already.
+- PUSH is coins only, so it can't be gifted.
+
+**Products:** eight, made 29 Nov (ids under "Every product", `Shop.PRODUCTS`). Each has its own icon: the hunt-mode
+session's renders from the items kit, approved by main, in `docs/money/icons/hunt_*.png`. The + items are their base
+item trimmed in gold inside a gold ring; PUSH, SUPER PUSH and PUNCH are an open hand, two open hands and a fist (PUSH's
+picture is kept for the shop's section; it has no product). None has text.
 
 ## Developer products
 
@@ -724,6 +781,14 @@ against `GetProductInfo`: 113 of the 115 match the code; the two weapon bundles 
 | `deal:epic:35` | Deal: Epic Skin, 35% Off | 99 | 3733204068 |
 | `deal:legendary:35` | Deal: Legendary Skin, 35% Off | 259 | 3733204169 |
 | `deal:legendary:40` | Deal: Legendary Skin, 40% Off | 239 | 3733204190 |
+| `hunt_medkit` | House Hunt: Medkit | 59 | 3737602949 |
+| `hunt_taser` | House Hunt: Taser | 59 | 3737602961 |
+| `hunt_propgun` | House Hunt: Prop Gun | 59 | 3737602973 |
+| `hunt_medkit_plus` | House Hunt: Medkit+ | 159 | 3737603034 |
+| `hunt_taser_plus` | House Hunt: Taser+ | 159 | 3737603043 |
+| `hunt_propgun_plus` | House Hunt: Prop Gun+ | 159 | 3737603055 |
+| `hunt_superpush` | House Hunt: Super Push | 1,999 | 3737603063 |
+| `hunt_punch` | House Hunt: Punch | 2,400 | 3737603077 |
 | `weapon:minigun` | Minigun | 249 | 3733204206 |
 | `weapon:laser` | Big Laser Pointer | 199 | 3733204303 |
 | `weapon:chicken` | Chicken Rocket | 199 | 3733204322 |

@@ -81,6 +81,11 @@ Remote.OnServerEvent:Connect(function(p: Player, offerId: unknown, giftTo: unkno
 		if go.type ~= "coins" and not Shop.onSale(go.id) then return end
 		local okC = G.check(p, giftTo)
 		if not okC then return end
+		-- (a HOUSE HUNT unlock: not for someone in this server who owns it already)
+		if go.type == "hunt" then
+			local P, r = purchases(), Players:GetPlayerByUserId(giftTo :: number)
+			if r and P and type(P.huntOwns) == "function" and P.huntOwns(r, go.id) then return end
+		end
 		local gpid = Shop.productFor(go) -- (a skin set: the whole set's)
 		if not gpid then return end
 		asked[p.UserId .. ":" .. gpid] = { offer = go.id, product = gpid, t = os.clock(), gift = giftTo :: number }
@@ -148,6 +153,11 @@ Remote.OnServerEvent:Connect(function(p: Player, offerId: unknown, giftTo: unkno
 		if n == 0 then return end
 		missing = n
 	end
+	-- (a HOUSE HUNT unlock: only one you don't own yet, a "+" one counting for its base. 29 Nov)
+	if o.type == "hunt" then
+		local P = purchases()
+		if not P or type(P.huntOwns) ~= "function" or not P.ready(p) or P.huntOwns(p, o.id) then return end
+	end
 	local pid = Shop.productFor(o, missing)
 	if not pid then return end
 	prompt(p, o.id, pid)
@@ -179,6 +189,14 @@ local function grant(p: Player, info: any): boolean
 		if not V or type(V.gift) ~= "function" then return false end
 		local okV, resV = pcall(V.gift, p, true)
 		return okV and resV == true
+	end
+	-- a HOUSE HUNT unlock (29 Nov 2026, the owner's exception to THE ROBUX RULE), for good in the Purchases ledger
+	if type(Shop.huntPrice) == "function" and Shop.huntPrice(key) ~= nil then
+		local P = purchases()
+		if not P or type(P.huntUnlock) ~= "function" then return false end
+		local ok, res = pcall(P.huntUnlock, p, key, "robux", pid)
+		if not ok then warn("[jankfire] Purchases.huntUnlock failed: " .. tostring(res)) end
+		return ok and res == true
 	end
 	-- a Robux weapon
 	local wid = string.match(key, "^weapon:([%w_]+)$")

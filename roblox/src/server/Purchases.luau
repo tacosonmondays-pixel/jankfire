@@ -36,6 +36,13 @@
 -- the big coin packs' extras (Shop.packExtrasOn): Purchases.packExtras(p, pack, purchaseId) -> boolean, from a coin
 -- pack's receipt (ShopReceipts) or a gifted one (Gifts). the player attribute PackPicks ("<purchaseId>:<kind>,...")
 -- lists the picks still waiting
+-- HOUSE HUNT unlocks (29 Nov 2026, the owner's exception to THE ROBUX RULE; ids and prices Shop.MONEY.hunt), for good:
+--   Purchases.huntOwns(p, id) -> boolean                  a base ("hunt_medkit") counts when its "_plus" is owned
+--   Purchases.huntUnlock(p, id, how, ref) -> (ok, why?)   how "robux" | "gift" | "coins" | "dev"; idempotent
+--   Purchases.huntBuyCoins(p, id) -> { ok, why?, id? }    a coin unlock (PUSH): the same three writes as a Brass buy
+--   the player attribute HuntOwn ("hunt_medkit_plus,hunt_push", raw ids, sorted) is set here only. the remote's
+--   ("hunt", id) is huntBuyCoins; ("state") answers hunt = { [id] = true } too. Studio: ServerStorage.JankHuntOwnTest
+--   (BindableFunction): ("owns" | "give" | "forget" | "coins", p, id)
 -- docs: roblox/docs/MONEY.md
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -58,7 +65,7 @@ local Purchases = {}
 local RECEIPTS_KEPT = 500 -- (the newest; older ones still can't pay twice: every grant is idempotent by its id)
 
 local function template(): any
-	return { v = 1, weapons = {}, receipts = {}, order = {}, pending = {}, extras = {}, extrasOrder = {} }
+	return { v = 1, weapons = {}, receipts = {}, order = {}, pending = {}, extras = {}, extrasOrder = {}, hunt = {} }
 end
 local store = Profiles.new("JankfirePurchases_v1", template)
 
@@ -118,6 +125,10 @@ local function publish(p: Player)
 	if d then for wid in d.weapons do table.insert(list, wid) end end
 	table.sort(list)
 	p:SetAttribute("RobuxOwned", if #list > 0 then table.concat(list, ",") else nil)
+	local hunt = {}
+	if d and type(d.hunt) == "table" then for id in d.hunt do table.insert(hunt, id) end end
+	table.sort(hunt)
+	p:SetAttribute("HuntOwn", if #hunt > 0 then table.concat(hunt, ",") else nil)
 end
 
 -- write now (true once it's in the store; a Studio session without API access counts as written)
@@ -163,6 +174,72 @@ function Purchases.giveWeapon(p: Player, wid: string, how: string, id: string?):
 	publish(p)
 	print(("[jankfire] purchases: %s has the %s (%s)"):format(p.Name, wid, how))
 	return true, nil
+end
+
+-- HOUSE HUNT unlocks (29 Nov 2026, Shop.MONEY.hunt), for good. a base item counts as owned when its "+" is
+local function huntRow(id: any): any?
+	return if type(id) == "string" and type(Shop.MONEY.hunt) == "table" then (Shop.MONEY.hunt :: any)[id] else nil
+end
+function Purchases.huntOwns(p: Player, id: string): boolean
+	local d = dataOf(p)
+	if not d or type(d.hunt) ~= "table" or type(id) ~= "string" then return false end
+	if d.hunt[id] then return true end
+	return huntRow(id .. "_plus") ~= nil and d.hunt[id .. "_plus"] ~= nil
+end
+-- give one for good (a receipt, a gift, a coin unlock, a test). idempotent: one they own answers true, "already"
+function Purchases.huntUnlock(p: Player, id: string, how: string, ref: string?): (boolean, string?)
+	local s = st[p]
+	local d = dataOf(p)
+	if not s or not d then return false, "loading" end
+	if not huntRow(id) then return false, "not a HOUSE HUNT unlock" end
+	if type(d.hunt) ~= "table" then d.hunt = {} end
+	if d.hunt[id] then return true, "already" end
+	d.hunt[id] = { t = os.time(), how = how, id = ref }
+	if not write(s) then
+		d.hunt[id] = nil
+		return false, "couldn't save"
+	end
+	publish(p)
+	print(("[jankfire] purchases: %s has HOUSE HUNT's %s (%s)"):format(p.Name, id, how))
+	return true, nil
+end
+-- a coin unlock (PUSH), all on the server: a pending mark, the coins (Quests.spendBrass, "hunt:<id>"), the unlock
+function Purchases.huntBuyCoins(p: Player, id: any): any
+	local s = st[p]
+	local d = dataOf(p)
+	if not s or not d then return { ok = false, why = "your purchases are still loading" } end
+	local m = huntRow(id)
+	local price = if m then tonumber(m.coins) or 0 else 0
+	if price <= 0 then return { ok = false, why = "that isn't for sale for coins" } end
+	local h = id :: string
+	if Purchases.huntOwns(p, h) then return { ok = false, why = "you have it already" } end
+	local Q = quests()
+	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "the wallet isn't open" } end
+	if (tonumber(p:GetAttribute("Brass")) or 0) < price then return { ok = false, why = "not enough coins" } end
+	if s.busy then return { ok = false, why = "one at a time" } end
+	s.busy = true
+	local key = "hunt:" .. h
+	d.pending[key] = { hunt = h, brass = price, t = os.time() }
+	if not write(s) then
+		d.pending[key] = nil
+		s.busy = false
+		return { ok = false, why = "couldn't save. try again" }
+	end
+	local ok, why = Q.spendBrass(p, price, "hunt " .. h, key)
+	if not ok then
+		d.pending[key] = nil
+		write(s)
+		s.busy = false
+		return { ok = false, why = why or "couldn't take the coins" }
+	end
+	if type(d.hunt) ~= "table" then d.hunt = {} end
+	d.hunt[h] = { t = os.time(), how = "coins", id = key }
+	d.pending[key] = nil
+	write(s)
+	s.busy = false
+	publish(p)
+	print(("[jankfire] purchases: %s bought HOUSE HUNT's %s for %d coins"):format(p.Name, h, price))
+	return { ok = true, id = h }
 end
 
 -- the owner's UNLOCKS (19 Nov 2026, OwnerDev.server's GIFT tab: "I want to be able to unlock stuff for my friends!!"):
@@ -545,6 +622,11 @@ local function settle(p: Player, s: State)
 			end
 			-- (a coins buy: the coins went, so it's handed over now; the grant is idempotent by the id)
 			if grantCoinsBuy(p, e, id) then d.pending[id] = nil end
+		elseif took == true and type(e) == "table" and type(e.hunt) == "string" and huntRow(e.hunt) then
+			-- (a HOUSE HUNT coin unlock: the coins went, so it's theirs)
+			if type(d.hunt) ~= "table" then d.hunt = {} end
+			d.hunt[e.hunt] = d.hunt[e.hunt] or { t = os.time(), how = "coins", id = id }
+			d.pending[id] = nil
 		elseif took == true and type(e) == "table" and (forSale(e.wid) or Shop.earlyPrice(e.wid) ~= nil) then
 			d.weapons[e.wid] = d.weapons[e.wid] or { t = os.time(), how = if e.how == "early" then "early" else "brass", id = id }
 			d.pending[id] = nil
@@ -572,7 +654,11 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 		local d = dataOf(p)
 		local owned = {}
 		if d then for wid in d.weapons do owned[wid] = true end end
-		return { ok = true, owned = owned, free = Unlocks.robuxFree() }
+		local hunt = {}
+		if d and type(d.hunt) == "table" then for id in d.hunt do hunt[id] = true end end
+		return { ok = true, owned = owned, free = Unlocks.robuxFree(), hunt = hunt }
+	elseif op == "hunt" then
+		return Purchases.huntBuyCoins(p, a)
 	elseif op == "brass" then
 		return Purchases.buyWithBrass(p, a)
 	elseif op == "coins" then
@@ -636,5 +722,33 @@ Players.PlayerRemoving:Connect(function(p)
 	st[p] = nil
 	if s and s.prof then Profiles.save(store, s.prof, true) end
 end)
+
+-- (Studio tests: HOUSE HUNT unlocks given, taken back, bought with coins, read, from the command bar or a test)
+if RunService:IsStudio() then
+	local SS = game:GetService("ServerStorage")
+	local bf = SS:FindFirstChild("JankHuntOwnTest") :: BindableFunction?
+	if not bf then
+		local made = Instance.new("BindableFunction")
+		made.Name = "JankHuntOwnTest"
+		made.Parent = SS
+		bf = made
+	end
+	(bf :: BindableFunction).OnInvoke = function(op: any, p: any, id: any): any
+		if typeof(p) ~= "Instance" or not p:IsA("Player") then return { ok = false, why = "a player" } end
+		if op == "owns" then return { ok = true, owns = Purchases.huntOwns(p, id), attr = p:GetAttribute("HuntOwn") } end
+		if op == "give" then local ok, why = Purchases.huntUnlock(p, id, "dev", "studio-test"); return { ok = ok, why = why } end
+		if op == "coins" then return Purchases.huntBuyCoins(p, id) end
+		if op == "forget" then
+			local s, d = st[p], dataOf(p)
+			if not s or not d or type(d.hunt) ~= "table" then return { ok = false, why = "loading" } end
+			d.hunt[id] = nil
+			d.pending["hunt:" .. tostring(id)] = nil
+			write(s)
+			publish(p)
+			return { ok = true }
+		end
+		return { ok = false, why = "owns | give | forget | coins" }
+	end
+end
 
 return Purchases
