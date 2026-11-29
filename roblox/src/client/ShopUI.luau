@@ -1860,7 +1860,7 @@ function ShopUI.fillInventory(force: boolean?)
 	table.insert(groups, "_kill"); table.insert(groups, "_emote") -- (kill effects, emotes)
 	local GROUP_WORDS = { _vip = "VIP", _every = "every gun", _any = "any weapon", _card = "player card", _kill = "kill effects", _emote = "emotes" }
 	-- (what the page shows, in order: the same as last time, nothing is rebuilt)
-	local sig = { f, tostring(S.invOk) }
+	local sig = { f, tostring(S.invOk), tostring(me:GetAttribute("HuntOwn")) }
 	for _, o in boxes do table.insert(sig, o.id .. "=" .. Till.count(o.id)) end
 	for _, g in groups do
 		local items = byWeapon[g]
@@ -1922,6 +1922,7 @@ function ShopUI.fillInventory(force: boolean?)
 			end
 		end
 	end
+	do local X = ShopUI.ext(); if X and X.huntInv then n += X.huntInv(UI.invScroll, f, 999) end end -- (HOUSE HUNT: ShopBundles)
 	UI.invCount.Text = if S.invOk then n .. (if n == 1 then " THING" else " THINGS") else ""
 	-- (on a phone the filters scroll: keep the picked one in view)
 	local sel = UI.invBtns[S.invFilter]

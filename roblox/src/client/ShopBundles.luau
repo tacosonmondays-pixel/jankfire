@@ -612,7 +612,7 @@ return function(C: any): any
 			for i, o in Shop.hunt do
 				local col = (i - 1) % per
 				if i > 1 and col == 0 then y += hh + gap end
-				local c = X.huntCard(s, o)
+				local c = X.huntCard(s, o, hw, hh)
 				c.Position = UDim2.fromOffset(4 + col * (hw + gap), y); c.Size = UDim2.fromOffset(hw, hh)
 			end
 			y += hh + gap
@@ -769,6 +769,9 @@ return function(C: any): any
 	X.HUNT_PIC = { hunt_medkit = 116971817904148, hunt_taser = 139981502826752, hunt_propgun = 127766467133516,
 		hunt_medkit_plus = 135468202215940, hunt_taser_plus = 71922339381788, hunt_propgun_plus = 83075594641534 } :: { [string]: number }
 	X.HUNT_MOVE = { hunt_push = "push", hunt_superpush = "superpush", hunt_punch = "punch" } :: { [string]: string }
+	-- each render's item (its + ring for the + ones), in the 512 px picture: x0, y0, x1, y1 (measured from the files)
+	X.HUNT_BOX = { hunt_medkit = { 111, 97, 402, 376 }, hunt_taser = { 45, 155, 411, 369 }, hunt_propgun = { 74, 175, 435, 371 },
+		hunt_medkit_plus = { 24, 24, 488, 488 }, hunt_taser_plus = { 24, 24, 488, 488 }, hunt_propgun_plus = { 24, 24, 488, 488 } } :: { [string]: { number } }
 	function X.huntOwned(id: string): boolean
 		local list = "," .. tostring(me:GetAttribute("HuntOwn") or "") .. ","
 		return string.find(list, "," .. id .. ",", 1, true) ~= nil or string.find(list, "," .. id .. "_plus,", 1, true) ~= nil
@@ -779,13 +782,11 @@ return function(C: any): any
 		if Hud then pcall(Hud.callout, t, 1.4) end
 	end
 	local PIC_BG = Color3.fromRGB(60, 62, 67) -- (the approved renders' own backdrop: no square shows round them)
-	function X.huntCard(parent: Instance, o: any): Frame
-		local m = (if type(Shop.huntPrice) == "function" then Shop.huntPrice(o.id) else nil) or {}
-		local c = new("Frame", { Name = "Hunt_" .. o.id, BackgroundColor3 = T.CARD, BorderSizePixel = 0 }, parent) :: Frame
-		T.corner(c)
-		local pic = new("Frame", { Name = "Pic", BackgroundColor3 = PIC_BG, BorderSizePixel = 0, ClipsDescendants = true,
-			Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -112) }, c)
-		T.corner(pic)
+	-- a HOUSE HUNT thing's picture in its panel (pw x ph, shop units): a move's two dummies looping it (into the mounts
+	-- list, destroyed when the page is rebuilt or the shop shuts), or the item's render: the panel filled from the
+	-- render's own corner (the same texture: no lighter square round it) and the render sized so its item fills ~70%
+	-- of the height (a + one's gold ring ~94%, the item inside it), centred on the item
+	function X.huntPic(pic: GuiObject, o: any, pw: number, ph: number, mounts: { any })
 		local mv = X.HUNT_MOVE[o.id]
 		if mv then
 			local mod = script.Parent:FindFirstChild("HuntMovePreview")
@@ -793,13 +794,34 @@ return function(C: any): any
 				local ok, M = pcall(require, mod)
 				if ok and type(M) == "table" and type(M.mount) == "function" then
 					local ok2, hnd = pcall(M.mount, pic, mv, { bg = PIC_BG })
-					if ok2 and type(hnd) == "table" then table.insert(X.huntMounts, hnd) end
+					if ok2 and type(hnd) == "table" then table.insert(mounts, hnd) end
 				end
 			end
-		elseif X.HUNT_PIC[o.id] then
-			new("ImageLabel", { Name = "Img", BackgroundTransparency = 1, Position = UDim2.fromScale(0.08, 0.04), Size = UDim2.fromScale(0.84, 0.92),
-				ScaleType = Enum.ScaleType.Fit, Image = "rbxassetid://" .. X.HUNT_PIC[o.id] }, pic)
+			return
 		end
+		if not X.HUNT_PIC[o.id] then return end
+		local img = "rbxassetid://" .. X.HUNT_PIC[o.id]
+		new("ImageLabel", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = img,
+			ImageRectOffset = Vector2.new(6, 6), ImageRectSize = Vector2.new(12, 12), ScaleType = Enum.ScaleType.Stretch }, pic)
+		local m = Shop.huntPrice(o.id) or {}
+		local bx = X.HUNT_BOX[o.id] or { 0, 0, 512, 512 }
+		local iw, ih = math.max(1, bx[3] - bx[1]), math.max(1, bx[4] - bx[2])
+		local fill = if m.base then 0.94 else 0.7
+		local S = math.min(fill * ph * 512 / ih, 0.86 * pw * 512 / iw)
+		local cx, cy = (bx[1] + bx[3]) / 2, (bx[2] + bx[4]) / 2
+		new("ImageLabel", { Name = "Img", BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Stretch,
+			Position = UDim2.fromOffset(pw / 2 - cx / 512 * S, ph / 2 - cy / 512 * S), Size = UDim2.fromOffset(S, S) }, pic)
+	end
+	function X.huntCard(parent: Instance, o: any, w: number?, h: number?): Frame
+		local m = (if type(Shop.huntPrice) == "function" then Shop.huntPrice(o.id) else nil) or {}
+		local c = new("Frame", { Name = "Hunt_" .. o.id, BackgroundColor3 = T.CARD, BorderSizePixel = 0 }, parent) :: Frame
+		T.corner(c)
+		local mv = X.HUNT_MOVE[o.id]
+		-- (a render's panel is a CanvasGroup: the picture, made bigger than the panel, is cut to its rounded corners)
+		local pic = new(if mv then "Frame" else "CanvasGroup", { Name = "Pic", BackgroundColor3 = PIC_BG, BorderSizePixel = 0, ClipsDescendants = true,
+			Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -112) }, c)
+		T.corner(pic)
+		X.huntPic(pic, o, (w or 300) - 20, (h or 320) - 112, X.huntMounts)
 		local name = txt(c, string.upper(o.name), 20, T.TEXT, T.FONT_HEAVY)
 		name.Position = UDim2.new(0, 14, 1, -96); name.Size = UDim2.new(1, -28, 0, 24)
 		local base = if m.base then Shop.huntPrice(m.base) else nil
@@ -843,14 +865,55 @@ return function(C: any): any
 		end
 		return c
 	end
-	-- (owned changes the cards; the moving previews stop when the shop shuts)
+	-- INVENTORY's HOUSE HUNT group (29 Nov, the owner: "Currently I don't even know if I have it!"): what you own of it,
+	-- each once as owned (a + one shows itself, not its base), in the shop's order, with the same pictures and dummy
+	-- previews as the shop's cards; nothing when you own none, and only under ALL. ShopUI.fillInventory calls this after
+	-- its own sections (it rebuilds when HuntOwn changes). returns how many it listed
+	X.huntInvMounts = {} :: { any }
+	function X.huntInv(scroll: Instance, f: string, order: number): number
+		for _, hnd in X.huntInvMounts do pcall(hnd.destroy) end
+		table.clear(X.huntInvMounts)
+		if f ~= "all" or type(Shop.hunt) ~= "table" then return 0 end
+		local list = "," .. tostring(me:GetAttribute("HuntOwn") or "") .. ","
+		local own = {}
+		for _, o in Shop.hunt do if string.find(list, "," .. o.id .. ",", 1, true) then table.insert(own, o) end end
+		if #own == 0 then return 0 end
+		local sec = new("Frame", { Name = "HouseHunt", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = order }, scroll)
+		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, sec)
+		local head = txt(sec, "HOUSE HUNT  ·  " .. #own, 14, T.MUTED, T.FONT_BOLD)
+		head.Size = UDim2.new(1, 0, 0, 22); head.LayoutOrder = 1
+		local grid = new("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 }, sec)
+		local cell = S.invCell or UDim2.fromOffset(170, 190)
+		new("UIGridLayout", { CellPadding = UDim2.fromOffset(10, 10), CellSize = cell, SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		local cw, ch = cell.X.Offset, cell.Y.Offset
+		for i, o in own do
+			local c = card(grid, o.rarity)
+			c.LayoutOrder = i
+			local mv = X.HUNT_MOVE[o.id] ~= nil
+			local pic = new(if mv then "Frame" else "CanvasGroup", { Name = "Pic", BackgroundColor3 = PIC_BG, BorderSizePixel = 0, ClipsDescendants = true,
+				Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -56) }, c)
+			T.corner(pic)
+			X.huntPic(pic, o, cw - 12, ch - 56, X.huntInvMounts)
+			local name = txt(c, string.upper(o.name), 15, T.TEXT, T.FONT_BOLD)
+			name.Position = UDim2.new(0, 10, 1, -46); name.Size = UDim2.new(1, -20, 0, 18)
+			local kind = txt(c, if mv then "HOUSE HUNT · MOVE" else "HOUSE HUNT · ITEM", 10, T.MUTED, T.FONT_BOLD)
+			kind.Position = UDim2.new(0, 10, 1, -24); kind.Size = UDim2.new(1, -20, 0, 14)
+		end
+		return #own
+	end
+	-- (owned changes the cards and INVENTORY's group; the moving previews stop when the shop shuts)
 	me:GetAttributeChangedSignal("HuntOwn"):Connect(function()
 		if S.open and S.tab == "containers" then pcall(X.boxes) end
+		if S.open and S.tab == "inventory" then pcall(ShopUI.fillInventory) end
 	end)
 	me:GetAttributeChangedSignal("ShopOpen"):Connect(function()
 		if me:GetAttribute("ShopOpen") == true then return end
 		for _, hnd in X.huntMounts do pcall(hnd.destroy) end
 		table.clear(X.huntMounts)
+		for _, hnd in X.huntInvMounts do pcall(hnd.destroy) end
+		table.clear(X.huntInvMounts)
+		;(S :: any).invSig = nil -- (INVENTORY rebuilds on the next open: its previews are gone)
 	end)
 
 	-- ==================================================================== a title, as it shows on your player card
