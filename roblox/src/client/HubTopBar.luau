@@ -40,12 +40,28 @@ local phone = Look.dock()
 
 -- the bar: the cut pill, its contents in a row
 local H = 54
+-- (29 Nov 2026, the owner after the first Play photos: "can the level bar and stuff be smaller on the top right by a
+-- bit?" the bar and its gear are drawn as one, 17% smaller on a computer; a phone's a little smaller than its 0.82 was,
+-- no more, so the XP numbers stay readable)
+local K = if phone then 0.76 else 0.83
 local hold = T.new("Frame", { Name = "Bar", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, H) }, root)
+T.new("UIScale", { Name = "Size", Scale = K }, hold)
 if phone then
-	hold.AnchorPoint = Vector2.new(0, 0); hold.Position = UDim2.fromOffset(118, 8) -- (clear of Roblox's own buttons at the top left)
-	T.new("UIScale", { Scale = 0.82 }, hold)
+	-- (clear of Roblox's own buttons at the top left: GuiService.TopbarInset is the free strip right of them, in screen
+	-- points; the root's own UIScale turns that into this frame's offsets)
+	hold.AnchorPoint = Vector2.new(0, 0)
+	local GS = game:GetService("GuiService")
+	local rs = root:FindFirstChildOfClass("UIScale")
+	local function place()
+		local k = if rs and rs.Scale > 0 then rs.Scale else 1
+		hold.Position = UDim2.fromOffset(math.max(118, math.ceil((GS.TopbarInset.Min.X + 8) / k)), 8)
+	end
+	-- (a Studio test's phone-sized box, TouchControls' "fake:WxH", moves this whole Scaled frame into the box already)
+	GS:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+	if rs then rs:GetPropertyChangedSignal("Scale"):Connect(place) end
+	place()
 else
-	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, -24 - math.floor(H * 1.25) - 8, 0, 12)
+	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, -24 - math.floor(H * 1.25 * K) - 7, 0, 12)
 end
 Look.nine(hold, "bar", { Name = "Skin", Size = UDim2.fromScale(1, 1), SliceScale = H / 100 }) -- (the round ends kept round at this height)
 local row = T.new("Frame", { Name = "Row", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, H), ZIndex = 2 }, hold)
@@ -90,9 +106,9 @@ if not phone then
 		Size = UDim2.fromOffset(math.floor(H * 1.25), H), Image = "" }, root) :: ImageButton
 	local skin = Look.cell(g, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch })
 	Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 2 })
-	local pop = T.new("UIScale", {}, g) :: UIScale
-	g.MouseEnter:Connect(function() pop.Scale = 1.06; Look.setCell(skin, "plate_lit") end)
-	g.MouseLeave:Connect(function() pop.Scale = 1; Look.setCell(skin, "plate") end)
+	local pop = T.new("UIScale", { Scale = K }, g) :: UIScale -- (the bar's size, a touch bigger under the pointer)
+	g.MouseEnter:Connect(function() pop.Scale = K * 1.06; Look.setCell(skin, "plate_lit") end)
+	g.MouseLeave:Connect(function() pop.Scale = K; Look.setCell(skin, "plate") end)
 	g.Activated:Connect(function() Keys.tap(Enum.KeyCode.P) end)
 	gear = g
 end
