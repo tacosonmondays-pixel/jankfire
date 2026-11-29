@@ -410,12 +410,12 @@ F('piano', -15.1, 7, turn=3)
 # ---------------------------------------------------------------- the family room (x -58..-13, z -40..1): the games room
 F('media', -56.2, -10, turn=1); F('tvwall', -57.6, -10, y=4.5, turn=1)
 F('sofa3', -42, -10, turn=3); F('rugsmall', -49, -10, turn=1)
-F('beanbag', -52, -2); F('beanbag', -47, -1)
+F('beanbag', -48.5, -14.5, turn=3); F('beanbag', -48.5, -5.5, turn=3)   # (29 Nov, the owner: "the bean bags downstairs in the living room are staring at the wall": in front of the sofa, facing the TV)
 F('pingpong', -24, -30, turn=1)
 F('toychest', -55.5, -36, turn=1)
 F('plant', -16, -3)
 # ---------------------------------------------------------------- the hall (x -12..12, z 4..40) and the middle
-F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 30.5, y=1.5, turn=1)   # (28 Nov: off the moved dining arch's way)
+F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 35.5, y=1.5, turn=1)   # (28 Nov: off the moved dining arch's way)
 F('rugsmall', -2, 24, turn=1)
 F('toilet', -9.5, -10.8, turn=1); F('basin', -10.5, 1, turn=1)
 F('coatrack', 11.2, -3, y=1.5, turn=3)
@@ -472,7 +472,7 @@ F('bunk', -53.9, -17, y=U0, turn=0)
 F('desk', -36, -37, y=U0, turn=0); F('officechair', -36, -32.5, y=U0, turn=2)   # (29 Nov, facing: the chair to its desk)
 F('toychest', -47, -38.4, y=U0, turn=0)
 F('bookcase', -15.4, -32, y=U0, turn=3)
-F('rugsmall', -38, -22, y=U0); F('beanbag', -28, -14, y=U0)
+F('rugsmall', -38, -22, y=U0); F('beanbag', -28, -14, y=U0, turn=2)   # (29 Nov, facing: into the room, not the wall)
 # the landing (x -12..12, z -23..40 round the stairwell)
 F('bookcase', -10.7, 34, y=U0, turn=1); F('armchair', -3.5, 34, y=U0, turn=3)   # (29 Nov, facing: the reading chair faces the bookcase, 2.5 off its front); F('plant', 9.5, 31.0, y=U0)   # (27 Nov: out of the guest room door's way)
 # the guest room (x 13..58, z 12..40)
@@ -489,7 +489,7 @@ F('pooltable', 44, -26, y=U0, turn=0)
 F('media', 15.8, -32, y=U0, turn=1); F('tvwall', 13.4, -32, y=U0 + 4.5, turn=1)
 F('console', 18.8, -32, y=U0, turn=1, solid=False)
 F('sofa2', 24.5, -30.0, y=U0, turn=3)   # (27 Nov: 2 back from the balcony door's way through)
-F('toychest', 55.5, -36, y=U0, turn=3); F('beanbag', 28, -14, y=U0); F('shelfwide', 50, -10.3, y=U0, turn=2)
+F('toychest', 55.5, -36, y=U0, turn=3); F('beanbag', 28, -14, y=U0, turn=2); F('shelfwide', 50, -10.3, y=U0, turn=2)
 # the family bathroom (x -12..12, z -40..-24)
 F('bathtub', 4.5, -36.5, y=U0, turn=1); F('vanity', -10, -30, y=U0, turn=1); F('toilet', -9.5, -38, y=U0, turn=1)
 # ---------------------------------------------------------------- the patio (x -60..52, z -64..-42) and the garden
@@ -550,12 +550,12 @@ for (x, z) in ((-26, 30), (-26, 12), (-50, 28), (-50, 14)): SPAWNS.append((x, G0
 for (x, z) in ((-30, -10), (-50, -32), (-18, -14), (-34, -36)): SPAWNS.append((x, G0, z, 0, 1))
 for (x, z) in ((24, 34), (46, 34), (24, 10), (46, 10)): SPAWNS.append((x, G0, z, 0, -1))
 EXIT = dict(door='front', at=(0.0, G0, 46.0))            # the front door: BACK TO HUB (on the porch, just outside it)
-BOARD = dict(at=(-11.6, G0 + 6.4, 9.0), face=(1, 0, 0), size=(9, 6))    # the round board, on the hall's west wall
+BOARD = dict(at=(-11.97, G0 + 6.4, 9.0), face=(1, 0, 0), size=(9, 6))   # (29 Nov, wall-mount: 0.15 off the wall's face at -12.0, not 0.5)    # the round board, on the hall's west wall
 SWITCHES = []     # (room, x, y, z, face x, face z): a light switch by each room's door, 4.6 over its floor
 def sw(rid, x, z, fx, fz):
     lv = [r for r in ROOMS if r['id'] == rid][0]['lv']
     SWITCHES.append((rid, float(x), LVY[lv] + (4.6 if rid != 'garage' else 3.6), float(z), fx, fz))
-sw('entry', 6.0, 39.9, 0, -1); sw('living', -13.1, 11.0, -1, 0); sw('family', -13.1, -15.5, -1, 0); sw('wc', -4.6, -10.4, -1, 0)
+sw('entry', 8.0, 39.9, 0, -1); sw('living', -13.1, 11.0, -1, 0); sw('family', -13.1, -15.5, -1, 0); sw('wc', -4.6, -10.4, -1, 0)
 sw('coats', 4.6, -1.5, 1, 0); sw('backhall', -5.5, -39.9, 0, 1); sw('dining', 13.1, 29.5, 1, 0); sw('kitchen', 13.1, -15.4, 1, 0)
 sw('garage', 60.1, 0.5, 1, 0)
 sw('gallery', -11.9, 15, 1, 0); sw('mainbed', -13.1, 27.5, -1, 0); sw('ensuite', -45.5, 8.9, 0, -1); sw('closet', -19.5, 8.9, 0, -1)
@@ -654,7 +654,7 @@ FRONT_OPEN = {'washer', 'stove', 'fridge', 'media', 'tvwall', 'wardrobe', 'dress
               'vanity', 'grill', 'storetable', 'bookcase', 'shelving', 'shelfwide', 'sideboard', 'nightstand', 'filing',
               'workbench', 'freezer', 'pantry', 'piano', 'counter', 'hearth', 'toychest', 'console', 'bins'}
 BEDS_SIDE = {'bunk', 'bedking', 'beddouble'}   # (a bed is got into from a long side: one of them open)
-SEATS_FACE = {'sofa3', 'sofa2', 'armchair', 'chair', 'officechair', 'banquette', 'patiochair'}
+SEATS_FACE = {'sofa3', 'sofa2', 'armchair', 'chair', 'officechair', 'banquette', 'patiochair', 'beanbag'}
 FACE_TARGETS = ('furn_coffee', 'furn_diningtable', 'furn_nooktable', 'furn_desk', 'furn_media', 'furn_tvwall',
                 'furn_patiotable', 'furn_pooltable', 'furn_island', 'furn_pingpong', 'furn_hearth', 'furn_firepit',
                 'furn_sectional', 'furn_sofa3', 'furn_sofa2')
@@ -703,10 +703,50 @@ def facing():
                 bs = [b for b in boxes_at(x, y, z, 0.2, 0.3, 4.5) if not b[6] == 'furn_' + kind]
                 if bs:
                     first = (round(t, 1), bs[0][6]); break
-            if first is None:
+            if kind == 'beanbag':
+                # (a beanbag may face the room: 4 studs of open floor in front of it)
+                if first is not None and first[0] < 4.0 and not first[1].startswith(FACE_TARGETS): bad.append((kind, cx, y, cz, turn, 'faces %s at %.1f' % (first[1], first[0])))
+            elif first is None:
                 bad.append((kind, cx, y, cz, turn, 'faces nothing within 12'))
             elif not first[1].startswith(FACE_TARGETS) and not (first[1].startswith('furn_') and first[0] > 2.0):
                 bad.append((kind, cx, y, cz, turn, 'faces %s at %.1f' % (first[1], first[0])))
+    return bad
+
+# (29 Nov, the owner: "theres a lightswitch on glass and floating coat hanger") everything mounted on a wall (the light
+# switches, the coat racks, the TVs, the hall's board) must sit flush on an opaque wall: points just behind it inside a
+# wall's box, never glass, never an opening, never air
+MOUNT_SKIP = ('grass', 'pavers', 'slab', 'invis', 'deck', 'porch', 'garagefloor', 'porchstep', 'stair')
+def wall_at(x, y, z):
+    glass = False
+    for b in SOLID:
+        if not (b[0] <= x <= b[3] and b[1] <= y <= b[4] and b[2] <= z <= b[5]): continue
+        if b[6] == 'glass': glass = True; continue
+        if b[6].startswith('furn_') or b[6] in MOUNT_SKIP: continue
+        return b[6]
+    return 'GLASS' if glass else None
+def wall_mount():
+    """-> [(what, x, y, z, why)]: mounted pieces not backed by an opaque wall"""
+    bad = []
+    def test(what, x, y, z, pts):
+        for (px, py, pz) in pts:
+            w = wall_at(px, py, pz)
+            if w is None or w == 'GLASS':
+                bad.append((what, round(x, 1), round(y, 1), round(z, 1), 'on glass' if w == 'GLASS' else 'over an opening / in air at (%.1f, %.1f, %.1f)' % (px, py, pz)))
+                return
+    for (rid, x, y, z, fx, fz) in SWITCHES:
+        px, pz = -fz, fx                                   # (across the wall)
+        test('switch ' + rid, x, y, z, [(x - fx * 0.35 + px * k, y + dy, z - fz * 0.35 + pz * k) for k in (-0.25, 0.25) for dy in (-0.4, 0.4)])
+    for (kind, cx, y, cz, turn) in FURN:
+        if kind not in ('coatrack', 'tvwall'): continue
+        (sx, sy, sz), _ = KINDS[kind]
+        sq = SQUASH.get(kind, 1.0)
+        bx, bz = rq(0.0, -1.0, turn)                       # its back
+        ax, az = rq(1.0, 0.0, turn)                        # along it
+        back = sz / 2 + 0.25
+        hs = (5.5 * sq,) if kind == 'coatrack' else (sy * 0.3, sy * 0.7)
+        test(kind, cx, y, cz, [(cx + bx * back + ax * u, y + h, cz + bz * back + az * u) for u in (-sx * 0.4, 0.0, sx * 0.4) for h in hs])
+    bx, by, bz = BOARD['at']; fx, fy, fz = BOARD['face']
+    test('board', bx, by, bz, [(bx - fx * 0.35 - fz * u, by + dy, bz - fz * 0.35 + fx * u) for u in (-3.5, 0.0, 3.5) for dy in (-2.0, 2.0)])
     return bad
 
 def spawn_check():
@@ -758,6 +798,8 @@ if __name__ == '__main__':
     print('DOORWAYS BLOCKED', door_approach())
     _f = facing()
     print('FACING', len(_f), _f)
+    _w = wall_mount()
+    print('WALL MOUNT', len(_w), _w)
     m, info = walk_check()
     print('\n'.join(info))
     print('ROOMS NOT REACHED %d %s' % (len(m), m))
