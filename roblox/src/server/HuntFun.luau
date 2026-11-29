@@ -17,6 +17,7 @@
 -- use them (never the hunter).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
@@ -152,14 +153,12 @@ end
 
 local function setupWasher(anchor: BasePart)
 	local f = anchor.CFrame
-	-- the glass dome on the drum's front (+z), where you're seen spinning
-	local dome = part({ Name = "WasherDome", Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 2.6, 2.6),
+	-- the glass dome on the drum's front (+z), where you're seen spinning. (28 Nov: the vehicles session's washer at the
+	-- avatar's 3.3 has the door ring itself, outer radius 1.4, its middle 1.75 up = the anchor's middle + 0.1: our own
+	-- ring sat on it, and the dome is 2.4 across to sit inside it)
+	local dome = part({ Name = "WasherDome", Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 2.4, 2.4),
 		CFrame = f * CFrame.new(0, 0.1, anchor.Size.Z / 2 + 0.4) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(196, 216, 226),
 		Material = Enum.Material.Glass, Transparency = 0.55 }, anchor)
-	local ring = part({ Name = "WasherRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.9, 2.9),
-		CFrame = f * CFrame.new(0, 0.1, anchor.Size.Z / 2 + 0.05) * CFrame.Angles(0, math.pi / 2, 0), Color = Color3.fromRGB(176, 180, 184),
-		Material = Enum.Material.SmoothPlastic }, anchor)
-	_ = ring
 	local w: Wash = { anchor = anchor, dome = dome, who = nil, loop = nil, scale = 1, saved = {}, t = 0 }
 	washes[anchor] = w
 	local pr = prompt(anchor, "GET IN", 7, 0.3)
@@ -225,6 +224,26 @@ local function giveMug(p: Player)
 	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")) :: BasePart?
 	if not hand then return end
 	local m = Instance.new("Model"); m.Name = "HuntMug"
+	-- (28 Nov: the vehicles session's mug, HuntBuild's templates: upright in the hand, its handle toward the palm)
+	local tf = ServerStorage:FindFirstChild("HuntTemplates")
+	local tpl = tf and tf:FindFirstChild("hx_mug")
+	if tpl then
+		local at = hand.CFrame * CFrame.new(0, -0.7, -0.25) * CFrame.Angles(0, -math.pi / 2, 0)
+		for _, d in tpl:GetDescendants() do
+			if d:IsA("BasePart") then
+				local c = d:Clone()
+				c.CFrame = at * d.CFrame
+				c.Anchored = false; c.Massless = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false
+				c.Parent = m
+				local wc = Instance.new("WeldConstraint"); wc.Part0 = hand; wc.Part1 = c; wc.Parent = c
+			end
+		end
+		m.Parent = ch
+		mugs[p] = m
+		p:SetAttribute("HuntMug", true)
+		task.delay(120, function() if mugs[p] == m then HuntFun.dropMug(p) end end)
+		return
+	end
 	local cup = part({ Name = "Cup", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 0.55, 0.55), Color = Color3.fromRGB(236, 232, 224),
 		Material = Enum.Material.SmoothPlastic, Anchored = false, Massless = true }, m)
 	local coffee = part({ Name = "Coffee", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, 0.46, 0.46), Color = Color3.fromRGB(70, 46, 32),
