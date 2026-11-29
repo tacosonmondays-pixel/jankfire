@@ -29,6 +29,7 @@ local HuntTravel = require(script.Parent:WaitForChild("HuntTravel")) :: any
 local HuntMoves = require(script.Parent:WaitForChild("HuntMoves")) :: any
 local HuntProps = require(script.Parent:WaitForChild("HuntProps")) :: any
 local HuntItems = require(script.Parent:WaitForChild("HuntItems")) :: any
+local HuntFun = require(script.Parent:WaitForChild("HuntFun")) :: any -- (28 Nov: the fun props)
 local rate: { [Player]: { t: number, n: number } } = {}
 ;(remote :: RemoteEvent).OnServerEvent:Connect(function(p: Player, op: any, a: any, b: any)
 	if type(op) ~= "string" then return end
@@ -40,6 +41,7 @@ local rate: { [Player]: { t: number, n: number } } = {}
 	if r.n > 30 then return end
 	if op == "go" then HuntTravel.goGroup(p) -- (28 Nov: with your party)
 	elseif op == "back" then HuntTravel.back(p)
+	elseif HuntFun.handle(p, op) then return -- (28 Nov: the fun props' "funexit" / "fundrop")
 	elseif HuntItems.handle(p, op, a, b) then return
 	else HuntMoves.handle(p, op, a, b) end
 end)

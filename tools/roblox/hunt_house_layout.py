@@ -289,6 +289,8 @@ KINDS = {
     'stool':      ((2.4, 4, 2.4), None),
     'fridge':     ((6, 12, 5), [(-3, 0, -2.5, 3, 12, 2.5)]),
     'stove':      ((5, 5.4, 4), [(-2.5, 0, -2, 2.5, 5.4, 2)]),
+    'coffeemaker': ((1.6, 2.4, 1.6), None),     # (28 Nov: fun props on the worktop: HuntFun)
+    'toaster':    ((2.0, 1.3, 1.2), None),
     'sinkunit':   ((12, 5.4, 4), [(-6, 0, -2, 6, 5.4, 2)]),
     'banquette':  ((12, 6.2, 3), [(-6, 0, -1.5, 6, 3.1, 1.5), (-6, 0, -1.5, 6, 6.2, -0.6)]),
     'nooktable':  ((10, 5.3, 4.4), [(-5, 4.6, -2.2, 5, 5.3, 2.2)]),
@@ -429,6 +431,7 @@ F('plant', 15.5, 8.0); F('plant', 55.5, 37.5)   # (28 Nov: where the old arch wa
 for zc in (-36, -32, -28, -24, -16, -12):              # the east wall's run of counters, the stove in it
     F('counter', 56, zc, turn=3)
 F('stove', 55.5, -20, turn=3)
+F('coffeemaker', 56.2, -32.0, y=5.4, turn=3, solid=False); F('toaster', 56.2, -27.5, y=5.4, turn=3, solid=False)   # (28 Nov: fun props)
 F('fridge', 55.5, 0.5, turn=3)
 F('sinkunit', 28, -38, turn=0)                          # under the back window
 for xc in (16, 20, 36, 40):

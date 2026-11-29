@@ -196,6 +196,19 @@ def fridge(M):
     B(STEEL, 2.2, 3.0, 2.5, 2.5, 6.0, 2.75, M, bev=0.05)
     # the upper door is HuntBuild's moving piece (hx_fridgedoor), hung at 6.8..11.8
 
+def coffeemaker(M):
+    # (28 Nov: a fun prop, HuntFun brews; flat colours, nothing written)
+    B('2f3135', -0.8, 0, -0.8, 0.8, 0.25, 0.8, M, bev=0.08)                              # the base
+    B('2f3135', -0.8, 0, -0.8, 0.8, 2.4, -0.3, M, bev=0.1)                               # the back tower
+    B('2f3135', -0.8, 2.0, -0.8, 0.8, 2.4, 0.8, M, bev=0.1)                              # the head
+    C('9fb4bf', 0, 0.25, 0.2, 0.45, 1.0, M, segs=14, bev=0.06, kind='glass')            # the carafe
+    C('3a2a20', 0, 0.3, 0.2, 0.38, 0.45, M, segs=14, bev=0.04)                           # the coffee in it
+
+def toaster(M):
+    B('c9cdd0', -1.0, 0, -0.6, 1.0, 1.2, 0.6, M, bev=0.3)
+    for x in (-0.4, 0.4): B('3a3c40', x - 0.15, 1.15, -0.45, x + 0.15, 1.22, 0.45, M, bev=0.03, segs=1)   # the slots
+    B('3a3c40', 1.0, 0.5, -0.1, 1.1, 0.8, 0.1, M, bev=0.03, segs=1)                      # the lever
+
 def stove(M):
     counter(M, 5.0, '2f3135')
     B(SLATE, -2.4, 1.0, 1.7, 2.4, 4.4, 1.9, M, bev=0.08)                               # the oven door
@@ -740,6 +753,7 @@ def pergola(x0, x1, z0, z1, top):
 
 # ---------------------------------------------------------------- the table of kinds
 DRAW = {
+    'coffeemaker': coffeemaker, 'toaster': toaster,     # (28 Nov: fun props)
     'sofa3': lambda M: sofa(M, 18.0), 'sofa2': lambda M: sofa(M, 12.0, SOFA2), 'sectional': sectional, 'armchair': armchair,
     'coffee': coffee, 'media': media, 'tvwall': tvwall, 'bookcase': bookcase, 'shelfwide': shelfwide, 'hearth': hearth,
     'rug': rug, 'rugsmall': rugsmall, 'lamp': lamp, 'plant': plant, 'piano': piano, 'pingpong': pingpong, 'beanbag': beanbag,

@@ -522,6 +522,17 @@ function B.build(): string
 		p:SetAttribute("Tab", t[1])
 	end
 	table.insert(out, ("%d store tables"):format(#H.tables))
+	-- (owner, 28 Nov: fun props) an anchor per washing machine, oven, grill, shower, coffee maker and toaster (Kind; the
+	-- turn's front is the prop's front): server/HuntFun brings them to life
+	local ff = folder(hf, "Fun")
+	local FUNSIZE = { washer = V3(5, 5.5, 5), stove = V3(5, 5.4, 4), grill = V3(6, 6, 3.5), shower = V3(8, 12, 8),
+		coffeemaker = V3(1.6, 2.4, 1.6), toaster = V3(2, 1.3, 1.2) }
+	for _, f in (H.fun or {}) do
+		local sz = FUNSIZE[f[1]] or V3(3, 3, 3)
+		local p = part(ff, "Fun", turnCF(f[2], f[3], f[4], f[5], O) * CF(0, sz.Y / 2, 0), sz)
+		p:SetAttribute("Kind", f[1])
+	end
+	table.insert(out, ("%d fun props"):format(#(H.fun or {})))
 	table.insert(out, ("%d seats"):format(seats(H, O, folder(hf, "Seats"))))
 	table.insert(out, ("%d bouncy"):format(bouncy(H, O, folder(hf, "Bouncy"))))
 	local sp = folder(hf, "Spawns")

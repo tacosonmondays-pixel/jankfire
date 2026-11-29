@@ -140,12 +140,29 @@ local function props(pf: Instance, zone: BasePart?)
 			local glow = Instance.new("SurfaceLight"); glow.Face = Enum.NormalId.Back; glow.Range = 12; glow.Brightness = 0.7
 			glow.Angle = 100; glow.Color = SCREEN_ON; glow.Enabled = false; glow.Parent = tv
 			local on = false
-			prompt(tv, "TV", 12).Triggered:Connect(function()
+			-- (owner, 28 Nov: "a TV remote changing channels") while it's on, CHANNEL (R / Y) steps through plain
+			-- pictures: colour washes, nothing readable
+			local CH = { SCREEN_ON, Color3.fromRGB(150, 118, 96), Color3.fromRGB(96, 138, 110), Color3.fromRGB(128, 112, 160), Color3.fromRGB(170, 160, 120) }
+			local ch = 1
+			local chPr = prompt(tv, "CHANNEL", 12)
+			chPr.KeyboardKeyCode = Enum.KeyCode.R; chPr.GamepadKeyCode = Enum.KeyCode.ButtonY
+			chPr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow; chPr.UIOffset = Vector2.new(0, 64); chPr.Enabled = false
+			chPr.Triggered:Connect(function()
+				ch = ch % #CH + 1
+				tv.Color = CH[ch]; glow.Color = CH[ch]
+				sfx("remote_click", tv, 0.5)
+			end)
+			local tvPr = prompt(tv, "TV", 12)
+			tvPr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+			tvPr.Triggered:Connect(function()
 				on = not on
+				ch = 1
 				tv.Color = if on then SCREEN_ON else SCREEN_OFF
+				glow.Color = SCREEN_ON
 				tv.Material = if on then Enum.Material.SmoothPlastic else Enum.Material.Neon
 				glow.Enabled = on
-				sfx("hunt_switch", tv, 0.5)
+				chPr.Enabled = on
+				sfx("remote_click", tv, 0.5)
 			end)
 		elseif kind == "tap" and p:IsA("BasePart") then
 			local tap = p
@@ -292,6 +309,12 @@ function HuntProps.wire(model: Instance): string
 	if pf then props(pf, zone) end
 	local tf = hf:FindFirstChild("Tables")
 	if tf then tables(tf) end
+	-- (owner, 28 Nov: the fun props: the washing machine, the oven, the coffee maker, the grill, the toaster, the shower)
+	local ff = hf:FindFirstChild("Fun")
+	if ff then
+		local ok, HuntFun = pcall(require, script.Parent:WaitForChild("HuntFun"))
+		if ok then (HuntFun :: any).wire(ff) end
+	end
 	return ("wired %s: %d doors"):format(model.Name, nd)
 end
 

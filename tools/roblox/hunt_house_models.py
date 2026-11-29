@@ -940,6 +940,9 @@ def hunt_luau():
     o.append('\t\ttvs = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in tvs))
     fr = [(cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k == 'fridge']
     o.append('\t\tfridges = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in fr))
+    # (owner, 28 Nov: the fun props: the washing machines, the oven, the coffee maker, the grill, the shower, the toaster; HuntFun)
+    fun = [(k, cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k in ('washer', 'stove', 'grill', 'shower', 'coffeemaker', 'toaster')]
+    o.append('		fun = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in fun))
     tr = L.TRAMP
     o.append('\t\ttramp = { x = %s, z = %s, r = %s, top = %s, y = %s },' % tuple(fmt(tr[k]) for k in ('x', 'z', 'r', 'top', 'y')))
     o.append('\t\tboard = { at = %s, face = %s, size = %s },' % (vec(L.BOARD['at']), vec(L.BOARD['face']), vec(L.BOARD['size'])))
