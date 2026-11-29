@@ -409,7 +409,9 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	-- 7 THE PASS: the smear following the blade (the skin's pink), ink afterimages below
 	local trOn, life, col = false, 0.2, WHITE
 	if fi >= 56 and fi < 66 then trOn, life, col = true, 0.28, Color3.fromRGB(236, 240, 255) end
-	if fi >= 122 and fi < 140 then trOn, life, col = true, 0.5, SAKURA end
+	-- (29 Nov, the owner's slash reference: the slash's ribbon sweeps the frame as the blade passes the lens - on through
+	-- the slice and its hit-stop)
+	if fi >= 122 and fi < 141.5 then trOn, life, col = true, 0.5, SAKURA end
 	trail(sc, katCF, L, trOn, life, col)
 	-- 4 THE TIP: a glint where the tip stops at his nose; the sweat bead (High Noon's teardrop) at his temple
 	if fi >= 85 and fi < 89 then glint(sc, "tip", tip, 0.7 * env(fi, 85, 89) + 0.05) end
@@ -446,16 +448,16 @@ function Fx.step(sc: any, s: any, fi: number, w: number, dt: number, katCF: CFra
 	elseif sc.ghosts then
 		for _, gh in sc.ghosts do gh.model.Parent = nil end
 	end
-	-- 8 CUT FRAME: two-tone ink frames (the inverse on its 2nd and 5th), action lines out of the contact on its 3rd-4th;
+	-- 8 THE SLICE (29 Nov: the rush's slash past the lens): the hit-stop on the blade at the lens in ink, its inverse on the
+	-- next frame with action lines out of the contact, then the whip in colour;
 	-- 12 THE CUT LANDS: two-tone for its first 2 frames
 	local hit, inv = false, false
-	if fi >= 139 and fi < 145 then
+	if fi >= 139 and fi < 141 then
 		hit = true
-		local k = math.floor(fi - 139)
-		inv = k == 1 or k == 4
-		if k == 2 or k == 3 then
+		inv = fi >= 140
+		if fi >= 139.5 then
 			local ctr = if vL then vL.Position:Lerp(guard, 0.5) else guard
-			burstLines(sc, "hit", ctr, (fi - 141) / 2, 22, 3.2, if inv then PAPER else INK)
+			burstLines(sc, "hit", ctr, (fi - 139.5) / 1.5, 22, 3.2, if inv then PAPER else INK)
 		end
 	end
 	if fi >= 207 and fi < 209 then hit = true end

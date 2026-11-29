@@ -71,8 +71,8 @@ local TUNE: { [string]: any } = {
 		-- click home and the bowl ringing over it, the cut landing, the body on the ground
 		cues = { { 7, "loot_pop", 0.3 }, { 17, "swing", 0.55 }, { 55, "loot_pop", 0.6 }, { 57, "swing", 1 },
 			{ 57, "skin_katana_sakura_swing", 0.7 }, { 86, "whoops", 0.5 }, { 119, "skin_katana_sakura_hit", 0.6 }, { 120, "zone_playground", 0.8 }, { 120, "swing", 0.9 },
-			{ 130, "swing", 1 },
-			{ 131, "skin_katana_sakura_swing", 0.85 }, { 139, "round_end", 0.9 }, { 204, "loot_pop", 0.9 }, { 205, "zone_vip", 0.8 },
+			{ 127, "swing", 0.6 }, { 136, "swing", 1 },
+			{ 138, "skin_katana_sakura_swing", 0.9 }, { 139, "round_end", 0.9 }, { 139, "skin_katana_sakura_hit", 0.7 }, { 204, "loot_pop", 0.9 }, { 205, "zone_vip", 0.8 },
 			{ 207, "skin_katana_sakura_hit", 0.85 }, { 219, "death", 0.55 } },
 		-- (the falls under it all: Pro Sound Effects' distant waterfall, a steady stream, from Roblox's licensed library;
 		-- under the EFFECTS slider)
@@ -714,7 +714,7 @@ end
 
 -- the camera's life: a handheld shake on the dash, a kick on the hits, the coil's impact frame and the launch's plant
 -- (frames; decays in ~0.15 s; the coil itself held dead still)
-local SHAKE = { ["THE LAUNCH"] = 1.6 }
+local SHAKE = { ["THE RUSH"] = 0.6, ["THE WHIP"] = 1.8 }
 local BUMPS = { { 11, 0.7 }, { 57, 1 }, { 119, 1.4 }, { 120, 1.2 }, { 139, 1.3 }, { 204, 0.6 }, { 207, 1 } }
 
 -- the katana and its sheath on any body. 27 Nov, the owner: "it also just suddenly appears on her hip.. instead of

@@ -76,7 +76,7 @@ Finishers.LIST = {
 		-- (26 Nov: the pro animator's take with our lens and ramps, client/FinisherPro.luau; 27 Nov: his run replaced by
 		-- a slow coil and a dash, then the owner's notes: impact frames, a wide of the petal afterimages, the blitz through
 		-- to the slice, hit-stops, 15.7 s; a round win plays its last two shots with their hit-stop, 3.15 s)
-		scene = "inkfall", sceneLen = { full = 15.7, short = 3.15 },
+		scene = "inkfall", sceneLen = { full = 16.8, short = 3.15 },
 		colour = Color3.fromRGB(236, 186, 200), accent = Color3.fromRGB(217, 187, 114),
 		grade = { tint = Color3.fromRGB(246, 238, 232), sat = -0.5, con = 0.16, bright = 0 }, anim = "bowdown",
 	},

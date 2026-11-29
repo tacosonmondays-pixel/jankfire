@@ -68,7 +68,7 @@ def main(take_p, scan_p, out_p):
     # ---------------------------------------------------------------- the shots: (first frame, name, anchor, weight)
     # (27 Nov, round 3: THE PASS - his run, visibly jogging - is gone; the flash-step runs on to the slice)
     SHOTS = [(0, 'THE GRIP', 'mouth', 1.0), (16, 'THE DRAW', 'kUT', 0.8), (56, 'THE LENGTH', 'kH', 0.3), (82, 'THE TIP', 'vH', 1.0),
-             (94, 'THE COIL', 'kLT', 1.0), (120, 'THE LAUNCH', 'kLT', 0.9), (139, 'CUT FRAME', 'vUT', 0.5),
+             (94, 'THE COIL', 'kLT', 1.0), (120, 'THE RUSH', 'kLT', 0.0), (141, 'THE WHIP', 'kLT', 0.0),
              (145, 'THE PATH', 'kLT', 0.0), (161, 'STILLNESS', 'vH', 1.0), (181, 'THE SHEATHE', 'kUT', 0.7),
              (207, 'THE CUT LANDS', 'vUT', 0.8), (221, 'THE END', 'kH', 0.5)]
     starts = [s[0] for s in SHOTS] + [N]
@@ -132,24 +132,52 @@ def main(take_p, scan_p, out_p):
         pos = [F[0] - r * math.sin(th), FLOOR + CO_H, F[2] + r * math.cos(th)]
         at = add(lerpv(P['kLF'][f], P['kH'][f], CO_MIX), [CO_DX, 0.0, -0.8])
         L[f] = look(pos, at, roll_deg=-10 + 5 * u, fov=CO_FOV - 4 * u)
-    # 6 THE LAUNCH: (27 Nov, the owner: "impact frame there!! Then cut to her speed blitzing") a hard cut after the coil's
-    # impact frame to a low lens down the lane on his left: he blitzes at it, past it, the lens whipping round after him
-    # (round 3: "make it a flash-step ... the camera barely keeping up" - the lens holds by the lane as he rushes past,
-    # then is flung after him down the lane, falling further behind; through to the slice)
+    # 6 THE RUSH (29 Nov, the owner's slash reference: "This is the dynamic and perspective I wanted for the slash can we
+    # retry it like this but instead of daggers it's our katana?" - its camera language, not its look): one low lens from
+    # the coil's impact frame to the slice. She vanishes; the lens, a hand off the floor just past where she will land,
+    # pans across the empty stones and the pool - down the lane, round past the west falls - and comes to face the way
+    # she is coming. She shows far off, rushes it head-on, and the slash brings the blade past the lens at blade height:
+    # a very wide lens, close, the blade's tip a stud off it at the hit-stop. On her blade side, clear of the victim's
+    # walk; anchored to nothing (take space), so the real avatars run the same line
     a, b = span(5)
-    pos0 = add(P['kLT'][a], [-2.5, 0.0, -9.0])
-    pos0[1] = FLOOR + 0.7
+    RU = [-4.4, FLOOR + 1.5, -33.0]                       # (the lens through the rush, out on her blade side)
+    RU1 = [-1.6, FLOOR + 1.75, -31.7]                     # (closed in on the blade for the slice: on her line just past the
+                                                          # tip, the blade running from her hands at the frame's middle out
+                                                          # to its top corner, its near end a stud off the lens)
+    AIM = [-1.0, 0.0, 0.0]                                # (aimed a stud to her right: she sits left of centre, the victim
+                                                          # walking away from the lens on her line goes to the frame's edge)
+    VAN = 127                                             # (the pan ends facing her; she is ~18 studs off)
     for f in range(a, b + 1):
-        k = f - a
-        hips = P['kLT'][f]
-        cu = ease((k - 5) / 7.0)
-        pos = [pos0[0] + (hips[0] - 2.2 - pos0[0]) * cu, pos0[1] + 0.4 * cu, min(pos0[2], hips[2] + 4.0 + 0.35 * k)]
-        at = add(hips, [0.0, 0.35, -1.2 * cu])
-        L[f] = look(pos, at, roll_deg=-7 + 9 * cu, fov=68 - 8 * cu)
-    # 8 CUT FRAME: his, moved off the victim's cloak (round 2: 'the cloak fills a third of the frame and the rest is black')
+        if f <= VAN:
+            u = ease((f - a) / float(VAN - a))
+            # (the pan: from straight down the empty lane, through the pool and the west falls, round to face her)
+            ang = math.radians(180.0 * (1.0 - u))         # (180: looking -z down the lane; 0: looking +z at her)
+            dirv = [-math.sin(ang) * 1.0, 0.0, math.cos(ang)]
+            pos = [RU[0] + 1.4 * (1.0 - u), FLOOR + 0.35 + (RU[1] - FLOOR - 0.35) * ease((u - 0.35) / 0.65), RU[2] - 1.0 * (1.0 - u)]
+            at = add(pos, add(mulv(dirv, 10.0), [0.0, -1.6 + 2.0 * u, 0.0]))
+            if f == VAN:
+                at = add(add(P['kLT'][f], [0.0, 0.5, 0.0]), AIM)
+            L[f] = look(pos, at, roll_deg=-6.0 * (1.0 - u), fov=80 + 4 * u)
+        else:
+            # (the rush: held, a slow push; the look rides her hips, then settles on the slash's arc as she arrives)
+            k = (f - VAN) / float(b - VAN)
+            pos = lerpv(RU, RU1, ease((f - 133) / 6.0))
+            # (after the hit-stop the lens is drawn in at her as she bursts on: her body fills it before the whip)
+            pos = lerpv(pos, add(pos, [0.7, 0.35, 2.6]), ease((f - 139) / 1.6))
+            hips = add(add(P['kLT'][f], [0.0, 0.5, 0.0]), AIM)
+            at = lerpv(hips, [-1.9, -0.5, -29.0], ease((f - 133) / 5.0))
+            # (past the hit-stop the lens goes back to her as it is drawn in at her)
+            at = lerpv(at, add(P['kLT'][f], [0.0, 0.6, 0.0]), ease((f - 139) / 1.2))
+            L[f] = look(pos, at, roll_deg=3.0 * ease(k), fov=84 + 4 * ease(k))
+    # 7 THE WHIP (the reference's overshoot): she bursts at the lens after the hit-stop - her body fills it - and the lens
+    # is flung back and up the lane away from her, turning to watch her skid in to her landing, small in the frame
     a, b = span(6)
+    p0 = L[a - 1][:3]
     for f in range(a, b + 1):
-        L[f] = nudge(cam[f], [2.6, 0.3, -1.8], fov=58)
+        u = ease_out((f - a) / float(b - a), 2.6)
+        pos = lerpv(p0, [-4.6, FLOOR + 3.4, -41.5], u)
+        hips = add(P['kLT'][f], [0.0, 0.2, 0.0])
+        L[f] = look(pos, hips, roll_deg=8.0 * (1.0 - u), fov=88 - 14 * u)
     # 9 THE PATH (27 Nov, the owner: "Do a wide shot to show pedal after images"): wide from the side of the lane, the
     # whole run in frame - where he coiled, the petal afterimages hanging along his path, the two of them past each
     # other - with a slow push (in place of his close past the victim's cloak)
@@ -191,8 +219,8 @@ def main(take_p, scan_p, out_p):
             (56, 0.55, 'cut'), (63, 0.75), (81, 0.75),
             (82, 0.5, 'cut'), (93, 0.55),
             (94, 0.55, 'cut'), (100, 0.55), (103, 0.5), (116, 0.5), (118.5, 0.32), (120, 0.32),
-            (120, 1.9, 'cut'), (138, 1.9),
-            (139, 0.45, 'cut'), (144, 0.45),
+            (120, 0.3, 'cut'), (126, 0.3), (127.5, 0.85), (138.6, 0.85), (139, 0.4), (140.6, 0.4),
+            (141, 0.55, 'cut'), (144, 0.55),
             (145, 0.6, 'cut'), (160, 0.6), (161, 1.0, 'cut'), (196, 1.0),
             (199, 0.32), (203, 0.32), (204.5, 1.0),
             (207, 0.5, 'cut'), (212, 1.0),
@@ -200,7 +228,8 @@ def main(take_p, scan_p, out_p):
     # the hit-stops (27 Nov, round 3, the owner: "big impact moments pause them for a sec to add more impact!!"): the
     # take frame held this many seconds - the coil's impact frame, the slicing impact frame, the cut landing; the game
     # shakes the lens through each
-    HOLDS = [(119.3, 0.22), (139.3, 0.25), (207.3, 0.2)]
+    # (29 Nov: the slice's held at the frame the blade's tip is at the lens, a stud off it)
+    HOLDS = [(119.3, 0.22), (139.05, 0.3), (207.3, 0.2)]
 
     def speed(fr):
         r = RAMP
