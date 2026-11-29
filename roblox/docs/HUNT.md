@@ -631,6 +631,13 @@ its own session.
 - The vehicles session's models: the beanbag, the grill with its lid, the washer's porthole, the coffee maker, the
   toaster.
 - The owner creates the place; its id goes in `HuntConfig.PLACE_ID`.
+- THE HOUSE place, once made:
+  - publish the house, its round maps and ReplicatedStorage.JankfireHuntIntro into it, then take them out of the
+    main place (join-load counts them as join weight until then);
+  - copy the join-load session's loader: roblox/src/first/JankLoading.client.luau into ReplicatedFirst, and optionally
+    server/JoinLoad.server.luau for a real progress count; set its PlacedAttr to "" (the body is enough);
+  - apply join-load's Box collision pass to the house's decorative meshes only after Clip and ZFight have run (they
+    read the real mesh shapes).
 
 ## Built so far (26 Nov 2026, hunt-mode session)
 
