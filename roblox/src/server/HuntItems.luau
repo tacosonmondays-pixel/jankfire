@@ -378,6 +378,7 @@ local function wearProp(p: Player, root: BasePart, hum: Humanoid, src: Model, ya
 			local w = Instance.new("WeldConstraint"); w.Part0 = root; w.Part1 = d; w.Parent = d
 		end
 	end
+	m.WorldPivot = at -- (its pivot where it stands: Studio v1738 read the kit's origin, 0)
 	m.Parent = p.Character
 	local s = st[p]
 	local saved = hideBody(p, p.Character :: Model, m)
