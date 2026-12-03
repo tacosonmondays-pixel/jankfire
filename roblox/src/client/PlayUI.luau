@@ -1029,8 +1029,21 @@ RunService.Heartbeat:Connect(function(dt)
 	local show = iv ~= nil and me:GetAttribute("Zone") ~= "match"
 	if toastF.Visible ~= show then toastF.Visible = show end
 	if show then
-		tHead.Text = string.upper(iv.fromName or "?") .. " INVITED YOU"
-		tSub.Text = ("%s %s  ·  PARTY OF %d"):format(if iv.ranked then "RANKED" else "CASUAL", modeName(iv.mode), iv.size or 1)
+		-- (3 Dec 2026, the new party panel: a 1V1 challenge, ACCEPT / NO; a friend's invite from another server, JOIN takes
+		-- you to their server)
+		if iv.duel then
+			tHead.Text = string.upper(iv.fromName or "?") .. " CHALLENGES YOU"
+			tSub.Text = "A PRIVATE 1V1  ·  THEIR MAP PICK"
+		elseif iv.far then
+			tHead.Text = string.upper(iv.fromName or "?") .. " INVITED YOU"
+			tSub.Text = "ANOTHER SERVER  ·  JOIN TAKES YOU THERE"
+		else
+			tHead.Text = string.upper(iv.fromName or "?") .. " INVITED YOU"
+			tSub.Text = ("%s %s  ·  PARTY OF %d"):format(if iv.ranked then "RANKED" else "CASUAL", modeName(iv.mode), iv.size or 1)
+		end
+		local yes, no = if iv.duel then "ACCEPT" else "JOIN", if iv.duel then "NO" else "DECLINE"
+		if tJoin.Text ~= yes then tJoin.Text = yes end
+		if tNo.Text ~= no then tNo.Text = no end
 		tFill.Size = UDim2.fromScale(math.clamp((iv.expires - now) / PlayConfig.INVITE_TTL, 0, 1), 1)
 	end
 	acc += dt

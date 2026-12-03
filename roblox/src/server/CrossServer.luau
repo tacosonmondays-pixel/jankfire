@@ -414,13 +414,26 @@ function CrossServer.againRecord(tok: string): any?
 end
 
 -- ------------------------------------------------------------------ invites across servers
-function CrossServer.invite(toUserId: number, fromName: string)
+function CrossServer.invite(toUserId: number, fromName: string, extra: any?)
 	if not CrossServer.active() then return end
-	pcall(function() MessagingService:PublishAsync("jf_invite", { to = toUserId, fromName = fromName, job = JOB }) end)
+	local msg: any = { to = toUserId, fromName = fromName, job = JOB }
+	if type(extra) == "table" then for k, v in extra do if msg[k] == nil then msg[k] = v end end end -- (Party's far invite: from)
+	pcall(function() MessagingService:PublishAsync("jf_invite", msg) end)
+end
+-- (3 Dec 2026, Party's far invite: JOIN) this player to the server with that job id, with teleport data (joinParty)
+function CrossServer.joinServer(p: Player, job: string, data: any): (boolean, string?)
+	if STUDIO then return false, "Studio has no teleports" end
+	local opts = Instance.new("TeleportOptions")
+	opts.ServerInstanceId = job
+	opts:SetTeleportData(data)
+	local ok, err = pcall(function() TeleportService:TeleportAsync(game.PlaceId, { p }, opts) end)
+	if not ok then warn("[jankfire] join a friend's server: " .. tostring(err)) end
+	return ok, if ok then nil else "couldn't reach their server"
 end
 
 -- hooks = { onInvite?, onArrive?, onTeleportFailed? (Player) -> (), notify? (Player, text) -> (), homeGroups? (m, all) ->
--- { { players, rec } }, onAgain? (Player, token) -> () }; CrossServer.hook adds one later (PlayAgain.luau)
+-- { { players, rec } }, onAgain? (Player, token) -> (), onJoinParty? (Player, fromUserId) -> () }; CrossServer.hook adds
+-- one later (PlayAgain.luau)
 function CrossServer.hook(name: string, fn: any) hooks[name] = fn end
 function CrossServer.init(matches: any, h: any)
 	Matches = matches
@@ -434,6 +447,8 @@ function CrossServer.init(matches: any, h: any)
 			-- (back from a match with PLAY AGAIN: PlayAgain forms the party again and searches)
 			local td = jd.TeleportData
 			if type(td) == "table" and td.back == true and type(td.again) == "string" and hooks.onAgain then pcall(hooks.onAgain, p, td.again) end
+			-- (a friend's far invite answered with JOIN: into that friend's party here, if its invite is still open)
+			if type(td) == "table" and type(td.joinParty) == "number" and hooks.onJoinParty then pcall(hooks.onJoinParty, p, td.joinParty) end
 		end
 	end
 	Players.PlayerAdded:Connect(joined)

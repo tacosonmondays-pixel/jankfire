@@ -37,6 +37,9 @@ Party.init(Fight, Matches, RankedData, remotes)
 -- server that can't play its match says why before it sends everyone back)
 CrossServer.init(Matches, {
 	onTeleportFailed = Party.crossFailed,
+	-- (3 Dec 2026, the party panel's FRIENDS tab: a friend's invite from another server, and arriving by its JOIN)
+	onInvite = Party.farInvite,
+	onJoinParty = Party.farArrive,
 	notify = function(p: Player, text: string) if p.Parent then pushR:FireClient(p, { t = "toast", text = text }) end end,
 })
 -- every match recorded (Recorder.luau): killcams, the play of the match, recordings for reports

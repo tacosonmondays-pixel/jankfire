@@ -1,20 +1,27 @@
 --!strict
--- PARTY UI: the PARTY panel (17 Nov, the owner: "a party button that displays everyone in the lobby, if you invite
--- them and perhaps even trade and you can view their card"). opened by the PARTY button (under PLAY, key J) in the hub
--- and by PARTY on the Play screen. your party first (LEADER / MEMBER, the leader's LEAD and KICK, VIEW CARD, LEAVE
--- PARTY), then everyone else in this server: their rank badge, INVITE, VIEW CARD (the player-cards session's
--- ProfileUI) and TRADE, a disabled slot until trading is built (its own system, a later session).
+-- PARTY UI: the PARTY panel. Rebuilt 3 Dec 2026 to the owner's pick (side-session-notes party_ui_mock_03dec.png: "Their
+-- party system is more streamlined", the owner on a reference; the structure only, our own look and words) in the V3
+-- kit with the shared KitStyle (glossy coloured boxes darker at the bottom, see-through panels with a soft gradient: the
+-- owner on the mock, 3 Dec). Opened by the dock's PARTY (key J) in the hub and by PARTY on the Play screen.
+--   * left: PARTY n / 4. your card first (LEADER), then the members (the leader sees LEAD and KICK on each), the open
+--     slots, LEAVE PARTY
+--   * right: search (name or @handle), the tabs ALL (this server) / FRIENDS (online in any JANKFIRE server) / THIS HUB,
+--     each with its count, and the close button
+--   * a card per player: head shot, display name, their platform (PC, controller, phone: the Device attribute their own
+--     client reports), @handle; 1V1 (a duel challenge: Party's challenge, a private 1V1 once they say yes) and INVITE.
+--     in a match: no buttons. an invite out: SENT and its clock. a friend in another server: INVITE only (it reaches
+--     them there and their JOIN brings them here). a click on the card: their player card (ProfileUI; REPORT is there)
+-- Studio: LocalPlayer attribute PartySample = true fills the grid with sample players for photos (no calls made)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 
-local T = require(script.Parent:WaitForChild("UiKit")).themeA() -- (27 Nov 2026: the hub's menus in A PLATE, the owner's pick from the ui-mocks sheet: Theme in bone and ink, UiKit.luau)
+local T = require(script.Parent:WaitForChild("UiKit")).themeA()
 local MenuCursor = require(script.Parent:WaitForChild("MenuCursor")) :: any
 local PlayUI = require(script.Parent:WaitForChild("PlayUI"))
-local Shared = ReplicatedStorage:WaitForChild("Jankfire")
-local PlayConfig = require(Shared:WaitForChild("PlayConfig"))
-local RankedStyle = require(Shared:WaitForChild("RankedStyle"))
+local Look = require(script.Parent:WaitForChild("HubLook")) :: any
+local PlayConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("PlayConfig"))
 
 local me = Players.LocalPlayer
 local pg = me:WaitForChild("PlayerGui")
@@ -22,7 +29,111 @@ local new, text = T.new, T.text
 local ask, notice = PlayUI.ask, PlayUI.notice
 
 local PartyUI = {}
-local S: any = { open = false, list = {}, fake = nil }
+local S: any = { open = false, list = {}, friends = {}, friendsT = -math.huge, tab = "all", query = "", fake = nil }
+
+-- ------------------------------------------------------------------ the look
+local WHITE = Color3.fromRGB(244, 244, 250)
+local MUTED = Color3.fromRGB(160, 160, 178)
+local DIM = Color3.fromRGB(112, 112, 130)
+local INK = Color3.fromRGB(26, 27, 36)
+local LAV = Color3.fromRGB(181, 138, 255)
+local function bs(w: Enum.FontWeight): Font return Font.new("rbxasset://fonts/families/BuilderSans.json", w) end
+local F_NAME = bs(Enum.FontWeight.ExtraBold)
+local F_BOLD = bs(Enum.FontWeight.Bold)
+local F_MED = bs(Enum.FontWeight.Medium)
+-- KitStyle (ui-mocks' shared module: the owner's gradients). until it's in the place, flat stand-ins in its colours
+local kitMod: any = false
+local function kit(): any
+	if kitMod == false then
+		local m = script.Parent:FindFirstChild("KitStyle")
+		if m and m:IsA("ModuleScript") then
+			local ok, r = pcall(require, m)
+			kitMod = if ok then r else nil
+		end
+	end
+	return if kitMod == false then nil else kitMod
+end
+local FLAT = { purple = Color3.fromRGB(118, 74, 214), gold = Color3.fromRGB(240, 196, 92), light = Color3.fromRGB(226, 226, 236) }
+local function box(o: GuiObject, color: string)
+	local K = kit()
+	if K then K.box(o, color) else o.BackgroundColor3 = FLAT[color] or FLAT.purple; o.BackgroundTransparency = 0 end
+end
+local function panelStyle(o: GuiObject, alpha: number?)
+	local K = kit()
+	if K then K.panel(o, if alpha then { alpha = alpha } else nil) else o.BackgroundColor3 = Color3.fromRGB(26, 27, 36); o.BackgroundTransparency = alpha or 0.32 end
+end
+
+-- a platform glyph drawn from frames (no picture to upload): pc, pad, phone (console = pad, vr = pc)
+local function glyph(parent: Instance, kind: string?, x: number, y: number, s: number): Frame?
+	if kind ~= "pc" and kind ~= "pad" and kind ~= "phone" and kind ~= "console" and kind ~= "vr" then return nil end
+	local g = new("Frame", { Name = "Glyph", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(s * 1.2, s) }, parent)
+	local c = Color3.fromRGB(206, 206, 220)
+	if kind == "pad" or kind == "console" then
+		local b = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, Position = UDim2.fromOffset(0, s * 0.2), Size = UDim2.fromOffset(s * 1.2, s * 0.62) }, g)
+		T.corner(b, math.floor(s * 0.3))
+		for _, dx in { 0.22, 0.78 } do
+			local d = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = INK, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(dx, 0.48), Size = UDim2.fromOffset(s * 0.2, s * 0.2) }, b)
+			T.corner(d, 99)
+		end
+	elseif kind == "phone" then
+		local b = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(s * 0.32, 0), Size = UDim2.fromOffset(s * 0.56, s) }, g)
+		T.corner(b, math.floor(s * 0.12))
+		new("UIStroke", { Color = c, Thickness = math.max(1, s * 0.11) }, b)
+		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(s * 0.18, math.max(1, s * 0.08)) }, b)
+	else
+		local scr = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 1.2, s * 0.7) }, g)
+		T.corner(scr, math.floor(s * 0.08))
+		new("UIStroke", { Color = c, Thickness = math.max(1, s * 0.11) }, scr)
+		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, s * 0.7), Size = UDim2.fromOffset(s * 0.16, s * 0.16) }, g)
+		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, s * 0.86), Size = UDim2.fromOffset(s * 0.6, math.max(1, s * 0.1)) }, g)
+	end
+	return g
+end
+
+local thumbs: { [number]: string } = {}
+local function headshot(parent: Instance, id: number, size: number, x: number, y: number, ring: boolean?): Frame
+	local h = new("Frame", { Name = "Head", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(70, 66, 96), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size) }, parent)
+	T.corner(h, 99)
+	if ring then new("UIStroke", { Color = LAV, Thickness = 2 }, h) end
+	if id > 0 then
+		local img = new("ImageLabel", { Name = "Img", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = thumbs[id] or "" }, h)
+		T.corner(img, 99)
+		if not thumbs[id] then
+			task.spawn(function()
+				local ok, url = pcall(function() return Players:GetUserThumbnailAsync(id, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
+				if ok and type(url) == "string" then thumbs[id] = url; if img.Parent then img.Image = url end end
+			end)
+		end
+	end
+	return h
+end
+
+-- a small button: "gold" | "purple" | "light" (glossy) or "dark" (a see-through panel)
+local function button(parent: Instance, name: string, label: string, kind: string, w: number, h: number, size: number?): TextButton
+	local b = new("TextButton", { Name = name, AutoButtonColor = false, BorderSizePixel = 0, Size = UDim2.fromOffset(w, h), Text = "",
+		BackgroundColor3 = INK }, parent)
+	T.corner(b, 5)
+	if kind == "dark" then panelStyle(b, 0.18) else box(b, kind) end
+	local t = text(b, "Label", label, size or 11, if kind == "gold" or kind == "light" then INK else WHITE, F_NAME, Enum.TextXAlignment.Center)
+	t.Size = UDim2.fromScale(1, 1); t.ZIndex = b.ZIndex + 2
+	return b
+end
+local function hover(o: GuiObject, stroke: UIStroke?)
+	if not stroke then return end
+	local base = stroke.Transparency
+	o.MouseEnter:Connect(function() stroke.Transparency = 0.15 end)
+	o.MouseLeave:Connect(function() stroke.Transparency = base end)
+end
+
+-- ------------------------------------------------------------------ the panel
+local gui = new("ScreenGui", { Name = "JankParty", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 22,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false }, pg)
+local scaled = T.scaled(gui)
+local shade = new("TextButton", { Name = "Shade", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(10, 10, 16),
+	BackgroundTransparency = 0.38, Size = UDim2.fromScale(1, 1), Modal = true }, scaled) -- (Modal: the mouse is free in first person)
+local root = new("Frame", { Name = "Panel", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(980, 600) }, scaled)
+shade.MouseButton1Click:Connect(function() PartyUI.close() end)
 
 local profileUI: any = false
 local function viewCard(id: number)
@@ -35,234 +146,332 @@ local function viewCard(id: number)
 	if not profileUI then notice("player cards aren't here"); return end
 	pcall(profileUI.open, id, "profile")
 end
--- TRADE (client/TradeUI.luau, server/Trading.luau: docs/TRADING.md). a live button while trading is open
-local tradeUI: any = false
-local function trading(): any
-	if tradeUI == false then
-		tradeUI = nil
-		local m = script.Parent:FindFirstChild("TradeUI")
-		if m then local ok, r = pcall(require, m); if ok then tradeUI = r end end
+
+local function clock(sec: number): string
+	local s = math.max(0, math.floor(sec + 0.5))
+	return ("%d:%02d"):format(s // 60, s % 60)
+end
+local function sent(o: any): number
+	return if o.sentAt then math.max(0, (o.inviteLeft or 0) - (os.clock() - o.sentAt)) else (o.inviteLeft or 0)
+end
+
+-- the left column: one slot (a member, or open)
+local function slot(parent: Instance, y: number, w: number, h: number, m: any?, lead: boolean, compact: boolean?)
+	local f = new("Frame", { Name = if m then "Member" .. tostring(m.id) else "Open", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y),
+		Size = UDim2.fromOffset(w, h), BackgroundColor3 = INK }, parent)
+	T.corner(f, 8)
+	panelStyle(f, if m then nil else 0.62)
+	if not m then
+		local ring = new("Frame", { Name = "Plus", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, (h - 40) // 2), Size = UDim2.fromOffset(40, 40) }, f)
+		T.corner(ring, 99)
+		new("UIStroke", { Color = DIM, Thickness = 1.5 }, ring)
+		local p = text(ring, "Mark", "+", 20, DIM, F_NAME, Enum.TextXAlignment.Center); p.Size = UDim2.fromScale(1, 1)
+		local t = text(f, "Word", "Open slot", 13, DIM, F_BOLD); t.Position = UDim2.fromOffset(66, 0); t.Size = UDim2.new(1, -70, 1, 0)
+		return
 	end
-	return tradeUI
-end
-
--- ------------------------------------------------------------------ the panel
-local gui = new("ScreenGui", { Name = "JankParty", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 22,
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false }, pg)
-local scaled = T.scaled(gui)
-local shade = new("TextButton", { Name = "Shade", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0.45, Size = UDim2.fromScale(1, 1), Modal = true }, scaled) -- (Modal: the mouse is free in first person)
-local panel = T.plate(scaled, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(580, 520))
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.BackgroundTransparency = 0.08
-shade.MouseButton1Click:Connect(function() PartyUI.close() end)
-
-local function button(parent: Instance, name: string, label: string, kind: string, w: number, h: number): TextButton
-	-- kind: "accent" | "plain" | "off" (a disabled slot)
-	local accent, off = kind == "accent", kind == "off"
-	local b = new("TextButton", { Name = name, AutoButtonColor = false, BorderSizePixel = 0, Size = UDim2.fromOffset(w, h),
-		BackgroundColor3 = if accent then T.ACCENT else T.CARD_HI, BackgroundTransparency = if off then 0.6 else 0, FontFace = T.FONT_HEAVY,
-		TextSize = 11, Text = label, TextColor3 = if accent then T.INK elseif off then T.DIM else T.TEXT, LayoutOrder = 0 }, parent)
-	T.corner(b, 5)
-	if not accent then T.edge(b, nil, if off then 0.92 else 0.8) end
-	if not off then
-		b.MouseEnter:Connect(function() b.BackgroundColor3 = if accent then T.ACCENT:Lerp(Color3.new(1, 1, 1), 0.18) else T.CARD_HI:Lerp(Color3.new(1, 1, 1), 0.08) end)
-		b.MouseLeave:Connect(function() b.BackgroundColor3 = if accent then T.ACCENT else T.CARD_HI end)
+	local mine = m.id == me.UserId
+	if compact then
+		-- (a narrow screen: a strip of four small slots, the head and the name; a tap opens their card)
+		headshot(f, m.id, 36, 8, (h - 36) // 2, mine)
+		local nm2 = text(f, "Name", m.display or m.name or "?", 13, WHITE, F_NAME); nm2.Position = UDim2.fromOffset(50, 0); nm2.Size = UDim2.new(1, -56, 1, 0)
+		nm2.TextTruncate = Enum.TextTruncate.AtEnd
+		if m.leader then
+			local d = new("Frame", { Name = "Leader", BorderSizePixel = 0, Position = UDim2.fromOffset(36, 8), Size = UDim2.fromOffset(9, 9), Rotation = 45 }, f)
+			box(d, "purple")
+		end
+		if not mine then
+			local hit = new("TextButton", { Name = "View", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
+			hit.MouseButton1Click:Connect(function() viewCard(m.id) end)
+		end
+		return
 	end
-	return b
+	headshot(f, m.id, 44, 12, (h - 44) // 2, mine)
+	local nm = text(f, "Name", m.display or m.name or "?", 15, WHITE, F_NAME); nm.Position = UDim2.fromOffset(66, h // 2 - 19); nm.Size = UDim2.new(1, -150, 0, 18)
+	nm.TextTruncate = Enum.TextTruncate.AtEnd
+	local hd = text(f, "Handle", "@" .. tostring(m.name or "?"), 11, MUTED, F_MED); hd.Position = UDim2.fromOffset(66, h // 2 + 1); hd.Size = UDim2.new(1, -150, 0, 14)
+	hd.TextTruncate = Enum.TextTruncate.AtEnd
+	if m.leader then
+		local chip = new("Frame", { Name = "Leader", BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.fromOffset(60, 18) }, f)
+		T.corner(chip, 4)
+		box(chip, "purple")
+		local t = text(chip, "Word", "LEADER", 10, WHITE, F_NAME, Enum.TextXAlignment.Center); t.Size = UDim2.fromScale(1, 1); t.ZIndex = 3
+	elseif lead and not mine then
+		local l = button(f, "Lead", "LEAD", "dark", 52, 22, 10); l.AnchorPoint = Vector2.new(1, 0); l.Position = UDim2.new(1, -10, 0, 9)
+		l.MouseButton1Click:Connect(function() task.spawn(ask, "promote", m.id) end)
+		local k = button(f, "Kick", "KICK", "dark", 52, 22, 10); k.AnchorPoint = Vector2.new(1, 1); k.Position = UDim2.new(1, -10, 1, -9)
+		k.MouseButton1Click:Connect(function() task.spawn(ask, "kick", m.id) end)
+	end
+	if not mine then
+		local hit = new("TextButton", { Name = "View", Text = "", BackgroundTransparency = 1, Size = UDim2.new(1, -72, 1, 0), ZIndex = 1 }, f)
+		hit.MouseButton1Click:Connect(function() viewCard(m.id) end)
+	end
 end
 
--- REPORT (the anti-cheat's client/ReportUI.luau -> server/Reports.luau): on every row but yours and the stand-ins'
--- (negative ids). no ReportUI in the place: no button, the panel works as before
-local function reportButton(parent: Instance, id: number): TextButton?
-	-- (Studio layout checks: the LocalPlayer attribute PartyReportTest = true shows it on stand-ins too)
-	if id == me.UserId or (id <= 0 and not (RunService:IsStudio() and me:GetAttribute("PartyReportTest") == true)) then return nil end
-	local m = script.Parent:FindFirstChild("ReportUI")
-	if not m or not m:IsA("ModuleScript") then return nil end
-	local b = button(parent, "Report", "REPORT", "plain", 64, 26)
-	b.MouseButton1Click:Connect(function()
-		local ok, RU = pcall(require, m :: ModuleScript)
-		if ok and type(RU) == "table" and type((RU :: any).open) == "function" then (RU :: any).open(id, "party") end
-	end)
-	return b
-end
-
-local thumbs: { [number]: string } = {}
-local function headshot(parent: Instance, id: number, name: string, size: number): Frame
-	local holder = new("Frame", { Name = "Head", BorderSizePixel = 0, BackgroundColor3 = T.TRACK, Size = UDim2.fromOffset(size, size) }, parent)
-	T.corner(holder, size // 2)
-	local i = text(holder, "Initial", string.upper(string.sub(name, 1, 1)), math.floor(size * 0.45), T.SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Center)
-	i.Size = UDim2.fromScale(1, 1)
-	if id > 0 then
-		local img = new("ImageLabel", { Name = "Img", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Image = thumbs[id] or "" }, holder)
-		T.corner(img, size // 2)
-		if not thumbs[id] then
-			task.spawn(function()
-				local ok, url = pcall(function() return Players:GetUserThumbnailAsync(id, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
-				if ok and type(url) == "string" then thumbs[id] = url; if img.Parent then img.Image = url end end
+-- one player card in the grid
+local function card(parent: Instance, x: number, y: number, w: number, h: number, o: any)
+	local f = new("TextButton", { Name = "Card" .. tostring(o.id), AutoButtonColor = false, Text = "", BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = INK }, parent)
+	T.corner(f, 8)
+	panelStyle(f)
+	hover(f, f:FindFirstChildOfClass("UIStroke"))
+	f.MouseButton1Click:Connect(function() if not o.far then viewCard(o.id) end end)
+	headshot(f, o.id, 46, 12, 10, false)
+	local nm = text(f, "Name", o.display or o.name or "?", 15, WHITE, F_NAME); nm.Position = UDim2.fromOffset(68, 9); nm.Size = UDim2.new(1, -100, 0, 18)
+	nm.TextTruncate = Enum.TextTruncate.AtEnd
+	glyph(f, o.device, w - 26, 12, 13) -- (their platform, top right)
+	local hd = text(f, "Handle", "@" .. tostring(o.name or "?"), 11, MUTED, F_MED); hd.Position = UDim2.fromOffset(68, 28); hd.Size = UDim2.new(1, -76, 0, 14)
+	hd.TextTruncate = Enum.TextTruncate.AtEnd
+	local by = h - 30
+	local function status(word: string, dot: Color3?)
+		local x0 = 68
+		if dot then
+			local d = new("Frame", { Name = "Dot", BorderSizePixel = 0, BackgroundColor3 = dot, Position = UDim2.fromOffset(68, by + 7), Size = UDim2.fromOffset(7, 7) }, f)
+			T.corner(d, 99)
+			x0 = 80
+		end
+		local t = text(f, "Status", word, 11, MUTED, F_MED); t.Position = UDim2.fromOffset(x0, by); t.Size = UDim2.fromOffset(w - x0 - 8, 20)
+	end
+	if o.mine then status("In your party"); return end
+	if o.inMatch then status("In a match", Color3.fromRGB(232, 150, 70)); return end
+	local bw = math.min(66, (w - 80) // 2)
+	if o.far then
+		status("Other server")
+		if o.invited then
+			local s = button(f, "Sent", "SENT", "light", bw, 22, 10); s.AnchorPoint = Vector2.new(1, 0); s.Position = UDim2.new(1, -8, 0, by); s.BackgroundTransparency = 0.45
+		else
+			local iv = button(f, "Invite", "INVITE", "purple", bw, 22, 11); iv.AnchorPoint = Vector2.new(1, 0); iv.Position = UDim2.new(1, -8, 0, by)
+			iv.MouseButton1Click:Connect(function()
+				task.spawn(function()
+					local r = ask("invitefar", o.id)
+					if r.ok then o.invited = true; o.inviteLeft = PlayConfig.INVITE_TTL; o.sentAt = os.clock(); notice("invite sent to " .. (o.display or o.name)); PartyUI.refresh()
+					else notice(r.why or "couldn't invite") end
+				end)
 			end)
 		end
+		return
 	end
-	return holder
+	-- 1V1 and INVITE (an invite out: SENT and its clock, a 1V1 sent: that button says so)
+	local duelB = button(f, "Duel", if o.invited and o.duel then "SENT" else "1V1", if o.invited and o.duel then "light" else "gold", bw, 22, 11)
+	duelB.AnchorPoint = Vector2.new(1, 0); duelB.Position = UDim2.new(1, -8 - bw - 6, 0, by)
+	local invB = button(f, "Invite", if o.invited and not o.duel then "SENT " .. clock(sent(o)) else "INVITE",
+		if o.invited and not o.duel then "light" else "purple", bw, 22, if o.invited and not o.duel then 10 else 11)
+	invB.AnchorPoint = Vector2.new(1, 0); invB.Position = UDim2.new(1, -8, 0, by)
+	if o.invited then
+		duelB.BackgroundTransparency = if o.duel then 0.45 else duelB.BackgroundTransparency
+		invB.BackgroundTransparency = if o.duel then invB.BackgroundTransparency else 0.45
+		return
+	end
+	duelB.MouseButton1Click:Connect(function()
+		task.spawn(function()
+			local r = ask("challenge", o.id)
+			if r.ok then o.invited, o.duel, o.inviteLeft, o.sentAt = true, true, PlayConfig.INVITE_TTL, os.clock(); notice("1V1 sent to " .. (o.display or o.name)); PartyUI.refresh()
+			else notice(r.why or "couldn't send") end
+		end)
+	end)
+	invB.MouseButton1Click:Connect(function()
+		task.spawn(function()
+			local r = ask("invite", o.id)
+			if r.ok then o.invited, o.duel, o.inviteLeft, o.sentAt = true, false, PlayConfig.INVITE_TTL, os.clock(); notice("invite sent to " .. (o.display or o.name)); PartyUI.refresh()
+			else notice(r.why or "couldn't invite") end
+		end)
+	end)
 end
 
--- one row: headshot, name, a line under it (tag or rank), the badge, then the buttons from the right
-local function row(parent: Instance, y: number, W: number, who: any, line: string, lineColor: Color3, buttons: { TextButton }?): Frame
-	local h = 52
-	local r = new("Frame", { Name = "Row" .. tostring(who.id), BorderSizePixel = 0, BackgroundColor3 = if who.id == me.UserId then T.CARD_HI else T.CARD,
-		BackgroundTransparency = 0.15, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(W, h - 6) }, parent)
-	T.corner(r, 5)
-	local hs = headshot(r, who.id, who.display or who.name or "?", 34)
-	hs.Position = UDim2.fromOffset(7, 6)
-	if who.leader then
-		local d = new("Frame", { Name = "Lead", BorderSizePixel = 0, BackgroundColor3 = T.ACCENT, Rotation = 45, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(38, 9), Size = UDim2.fromOffset(9, 9), ZIndex = 3 }, r)
-		T.corner(d, 2)
+-- the lists for each tab
+local function lists(): ({ any }, { any }, { any })
+	local here, hub = {}, {}
+	local myHub = me:GetAttribute("Hub")
+	for _, o in S.list do
+		if not o.mine then
+			table.insert(here, o)
+			if myHub ~= nil and o.hub == myHub then table.insert(hub, o) end
+		end
 	end
-	-- the buttons take their room first; the badge and the name give way on a row with many (REPORT made four)
-	local bw = 0
-	for _, b in buttons or {} do bw += b.Size.X.Offset + 6 end
-	local left = W - 8 - bw
-	local badgeX = math.min(224, left - 40)
-	local nameW = math.max(60, math.min(170, (if who.rank then badgeX else left) - 54))
-	local nm = text(r, "Name", who.display or who.name or "?", 14, T.TEXT, T.FONT_BOLD)
-	nm.Position = UDim2.fromOffset(50, 6); nm.Size = UDim2.fromOffset(nameW, 18); nm.TextTruncate = Enum.TextTruncate.AtEnd
-	local ln = text(r, "Line", line, 11, lineColor, T.FONT_BOLD)
-	ln.Position = UDim2.fromOffset(50, 25); ln.Size = UDim2.fromOffset(nameW, 14); ln.TextTruncate = Enum.TextTruncate.AtEnd
-	if who.rank then
-		local b = RankedStyle.badge(r, 34, who.rank)
-		b.Position = UDim2.fromOffset(badgeX, 6)
+	local friends = {}
+	local byId = {}
+	for _, o in S.list do byId[o.id] = o end
+	for _, f in S.friends do
+		local o = byId[f.id]
+		if o then
+			if not o.mine then table.insert(friends, o) end
+		elseif f.far then
+			table.insert(friends, f)
+		end
 	end
-	local x = W - 8
-	for _, b in buttons or {} do
-		b.Parent = r
-		b.AnchorPoint = Vector2.new(1, 0.5)
-		b.Position = UDim2.new(0, x, 0.5, 0)
-		x -= b.Size.X.Offset + 6
+	local function order(a: any, b: any): boolean
+		if (a.inMatch == true) ~= (b.inMatch == true) then return b.inMatch == true end
+		return string.lower(a.display or a.name or "") < string.lower(b.display or b.name or "")
 	end
-	return r
+	table.sort(here, order); table.sort(hub, order); table.sort(friends, order)
+	return here, friends, hub
 end
 
 function PartyUI.refresh()
 	if not S.open then return end
-	for _, c in panel:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
+	for _, c in root:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 	local cam = workspace.CurrentCamera
 	local sz = S.fake or (if cam then cam.ViewportSize / T.scaleNow() else Vector2.new(1280, 720))
-	local W = math.min(580, sz.X - 24)
-	local Hmax = math.min(560, sz.Y - 24)
-	local pad = 16
-	local inner = W - pad * 2
+	local narrow = sz.X < 900
+	local W = math.min(980, sz.X - 32)
+	local H = math.min(600, sz.Y - 40)
+	root.Size = UDim2.fromOffset(W, H)
 	local pt = PlayUI.S.party
 	local lead = pt ~= nil and pt.leader == me.UserId
-	-- the header
-	local title = text(panel, "Title", "PARTY", 22, T.TEXT, T.FONT_TITLE)
-	title.Position = UDim2.fromOffset(pad, 12); title.Size = UDim2.fromOffset(200, 28)
-	local count = text(panel, "Count", ("%d/%d"):format(if pt then #pt.members else 1, PlayConfig.PARTY_MAX), 14, T.MUTED, T.FONT_HEAVY)
-	count.Position = UDim2.fromOffset(pad + 96, 19); count.Size = UDim2.fromOffset(60, 18)
-	local close = button(panel, "Close", "CLOSE", "plain", 86, 30)
-	close.AnchorPoint = Vector2.new(1, 0); close.Position = UDim2.new(1, -pad, 0, 12)
-	close.MouseButton1Click:Connect(function() PartyUI.close() end)
-	local y = 54
-	-- your party
-	local h1 = text(panel, "Yours", "YOUR PARTY", 11, T.MUTED, T.FONT_HEAVY)
-	h1.Position = UDim2.fromOffset(pad, y); h1.Size = UDim2.fromOffset(200, 14)
-	y += 20
-	local mine = new("Frame", { Name = "Mine", BackgroundTransparency = 1, Position = UDim2.fromOffset(pad, y), Size = UDim2.fromOffset(inner, 10) }, panel)
-	local my = 0
+	-- the party: a column on the left (a strip across the top on a narrow screen)
+	local LW = if narrow then W else 252
+	local title = text(root, "Title", "PARTY", 28, WHITE, Look.DISPLAY); title.Position = UDim2.fromOffset(2, 0); title.Size = UDim2.fromOffset(120, 34)
+	local n = if pt then #pt.members else 1
+	local count = text(root, "Count", ("%d / %d"):format(n, PlayConfig.PARTY_MAX), 15, MUTED, F_NAME); count.Position = UDim2.fromOffset(118, 10); count.Size = UDim2.fromOffset(60, 20)
+	local col = new("Frame", { Name = "Party", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 46), Size = UDim2.fromOffset(LW, H - 46) }, root)
+	local members: { any } = {}
 	if pt then
-		for _, m in pt.members do
-			local bs: { TextButton } = {}
-			if m.id ~= me.UserId then
-				local vc = button(mine, "Card", "VIEW CARD", "plain", 84, 26)
-				vc.MouseButton1Click:Connect(function() viewCard(m.id) end)
-				table.insert(bs, vc)
-				local rb = reportButton(mine, m.id)
-				if rb then table.insert(bs, rb) end
-			end
-			if lead and m.id ~= me.UserId then
-				local k = button(mine, "Kick", "KICK", "plain", 50, 26)
-				k.MouseButton1Click:Connect(function() task.spawn(ask, "kick", m.id) end)
-				table.insert(bs, k)
-				if not m.standIn then
-					local l = button(mine, "Lead", "LEAD", "plain", 50, 26)
-					l.MouseButton1Click:Connect(function() task.spawn(ask, "promote", m.id) end)
-					table.insert(bs, l)
-				end
-			end
-			local where = if m.inMatch then "IN A MATCH" elseif m.inRoom then "IN THE LOBBY" else "IN THE HUB"
-			row(mine, my, inner, m, (if m.leader then "LEADER" else "MEMBER") .. "  ·  " .. where, if m.leader then T.ACCENT else T.MUTED, bs)
-			my += 52
-		end
+		for _, m in pt.members do if m.id == me.UserId then table.insert(members, 1, m) else table.insert(members, m) end end
 	else
-		local e = text(mine, "Solo", "just you. invite someone below", 12, T.MUTED, T.FONT)
-		e.Size = UDim2.fromOffset(inner, 22)
-		my += 26
+		members = { { id = me.UserId, name = me.Name, display = me.DisplayName, leader = false } }
 	end
-	mine.Size = UDim2.fromOffset(inner, my)
-	y += my + 2
-	if pt then
-		local lv = button(panel, "LeaveParty", "LEAVE PARTY", "plain", 120, 28)
-		lv.Position = UDim2.fromOffset(pad, y)
-		lv.MouseButton1Click:Connect(function() task.spawn(ask, "leaveparty") end)
-		y += 38
-	end
-	-- everyone else here
-	local h2 = text(panel, "Others", "IN THIS SERVER", 11, T.MUTED, T.FONT_HEAVY)
-	h2.Position = UDim2.fromOffset(pad, y); h2.Size = UDim2.fromOffset(200, 14)
-	y += 20
-	local others = {}
-	for _, o in S.list do if not o.mine then table.insert(others, o) end end
-	local listH = math.max(60, math.min(#others * 52, Hmax - y - pad))
-	local sc = new("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(pad, y),
-		Size = UDim2.fromOffset(inner + 6, listH), CanvasSize = UDim2.fromOffset(0, #others * 52), ScrollBarThickness = 4,
-		ScrollBarImageColor3 = T.DIM, ScrollingDirection = Enum.ScrollingDirection.Y }, panel)
-	if #others == 0 then
-		local e = text(sc, "Empty", "nobody else is in this server yet", 12, T.MUTED, T.FONT)
-		e.Size = UDim2.fromOffset(inner, 22)
-	end
-	for i, o in others do
-		local bs: { TextButton } = {}
-		local TU = trading()
-		local tradeOn = TU ~= nil and TU.on()
-		local tr = button(sc, "Trade", "TRADE", if tradeOn then "plain" else "off", 60, 26)
-		tr.MouseButton1Click:Connect(function()
-			if not tradeOn then notice("trading is not open yet"); return end
-			PartyUI.close()
-			TU.request(o.id)
-		end)
-		table.insert(bs, tr)
-		local vc = button(sc, "Card", "VIEW CARD", "plain", 84, 26)
-		vc.MouseButton1Click:Connect(function() viewCard(o.id) end)
-		table.insert(bs, vc)
-		local rb = reportButton(sc, o.id)
-		if rb then table.insert(bs, rb) end
-		local tag = if o.invited then "INVITED" elseif o.inMatch then "IN A MATCH" else nil
-		if tag then
-			local t = button(sc, "Tag", tag, "off", 74, 26)
-			table.insert(bs, t)
-		else
-			local iv = button(sc, "Invite", "INVITE", "accent", 74, 26)
-			iv.MouseButton1Click:Connect(function()
-				task.spawn(function()
-					local r = ask("invite", o.id)
-					if r.ok then o.invited = true; notice("invite sent to " .. (o.display or o.name)); PartyUI.refresh() end
-				end)
-			end)
-			table.insert(bs, iv)
+	local slotsY = 0
+	if narrow then
+		local sw = (LW - 3 * 8) // 4
+		for i = 1, PlayConfig.PARTY_MAX do
+			local holder = new("Frame", { Name = "Slot" .. i, BackgroundTransparency = 1, Position = UDim2.fromOffset((i - 1) * (sw + 8), 0), Size = UDim2.fromOffset(sw, 62) }, col)
+			slot(holder, 0, sw, 62, members[i], lead, true)
 		end
-		local line = if o.rank then RankedStyle.label(o.rank) else ""
-		if o.party then line = line .. (if line ~= "" then "  ·  " else "") .. "IN A PARTY" end
-		row(sc, (i - 1) * 52, inner, o, line, if o.rank then RankedStyle.color(o.rank) else T.MUTED, bs)
+		slotsY = 70
+	else
+		local sh = 74
+		for i = 1, PlayConfig.PARTY_MAX do slot(col, (i - 1) * (sh + 9), LW, sh, members[i], lead) end
+		slotsY = PlayConfig.PARTY_MAX * (sh + 9)
+		if pt and #pt.members > 1 then
+			local lv = button(col, "LeaveParty", "LEAVE PARTY", "dark", LW, 38, 12); lv.Position = UDim2.fromOffset(0, slotsY + 4)
+			lv.MouseButton1Click:Connect(function() task.spawn(ask, "leaveparty") end)
+		end
 	end
-	y += listH + pad
-	panel.Size = UDim2.fromOffset(W, y)
+	-- the right: search, tabs, close, the grid
+	local RX = if narrow then 0 else LW + 30
+	local RY = if narrow then 46 + slotsY else 0
+	local RW = W - RX
+	local here, friends, hub = lists()
+	local closeB = button(root, "Close", "", "dark", 36, 36); closeB.Position = UDim2.fromOffset(W - 36, RY)
+	for _, r in { 45, -45 } do
+		new("Frame", { Name = "X", BorderSizePixel = 0, BackgroundColor3 = WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(16, 2), Rotation = r, ZIndex = closeB.ZIndex + 2 }, closeB)
+	end
+	closeB.MouseButton1Click:Connect(function() PartyUI.close() end)
+	local tabs = { { "all", "All", #here }, { "friends", "Friends", #friends }, { "hub", "This hub", #hub } }
+	local tw = { 84, 104, 104 }
+	local tabsW = tw[1] + tw[2] + tw[3] + 2 * 6
+	local searchW = math.max(120, RW - tabsW - 36 - 2 * 12)
+	local sb = new("Frame", { Name = "Search", BorderSizePixel = 0, Position = UDim2.fromOffset(RX, RY), Size = UDim2.fromOffset(searchW, 36), BackgroundColor3 = INK }, root)
+	T.corner(sb, 6)
+	panelStyle(sb, 0.18)
+	local lens = new("Frame", { Name = "Lens", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(12, 12) }, sb)
+	T.corner(lens, 99)
+	new("UIStroke", { Color = MUTED, Thickness = 2 }, lens)
+	new("Frame", { Name = "Handle", BorderSizePixel = 0, BackgroundColor3 = MUTED, Position = UDim2.fromOffset(22, 22), Size = UDim2.fromOffset(6, 2), Rotation = 45 }, sb)
+	local tb = new("TextBox", { Name = "Box", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -44, 1, 0), Text = S.query,
+		PlaceholderText = "Search players", PlaceholderColor3 = DIM, TextColor3 = WHITE, FontFace = F_MED, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false }, sb)
+	-- (typing redraws the grid only: the box keeps its focus)
+	tb:GetPropertyChangedSignal("Text"):Connect(function()
+		if tb.Text == S.query then return end
+		S.query = tb.Text
+		PartyUI.drawGrid()
+	end)
+	local tx = RX + searchW + 12
+	for i, t in tabs do
+		local on = S.tab == t[1]
+		local b = new("TextButton", { Name = "Tab" .. t[2], AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(tx, RY), Size = UDim2.fromOffset(tw[i], 36), BackgroundColor3 = INK }, root)
+		T.corner(b, 6)
+		if on then box(b, "purple") else panelStyle(b, 0.18) end
+		local w = text(b, "Word", t[2], 14, if on then WHITE else Color3.fromRGB(210, 210, 222), F_NAME, Enum.TextXAlignment.Right)
+		w.Size = UDim2.new(0.5, 6, 1, 0); w.ZIndex = 3
+		local c = text(b, "Count", tostring(t[3]), 11, if on then Color3.fromRGB(232, 222, 255) else MUTED, F_NAME); c.Position = UDim2.new(0.5, 10, 0, 1); c.Size = UDim2.new(0.5, -10, 1, 0); c.ZIndex = 3
+		b.MouseButton1Click:Connect(function() S.tab = t[1]; PartyUI.refresh(); if t[1] == "friends" then task.spawn(PartyUI.fetchFriends) end end)
+		tx += tw[i] + 6
+	end
+	S.layout = { RX = RX, GY = RY + 48, RW = RW, H = H }
+	PartyUI.drawGrid()
+end
+
+-- the grid alone (a search redraws just this)
+function PartyUI.drawGrid()
+	local L = S.layout
+	if not S.open or not L then return end
+	local old = root:FindFirstChild("Grid")
+	if old then old:Destroy() end
+	local here, friends, hub = lists()
+	local shown = if S.tab == "friends" then friends elseif S.tab == "hub" then hub else here
+	local q = string.lower(S.query)
+	if q ~= "" then
+		local keep = {}
+		for _, o in shown do
+			if string.find(string.lower(o.display or ""), q, 1, true) or string.find(string.lower(o.name or ""), q, 1, true) then table.insert(keep, o) end
+		end
+		shown = keep
+	end
+	local RX, GY, RW, H = L.RX, L.GY, L.RW, L.H
+	local cols = if RW >= 640 then 3 elseif RW >= 420 then 2 else 1
+	local gap = 10
+	local cw = (RW - 8 - (cols - 1) * gap) // cols
+	local ch = 80
+	local rows = math.ceil(#shown / cols)
+	local sc = new("ScrollingFrame", { Name = "Grid", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(RX, GY),
+		Size = UDim2.fromOffset(RW, H - GY), CanvasSize = UDim2.fromOffset(0, rows * (ch + gap)), ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Color3.fromRGB(200, 200, 215), ScrollBarImageTransparency = 0.4, ScrollingDirection = Enum.ScrollingDirection.Y }, root)
+	if #shown == 0 then
+		local word = if q ~= "" then "Nobody by that name" elseif S.tab == "friends" then "No friends online in JANKFIRE right now"
+			elseif S.tab == "hub" then "Nobody else in this hub" else "Nobody else in this server yet"
+		local e = text(sc, "Empty", word, 13, MUTED, F_BOLD); e.Size = UDim2.new(1, 0, 0, 30)
+	end
+	for i, o in shown do
+		local c = (i - 1) % cols
+		local r = (i - 1) // cols
+		card(sc, c * (cw + gap), r * (ch + gap), cw, ch, o)
+	end
 end
 
 local function fetch()
+	if S.sample then PartyUI.refresh(); return end
 	local r = ask("players")
 	S.list = if r.ok and type(r.list) == "table" then r.list else {}
+	local t = os.clock()
+	for _, o in S.list do if o.invited then o.sentAt = t end end
 	PartyUI.refresh()
 end
+-- your friends online in other JANKFIRE servers (Player:GetFriendsOnline: their place and server). at most every 20 s
+function PartyUI.fetchFriends()
+	if S.sample or os.clock() - S.friendsT < 20 then return end
+	S.friendsT = os.clock()
+	local ok, list = pcall(function() return me:GetFriendsOnline(200) end)
+	if not ok or type(list) ~= "table" then return end
+	local out = {}
+	for _, f in list do
+		local id = tonumber(f.VisitorId)
+		if not id then continue end
+		local far = f.PlaceId == game.PlaceId and f.GameId ~= nil and f.GameId ~= game.JobId and Players:GetPlayerByUserId(id) == nil
+		table.insert(out, { id = id, name = f.UserName, display = f.DisplayName or f.UserName, far = far })
+	end
+	S.friends = out
+	PartyUI.refresh()
+end
+
+-- ------------------------------------------------------------------ your platform, for the others' cards
+local lastDevice: string? = nil
+local function device(): string
+	if GuiService:IsTenFootInterface() then return "console" end
+	local last = UIS:GetLastInputType()
+	if last.Name:find("Gamepad") then return "pad" end
+	if UIS.TouchEnabled and not UIS.KeyboardEnabled then return "phone" end
+	return "pc"
+end
+local function reportDevice()
+	local d = device()
+	if d == lastDevice then return end
+	lastDevice = d
+	task.spawn(function() pcall(ask, "device", d) end)
+end
+task.delay(3, reportDevice)
+UIS.LastInputTypeChanged:Connect(function() task.delay(0.5, reportDevice) end)
 
 -- ------------------------------------------------------------------ open / close
 local saved: any = nil
@@ -274,7 +483,7 @@ local function controls(on: boolean)
 end
 function PartyUI.isOpen(): boolean return S.open end
 function PartyUI.open()
-	if not require(script.Parent:WaitForChild("MenuGate")).allowed("party") then return end -- (no hub menus in a match or a map room: MenuGate, play-party-ranked's)
+	if not require(script.Parent:WaitForChild("MenuGate")).allowed("party") then return end -- (no hub menus in a match or a map room)
 	if S.open or me:GetAttribute("Zone") == "match" then return end
 	S.open = true
 	saved = me:GetAttribute("LoadoutOpen")
@@ -284,6 +493,7 @@ function PartyUI.open()
 	MenuCursor.set("party", true, function() return S.open end)
 	PartyUI.refresh()
 	task.spawn(fetch)
+	task.spawn(PartyUI.fetchFriends)
 end
 function PartyUI.close()
 	if not S.open then return end
@@ -302,10 +512,51 @@ function PartyUI.changed()
 	if S.open then task.spawn(fetch) end
 end
 
-RunService.RenderStepped:Connect(function()
+-- (Studio photos: sample players, no calls)
+local SAMPLE = {
+	{ "Looticus", "looticus", "pc" }, { "Frisk1636", "frisk1636", "pad" }, { "Trisangle", "trisangle", "phone", "match" },
+	{ "Marrowfin", "marrowfin", "pc" }, { "kelp monarch", "kelpmonarch", "phone", "sent" }, { "Brisket", "brisket_bb", "pad" },
+	{ "nova_pebble", "nova_pebble", "pc", "far" }, { "Halfmoon", "halfmoonhq", "phone" }, { "QuietRook", "quietrook", "pc", "match" },
+	{ "lumen77", "lumen77", "pad" }, { "Sprocketz", "sprocketz", "pc" }, { "papercrane", "papercrane_", "phone" },
+}
+local function sample(on: boolean)
+	S.sample = on
+	if not on then S.list = {}; S.friends = {}; return end
+	local list, friends = {}, {}
+	local myHub = me:GetAttribute("Hub")
+	for i, s in SAMPLE do
+		local o = { id = -100 - i, display = s[1], name = s[2], device = s[3], inMatch = s[4] == "match", invited = s[4] == "sent", inviteLeft = 48,
+			hub = if i % 2 == 0 then myHub else "other" }
+		if s[4] == "far" then o.far = true; table.insert(friends, o) else table.insert(list, o) end
+		if i == 2 then table.insert(friends, { id = o.id }) end
+	end
+	S.list, S.friends = list, friends
+end
+if RunService:IsStudio() then
+	me:GetAttributeChangedSignal("PartySample"):Connect(function() sample(me:GetAttribute("PartySample") == true); PartyUI.refresh() end)
+end
+
+local acc = 0
+RunService.RenderStepped:Connect(function(dt)
 	if not S.open then return end
 	UIS.MouseBehavior = Enum.MouseBehavior.Default
-	if me:GetAttribute("Zone") == "match" then PartyUI.close() end
+	if me:GetAttribute("Zone") == "match" then PartyUI.close(); return end
+	-- the SENT clocks tick
+	acc += dt
+	if acc < 1 then return end
+	acc = 0
+	for _, o in S.list do
+		if o.invited and o.sentAt and sent(o) <= 0 then o.invited = false end
+	end
+	local grid = root:FindFirstChild("Grid")
+	if grid then
+		for _, o in S.list do
+			local c = grid:FindFirstChild("Card" .. tostring(o.id))
+			local b = c and c:FindFirstChild("Invite")
+			local l = b and b:FindFirstChild("Label") :: TextLabel?
+			if l and o.invited and not o.duel then l.Text = "SENT " .. clock(sent(o)) end
+		end
+	end
 end)
 
 return PartyUI

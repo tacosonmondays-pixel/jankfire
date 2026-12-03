@@ -42,7 +42,7 @@ type PartyT = {
 	fill: boolean?, -- (a classic mode picked on the PARTY card: FILL FROM QUICKPLAY)
 	map: string?, -- (the leader's map for a PARTY card pick: an arena in the rotation; nil = RANDOM)
 }
-type Invite = { id: number, from: Player, party: PartyT, to: Player?, toStand: Member?, expires: number }
+type Invite = { id: number, from: Player, party: PartyT, to: Player?, toStand: Member?, expires: number, duel: boolean? }
 
 local Fight: any
 local Matches: any
@@ -618,6 +618,21 @@ local function invite(p: Player, targetId: number): (boolean, string?)
 	return true, nil
 end
 
+-- ------------------------------------------------------------------ the 1V1 challenge (3 Dec 2026)
+-- the owner's new party panel (side-session-notes party_ui_mock_03dec.png): a 1V1 button on every player. it sends an
+-- invite marked duel; accepted, the two of you are one party (the challenger's) and a private 1V1 starts at once through
+-- the private-duel path (find: two fill a 1V1 by themselves, casual, never ranked; the map is the challenger's MAP pick
+-- or RANDOM). a challenger already in a party with others is told to leave it first
+local function duelGo(pt: PartyT, by: Player)
+	if not parties[pt.id] or #pt.members ~= 2 or pt.leader.player ~= by or pt.match or pt.entry or pt.found then return end
+	pt.mode, pt.ranked, pt.fill = "1v1", false, nil
+	local ok, why = find(by)
+	pushParty(pt)
+	if not ok then
+		for _, q in realMembers(pt) do toast(q, "the 1V1 couldn't start: " .. tostring(why or "?")) end
+	end
+end
+
 local function answer(p: Player, id: number, yes: boolean): (boolean, string?)
 	local iv = invites[id]
 	if not iv or iv.to ~= p then return false, "that invite has gone" end
@@ -630,8 +645,100 @@ local function answer(p: Player, id: number, yes: boolean): (boolean, string?)
 	end
 	if now() > iv.expires then return false, "that invite ran out" end
 	if not parties[pt.id] then return false, "that party has gone" end
-	return join(p, pt)
+	local ok, why = join(p, pt)
+	if ok and iv.duel then duelGo(pt, iv.from) end
+	return ok, why
 end
+
+local function challenge(p: Player, targetId: number): (boolean, string?)
+	if Matches.matchOf(p) then return false, "after your match" end
+	local pt = byPlayer[p]
+	if pt and #pt.members > 1 then return false, "a 1V1 is the two of you: leave your party first" end
+	if pt and (pt.entry or pt.found or pt.match) then return false, "stop your search first" end
+	if targetId == p.UserId then return false, "that's you" end
+	local target = Players:GetPlayerByUserId(targetId)
+	local stand: Member? = nil
+	if not target and RunService:IsStudio() then
+		for _, m in standPool do if m.id == targetId then stand = m end end
+	end
+	if not target and not stand then return false, "they've left" end
+	if target and Matches.matchOf(target) then return false, "they're in a match" end
+	local party: PartyT = pt or newParty(p)
+	for _, iv in invites do
+		if iv.party == party and ((iv.to and iv.to.UserId == targetId) or (iv.toStand and iv.toStand.id == targetId)) then return false, "already sent" end
+	end
+	if not rateOk(p) then return false, "slow down: a few invites a minute" end
+	nextInvite += 1
+	local id = nextInvite
+	if stand then
+		-- (Studio: a stand-in says yes after a second, then the 1V1 starts)
+		inviteStandIn(party, p, stand, id)
+		task.delay(1.3, function() if memberOf(party, (stand :: Member).id) then duelGo(party, p) end end)
+		return true, nil
+	end
+	local iv: Invite = { id = id, from = p, party = party, to = target, expires = now() + PlayConfig.INVITE_TTL, duel = true }
+	invites[id] = iv
+	push(target, { t = "invite", id = id, fromId = p.UserId, fromName = p.DisplayName, mode = "1v1", ranked = false, size = 1, duel = true,
+		expires = serverNow() + PlayConfig.INVITE_TTL })
+	pushParty(party)
+	return true, nil
+end
+
+-- ------------------------------------------------------------------ a friend in another server (3 Dec 2026)
+-- the party panel's FRIENDS tab lists your friends online in other JANKFIRE servers too: INVITE reaches them there by
+-- MessagingService (CrossServer.invite); their JOIN teleports them to this server (CrossServer.joinServer), where the
+-- invite kept here lets them into your party (Party.farArrive). friends only, INVITE_TTL like any invite. (real
+-- teleports can't run in Studio: JankPlayTest "farin" / "fararrive" play the two ends)
+local farOut: { [number]: { from: Player, party: PartyT, expires: number } } = {} -- (here: the friend's id -> your invite)
+local farIn: { [Player]: { from: number, job: string, expires: number } } = {} -- (there: the invite that came in)
+local function inviteFar(p: Player, friendId: any): (boolean, string?)
+	if type(friendId) ~= "number" or friendId <= 0 or friendId == p.UserId then return false, "?" end
+	if not CrossServer.active() then return false, "other servers aren't reachable now" end
+	if Matches.matchOf(p) then return false, "after your match" end
+	local pt = byPlayer[p] or newParty(p)
+	if pt.match then return false, "after the match" end
+	if #pt.members >= PlayConfig.PARTY_MAX then return false, "your party is full" end
+	if not rateOk(p) then return false, "slow down: a few invites a minute" end
+	local okF, isF = pcall(function() return p:IsFriendsWith(friendId) end)
+	if not okF or isF ~= true then return false, "only friends in other servers" end
+	farOut[friendId] = { from = p, party = pt, expires = now() + PlayConfig.INVITE_TTL }
+	CrossServer.invite(friendId, p.DisplayName, { from = p.UserId })
+	return true, nil
+end
+-- (CrossServer's onInvite, in the friend's server) the invite pops up like any other; JOIN answers it (farJoin)
+function Party.farInvite(p: Player, d: any)
+	if type(d) ~= "table" or type(d.job) ~= "string" or type(d.from) ~= "number" or d.job == game.JobId then return end
+	farIn[p] = { from = d.from, job = d.job, expires = now() + PlayConfig.INVITE_TTL }
+	nextInvite += 1
+	push(p, { t = "invite", id = -nextInvite, far = true, fromId = d.from, fromName = string.sub(tostring(d.fromName or "?"), 1, 40),
+		mode = "", ranked = false, size = 1, expires = serverNow() + PlayConfig.INVITE_TTL })
+end
+local function farJoin(p: Player, yes: boolean): (boolean, string?)
+	local f = farIn[p]
+	farIn[p] = nil
+	if not f or not yes then return true, nil end
+	if now() > f.expires then return false, "that invite ran out" end
+	if Matches.matchOf(p) then return false, "after your match" end
+	return CrossServer.joinServer(p, f.job, { joinParty = f.from })
+end
+-- (CrossServer: someone arrived by a far invite's JOIN) into the inviter's party, if that invite is still open here
+function Party.farArrive(p: Player, fromId: any)
+	task.spawn(function()
+		-- (a body first: a fresh arrival is still loading)
+		local t0 = now()
+		while p.Parent and not p.Character and now() - t0 < 15 do task.wait(0.25) end
+		task.wait(0.5)
+		local o = farOut[p.UserId]
+		if not p.Parent or not o or o.from.UserId ~= fromId or now() > o.expires or not o.from.Parent then return end
+		farOut[p.UserId] = nil
+		if not parties[o.party.id] then return end
+		local ok, why = join(p, o.party)
+		if not ok then toast(p, "couldn't join their party: " .. tostring(why or "?")) end
+	end)
+end
+-- the platform each player plays on, for the panel's cards: their own client says (one of these; anything else is
+-- ignored), the server keeps it on them (Player attribute Device)
+Party.DEVICES = { pc = true, pad = true, phone = true, console = true, vr = true } :: { [string]: boolean }
 
 -- invites run out after INVITE_TTL; a party or a player gone takes theirs with it
 local function sweepInvites()
@@ -1222,7 +1329,7 @@ end
 -- spamming PLAY / LEAVE could rebuild rooms and bodies several times a second). a request inside the gap waits out the
 -- rest of it, so a quick LEAVE then PLAY still works; another one while that waits is refused quietly
 local HEAVY_GAP = 2
-local HEAVY = { play = true, leave = true, leaveparty = true, answer = true, kick = true, quickjoin = true }
+local HEAVY = { play = true, leave = true, leaveparty = true, answer = true, kick = true, quickjoin = true, invitefar = true }
 local heavyAt: { [Player]: number } = {}
 local heavyWaiting: { [Player]: boolean } = {}
 local function heavyTurn(p: Player): boolean
@@ -1243,10 +1350,14 @@ local function players(p: Player): any
 	local out = {}
 	for _, o in Players:GetPlayers() do
 		if o ~= p then
-			local inv = false
-			for _, iv in invites do if iv.party == mine and iv.to == o then inv = true end end
+			local inv, left, duel = false, 0, false
+			for _, iv in invites do
+				if iv.party == mine and iv.to == o then inv = true; left = math.max(left, iv.expires - now()); duel = duel or iv.duel == true end
+			end
+			-- (3 Dec 2026, the new party panel: the SENT clock, a 1V1 sent, the platform glyph, the THIS HUB tab)
 			table.insert(out, { id = o.UserId, name = o.Name, display = o.DisplayName, mine = mine ~= nil and byPlayer[o] == mine,
-				party = byPlayer[o] ~= nil, inMatch = Matches.matchOf(o) ~= nil, invited = inv, rank = RankedData.summary(o) })
+				party = byPlayer[o] ~= nil, inMatch = Matches.matchOf(o) ~= nil, invited = inv, inviteLeft = left, duel = duel,
+				device = o:GetAttribute("Device"), hub = o:GetAttribute("Hub"), rank = RankedData.summary(o) })
 		end
 	end
 	if RunService:IsStudio() then
@@ -1309,7 +1420,13 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 	elseif op == "leave" then Party.exit(p); ok = true -- (LEAVE LOBBY)
 	elseif op == "leaveparty" then Party.leave(p); ok = true
 	elseif op == "invite" and type(a) == "number" then ok, why = invite(p, a)
+	elseif op == "answer" and type(a) == "number" and a < 0 then ok, why = farJoin(p, b == true) -- (a friend's invite from another server)
 	elseif op == "answer" and type(a) == "number" then ok, why = answer(p, a, b == true)
+	elseif op == "challenge" and type(a) == "number" then ok, why = challenge(p, a)
+	elseif op == "invitefar" then ok, why = inviteFar(p, a)
+	elseif op == "device" then
+		if type(a) == "string" and Party.DEVICES[a] and p:GetAttribute("Device") ~= a then p:SetAttribute("Device", a) end
+		ok = true
 	elseif (op == "kick" or op == "promote") and type(a) == "number" then
 		local pt = byPlayer[p]
 		if not pt or pt.leader.player ~= p then return { ok = false, why = "only the leader can" } end
@@ -1510,6 +1627,20 @@ function Party.test(op: string, a: any, b: any, c: any, d: any): any
 				maps = f.mvote and f.mvote.options, mapVotes = f.mvote and voteCounts(f.mvote), map = f.map })
 		end
 		return out
+	elseif op == "farin" and typeof(a) == "Instance" and a:IsA("Player") then
+		-- (a far invite arriving for player a, as from another server: b = { from, fromName, job })
+		Party.farInvite(a, b)
+		return farIn[a] ~= nil
+	elseif op == "farout" and typeof(a) == "Instance" and a:IsA("Player") and type(b) == "number" then
+		-- (player a's far invite to user b kept here, as inviteFar does without the message; then "fararrive")
+		local pt = byPlayer[a] or newParty(a)
+		farOut[b] = { from = a, party = pt, expires = now() + PlayConfig.INVITE_TTL }
+		return true
+	elseif op == "fararrive" and typeof(a) == "Instance" and a:IsA("Player") then
+		Party.farArrive(a, b)
+		task.wait(1.5)
+		local pt2 = byPlayer[a]
+		return pt2 ~= nil and pt2.leader.player ~= nil and (pt2.leader.player :: Player).UserId == b
 	elseif op == "state" then
 		local out = { parties = {}, queue = {}, founds = #founds, rooms = LobbyRooms.count(), pool = #standPool, invites = 0 }
 		for _, pt in parties do
