@@ -319,8 +319,10 @@ local function seats(H: any, O: Vector3, into: Folder): number
 			end
 		end
 		for _, sp in (spots or {}) do
-			local cf = at * CF(sp[1], sp[2], sp[3])
-			if sp[4] then cf = at * CFrame.Angles(0, sp[4], 0) * CF(0, sp[2], 4.4) end
+			-- (3 Dec, the owner: "sitting doesn't always face you forward") a HubSeat's LookVector is the way you face; the
+			-- piece's front is its +z, and a CFrame looks down its -z: turned round, every seat faces out of its piece
+			local cf = at * CF(sp[1], sp[2], sp[3]) * CFrame.Angles(0, math.pi, 0)
+			if sp[4] then cf = at * CFrame.Angles(0, sp[4], 0) * CF(0, sp[2], 4.4) * CFrame.Angles(0, math.pi, 0) end
 			local p = part(into, "Seat", cf, V3(2.0, 0.2, 2.0))
 			CollectionService:AddTag(p, "HubSeat")
 			n += 1

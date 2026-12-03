@@ -47,17 +47,50 @@ local function dip(key: BasePart)
 	key.CFrame = b * CFrame.Angles(math.rad(4), 0, 0)
 	TweenService:Create(key, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.08), { CFrame = b }):Play()
 end
-local function sound(key: BasePart)
+-- (3 Dec, the owner: "the piano isn't responsive and feels laggy") each key's recording made once and loaded ahead
+-- (ContentProvider, as soon as the house is here), so a press plays at once; a key still sounding plays a copy over it
+local ready: { [BasePart]: Sound } = {}
+local function soundFor(key: BasePart): Sound?
+	local s = ready[key]
+	if s and s.Parent then return s end
 	local id = NOTES[tostring(key:GetAttribute("Note"))]
-	if not id then return end
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. id
-	s.Volume = PIANO.volume or 0.6
-	s.RollOffMode = Enum.RollOffMode.InverseTapered; s.RollOffMinDistance = 10; s.RollOffMaxDistance = PIANO.near or 70
-	s.Parent = key
-	s:Play()
-	task.delay(7, function() s:Destroy() end)
+	if not id then return nil end
+	local n = Instance.new("Sound")
+	n.Name = "Note"; n.SoundId = "rbxassetid://" .. id
+	n.Volume = PIANO.volume or 0.6
+	n.RollOffMode = Enum.RollOffMode.InverseTapered; n.RollOffMinDistance = 10; n.RollOffMaxDistance = PIANO.near or 70
+	n.Parent = key
+	ready[key] = n
+	return n
 end
+local function preload(piano: Instance)
+	local list = {}
+	for i = 1, 25 do
+		local k = piano:FindFirstChild("Key" .. i)
+		if k and k:IsA("BasePart") then
+			local s = soundFor(k)
+			if s then table.insert(list, s) end
+		end
+	end
+	if #list > 0 then task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end) end) end
+end
+local function sound(key: BasePart)
+	local s = soundFor(key)
+	if not s then return end
+	if s.IsPlaying then
+		local c = s:Clone(); c.Parent = key; c:Play()
+		task.delay(7, function() c:Destroy() end)
+	else
+		s.TimePosition = 0
+		s:Play()
+	end
+end
+task.spawn(function()
+	local map = workspace:WaitForChild("Map")
+	local house = map:WaitForChild(HC.HOUSE or "HuntHouse", 120)
+	if not house then return end
+	for _, d in house:GetDescendants() do if d:IsA("Model") and d.Name == "Piano" then preload(d) end end
+end)
 local function play(piano: Instance, index: number)
 	local key = piano:FindFirstChild("Key" .. index)
 	if not (key and key:IsA("BasePart")) then return end
@@ -99,6 +132,7 @@ end
 local function open(piano: Instance)
 	close()
 	at = piano
+	preload(piano)
 	local sg = Instance.new("ScreenGui")
 	sg.Name = "HuntPianoKeys"; sg.ResetOnSpawn = false; sg.IgnoreGuiInset = true; sg.DisplayOrder = 7
 	local small = touch()

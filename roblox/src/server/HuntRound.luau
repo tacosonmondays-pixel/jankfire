@@ -59,6 +59,9 @@ end
 
 -- ------------------------------------------------------------------ the map's copy and the gunman's room
 local function pickMap(want: string?): any
+	-- (3 Dec, the owner: LOCK HOUSE HUNT to the house: a round had run on a green-walled arena) every round on
+	-- HuntConfig.MAP_ONLY unless a test names a map
+	if want == nil and HC.MAP_ONLY then want = HC.MAP_ONLY end
 	local ok = {}
 	local map = workspace:FindFirstChild("Map")
 	for _, m in HC.MAPS do if map and map:FindFirstChild(m.source) and (want == nil or m.id == want) then table.insert(ok, m) end end

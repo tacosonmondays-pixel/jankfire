@@ -105,7 +105,7 @@ H.PIANO = {
 -- THE HOUSE's swings (29 Nov, the owner: "can you also swing from them?"): pumping and the creak (HuntSwing.client); a
 -- recorded loop, Pro Sound Effects' slow wagon (metal jingling, squeaks), quiet and following the swing's speed
 H.SWING = {
-	pump = 1.7, capDeg = 60, wMax = 3.0, -- (rad/s added a second while pumping; pumping stops past capDeg; its fastest)
+	pump = 0.75, capDeg = 60, wMax = 2.4, -- (rad/s added a second while pumping; pumping stops past capDeg; its fastest. 3 Dec, the owner: "the swing starts swinging way too fast": 1.7 -> 0.75, it builds over a few swings)
 	k = 5.8, dampRide = 0.12, dampFree = 0.55, -- (the pendulum: g / L for a swing about 2.6 s; slowing with a rider, without)
 	creak = 9112892531, creakVol = 0.3,
 }
@@ -159,6 +159,8 @@ H.PASSIVES = {
 
 -- the maps a round plays on: a map already in the place (workspace.Map.<source>), copied for the round, plus where
 -- people stand in it (local to the map's pivot). strip = folders taken out of the copy (the zombies' shutters)
+-- (3 Dec, the owner: "LOCK HOUSE HUNT to the house map only") every round is on this map (nil = any of MAPS)
+H.MAP_ONLY = "house"
 H.MAPS = {
 	-- (27 Nov, main: no schools, churches, malls or offices of desks, nothing that reads as a real-world attack site: homes,
 	-- mansions, backrooms, parks, warehouses. Jankfield High is out of this list for good.) the maps below: spots picked by

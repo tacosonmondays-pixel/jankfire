@@ -17,6 +17,11 @@ local function menuUp(): boolean
 	return me:GetAttribute("LoadoutOpen") == true or me:GetAttribute("ShopOpen") == true or me:GetAttribute("SettingsOpen") == true
 end
 local function inHub(): boolean return me:GetAttribute("Zone") == "hub" end
+-- (3 Dec, the owner: "clicking people in HOUSE HUNT doesn't pull up their stats") in THE HOUSE (the lobby and a round)
+-- a click opens a card too, but only with the cursor free (Alt): with the cursor locked a click is the PUNCH
+local function inHouseFree(): boolean
+	return me:GetAttribute("Hunt") ~= nil and UIS.MouseBehavior ~= Enum.MouseBehavior.LockCenter
+end
 
 -- who is under this screen point (viewport pixels for a mouse, GUI pixels for a touch), if anyone: their user id and
 -- display name. (Studio play tests only: a model with the attribute ProfileStandIn = a user id stands in for a player,
@@ -58,13 +63,13 @@ UIS.InputBegan:Connect(function(io, gp)
 		if menuUp() and not ProfileUI.isOpen() then return end
 		ProfileUI.toggle()
 	elseif io.UserInputType == Enum.UserInputType.MouseButton1 and not gp then
-		if ProfileUI.isOpen() or menuUp() or not inHub() then return end
+		if ProfileUI.isOpen() or menuUp() or not (inHub() or inHouseFree()) then return end
 		local id = playerAt(aimPoint(), false)
 		if id then ProfileUI.open(id, "profile") end
 	end
 end)
 UIS.TouchTap:Connect(function(points, gp)
-	if gp or ProfileUI.isOpen() or menuUp() or not inHub() then return end
+	if gp or ProfileUI.isOpen() or menuUp() or not (inHub() or me:GetAttribute("Hunt") ~= nil) then return end
 	local p = points[1]
 	if not p then return end
 	local id = playerAt(Vector2.new(p.X, p.Y), true)

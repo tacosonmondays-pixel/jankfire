@@ -894,7 +894,7 @@ def templates():
     K.B(T, '3a2c24', -1.22, -0.06, -1.22, 1.22, 0.06, 1.22, bev=0.0, segs=1) if False else None
     # (29 Nov) a swing: its two ropes and its plank, origin at the beam's underside where it hangs (the layout's SWINGS)
     T = 'hx_swing'
-    for dx in (-1.1, 1.1): K.B(T, '9e8a70', dx - 0.35, -9.1, -0.35, dx + 0.35, 0.0, 0.35, bev=0.1)
+    for dx in (-1.3, 1.3): K.cyl(T, '8e7a60', dx, -9.05, 0.0, 0.11, 9.05, segs=8, bev=0.02)   # (3 Dec, the owner: "the rope is too thick")
     K.B(T, '5d6f63', -1.6, -9.7, -0.9, 1.6, -9.0, 0.9, bev=0.25)
     T = 'hx_switch'
     K.B(T, 'f5f2eb', -0.35, -0.55, 0, 0.35, 0.55, 0.12, bev=0.05, segs=1)
