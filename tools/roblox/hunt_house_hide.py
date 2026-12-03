@@ -297,6 +297,16 @@ def wicker(M):
             x = -1.96 + k * 0.28 + (0.14 if row % 2 else 0.0)
             if abs(x) > 1.96: continue
             for sz in (-1, 1): B(WICKER, x - 0.12, y, sz * 1.1 - 0.035, x + 0.12, y + 0.1, sz * 1.1 + 0.035, M, bev=0.02)
+    for sx in (-1, 1):                                                                                      # and round both ends (critic r3)
+        for k in range(6):
+            z = -0.7 + k * 0.28
+            B(WICKER2, sx * 2.3 - 0.05, 0.3, z - 0.03, sx * 2.3 + 0.05, 1.9, z + 0.03, M, bev=0.0)
+        for row in range(12):
+            y = 0.34 + row * 0.13
+            for k in range(6):
+                z = -0.84 + k * 0.28 + (0.14 if row % 2 else 0.0)
+                if abs(z) > 0.8: continue
+                B(WICKER, sx * 2.3 - 0.035, y, z - 0.12, sx * 2.3 + 0.035, y + 0.1, z + 0.12, M, bev=0.02)
 
 def wicker_lid(model='hx_wickerLid', M=None):
     M = M if M is not None else Matrix.Identity(4)
