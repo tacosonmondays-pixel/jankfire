@@ -133,7 +133,7 @@ H.PROPS = {
 -- reach, the wait before hiding again, how far the rustle carries, how far out you step, the look-out's turn (degrees)
 H.HIDE = {
 	hold = 0.25, prompt = 7, reach = 12, again = 2.5, hear = 40, out = 2.8, rustle = "hunt_cloth",
-	lookYaw = 70, lookPitch = 35,
+	lookYaw = 35, lookPitch = 20, fov = 48, -- (3 Dec, main: a peek, not a free camera: about 35 degrees each way, a narrow view)
 }
 
 -- the store tables' prompts (ShopClient: a prompt's ShopOpen opens the shop on that tab or offer). VIP, coins, cases:

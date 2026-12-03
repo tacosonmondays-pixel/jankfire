@@ -80,6 +80,10 @@ local function hang(tf: Folder, name: string, at: CFrame, into: Instance, to: Ba
 		end
 		if x1 > 0.5 then sx = (fit.X - 0.04) / x1 end
 		if y1 > 0.5 then sy = (fit.Y - 0.03) / y1 end
+		-- (3 Dec, the owner: never squash a piece on one axis) one scale for both, the smaller: a leaf that's a touch
+		-- narrow or short for its opening keeps its proportions and leaves the gap to the frame
+		local k = math.min(sx, sy)
+		sx, sy = k, k
 	end
 	local n = 0
 	for _, d in tpl:GetDescendants() do
@@ -127,7 +131,9 @@ local function doors(H: any, O: Vector3, tf: Folder, into: Folder): number
 		local lw = Instance.new("WeldConstraint"); lw.Part0 = hinge; lw.Part1 = leaf; lw.Parent = leaf
 		local tname = TEMPLATE[d.kind] or "hx_doorint"
 		-- (29 Nov, props3: the half-glazed back door drawn to its opening, 6 or 7 wide)
-		if d.kind == "back" and tf:FindFirstChild("hx_doorback6") then tname = if w >= 6.9 then "hx_doorback7" else "hx_doorback6" end
+		-- (3 Dec, the vehicles session: "hx_doorback6" read as hx_doorback + index 6 and merged three leaves into one
+		-- template; the names no longer end in a digit)
+		if d.kind == "back" and tf:FindFirstChild("hx_doorbackSix") then tname = if w >= 6.9 then "hx_doorbackSeven" else "hx_doorbackSix" end
 		-- (29 Nov, the owner: "sliding door isnt flush with the static door") props3's sliding door: the leaf shut in one
 		-- plane with the fixed half (hx_slidefixed: the panel, one frame round the opening, the sill's two rails, the
 		-- head), in doors()' own frame; HuntProps steps it back, then slides it behind the fixed panel
@@ -793,7 +799,7 @@ local function swings(H: any, O: Vector3, tf: Folder, into: Folder): number
 		seat.CFrame = pivotCF * CF(0, -9.35, 0); seat.Anchored = true
 		seat:SetAttribute("Swing", true)
 		seat.Parent = m
-		hang(tf, "hx_swing", pivotCF, m, seat)
+		hang(tf, if tf:FindFirstChild("hx_swingThin") then "hx_swingThin" else "hx_swing", pivotCF, m, seat) -- (3 Dec: props3's thin ropes)
 		_ = pivot
 		CollectionService:AddTag(seat, "HubSeat")
 		m.Parent = into
