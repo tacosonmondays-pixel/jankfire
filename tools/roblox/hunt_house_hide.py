@@ -11,6 +11,7 @@
 # Fit numbers (hunt-mode, 3 Dec): an R15 at scale 1 is 2.2-2.4 x 5.3 x 1.2; fits pad 0.12, so ~0.15 clear each side.
 # Frame (arenakit, like hunt_house_props3): x right, y up, the front +z; the floor y 0. Names never end in a digit.
 import math
+import bmesh
 from mathutils import Matrix, Vector
 import arenakit as K
 from arenakit import Tr, Ry, Rx, Rz
@@ -362,21 +363,336 @@ HIDE['dishwasher'] = {
     'spots': [{'pose': 'lie', 'scale': 0.55, 'inside': (-1.35, 0.47, -1.85, 1.35, 2.88, 1.75), 'peek': (0.0, 2.6, 1.98), 'door': ['hx_dishDoor']}],
 }
 
+# ================================================================ BATCH 2 (3 Dec): pool-house booth, doghouse, furnace, boiler,
+# arcade cabinet, the tub's curtain, the attic's wardrobe, a dress form, box stacks. hunt-mode: basement ceilings 12 clear;
+# the attic 9+ only between the knee walls (keep the wardrobe under 8.5); the booths fit a standing body at 0.85
+PAINT, PAINT2, SHINGLE, SHINGLE2, DOGWOOD, DOGWOOD2 = 'e8e4da', 'd7d2c6', '5f554d', '4e4640', 'b48a5e', '9c7650'
+ENAMEL, ENAMEL2, PIPE, COPPER = 'b9bdc0', 'a3a8ab', '8d9296', 'a86f4f'
+CAB_BODY, CAB_ACC, SCREEN, CREAM = '2e3036', 'b5544a', '14171c', 'e2d9c4'
+CARDB, CARDB2, TAPEB = 'a3845e', '957652', 'c2b089'
+
+def _smooth(bm, deg=24):
+    """mark the soft edges smooth (the kit shades every edge sharp by default): rounds read round, not banded"""
+    for e in bm.edges:
+        e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < D(deg)
+
+def _lathe_s(col, prof, M, segs=48, kind='plastic', model=MODEL, deg=24):
+    """a smooth-shaded turned solid round +y: prof [(radius, y)], bottom to top"""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((0, h, 0))] if r < 1e-5 else [bm.verts.new((r * math.cos(2 * math.pi * i / segs), h, r * math.sin(2 * math.pi * i / segs))) for i in range(segs)]
+             for (r, h) in prof]
+    for a_, b_ in zip(rings, rings[1:]):
+        for i in range(segs):
+            j = (i + 1) % segs
+            if len(a_) > 1 and len(b_) > 1: bm.faces.new((a_[i], a_[j], b_[j], b_[i]))
+            elif len(a_) > 1: bm.faces.new((a_[i], a_[j], b_[0]))
+            elif len(b_) > 1: bm.faces.new((a_[0], b_[j], b_[i]))
+    if len(rings[0]) > 1: bm.faces.new(rings[0][::-1])
+    if len(rings[-1]) > 1: bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _smooth(bm, deg)
+    K.put(model, kind, col, bm, M)
+
+def _loft_s(col, rings, M, kind='plastic', model=MODEL, deg=30):
+    """a smooth-shaded capped solid through rings of the same count"""
+    bm = bmesh.new()
+    vs = [[bm.verts.new(p) for p in r] for r in rings]
+    n = len(rings[0])
+    for A_, B_ in zip(vs, vs[1:]):
+        for j in range(n): bm.faces.new((A_[j], A_[(j + 1) % n], B_[(j + 1) % n], B_[j]))
+    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _smooth(bm, deg)
+    K.put(model, kind, col, bm, M)
+
+def _prism_z(col, pts, z0, z1, M, bev=0.03, kind='plastic', model=MODEL):
+    """an outline [(x, y)] in the x-y plane (any winding, concave is fine) pushed along z from z0 to z1"""
+    extrude_x(col, pts, -z1, -z0, M @ Ry(D(90)), bev=bev, model=model, kind=kind)
+
+# ---------------------------------------------------------------- the pool-house changing booth (stand 0.85)
+BOOTH = {'size': (4.2, 8.0, 4.2), 'door_w': 3.56, 'door_h': 7.14}
+def booth(M):
+    """a changing booth 4.2 x 8 x 4.2 (front +z open for its louvred door): four square corner posts and a header in white
+    paint, slatted side and back walls flush with the posts' outer faces, a bench at the back, a floor board; open above
+    the header (pool-house booths are)"""
+    hw, hd = 2.1, 2.1
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x0, x1 = (hw - 0.3, hw) if sx > 0 else (-hw, -hw + 0.3)
+            z0, z1 = (hd - 0.3, hd) if sz > 0 else (-hd, -hd + 0.3)
+            B(PAINT, x0, 0.0, z0, x1, 8.0, z1, M, bev=0.05)
+            B(PAINT, x0 - 0.04, 8.0, z0 - 0.04, x1 + 0.04, 8.14, z1 + 0.04, M, bev=0.03)   # the post caps
+    B(PAINT, -hw + 0.3, 7.4, hd - 0.3, hw - 0.3, 8.0, hd, M, bev=0.04)                                        # the header over the door
+    B(PAINT, -hw + 0.3, 7.6, -hd, hw - 0.3, 8.0, -hd + 0.3, M, bev=0.04)                                       # the back rail
+    for x0 in (-hw, hw - 0.3): B(PAINT, x0, 7.6, -hd + 0.3, x0 + 0.3, 8.0, hd - 0.3, M, bev=0.04)                # the side rails
+    for k in range(13):                                                                                       # clapboards: each lap over the one
+        y = 0.25 + k * 0.56                                                                                    # below it, no daylight between
+        o = 0.03 * (k % 2)
+        B(PAINT2, -hw + 0.3, y, -hd + 0.03 - o, hw - 0.3, y + 0.64, -hd + 0.15 - o, M, bev=0.03)                 # the back wall
+        for sx in (-1, 1):
+            x0, x1 = (hw - 0.15 + o, hw - 0.03 + o) if sx > 0 else (-hw + 0.03 - o, -hw + 0.15 - o)
+            B(PAINT2, x0, y, -hd + 0.3, x1, y + 0.64, hd - 0.3, M, bev=0.03)
+    B(PAINT2, -hw + 0.3, 7.72, -hd + 0.3, hw - 0.3, 7.86, hd - 0.3, M, bev=0.02)                              # the ceiling panel
+    B(PAINT, -hw + 0.3, 1.55, -hd + 0.15, hw - 0.3, 1.7, -hd + 0.8, M, bev=0.03)                              # the bench
+    for sx in (-1, 1): B(PAINT, sx * 1.4 - 0.08, 0.12, -hd + 0.55, sx * 1.4 + 0.08, 1.55, -hd + 0.71, M, bev=0.02)
+    B(PAINT2, -hw + 0.3, 0.0, -hd + 0.15, hw - 0.3, 0.12, hd - 0.3, M, bev=0.02)                              # the floor board
+    rod(CHROME, (-hw + 0.15, 6.3, -0.9), (-hw + 0.45, 6.3, -0.9), 0.05, M, segs=8); ball(CHROME, -hw + 0.5, 6.3, -0.9, 0.09, M)   # a robe hook
+def booth_door(model='hx_boothDoor', M=None):
+    """the louvred door drawn SHUT, its origin on the hinge (its bottom-left corner), the leaf along +x: a frame with
+    stiles and rails, slanted louvres across both openings (a little see-through), a knob"""
+    M = M if M is not None else Matrix.Identity(4)
+    w, h = BOOTH['door_w'], BOOTH['door_h']
+    B(PAINT, 0.0, 0.0, 0.0, 0.32, h, 0.18, M, bev=0.04, model=model); B(PAINT, w - 0.32, 0.0, 0.0, w, h, 0.18, M, bev=0.04, model=model)
+    for (y0, y1) in ((0.0, 0.4), (3.3, 3.7), (h - 0.4, h)): B(PAINT, 0.32, y0, 0.0, w - 0.32, y1, 0.18, M, bev=0.04, model=model)
+    for (ya, yb) in ((0.4, 3.3), (3.7, h - 0.4)):
+        n = int(round((yb - ya) / 0.24))                                                                      # (even steps; each blade overlaps
+        for k in range(n):                                                                                   #  the next in the view: no daylight)
+            y = ya + (k + 0.5) * (yb - ya) / n
+            K.B(model, PAINT2, 0.32, -0.19, -0.025, w - 0.32, 0.19, 0.025, bev=0.0, segs=1, flat=True, M=M @ Tr(0, y, 0.09) @ Rx(D(-40)))
+    _knob(w - 0.4, 3.5, 0.18, M, model=model)
+HIDE['booth'] = {
+    'size': BOOTH['size'], 'hit': [(-2.1, 0, -2.1, 2.1, 8.0, 2.1)],
+    'parts': [{'template': 'hx_boothDoor', 'at': (-1.78, 0.22, 1.82), 'axis': (0, 1, 0), 'open_deg': -100}],
+    'spots': [{'pose': 'stand', 'scale': 0.85, 'inside': (-1.6, 0.12, -1.3, 1.6, 7.2, 1.75), 'peek': (0.0, 4.6, 1.9), 'door': ['hx_boothDoor']}],
+}
+
+# ---------------------------------------------------------------- the doghouse (curl in through its doorway)
+def doghouse(M):
+    """a doghouse 4.4 x 4.8 x 5.2: board-and-batten walls on a raised floor, the front wall one piece with an arched
+    doorway, gable ends, a two-slope shingle roof (three stepped courses a side) with eaves and a ridge cap"""
+    hw, hd = 2.2, 2.6
+    B(DOGWOOD2, -hw - 0.05, 0.0, -hd - 0.05, hw + 0.05, 0.35, hd + 0.05, M, bev=0.05)                         # the floor
+    for sx in (-1, 1): B(DOGWOOD, sx * hw - (0.2 if sx > 0 else 0), 0.35, -hd, sx * hw + (0.2 if sx < 0 else 0), 3.0, hd - 0.2, M, bev=0.04)
+    B(DOGWOOD, -hw + 0.2, 0.35, -hd, hw - 0.2, 3.0, -hd + 0.2, M, bev=0.03)                                   # the back
+    arch = [(-0.95, 0.35)] + [(0.95 * math.cos(D(a)), 1.75 + 0.95 * math.sin(D(a))) for a in range(180, -1, -15)] + [(0.95, 0.35)]
+    front = [(-hw, 0.35)] + arch + [(hw, 0.35), (hw, 3.0), (0.0, 4.4), (-hw, 3.0)]
+    _prism_z(DOGWOOD, [(x * (hw + 0.03) / hw if abs(abs(x) - hw) < 1e-6 else x, y) for (x, y) in front][::-1], hd - 0.21, hd, M, bev=0.03)                                                 # the front: wall + gable, arched door
+    _prism_z(DOGWOOD, [(-hw, 3.0), (hw, 3.0), (0.0, 4.4)][::-1], -hd, hd - 0.2, M, bev=0.0)                   # the gable's fill (the ceiling)
+    for sx in (-1, 1):                                                                                       # battens on the sides
+        for k in range(5):
+            z = -hd + 0.5 + k * (2 * hd - 1.0) / 4
+            B(DOGWOOD2, sx * hw - (0.0 if sx > 0 else 0.07), 0.4, z - 0.08, sx * hw + (0.07 if sx > 0 else 0.0), 2.95, z + 0.08, M, bev=0.02)
+    a = math.atan2(1.4, hw)
+    L = math.hypot(hw, 1.4) + 0.45
+    for k in range(3):                                                                                       # the courses, top one first
+        u0, u1 = k * L / 3 - (0.0 if k == 0 else 0.12), (k + 1) * L / 3
+        t = 0.16 + 0.05 * k
+        B(SHINGLE if k % 2 == 0 else SHINGLE2, u0, 0.0, -hd - 0.4, u1, t, hd + 0.4, M @ Tr(0, 4.4, 0) @ Rz(-a), bev=0.03)
+        B(SHINGLE if k % 2 == 0 else SHINGLE2, -u1, 0.0, -hd - 0.4, -u0, t, hd + 0.4, M @ Tr(0, 4.4, 0) @ Rz(a), bev=0.03)
+    cyl_z(SHINGLE2, -hd - 0.45, hd + 0.45, 0.0, 4.55, 0.2, M, segs=12)                                        # the ridge cap
+HIDE['doghouse'] = {
+    'size': (4.5, 4.8, 5.3), 'hit': [(-2.25, 0, -2.65, 2.25, 3.0, 2.65), (-2.6, 3.0, -3.0, 2.6, 4.8, 3.0)],
+    'parts': [],
+    'spots': [{'pose': 'curl', 'scale': 0.55, 'inside': (-1.95, 0.36, -2.35, 1.95, 2.9, 2.35), 'peek': (0.0, 1.4, 2.45), 'door': []}],
+}
+
+# ---------------------------------------------------------------- the furnace and the boiler (gap spots, no doors)
+def furnace(M):
+    """the basement furnace 4 x 7.6 x 3: an enamelled cabinet with two screwed-on panels, a louvred vent in the lower one,
+    a small burner window, the gas line and its valve on the side, the supply plenum on top, its flue and supply duct up to
+    the ceiling (12); the gap spot is beside it, on its +x side"""
+    B(ENAMEL, -2.0, 0.0, -1.5, 2.0, 6.0, 1.5, M, bev=0.08)
+    B(DARK, -2.05, 0.0, -1.55, 2.05, 0.3, 1.55, M, bev=0.04)                                                   # the plinth
+    for (y0, y1) in ((0.45, 2.75), (2.9, 5.8)):
+        B(ENAMEL2, -1.8, y0, 1.5, 1.8, y1, 1.58, M, bev=0.03)
+        for sx in (-1, 1):
+            for yy in (y0 + 0.18, y1 - 0.18): cyl_z(PIPE, 1.58, 1.62, sx * 1.62, yy, 0.05, M, segs=8)          # the screws
+    for k in range(6): B(DARK, -1.2, 0.85 + k * 0.26, 1.58, 1.2, 0.97 + k * 0.26, 1.63, M, bev=0.0)             # the vent's louvres
+    B(SCREEN, -0.35, 4.2, 1.58, 0.35, 4.6, 1.62, M, bev=0.02); B('e8a84a', -0.25, 4.27, 1.62, 0.25, 4.53, 1.63, M, bev=0.0, kind='neon')   # the burner window
+    B(ENAMEL2, -1.8, 6.0, -1.3, 1.8, 7.6, 1.3, M, bev=0.06)                                                   # the plenum
+    B(ENAMEL, -1.9, 7.45, -1.4, 1.9, 7.6, 1.4, M, bev=0.03)
+    cyl(PIPE, 0.9, 7.6, -0.5, 0.45, 4.4, M, segs=16, bev=0.02)                                               # the flue, up to 12
+    cyl(PIPE, 0.9, 7.6, -0.5, 0.55, 0.3, M, segs=16, bev=0.02)
+    cyl(PIPE, -1.0, 7.6, 0.2, 0.7, 4.4, M, segs=16, bev=0.02)                                                # the supply duct
+    cyl(PIPE, -1.0, 9.4, 0.2, 0.78, 0.25, M, segs=16, bev=0.02)
+    rod(COPPER, (-2.0, 1.4, 0.6), (-2.4, 1.4, 0.6), 0.07, M, segs=8); rod(COPPER, (-2.4, 1.4, 0.6), (-2.4, 12.0, 0.6), 0.07, M, segs=8)   # the gas line
+    B(CAB_ACC, -2.55, 2.4, 0.5, -2.25, 2.5, 0.9, M, bev=0.02)                                                   # its valve handle
+def boiler(M):
+    """the boiler 2.6 across, 6.3 tall: an enamelled drum on a dark foot with a top cap, the burner hatch near the foot,
+    the hot and cold pipes up to the ceiling (one copper), the relief pipe down its side; the gap spot is behind it"""
+    _lathe_s(ENAMEL, [(0.0, 0.0), (1.2, 0.0), (1.3, 0.3), (1.3, 5.85), (1.27, 6.0), (1.18, 6.15), (1.02, 6.26), (0.6, 6.3), (0.0, 6.3)], M, segs=56)
+    _lathe_s(DARK, [(0.0, 0.0), (1.32, 0.0), (1.32, 0.3), (0.0, 0.3)], M, segs=56)                               # the foot band
+    _lathe_s(ENAMEL2, [(0.0, 5.0), (1.32, 5.0), (1.32, 5.12), (0.0, 5.12)], M, segs=56)                          # a seam band
+    K.B(MODEL, DARK, -0.4, 0.55, -0.04, 0.4, 1.25, 0.04, bev=0.04, M=M @ Tr(0, 0, 1.28))                         # the burner hatch
+    for x, col in ((-0.5, PIPE), (0.5, COPPER)): cyl(col, x, 6.2, 0.0, 0.14, 5.8, M, segs=10, bev=0.02)
+    rod(PIPE, (1.25, 4.8, 0.35), (1.5, 4.8, 0.35), 0.08, M, segs=8); rod(PIPE, (1.5, 4.8, 0.35), (1.5, 0.5, 0.35), 0.08, M, segs=8)
+    cyl(CAB_ACC, 1.5, 4.75, 0.35, 0.12, 0.25, M, segs=10, bev=0.02)                                             # the relief valve
+HIDE['furnace'] = {'size': (4.0, 7.6, 3.0), 'hit': [(-2.0, 0, -1.5, 2.0, 7.6, 1.5)], 'parts': [],
+                   'spots': [{'pose': 'stand', 'scale': 0.85, 'inside': (2.05, 0.0, -1.5, 4.45, 5.8, 1.4), 'peek': (3.25, 4.6, 1.45), 'door': [], 'gap': True}]}
+HIDE['boiler'] = {'size': (2.6, 6.3, 2.6), 'hit': [(-1.3, 0, -1.3, 1.3, 6.3, 1.3)], 'parts': [],
+                  'spots': [{'pose': 'stand', 'scale': 0.85, 'inside': (-1.25, 0.0, -3.6, 1.25, 5.8, -1.35), 'peek': (1.2, 4.6, -1.4), 'door': [], 'gap': True}]}
+
+# ---------------------------------------------------------------- the arcade cabinet (stand 0.8 behind its back panel)
+def arcade(M):
+    """an upright arcade cabinet 3.0 x 6.6 x 3.55 (no text, no art: plain panels, one accent): the side panels in the
+    classic stepped profile, a coin door, the control panel with a stick and three buttons, a dark screen set in a bezel, a
+    lit blank marquee, a top; the back open for its hinged back panel (template); the room behind the screen is the hide"""
+    prof = [(1.6, 0.0), (1.6, 2.7), (1.95, 3.05), (1.95, 3.3), (1.35, 3.45), (1.0, 5.2), (1.4, 5.35), (1.4, 6.6), (-1.6, 6.6), (-1.6, 0.0)]
+    for sx in (-1, 1):
+        x0, x1 = (1.38, 1.5) if sx > 0 else (-1.5, -1.38)
+        extrude_x(CAB_BODY, prof, x0, x1, M, bev=0.04)
+    B(CAB_BODY, -1.38, 0.0, -1.6, 1.38, 0.25, 1.6, M, bev=0.02)                                               # the base
+    B(CAB_BODY, -1.38, 0.25, 1.45, 1.38, 2.7, 1.6, M, bev=0.02)                                               # the lower front
+    B(DARK, -0.6, 0.55, 1.6, 0.6, 2.05, 1.65, M, bev=0.03)                                                    # the coin door
+    for x in (-0.27, 0.27):                                                                                   # its two coin plates
+        B(CHROME, x - 0.17, 1.25, 1.65, x + 0.17, 1.85, 1.69, M, bev=0.02)
+        B(DARK, x - 0.025, 1.32, 1.69, x + 0.025, 1.55, 1.7, M, bev=0.0)                                       # the slot
+        B(CAB_ACC, x - 0.08, 1.62, 1.69, x + 0.08, 1.76, 1.72, M, bev=0.01, kind='neon')                        # the lit button
+    B(CHROME, 0.38, 0.75, 1.65, 0.48, 0.9, 1.7, M, bev=0.01)                                                   # the lock
+    extrude_x(CAB_ACC, [(1.45, 2.7), (1.6, 2.7), (1.95, 3.05), (1.95, 3.3), (1.35, 3.45), (1.25, 2.95)], -1.38, 1.38, M, bev=0.03)   # the control panel
+    py = lambda z: 3.3 + (1.95 - z) / 0.6 * 0.15                                                               # (its top's height at z)
+    rod(DARK, (-0.6, py(1.62) - 0.05, 1.62), (-0.6, py(1.62) + 0.4, 1.62), 0.06, M, segs=8); ball(CAB_ACC, -0.6, py(1.62) + 0.45, 1.62, 0.15, M)
+    cyl(DARK, -0.6, py(1.62) - 0.03, 1.62, 0.2, 0.06, M, segs=14, bev=0.01)
+    for k, x in enumerate((0.1, 0.5, 0.9)): cyl(CREAM if k != 1 else 'c9b26a', x, py(1.65) - 0.05, 1.65, 0.13, 0.12, M, segs=12, bev=0.02)
+    tilt = math.atan2(0.35, 1.75)                                                                              # the screen's lean back
+    Ms = M @ Tr(0, 3.45, 1.35) @ Rx(-tilt)                                                                     # (x across, y up the slope, z out)
+    Ls = math.hypot(0.35, 1.75)
+    frame_xy(CAB_BODY, 2.76, Ls, 0.02, 2.2, 1.38, 0.14, -0.14, 0.0, M=Ms, cy=Ls / 2, bev=0.02)                  # the bezel
+    B(SCREEN, -1.12, Ls / 2 - 0.7, -0.2, 1.12, Ls / 2 + 0.7, -0.1, Ms, bev=0.06)                               # the screen (off), opaque
+    B(CAB_BODY, -1.38, -0.05, -0.5, 1.38, Ls, -0.14, Ms, bev=0.0)                                              # the screen's back box
+    B(CAB_BODY, -1.38, 5.2, 1.0, 1.38, 5.4, 1.4, M, bev=0.03)                                                 # the ledge under the marquee
+    B('d8c7a2', -1.3, 5.42, 1.22, 1.3, 6.38, 1.36, M, bev=0.03, kind='neon')                                  # the marquee (lit; no art, no text)
+    for (y0, y1, col) in ((5.62, 5.74, CAB_ACC), (5.82, 5.9, 'c9874a'), (5.98, 6.03, 'c9b26a')):              # sunset stripes across it
+        B(col, -1.31, y0, 1.36, 1.31, y1, 1.38, M, bev=0.0)
+    B(CAB_BODY, -1.38, 6.4, -1.6, 1.38, 6.6, 1.4, M, bev=0.03)                                                 # the top
+    B(CAB_BODY, -1.38, 5.4, 1.05, 1.38, 6.4, 1.22, M, bev=0.0)                                                 # the marquee's back
+    B(CAB_BODY, -1.38, 0.25, 0.78, 1.38, 6.4, 0.9, M, bev=0.0)                                                 # the bulkhead (closes the inside)
+    cord = [(0.9, 0.13, -1.6), (0.9, 0.07, -1.8), (0.86, 0.05, -2.0), (0.74, 0.05, -2.18), (0.56, 0.05, -2.3), (0.36, 0.05, -2.36)]
+    for a_, b_ in zip(cord, cord[1:]): rod(DARK, a_, b_, 0.045, M, segs=8)                                    # the power cord, lying on the floor
+    for q in cord[1:-1]: ball(DARK, q[0], q[1], q[2], 0.045, M, segs=8, rings=5)
+    B(DARK, 0.08, 0.0, -2.44, 0.36, 0.11, -2.28, M, bev=0.03)                                                   # its plug, on its side
+def arcade_back(model='hx_arcadeBack', M=None):
+    """the back panel drawn SHUT, its origin on the hinge (its bottom corner at -x), the leaf along +x, its face to -z: a
+    vent near the top, a finger pull on the free edge"""
+    M = M if M is not None else Matrix.Identity(4)
+    w, h = 2.76, 6.13
+    B(CAB_BODY, 0.0, 0.0, -0.12, w, h, 0.0, M, bev=0.03, model=model)
+    for r in range(2):                                                                                       # two rows of round vent holes
+        for k in range(7):
+            cyl_z(DARK, -0.15, -0.11, 0.6 + k * 0.26, 5.2 + r * 0.3, 0.08, M, segs=10, model=model)
+    cyl_z(CHROME, -0.17, -0.11, w - 0.3, 3.2, 0.1, M, segs=12, model=model)                                    # the cam lock
+    B(DARK, w - 0.32, 3.14, -0.18, w - 0.28, 3.26, -0.16, M, bev=0.0, model=model)
+    for (x, y) in ((0.2, 0.2), (w - 0.2, 0.2), (0.2, h - 0.2), (w - 0.2, h - 0.2)): cyl_z(CHROME, -0.15, -0.11, x, y, 0.05, M, segs=8, model=model)
+HIDE['arcade'] = {
+    'size': (3.0, 6.6, 3.55), 'hit': [(-1.5, 0, -1.72, 1.5, 6.6, 1.95)],
+    'parts': [{'template': 'hx_arcadeBack', 'at': (-1.38, 0.26, -1.6), 'axis': (0, 1, 0), 'open_deg': 100}],
+    'spots': [{'pose': 'stand', 'scale': 0.8, 'inside': (-1.35, 0.26, -1.56, 1.35, 6.38, 0.75), 'peek': (1.2, 4.2, -1.62), 'door': ['hx_arcadeBack']}],
+}
+
+# ---------------------------------------------------------------- the tub's curtain (hunt_house_props3's bathtub, 7 x 2.04 x 15)
+TUBC = 'c9d3d6'
+def _curtain(model, gathered, M=None):
+    """the rod wall to wall over the tub's outer edge (x 3.4, y 7.7) and the curtain on it: drawn = one pleated sheet the
+    tub's length from the rod to just inside the rim; open = gathered in folds at the foot end"""
+    M = M if M is not None else Matrix.Identity(4)
+    cyl_z(CHROME, -7.6, 7.6, 3.4, 7.75, 0.06, M, segs=10, model=model)
+    for z0, z1 in ((-7.6, -7.52), (7.52, 7.6)): cyl_z(CHROME, z0, z1, 3.4, 7.75, 0.16, M, segs=14, model=model)   # the wall flanges
+    z0, z1 = (-7.4, -6.2) if gathered else (-7.4, 7.4)
+    amp, per = (0.3, 0.35) if gathered else (0.16, 1.1)
+    n = int((z1 - z0) / per * 8)
+    front = [(3.4 + amp * math.sin(2 * math.pi * (z - z0) / per) + 0.03, z) for z in (z0 + (z1 - z0) * i / n for i in range(n + 1))]
+    back = [(x - 0.06, z) for (x, z) in front[::-1]]
+    out = front + back
+    loft(TUBC, [[(x, 2.25, z) for (x, z) in out], [(x, 7.62, z) for (x, z) in out]], M, bev=0.0, model=model)
+    for i in range(0, n + 1, 4 if not gathered else 2):                                                        # the rings on the rod
+        z = z0 + (z1 - z0) * i / n
+        rod(CHROME, (3.4, 7.62, z), (3.4, 7.82, z), 0.03, M, segs=6, model=model)
+def tub_curtain(model='hx_tubCurtain', M=None): _curtain(model, False, M)
+def tub_curtain_open(model='hx_tubCurtainOpen', M=None): _curtain(model, True, M)
+HIDE['tub'] = {   # (hunt_house_props3's 'bathtub' is the piece; this adds its curtain and its spot)
+    'size': (7.0, 2.04, 15.0), 'hit': [(-3.5, 0, -7.5, 3.5, 2.04, 7.5)],
+    'parts': [{'template': 'hx_tubCurtain', 'at': (0.0, 0.0, 0.0), 'swap': 'hx_tubCurtainOpen'}],
+    'spots': [{'pose': 'lie', 'scale': 1.0, 'inside': (-2.4, 0.5, -6.2, 2.4, 1.9, 6.4), 'peek': (3.2, 2.2, 0.0), 'door': ['hx_tubCurtain']}],
+}
+
+# ---------------------------------------------------------------- the attic: an old wardrobe, a dress form, box stacks
+ATTIC_W = {'size': (6.0, 7.6, 3.0), 'door_w': 2.93, 'door_h': 6.35}
+def attic_wardrobe(M):
+    """the attic's old wardrobe 6 x 7.6 x 3 (under the 8.5 the knee walls allow): dark wood carcass on turned bun feet, a
+    moulded crown in two steps, a plinth rail, hollow behind its two panelled doors (templates)"""
+    hw, hd = 3.0, 1.5
+    for sx in (-1, 1):
+        x0, x1 = (hw - 0.25, hw) if sx > 0 else (-hw, -hw + 0.25)
+        B(WOODD, x0, 0.5, -hd, x1, 7.1, hd - 0.2, M, bev=0.05)
+    B(WOODD, -hw - 0.15, 7.1, -hd - 0.08, hw + 0.15, 7.3, hd + 0.1, M, bev=0.06)                              # the crown, two steps
+    B(WOOD2, -hw - 0.05, 7.3, -hd - 0.02, hw + 0.05, 7.6, hd + 0.02, M, bev=0.06)
+    B(WOODD, -hw + 0.25, 0.5, -hd, hw - 0.25, 0.68, hd - 0.2, M, bev=0.02)                                    # the floor
+    B(WOODD, -hw - 0.04, 0.5, hd - 0.2, hw + 0.04, 0.68, hd + 0.04, M, bev=0.03)                              # the plinth rail
+    B(WOOD2, -hw + 0.25, 0.68, -hd, hw - 0.25, 7.1, -hd + 0.12, M, bev=0.02)                                  # the back
+    cyl_x(CHROME, -hw + 0.25, hw - 0.25, 6.4, -0.6, 0.06, M, segs=10)                                         # an empty rail
+    for sx in (-1, 1):
+        for sz in (-1, 1): lathe(WOODD, [(0.0, 0.0), (0.2, 0.0), (0.3, 0.18), (0.22, 0.38), (0.28, 0.5), (0.0, 0.5)], M @ Tr(sx * (hw - 0.3), 0, sz * (hd - 0.3)), segs=14)
+def attic_door_left(model='hx_atticDoorLeft', M=None):
+    _panel_door(model, ATTIC_W['door_w'], ATTIC_W['door_h'], 0.18, WOOD2, WOODD, ATTIC_W['door_w'] - 0.3, M, handle_y=3.4, depth=0.08)
+def attic_door_right(model='hx_atticDoorRight', M=None):
+    _panel_door(model, -ATTIC_W['door_w'], ATTIC_W['door_h'], 0.18, WOOD2, WOODD, -ATTIC_W['door_w'] + 0.3, M, handle_y=3.4, depth=0.08)
+HIDE['atticWardrobe'] = {
+    'size': ATTIC_W['size'], 'hit': [(-3.0, 0, -1.5, 3.0, 7.6, 1.5)],
+    'parts': [{'template': 'hx_atticDoorLeft', 'at': (-2.96, 0.72, 1.3), 'axis': (0, 1, 0), 'open_deg': -100},
+              {'template': 'hx_atticDoorRight', 'at': (2.96, 0.72, 1.3), 'axis': (0, 1, 0), 'open_deg': 100}],
+    'spots': [{'pose': 'stand', 'scale': 0.85, 'inside': (-2.7, 0.7, -1.35, 2.7, 6.3, 1.25), 'peek': (0.0, 4.5, 1.5), 'door': ['hx_atticDoorLeft', 'hx_atticDoorRight']}],
+}
+
+def dress_form(M):
+    """a dress form 5.6 tall (decoration, no hide): a tripod of legs on small feet, a turned pole, an oval linen torso
+    (hips, waist, bust, shoulders), a wooden neck cap"""
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + math.pi / 2
+        rod(WOODD, (0.0, 1.0, 0.0), (1.05 * math.cos(a), 0.14, 1.05 * math.sin(a)), 0.11, M, segs=10)
+        ball(WOODD, 1.05 * math.cos(a), 0.14, 1.05 * math.sin(a), 0.16, M)
+    _lathe_s(WOODD, [(0.0, 0.85), (0.24, 0.85), (0.24, 1.0), (0.17, 1.15), (0.13, 1.3), (0.13, 2.7), (0.0, 2.7)], M, segs=32)
+    key = [(0.2, 2.6), (0.62, 2.68), (0.78, 3.0), (0.74, 3.25), (0.6, 3.6), (0.62, 3.85), (0.74, 4.15), (0.8, 4.45), (0.72, 4.72), (0.5, 4.9), (0.22, 5.0), (0.12, 5.02)]
+    rings = []                                                                                               # (a Catmull-Rom curve through the
+    P = [key[0]] + key + [key[-1]]                                                                           #  keys, four rings a step: no kinks)
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for f in (0.0, 0.25, 0.5, 0.75):
+            rings.append(tuple(0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * f + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * f * f
+                                      + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * f ** 3) for c in (0, 1)))
+    rings.append(key[-1])
+    ell = lambda r, y: [(r * math.cos(2 * math.pi * k / 40), y, 0.72 * r * math.sin(2 * math.pi * k / 40)) for k in range(40)]   # (true ellipses)
+    _loft_s('c9b9a4', [ell(r, y) for (r, y) in rings], M)
+    _lathe_s(WOODD, [(0.0, 4.98), (0.22, 4.98), (0.2, 5.1), (0.17, 5.3), (0.21, 5.38), (0.24, 5.44), (0.2, 5.53), (0.12, 5.58), (0.0, 5.6)], M, segs=36)
+
+def _carton(x, y, z, w, h, d, yaw, M, col):
+    Mb = M @ Tr(x, y, z) @ Ry(D(yaw))
+    B(col, -w / 2, 0.0, -d / 2, w / 2, h, d / 2, Mb, bev=0.06)
+    B(DARK, -0.015, h - 0.01, -d / 2 + 0.05, 0.015, h + 0.004, d / 2 - 0.05, Mb, bev=0.0)                      # the flaps' seam
+    B(TAPEB, -0.2, h - 0.01, -d / 2 - 0.015, 0.2, h + 0.015, d / 2 + 0.015, Mb, bev=0.005)                     # the tape along the seam
+    for sz in (-1, 1): B(TAPEB, -0.2, h - 0.75, sz * d / 2 - (0.015 if sz < 0 else -0.015), 0.2, h, sz * d / 2 + (0.0 if sz < 0 else 0.0), Mb, bev=0.005)   # and down both faces
+def box_stacks(M):
+    """two stacks of old cartons with a body-wide gap between them (the gap spot): 3 and 4 boxes of differing sizes, a
+    little out of square, the top box of the right stack a lidded one"""
+    for (sx, rows) in ((-1, [(3.0, 2.2, 2.6, 4), (2.6, 1.8, 2.3, -6), (2.2, 1.6, 2.0, 9)]),
+                       (1, [(2.8, 2.0, 2.6, -3), (2.8, 2.0, 2.4, 5), (2.0, 1.4, 1.8, -8), (1.6, 1.1, 1.5, 12)])):
+        y = 0.0
+        for i, (w, h, d, yaw) in enumerate(rows):
+            _carton(sx * (1.3 + w / 2), y, 0.0, w, h, d, yaw, M, CARDB if i % 2 == 0 else CARDB2)
+            y += h - 0.05                                                                                    # (each box seated into the one below)
+HIDE['boxStacks'] = {'size': (8.6, 6.5, 2.6), 'hit': [(-4.35, 0, -1.4, -1.25, 5.6, 1.4), (1.25, 0, -1.4, 4.2, 6.5, 1.4)], 'parts': [],
+                     'spots': [{'pose': 'stand', 'scale': 0.85, 'inside': (-1.2, 0.0, -1.2, 1.2, 5.4, 1.2), 'peek': (0.0, 4.6, 1.25), 'door': [], 'gap': True}]}
+
 # ================================================================ the tables hunt-mode reads
 DRAW_HIDE = {'wardrobeHide': wardrobe, 'baseRun': base_run, 'baseSink': base_sink, 'baseCorner': base_corner, 'baseBar': base_bar,
              'dresserHide': dresser, 'linenTower': linen, 'hamper': hamper, 'trunk': trunk, 'windowBench': bench,
-             'wickerChest': wicker, 'storageCrate': crate, 'dishwasher': dishwasher}
+             'wickerChest': wicker, 'storageCrate': crate, 'dishwasher': dishwasher,
+             'poolBooth': booth, 'doghouse': doghouse, 'furnace': furnace, 'boiler': boiler, 'arcadeHide': arcade,
+             'atticWardrobe': attic_wardrobe, 'dressForm': dress_form, 'boxStacks': box_stacks}
 HIDE_KEYS = {'wardrobeHide': 'wardrobe', 'baseRun': 'baseRun', 'baseSink': 'baseSink', 'baseCorner': 'baseCorner', 'baseBar': 'baseBar',
              'dresserHide': 'dresser', 'linenTower': 'linen', 'hamper': 'hamper', 'trunk': 'trunk', 'windowBench': 'bench',
-             'wickerChest': 'wicker', 'storageCrate': 'crate', 'dishwasher': 'dishwasher'}
+             'wickerChest': 'wicker', 'storageCrate': 'crate', 'dishwasher': 'dishwasher',
+             'poolBooth': 'booth', 'doghouse': 'doghouse', 'furnace': 'furnace', 'boiler': 'boiler', 'arcadeHide': 'arcade',
+             'atticWardrobe': 'atticWardrobe', 'boxStacks': 'boxStacks', 'tubCurtain': 'tub'}
 TEMPLATES_HIDE = ('hx_wardrobeLeft', 'hx_wardrobeRight', 'hx_baseDoorLeft', 'hx_baseDoorRight', 'hx_barDoorLeft', 'hx_barDoorRight',
-                  'hx_dresserDrawerLow', 'hx_linenDoor', 'hx_hamperLid', 'hx_trunkLid', 'hx_benchLid', 'hx_wickerLid', 'hx_crateLid', 'hx_dishDoor')
+                  'hx_dresserDrawerLow', 'hx_linenDoor', 'hx_hamperLid', 'hx_trunkLid', 'hx_benchLid', 'hx_wickerLid', 'hx_crateLid', 'hx_dishDoor',
+                  'hx_boothDoor', 'hx_arcadeBack', 'hx_tubCurtain', 'hx_tubCurtainOpen', 'hx_atticDoorLeft', 'hx_atticDoorRight')
 assert not any(n[-1].isdigit() for n in TEMPLATES_HIDE + tuple(DRAW_HIDE)), 'a name ends in a digit'
 
 def templates_hide():
     """every moving part, SHUT, at its own origin (its hinge or slide start)"""
     wardrobe_left(); wardrobe_right(); base_door_left(); base_door_right(); bar_door_left(); bar_door_right()
     dresser_drawer(); linen_door(); hamper_lid(); trunk_lid(); bench_lid(); wicker_lid(); crate_lid(); dishwasher_door()
+    booth_door(); arcade_back(); tub_curtain(); tub_curtain_open(); attic_door_left(); attic_door_right()
 
 def _fits(inside):
     """the body scale each pose would get in this box with hunt-mode's fit numbers (R15 2.4 x 5.3 x 1.2 at scale 1,
