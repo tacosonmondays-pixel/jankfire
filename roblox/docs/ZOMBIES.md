@@ -908,3 +908,32 @@ segments and a faint emission; boxes pre-filled with :Emit so nothing fades up).
   queued: more z-fix passes for the school and the mirrors (and anything else hung on a wall's hit-box face) onto the
   finish; upload through `rooftop-models\school2b` (the vehicles session's route: open_cloud_invoke POST
   /assets/v1/assets, creator 2833796200, then GET the operation).
+
+### 4.23 Stage 4, part A: harder rounds, infection, no grapple, the last few outlined (3 Dec; place version 1726)
+The owner's 3 Dec list via main (plan: side-session-notes/<main>/zombies-plan-3dec.md, approved as written).
+- **HP ramp:** ZM.hp is 40 at round 1 (one revolver tap), +30 a round to 280 at round 9, then +10% a round: 799 at 20,
+  2072 at 30 (was +22 and +9%: 556 and 1318). Specials and bosses are multiples of it.
+- **Infection** (server/ZombieInfect.luau, ZM.INF): a claw hit adds 4% (a zombie of size 1.3 or more: 8), capped at 100.
+  From 20% it bites, scaling up to 100%:
+  - ZombiesClient slows your run up to 35% (Body.zm, which Move.client folds into its speed);
+  - HP drains 0.5 to 4 a second (never under 10 from infection alone);
+  - regen only heals you up to max x (1 - 0.7 x the bite), 30% at 100, and slower. The first build only slowed regen,
+    and regen's 25 a second put a full bar straight back: tested, the bite never showed. Now at 80%: 97, 94, 91, 88,
+    85, 81 over six seconds.
+  - A down keeps it; a bleed-out comes back at half; ZombieInfect.cure takes it off (part B's meds and antibodies).
+  - The player's ZmInf is the meter beside the HP bar (client/ZombieInfect.client.luau): a mark and the %, green, amber
+    from 20, red from 70, a swell on each hit. Test ops: JankZombies "inf" <name> <% | "cure">, "infs".
+- **No grapple in a game:** NoGrapple on every player at the start, off at the stop (HOUSE HUNT's switch:
+  Move.client and Main.server refuse). FightHud drops the grapple's key hint while it's on. E is free for part B's
+  supplies.
+- **The last few:** with nothing left to spawn and 3 or fewer alive, one not hurt for 20 s gets an orange Highlight
+  everyone sees through walls; hitting it takes it off; it comes back if they lose it again (ZM.LAST).
+- **The school's rooms:** the Book Room is furnished (shelves, crates, a cart). The music room is refitted with big
+  pieces (main and the owner: "fill big rooms with big things"):
+  - three tiers of risers in a U round a conductor's podium, 28 chairs and music stands on them;
+  - a grand piano with its lid up, and a drum kit on its own platform;
+  - instrument cases (two double bass, a tuba) and acoustic panels on the long walls;
+  - a cage of stacked chairs and a rolling whiteboard (blank).
+  The new props are in school_props.py (m_podium, m_grandpiano, m_drums, m_mstand, m_icase, m_apanel, m_cage, m_wboard).
+  Patch kit r2 is 76132705733201 (W.PATCHES), with W.solid for the hit boxes. Layout checks: PROBLEMS 0, every room
+  reached, PROP PROBLEMS 0; the gym doorway and the window lanes stay clear.

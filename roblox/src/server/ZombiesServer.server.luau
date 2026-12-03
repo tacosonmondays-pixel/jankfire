@@ -19,3 +19,5 @@ require(script.Parent:WaitForChild("ZombieLight")).install(Zombies)
 -- (27 Nov 2026: the briefing between the intro's static and its school shot: a starting sidearm and a passive each;
 -- after the lights, its hooks chain on)
 require(script.Parent:WaitForChild("ZombieBrief")).install(Zombies)
+-- (3 Dec 2026: infection, no grapple in a game, the last few zombies outlined; after the briefing, its hooks chain on)
+require(script.Parent:WaitForChild("ZombieInfect")).install(Zombies)

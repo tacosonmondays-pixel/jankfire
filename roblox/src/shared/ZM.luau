@@ -32,9 +32,11 @@ function ZM.count(r: number, players: number): number
 	local solo = if r <= 5 then ({ 6, 9, 13, 18, 24 })[r] else 24 + (r - 5) * 3
 	return math.floor(solo * (1 + 0.75 * (math.clamp(players, 1, 4) - 1)) + 0.5)
 end
--- their HP: one revolver shot in round 1, +22 a round to round 9, then +9% a round
+-- their HP: one revolver shot in round 1, +30 a round to round 9, then +10% a round. (3 Dec 2026, the owner: "can zombies
+-- have increasing hp": it ramped, slowly in the middle: +22 and +9% made 216 at round 9, 556 at 20, 1318 at 30; now 280,
+-- 799 and 2072. the specials and bosses are multiples of it)
 function ZM.hp(r: number): number
-	return if r <= 9 then 40 + 22 * (r - 1) else math.floor(216 * 1.09 ^ (r - 9) + 0.5)
+	return if r <= 9 then 40 + 30 * (r - 1) else math.floor(280 * 1.10 ^ (r - 9) + 0.5)
 end
 function ZM.maxAlive(players: number): number
 	return ZM.R.maxAlive or math.min(24, 14 + 6 * (math.max(1, players) - 1))
@@ -55,6 +57,20 @@ end
 -- the colours (the owner, 20 Nov 2026: coloured dummies for now): shambler green, runner amber, sprinter red
 ZM.GAIT_COLOR = { [0] = Color3.fromHex("8fd14f"), [1] = Color3.fromHex("ffb347"), [2] = Color3.fromHex("ff5a3a") }
 ZM.GAIT_NAME = { [0] = "Shambler", [1] = "Runner", [2] = "Sprinter" }
+-- INFECTION (3 Dec 2026, the owner: "If you get hit you'll have an infection number like radiation from fallout as it
+-- gets higher you move slower take damage over time which increases the higher your infection percentage, getting knocked
+-- does not remove it!"): the % a claw hit adds (heavy: a zombie of size 1.3 or more, the Chonk and the bosses), up to
+-- 100. from `from` % to 100 it bites harder and harder: runs `slow` slower at most, hurts dot0..dot1 HP a second (never
+-- under `floor` HP from it alone), and regen heals you only up to (1 - cap x the bite) of your HP, and slower (at 100%:
+-- to 30%, none faster than the bite takes). a bleed-out comes back at half; meds take `meds` off, antibodies all of it.
+-- server/ZombieInfect.luau
+ZM.INF = { claw = 4, heavy = 8, from = 20, slow = 0.35, dot0 = 0.5, dot1 = 4, floor = 10, meds = 25, cap = 0.7 }
+function ZM.infK(pct: number): number return math.clamp((pct - ZM.INF.from) / (100 - ZM.INF.from), 0, 1) end
+function ZM.infSlow(pct: number): number return 1 - ZM.INF.slow * ZM.infK(pct) end
+-- THE LAST FEW (3 Dec 2026, the owner: "last few zombies if they can't be found are highlighted"): with nothing left to
+-- spawn and at most `n` alive, one not hurt for `quiet` s gets an outline everyone sees through walls
+ZM.LAST = { n = 3, quiet = 20, color = Color3.fromHex("ff9a3c") }
+
 -- claw damage: 15 in round 1, +1 a round, 34 at most
 function ZM.claw(r: number): number
 	local R = ZM.R

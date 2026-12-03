@@ -785,7 +785,7 @@ if hint then
 		local item = Items.list[lp:GetAttribute("Item") :: any]
 		if item and item.live then key2(B.label("item"), string.lower(item.name)) end
 		for _, p in { { B.label("loadout"), "loadout" }, { B.label("fire"), "fire" }, { B.label("aim"), "aim / parry" }, { B.label("reload"), "reload" }, { B.label("sprint"), "run" },
-			{ B.label("crouch"), "slide" }, { "hold " .. B.label("grapple"), "grapple" }, { B.label("camera"), "camera" }, { "hold " .. B.label("keys"), "show keys" } } do
+			{ B.label("crouch"), "slide" }, { if lp:GetAttribute("NoGrapple") == true then "" else "hold " .. B.label("grapple"), "grapple" }, { B.label("camera"), "camera" }, { "hold " .. B.label("keys"), "show keys" } } do
 			key2(p[1], p[2])
 		end
 		local line = hint :: TextLabel
@@ -794,6 +794,7 @@ if hint then
 	keysLine()
 	lp:GetAttributeChangedSignal("Loadout"):Connect(keysLine)
 	lp:GetAttributeChangedSignal("Item"):Connect(keysLine)
+	lp:GetAttributeChangedSignal("NoGrapple"):Connect(keysLine) -- (3 Dec 2026: zombies and HOUSE HUNT have no grapple)
 	Settings.onAny(function(k: string) if string.sub(k, 1, 5) == "bind." then keysLine() end end)
 	task.spawn(function() -- (and when a controller is picked up or put down)
 		local okP, P = pcall(require, script.Parent:WaitForChild("Pad", 10))

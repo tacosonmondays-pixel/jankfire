@@ -788,20 +788,45 @@ for z in (-80, -70, -60):
     for (x0, x1) in ((70, 96), (106, 134)):
         F('computers', (x0 + x1) / 2, z, 'U', x1 - x0, 2.7, 3.2, face='n')
 F('desk_big', 72, -52, 'U', 9.0, 2.6, 3.6, face='s')
-# ---- the music room: the piano, the drum riser, chairs
-F('piano', 150, 66, 'U', 6.0, 4.2, 3.0, face='w')
-F('riser', 112, 90, 'U', 24.0, 1.0, 8.0)
-for (x, z) in ((98, 72), (104, 70), (110, 69), (116, 69), (122, 70), (128, 72), (100, 80), (108, 78), (116, 78), (124, 80)):
-    F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', face='s')
-F('cabinet', 66, 82, 'U', 2.0, 6.0, 12.0)
-# (3 Dec 2026, main and the owner: the walk-through found its west third bare. the doorway from the gym (z 56, x 64..76),
-#  the windows' insides (x 88 and 136 at z 96, z 76 at x 160) and the chairs' arc stay clear)
-F('board', 64.7, 67, 'U', 0.4, 6.0, 10.0, y=LV['U'] + 3.5, solid=False, face='e')
+# ---- the music room (3 Dec 2026, main and the owner: "fill big rooms with big things, not more small props"; the
+#      walk-through found it bare): three tiers of risers in a U round a conductor's podium, chairs and music stands on
+#      them facing it, a grand piano with its lid up, a drum kit on its own platform, instrument cases, acoustic panels
+#      on the long walls, a cage of stacked chairs, a rolling whiteboard (blank). Clear: the doorway from the gym (z 56,
+#      x 64..76), the window lanes (x 84..92 and 132..140 behind the back tiers, the In spots at z ~92; x 154..160 at
+#      z 72..80 by the east window). The tiers step 1 stud at a time (the nav takes 1.6)
+UL = LV['U']
+F('board', 64.7, 67, 'U', 0.4, 6.0, 10.0, y=UL + 3.5, solid=False, face='e')
 F('teacherdesk', 70.5, 72, 'U', 3.6, 2.6, 7.0, face='e')
-F('riser', 84, 80, 'U', 12.0, 1.0, 8.0)
 F('lockers', 75, 95.2, 'U', 18.0, 6.5, 1.6, face='n')
 F('shelf', 158.8, 88, 'U', 2.4, 8.0, 12.0)
 F('cubbies', 138, 57.2, 'U', 10.0, 4.0, 1.6, face='s')
+F('podium', 112, 62, 'U', 3.4, 0.9, 3.4, face='s')
+for (cx, cz, sx, h, sz, face) in ((112, 80, 40.0, 1.0, 4.0, 'n'), (112, 84, 48.0, 2.0, 4.0, 'n'), (112, 88, 40.0, 3.0, 4.0, 'n'),
+                                  (94, 72, 4.0, 1.0, 12.0, 'e'), (90, 74, 4.0, 2.0, 16.0, 'e'), (86, 76, 4.0, 3.0, 20.0, 'e'),
+                                  (130, 72, 4.0, 1.0, 12.0, 'w'), (134, 74, 4.0, 2.0, 16.0, 'w'), (138, 76, 4.0, 3.0, 20.0, 'w')):
+    F('riser', cx, cz, 'U', sx, h, sz, face=face)
+# the players' chairs and stands on the tiers, all facing the podium (a stand 1.8 studs in front of each chair)
+for (h, z, xs) in ((1.0, 80.4, (100, 106, 112, 118, 124)), (2.0, 84.8, (94, 101, 108, 116, 123, 130)), (3.0, 88.6, (97, 104, 112, 120, 127))):
+    for x in xs:
+        F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', y=UL + h, face='n')
+        F('mstand', x, z - 1.8, 'U', 1.6, 4.0, 1.0, y=UL + h, solid=False, face='n')
+for (h, x, zs, face, sgn) in ((1.0, 93.6, (69.0, 74.5), 'e', 1), (2.0, 89.6, (70.0, 77.0), 'e', 1), (3.0, 85.6, (70.0, 78.0), 'e', 1),
+                              (1.0, 130.4, (69.0, 74.5), 'w', -1), (2.0, 134.4, (70.0, 77.0), 'w', -1), (3.0, 138.4, (70.0, 78.0), 'w', -1)):
+    for z in zs:
+        F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', y=UL + h, face=face)
+        F('mstand', x + 1.8 * sgn, z, 'U', 1.0, 4.0, 1.6, y=UL + h, solid=False, face=face)
+F('grandpiano', 148, 70, 'U', 8.0, 3.4, 5.5, face='w')
+F('riser', 72, 85, 'U', 12.0, 1.0, 12.0, face='e')                                   # the drum platform
+F('drums', 72, 85, 'U', 6.0, 3.6, 7.0, y=UL + 1.0, face='e')
+F('icase', 82, 57.4, 'U', 2.4, 7.2, 1.6, face='s', case='bass')
+F('icase', 85.4, 57.4, 'U', 2.4, 7.2, 1.6, face='s', case='bass')
+F('icase', 89.8, 57.8, 'U', 3.6, 4.4, 2.4, face='s', case='tuba')
+for x in (100, 112, 124, 150):
+    F('apanel', x, 56.75, 'U', 5.0, 9.0, 0.5, y=UL + 2.5, face='s')
+for x in (100, 112, 124, 148):
+    F('apanel', x, 95.25, 'U', 5.0, 9.0, 0.5, y=UL + 2.5, face='n')
+F('cage', 155, 60.5, 'U', 8.0, 7.5, 7.0, face='w')
+F('wboard', 101, 60.5, 'U', 8.0, 7.4, 1.6, face='s')
 # ---- the book room (3 Dec 2026: it was empty): two rows of shelves down the middle, a wall of shelving, boxes of books,
 #      a cart and a cabinet by the doorway (z -48, x 47..57); 5-stud aisles
 F('bookshelf', 47, -70, 'U', 2.2, 7.0, 22.0)

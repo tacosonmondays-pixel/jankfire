@@ -1248,6 +1248,148 @@ def m_unknown(f, it):
     f.box('b8b1a3', -f.W / 2, -0.05, -f.D / 2, f.W / 2, f.H, f.D / 2, bev=0.15)
 
 
+# ---- the music room's big pieces (3 Dec 2026, main and the owner: "fill big rooms with big things, not more small
+#      props"): the conductor's podium, a grand piano with its lid up, a drum kit, music stands, instrument cases,
+#      acoustic panels, a cage of stacked chairs, a rolling whiteboard (blank)
+SHELL, CHROME, CYMBAL, CASE = '5e3236', 'c8ccd0', 'b89a52', '2a2c30'
+
+
+def m_podium(f, it):
+    """a conductor's box: a low step with a rail round the back and the sides"""
+    W, D, H = f.W, f.D, f.H
+    f.box(WOOD_D, -W / 2, -0.05, -D / 2, W / 2, H - 0.12, D / 2, bev=0.06)
+    f.box(WOOD_L, -W / 2 + 0.06, H - 0.14, -D / 2 + 0.06, W / 2 - 0.06, H, D / 2 - 0.06, bev=0.03)
+    for (u, w) in ((-W / 2 + 0.2, -D / 2 + 0.2), (W / 2 - 0.2, -D / 2 + 0.2), (-W / 2 + 0.2, D / 2 - 0.6), (W / 2 - 0.2, D / 2 - 0.6)):
+        f.cyl(METAL_D, u, H, w, 0.09, 2.6, segs=6, bev=0)
+    f.cylu(METAL_D, -W / 2 + 0.2, W / 2 - 0.2, H + 2.6, -D / 2 + 0.2, 0.1, segs=6)
+    f.cylw(METAL_D, -D / 2 + 0.2, D / 2 - 0.6, H + 2.6, -W / 2 + 0.2, 0.1, segs=6)
+    f.cylw(METAL_D, -D / 2 + 0.2, D / 2 - 0.6, H + 2.6, W / 2 - 0.2, 0.1, segs=6)
+
+
+def m_grandpiano(f, it):
+    """a grand piano, the keys toward the front (+w), its lid propped up on the long side (u+), a bench"""
+    W, D, H = f.W, f.D, f.H          # W across the keys, D front to tail
+    body = '23242a'
+    k0 = D / 2 - 1.0                 # the keyboard's back edge
+    f.box(body, -W / 2, H - 1.2, -D / 2 + 1.6, W / 2, H, k0, bev=0.18, segs=2)               # the case, wide part
+    f.box(body, -W / 2, H - 1.2, -D / 2, W / 2 - 1.6, H, -D / 2 + 1.7, bev=0.35, segs=2)     # its rounded tail
+    f.box(body, -W / 2, H - 1.35, k0 - 0.1, W / 2, H - 0.55, D / 2 - 0.1, bev=0.08)          # the key bed
+    f.box(WHITE, -W / 2 + 0.35, H - 0.6, k0, W / 2 - 0.35, H - 0.45, D / 2 - 0.25, bev=0.02)  # the keys
+    for k in range(16):
+        u = -W / 2 + 0.5 + k * (W - 1.0) / 16
+        if k % 7 in (2, 6): continue
+        f.box(BLACK, u, H - 0.46, k0, u + 0.16, H - 0.33, k0 + 0.45, bev=0)
+    for (u, w) in ((-W / 2 + 0.5, D / 2 - 0.6), (W / 2 - 0.5, D / 2 - 0.6), (-W / 2 + 1.0, -D / 2 + 1.0)):
+        f.cyl(body, u, -0.05, w, 0.28, H - 1.15, segs=8, bev=0.04, r2=0.2)                  # the legs
+    f.box(BRASS, -0.5, 0.25, -D / 2 + 2.6, 0.5, 0.4, -D / 2 + 3.0, bev=0)                    # the pedals
+    f.cyl(body, 0, 0.3, -D / 2 + 2.8, 0.12, H - 1.5, segs=6, bev=0)
+    # the lid: hinged along u+, up 38 degrees, a prop stick under it
+    a = math.radians(38)
+    L = W - 1.2
+    f.rbox(body, W / 2 - 0.15 - math.cos(a) * L / 2, H + math.sin(a) * L / 2, -0.2, L, 0.12, D - 2.4, roll=a, bev=0.04)
+    f.rbox(METAL_D, -W / 2 + 1.4, H + 0.9, -0.2, 0.12, 1.9, 0.12, roll=math.radians(-12), bev=0)
+    # the bench
+    f.box(body, -1.4, 1.5, D / 2 + 0.8, 1.4, 1.85, D / 2 + 2.0, bev=0.08)
+    f.legs(body, -1.3, D / 2 + 0.9, 1.3, D / 2 + 1.9, 1.55, t=0.22)
+
+
+def m_drums(f, it):
+    """a drum kit facing front (+w): the bass drum, two toms on it, a floor tom, the snare, the hi-hat, two cymbals,
+    the drummer's stool behind"""
+    w0 = 0.6
+    f.cylw(SHELL, w0 - 0.9, w0 + 0.9, 1.25, 0, 1.25, segs=16, bev=0.06)                    # the bass drum on its side
+    f.cylw(WHITE, w0 + 0.9, w0 + 0.98, 1.25, 0, 1.1, segs=16, bev=0.02)                    # its front head
+    for (u, r) in ((-0.75, 0.55), (0.75, 0.6)):                                             # the rack toms
+        f.cyl(SHELL, u, 2.6, w0 - 0.2, r, 0.75, segs=12, bev=0.04)
+        f.cyl(CHROME, u, 3.33, w0 - 0.2, r - 0.04, 0.05, segs=12, bev=0)
+    f.cyl(SHELL, 2.2, 0.9, w0 - 1.3, 0.75, 1.2, segs=12, bev=0.04)                         # the floor tom
+    for (du, dw) in ((0.6, 0.4), (-0.6, 0.4), (0, -0.7)):
+        f.cyl(CHROME, 2.2 + du, -0.05, w0 - 1.3 + dw, 0.06, 1.0, segs=6, bev=0)
+    f.cyl(CHROME, -1.9, -0.05, w0 - 1.2, 0.07, 2.2, segs=6, bev=0)                         # the snare's stand
+    f.cyl(SHELL, -1.9, 2.1, w0 - 1.2, 0.6, 0.5, segs=12, bev=0.03)                         # the snare
+    f.cyl(CHROME, -1.9, 2.58, w0 - 1.2, 0.56, 0.04, segs=12, bev=0)
+    for (u, w, h, r) in ((-2.9, w0 - 0.4, 3.4, 0.75), (-1.6, w0 + 0.7, 4.6, 1.0), (2.6, w0 + 0.3, 4.9, 1.1)):  # hi-hat, crash, ride
+        f.cyl(CHROME, u, -0.05, w, 0.06, h, segs=6, bev=0)
+        f.cyl(CYMBAL, u, h - 0.02, w, r, 0.05, segs=16, bev=0, r2=r * 0.3)
+    f.cyl(CASE, 0.3, -0.05, w0 - 2.4, 0.12, 1.5, segs=6, bev=0)                            # the stool
+    f.cyl(CASE, 0.3, 1.45, w0 - 2.4, 0.6, 0.3, segs=12, bev=0.08)
+
+
+def m_mstand(f, it):
+    """a music stand facing front (+w): three feet, a pole, the tilted desk"""
+    H = f.H
+    for a in (0, 2.1, 4.2):
+        f.rbox(METAL_D, math.sin(a) * 0.45, 0.06, math.cos(a) * 0.45, 0.1, 0.1, 0.9, yaw=a, bev=0)
+    f.cyl(METAL_D, 0, 0, 0, 0.06, H - 0.6, segs=6, bev=0)
+    f.rbox(METAL_D, 0, H - 0.35, 0.05, 1.6, 1.0, 0.07, pitch=math.radians(-28), bev=0.02)
+    f.rbox(METAL_D, 0, H - 0.82, 0.3, 1.6, 0.08, 0.22, bev=0)
+
+
+def m_icase(f, it):
+    """a hard instrument case standing on end: 'bass' (tall, a waisted body and a neck) or 'tuba' (a big rounded box)"""
+    W, D, H = f.W, f.D, f.H
+    kind = it[8].get('case', 'bass')
+    if kind == 'tuba':
+        f.box(CASE, -W / 2, -0.05, -D / 2, W / 2, H, D / 2, bev=0.55, segs=3)
+        f.box(METAL_D, -0.5, H - 0.05, -0.15, 0.5, H + 0.18, 0.15, bev=0.05)               # the handle
+        f.box(CHROME, -W / 2 + 0.2, H * 0.55, D / 2 - 0.02, -W / 2 + 0.5, H * 0.55 + 0.35, D / 2 + 0.05, bev=0)
+    else:
+        f.box(CASE, -W / 2, -0.05, -D / 2, W / 2, H * 0.62, D / 2, bev=0.5, segs=3)        # the body
+        f.box(CASE, -W / 2 + 0.35, H * 0.58, -D / 2 + 0.15, W / 2 - 0.35, H * 0.72, D / 2 - 0.15, bev=0.35, segs=2)  # its shoulders
+        f.box(CASE, -0.42, H * 0.7, -D / 2 + 0.25, 0.42, H, D / 2 - 0.25, bev=0.3, segs=2)  # the neck
+        f.box(METAL_D, -0.35, H * 0.4, D / 2 - 0.02, 0.35, H * 0.45, D / 2 + 0.12, bev=0.03)
+
+
+def m_apanel(f, it):
+    """an acoustic panel on the wall: a fabric face in a thin frame"""
+    W, D, H = f.W, f.D, f.H
+    f.box('4c5258', -W / 2, 0, -D / 2, W / 2, H, D / 2 - 0.12, bev=0.05)
+    f.box('6b7078', -W / 2 + 0.2, 0.2, D / 2 - 0.15, W / 2 - 0.2, H - 0.2, D / 2, bev=0.08, segs=2)
+
+
+def m_cage(f, it):
+    """a wire storage cage of stacked chairs: corner posts, rails, bars every 0.8, three stacks inside"""
+    W, D, H = f.W, f.D, f.H
+    for (u, w) in ((-W / 2, -D / 2), (W / 2 - 0.2, -D / 2), (-W / 2, D / 2 - 0.2), (W / 2 - 0.2, D / 2 - 0.2)):
+        f.box(METAL_D, u, -0.05, w, u + 0.2, H, w + 0.2, bev=0)
+    for v in (0.1, H / 2, H - 0.15):
+        f.cylu(METAL_D, -W / 2, W / 2, v, -D / 2 + 0.1, 0.07, segs=6)
+        f.cylu(METAL_D, -W / 2, W / 2, v, D / 2 - 0.1, 0.07, segs=6)
+        f.cylw(METAL_D, -D / 2, D / 2, v, -W / 2 + 0.1, 0.07, segs=6)
+        f.cylw(METAL_D, -D / 2, D / 2, v, W / 2 - 0.1, 0.07, segs=6)
+    nu, nw = int(W / 0.8), int(D / 0.8)
+    for k in range(1, nu):
+        u = -W / 2 + k * W / nu
+        for w in (-D / 2 + 0.1, D / 2 - 0.1):
+            f.box(STEEL, u - 0.03, 0.1, w - 0.03, u + 0.03, H - 0.15, w + 0.03, bev=0)
+    for k in range(1, nw):
+        w = -D / 2 + k * D / nw
+        for u in (-W / 2 + 0.1, W / 2 - 0.1):
+            f.box(STEEL, u - 0.03, 0.1, w - 0.03, u + 0.03, H - 0.15, w + 0.03, bev=0)
+    f.box(METAL_D, -W / 2, H - 0.12, -D / 2, W / 2, H, D / 2, bev=0)                       # the top mesh plate
+    for su in (-W / 3, 0, W / 3):                                                          # the stacks
+        for k in range(7):
+            v = k * 0.62
+            f.box(f.K_ACC, su - 0.95, v + 0.45, -0.95, su + 0.95, v + 0.6, 0.95, bev=0.05)
+            f.box(f.K_ACC, su - 0.85, v + 0.6, -0.95, su + 0.85, v + 1.05, -0.8, bev=0.04)
+        f.box(METAL_D, su - 0.95, -0.05, -0.9, su - 0.8, 4.4, 0.9, bev=0)
+        f.box(METAL_D, su + 0.8, -0.05, -0.9, su + 0.95, 4.4, 0.9, bev=0)
+
+
+def m_wboard(f, it):
+    """a rolling whiteboard (blank) facing front (+w): two side frames on caster feet, the board, a pen tray"""
+    W, D, H = f.W, f.D, f.H
+    for s in (-1, 1):
+        u = s * (W / 2 - 0.15)
+        f.box(METAL_D, u - 0.12, 0.35, -0.12, u + 0.12, H, 0.12, bev=0)
+        f.box(METAL_D, u - 0.15, 0.3, -D / 2, u + 0.15, 0.5, D / 2, bev=0.03)
+        for w in (-D / 2 + 0.25, D / 2 - 0.25):
+            f.cyl(CASE, u, -0.05, w, 0.18, 0.35, segs=8, bev=0.04)
+    f.box(STEEL, -W / 2 + 0.3, H - 4.8, -0.12, W / 2 - 0.3, H - 0.2, 0.12, bev=0.06)       # the frame
+    f.box('f1f1ec', -W / 2 + 0.45, H - 4.65, 0.1, W / 2 - 0.45, H - 0.35, 0.16, bev=0.02)  # the board, blank
+    f.box(STEEL, -W / 2 + 0.6, H - 4.95, 0.1, W / 2 - 0.6, H - 4.8, 0.45, bev=0.02)        # the tray
+
+
 MODELS = {
     'desk': m_desk, 'teacherdesk': m_teacherdesk, 'board': m_board, 'cubbies': m_cubbies, 'flag': m_flag,
     'stalls': m_stalls, 'sinks': m_sinks, 'mirror': m_mirror, 'reception': m_reception, 'pillar': m_pillar,
@@ -1262,6 +1404,8 @@ MODELS = {
     'globe': m_globe, 'arttable': m_arttable, 'easel': m_easel, 'kiln': m_kiln, 'drying': m_drying,
     'counter': m_counter, 'chair': m_chair, 'filing': m_filing, 'bigdesk': m_bigdesk, 'bigchair': m_bigchair,
     'couch': m_couch, 'coffeetable': m_coffeetable, 'table': m_table, 'computers': m_computers, 'piano': m_piano,
+    'podium': m_podium, 'grandpiano': m_grandpiano, 'drums': m_drums, 'mstand': m_mstand, 'icase': m_icase,
+    'apanel': m_apanel, 'cage': m_cage, 'wboard': m_wboard,
     'riser': m_riser, 'hvac': m_hvac, 'greenhouse': m_greenhouse, 'towerleg': m_towerleg, 'watertank': m_watertank,
     'solar': m_solar, 'skylight': m_skylight, 'dish': m_dish, 'frontdoors': m_frontdoors,
 }

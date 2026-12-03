@@ -551,6 +551,7 @@ local function swipe(g: Game, z: Mob)
 		local cm = call("clawMul", g, t)
 		local zc = call("zClaw", g, z)
 		Fight.hurt(t.f, ZM.claw(g.n) * (if type(cm) == "number" then cm else 1) * (if type(zc) == "number" then zc else 1), z.f, "claw", false, dir * 12 + Vector3.new(0, 6, 0), to)
+		pcall(call, "clawHit", g, t, z) -- (3 Dec 2026: infection, ZombieInfect)
 		return
 	end
 	if not t or not t.f.alive or n < z.nextSwing then return end
