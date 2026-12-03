@@ -631,6 +631,9 @@ HH.WATER = {
 	-- (Freesound 676173 "Ambiance_Fountain_Small_Loop_Stereo" by Nox_Sound, CC0: a close recording of a small fountain,
 	-- made as a loop, 10 s; uploaded 29 Nov as hub_fountain_loop)
 	sound = "rbxassetid://100024139167669",
+	-- (round 2, 3 Dec) the sheets' broken strands and the foam (lip, landing), drawn for it (draw_water2.py)
+	strands = "rbxassetid://108159443817150", foam = "rbxassetid://121811685858598",
+	flow = 1.3, -- (the sheets' TextureSpeed: its sign makes the water run down from the rim; see the round-2 note)
 }
 function HH.fountainWater(K, Ff, fnt)
 	local W, MAT = HH.WATER, K.MAT
@@ -656,17 +659,41 @@ function HH.fountainWater(K, Ff, fnt)
 		b.Parent = fx
 		return b
 	end
-	-- the falling sheets: n non-facing Beams round a rim, their width along the attachments' Y (the rim's tangent), from
-	-- the rim (curving out along its X: outward) down to the water below (arriving along its X: straight down)
-	local SHEET = seq({ { 0, 0.5 }, { 0.12, 0.22 }, { 0.75, 0.3 }, { 1, 0.75 } })
+	-- the falling sheets (round 2, 3 Dec, main: they read "as a clear glass dome or cylinder more than as water ... whiter
+	-- and foamier at the lip where water leaves the dish, streaky and broken in the middle, gaps between sheets, white
+	-- splash or foam where they hit"): n non-facing Beams round a rim, their width along the attachments' Y (the rim's
+	-- tangent), from the rim (curving out along its X: outward) down to the water below (arriving along its X: straight
+	-- down). Each its own width (gaps between them), place, curve and pace (a seeded Random: the same every build), the
+	-- strands texture scrolling down (W.flow), white and nearly solid at the lip, thinning to broken strands, a little
+	-- denser again where it lands; foam puffing off every other lip; foam, splash and ripples where those land
+	local rng = Random.new(29)
+	local SHEET_T = seq({ { 0, 0.04 }, { 0.06, 0.08 }, { 0.2, 0.38 }, { 0.55, 0.5 }, { 0.85, 0.42 }, { 1, 0.85 } })
+	local SHEET_C = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(232, 245, 252)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(205, 232, 245)) })
+	local WHITE = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+	local feet = {}
 	for _, r in { { "High", 14, 2.22, 8.8, 2.75, 6.2, 0.35, 0.9 }, { "Low", 18, 3.95, 6.16, 4.9, 1.6, 0.5, 2.0 } } do
 		local n = r[2]
+		feet[r[1]] = {}
 		for i = 0, n - 1 do
-			local th = (i + 0.5) * 2 * math.pi / n
+			local th = (i + 0.5 + rng:NextNumber(-0.12, 0.12)) * 2 * math.pi / n
 			local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
-			beam(r[1] .. "Sheet", att(r[1] .. "Top" .. i, out * r[3] + Vector3.new(0, r[4], 0), out, tan),
-				att(r[1] .. "Foot" .. i, out * r[5] + Vector3.new(0, r[6], 0), -Vector3.yAxis, tan),
-				2 * r[3] * math.sin(math.pi / n) * 1.05, 2 * r[5] * math.sin(math.pi / n) * 1.05, r[7], r[8], W.sheet, 2.2, 1.3, false, SHEET, 12)
+			local wf = rng:NextNumber(0.6, 0.88)
+			local foot = out * r[5] * rng:NextNumber(0.96, 1.05) + Vector3.new(0, r[6], 0)
+			local b = beam(r[1] .. "Sheet", att(r[1] .. "Top" .. i, out * r[3] + Vector3.new(0, r[4], 0), out, tan), att(r[1] .. "Foot" .. i, foot, -Vector3.yAxis, tan),
+				2 * r[3] * math.sin(math.pi / n) * wf, 2 * r[5] * math.sin(math.pi / n) * wf, r[7] * rng:NextNumber(0.85, 1.15), r[8] * rng:NextNumber(0.9, 1.1),
+				W.strands, 2.2 * rng:NextNumber(0.85, 1.15), W.flow * rng:NextNumber(0.9, 1.12), false, SHEET_T, 12)
+			b.Color = SHEET_C; b.LightEmission = 0.45; b.LightInfluence = 0.3 -- (Play photo: the lip went dark in the shade under the dishes)
+			if i % 2 == 0 then
+				local dir = (out * 0.6 - Vector3.yAxis * 0.8).Unit -- (the lip's foam leaves outward and down)
+				local lip = Instance.new("ParticleEmitter"); lip.Name = "LipFoam"
+				lip.Texture = W.foam; lip.Rate = 3; lip.Lifetime = NumberRange.new(0.3, 0.5); lip.Speed = NumberRange.new(0.5, 1.0)
+				lip.SpreadAngle = Vector2.new(25, 10); lip.Acceleration = Vector3.new(0, -6, 0); lip.EmissionDirection = Enum.NormalId.Top
+				lip.Size = seq({ { 0, 0.32 }, { 1, 0.6 } }); lip.Transparency = seq({ { 0, 0.25 }, { 1, 1 } })
+				lip.Rotation = NumberRange.new(0, 360); lip.Color = WHITE; lip.LightEmission = 0.4; lip.LightInfluence = 0.7
+				lip.Parent = att(r[1] .. "Lip" .. i, out * (r[3] + 0.05) + Vector3.new(0, r[4] - 0.05, 0), tan, dir)
+				table.insert(feet[r[1]], foot)
+			end
 		end
 	end
 	-- the crown jet: six thin streams up off the finial's top and over into the upper dish
@@ -674,7 +701,7 @@ function HH.fountainWater(K, Ff, fnt)
 		local th = i * math.pi / 3 + 0.3
 		local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
 		beam("JetStream", att("JetTop" .. i, Vector3.new(0, 10.05, 0), Vector3.yAxis, tan), att("JetFoot" .. i, out * 1.3 + Vector3.new(0, 8.8, 0), -Vector3.yAxis, tan),
-			0.1, 0.16, 1.4, 0.9, W.sheet, 1.2, 1.6, true, seq({ { 0, 0.35 }, { 0.8, 0.35 }, { 1, 0.8 } }), 10)
+			0.1, 0.16, 1.4, 0.9, W.strands, 1.2, W.flow * 1.25, true, seq({ { 0, 0.3 }, { 0.8, 0.35 }, { 1, 0.8 } }), 10).Color = WHITE
 	end
 	-- light moving on the still water: two flat Beams crossing each surface, drifting slowly (their corners under the stone)
 	for _, sf in { { "Basin", 12.4, 1.62, 6, 0.12 }, { "Lower", 4.5, 6.21, 3, 0.1 }, { "Upper", 2.4, 8.81, 2, 0.08 } } do
@@ -685,17 +712,24 @@ function HH.fountainWater(K, Ff, fnt)
 				sf[2], sf[2], 0, 0, W.surface, sf[4] * (if k == 1 then 1 else 1.27), sf[5] * (if k == 1 then 1 else -0.7), false, NumberSequence.new(0.62), 1).LightEmission = 0.1
 		end
 	end
-	-- where the water lands: splashes and ripples at every other sheet's foot; a little mist over each landing ring
-	local function landing(tag, n, r, y, mistRate)
-		for i = 0, n - 1, 2 do
-			local th = (i + 0.5) * 2 * math.pi / n
-			local a = att(tag .. "Splash" .. i, Vector3.new(math.cos(th) * r, y, math.sin(th) * r))
+	-- where the water lands (every other sheet's foot): white splash, a patch of foam on the water, ripples; a little mist
+	-- over each landing ring
+	local function landing(tag, list, r, y, mistRate)
+		for k, p in list do
+			local a = att(tag .. "Splash" .. k, p)
 			local sp = Instance.new("ParticleEmitter"); sp.Name = "Splash"
-			sp.Texture = W.drop; sp.Rate = 6; sp.Lifetime = NumberRange.new(0.35, 0.6); sp.Speed = NumberRange.new(2.5, 4.5)
+			sp.Texture = W.drop; sp.Rate = 8; sp.Lifetime = NumberRange.new(0.35, 0.6); sp.Speed = NumberRange.new(2.5, 4.5)
 			sp.SpreadAngle = Vector2.new(35, 35); sp.Acceleration = Vector3.new(0, -22, 0); sp.EmissionDirection = Enum.NormalId.Top
-			sp.Size = seq({ { 0, 0.16 }, { 1, 0.07 } }); sp.Transparency = seq({ { 0, 0.15 }, { 0.7, 0.4 }, { 1, 1 } })
-			sp.Color = PALE; sp.LightEmission = 0.3; sp.LightInfluence = 0.7
+			sp.Size = seq({ { 0, 0.2 }, { 1, 0.08 } }); sp.Transparency = seq({ { 0, 0.1 }, { 0.7, 0.35 }, { 1, 1 } })
+			sp.Color = WHITE; sp.LightEmission = 0.35; sp.LightInfluence = 0.7
 			sp.Parent = a
+			local fm = Instance.new("ParticleEmitter"); fm.Name = "Foam"
+			fm.Texture = W.foam; fm.Rate = 3; fm.Lifetime = NumberRange.new(0.7, 1.0); fm.Speed = NumberRange.new(0.05, 0.05)
+			fm.Orientation = Enum.ParticleOrientation.VelocityPerpendicular; fm.EmissionDirection = Enum.NormalId.Top
+			fm.Size = seq({ { 0, 0.7 }, { 1, 1.5 } }); fm.Transparency = seq({ { 0, 0.35 }, { 0.6, 0.6 }, { 1, 1 } })
+			fm.Rotation = NumberRange.new(0, 360); fm.RotSpeed = NumberRange.new(-30, 30)
+			fm.Color = WHITE; fm.LightEmission = 0.3; fm.LightInfluence = 0.8
+			fm.Parent = a
 			local rp = Instance.new("ParticleEmitter"); rp.Name = "Ripple"
 			rp.Texture = W.ring; rp.Rate = 1.3; rp.Lifetime = NumberRange.new(1.2, 1.6); rp.Speed = NumberRange.new(0.02, 0.02)
 			rp.Orientation = Enum.ParticleOrientation.VelocityPerpendicular; rp.EmissionDirection = Enum.NormalId.Top
@@ -712,8 +746,8 @@ function HH.fountainWater(K, Ff, fnt)
 		m.Color = PALE; m.LightEmission = 0.1; m.LightInfluence = 0.8
 		m.Parent = mp
 	end
-	landing("High", 14, 2.75, 6.2, 2)
-	landing("Low", 18, 4.9, 1.6, 4)
+	landing("High", feet.High, 2.75, 6.2, 2)
+	landing("Low", feet.Low, 4.9, 1.6, 4)
 	-- the jet's spray at the finial's top
 	local js = Instance.new("ParticleEmitter"); js.Name = "Spray"
 	js.Texture = W.drop; js.Rate = 14; js.Lifetime = NumberRange.new(0.45, 0.6); js.Speed = NumberRange.new(3.5, 5)
@@ -737,7 +771,9 @@ end
 -- its three MeshParts all along its X). A face: { name, n (into the room), c (the plane's place along n), a, b (the
 -- span along up x n), keep (spans that count as wall with none behind: a return round an outside corner) }. Returns
 -- the length filled and every span something blocked (to look at)
-local SKIRT_SKIP = { Wall = true, Portal = true, Floor = true, FloorBorder = true, FloorJoint = true, Runner = true, RunnerBranch = true,
+-- (3 Dec: Portal is not skipped: a sleeve stands in front of the N wall and must stop its run; it was running on inside
+-- the sleeves, its ends flush with their inner faces: the 2 flicker spots)
+local SKIRT_SKIP = { Wall = true, Floor = true, FloorBorder = true, FloorJoint = true, Runner = true, RunnerBranch = true,
 	RunnerEdge = true, StairRunner = true, Rug = true, Threshold = true, ThresholdEdge = true, Roof = true }
 function HH.skirt(K, root, faces)
 	local site = K.S.site
