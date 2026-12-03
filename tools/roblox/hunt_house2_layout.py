@@ -50,8 +50,8 @@ def room(rid, name, lv, r, floor='oak', wall='plaster', light=True, kind='room')
 
 # ---- the basement (B): the rec room, storage, the furnace room, the workshop, the wine cellar, the chute's landing
 room('bstair', 'Stair', 'B', (-14, -17, -5, 7), 'concrete', 'block', kind='stair')
-room('bhall', 'Basement Hall', 'B', (-14, -40, 14, -18), 'concrete', 'block')
-room('bcorr', 'Basement Corridor', 'B', (-4, -17, 14, 50), 'concrete', 'block')
+room('bhall', 'Basement Hall', 'B', (-14, -40, 14, -18), 'concrete', 'block', kind='hall')
+room('bcorr', 'Basement Corridor', 'B', (-4, -17, 14, 50), 'concrete', 'block', kind='hall')
 room('rec', 'Rec Room', 'B', (-73, 8, -5, 50), 'carpet')
 room('storage', 'Storage Room', 'B', (-73, -50, -32, 7), 'concrete', 'block')
 room('furnace', 'Furnace Room', 'B', (-31, -50, -15, -22), 'concrete', 'block')
@@ -63,19 +63,19 @@ room('workshop', 'Workshop', 'B', (15, -50, 73, -18), 'concrete', 'block')
 room('bsouth', 'Boiler Store', 'B', (-14, -50, 14, -41), 'concrete', 'block')
 
 # ---- the ground floor (G)
-room('foyer', 'Foyer', 'G', (-14, 18, 14, 50), 'stone')                  # double height (the void over x -14..14, z 28..50)
+room('foyer', 'Foyer', 'G', (-14, 18, 14, 50), 'stone', kind='hall')                  # double height (the void over x -14..14, z 28..50)
 room('coats', 'Coat Closet', 'G', (-14, 41, -8, 50), 'oak', kind='closet')
 room('understair', 'Under the Stair', 'G', (6, 28.5, 14, 42), 'oak', kind='closet')
 room('living', 'Living Room', 'G', (-73, 18, -15, 50), 'oak')
 room('study', 'Library', 'G', (15, 18, 44, 50), 'oak')
 room('dining', 'Dining Room', 'G', (45, 18, 73, 50), 'oak')
-room('hall', 'Hall', 'G', (-73, 8, 73, 17), 'oak')
+room('hall', 'Hall', 'G', (-73, 8, 73, 17), 'oak', kind='hall')
 room('family', 'Family Room', 'G', (-73, -50, -32, 7), 'oak')
 room('laundry', 'Laundry', 'G', (-31, -50, -15, -22), 'tilefloor', 'tile')
 room('utility', 'Utility Closet', 'G', (-31, -21, -15, -8), 'tilefloor', kind='closet')
 room('wc', 'Powder Room', 'G', (-31, -7, -15, 7), 'bathtile', 'tile')
 room('gstair', 'Basement Stair', 'G', (-14, -17, -5, 7), 'oak', kind='stair')
-room('bpass', 'Back Passage', 'G', (-4, -17, 5, 7), 'stone')
+room('bpass', 'Back Passage', 'G', (-4, -17, 5, 7), 'stone', kind='hall')
 room('pantry', 'Pantry', 'G', (6, -17, 14, 7), 'tilefloor', kind='closet')
 room('backhall', 'Back Hall', 'G', (-14, -50, 14, -18), 'stone')
 room('kitchen', 'Kitchen', 'G', (15, -28, 73, 7), 'tilefloor')
@@ -85,16 +85,16 @@ room('sunroom', 'Sunroom', 'G', (17, -76, 43, -51), 'stone', 'glass')
 room('garage', 'Garage', 'G', (77, -4, 123, 50), 'concrete', 'block')
 
 # ---- the upper floor (U)
-room('landing', 'Landing', 'U', (-14, 18, 14, 27), 'carpet')
+room('landing', 'Landing', 'U', (-14, 18, 14, 27), 'carpet', kind='hall')
 room('mainbed', 'Main Bedroom', 'U', (-73, 18, -30, 50), 'carpet')
 room('walkin', 'Walk-in Closet', 'U', (-29, 18, -15, 28), 'carpet', kind='closet')
 room('ensuite', 'Main Bathroom', 'U', (-29, 29, -15, 50), 'bathtile', 'tile')
 room('teen', 'Teen Room', 'U', (15, 18, 44, 50), 'carpet')
 room('guest', 'Guest Room', 'U', (45, 18, 73, 50), 'carpet')
-room('uhall', 'Upper Hall', 'U', (-73, 8, 73, 17), 'carpet')
+room('uhall', 'Upper Hall', 'U', (-73, 8, 73, 17), 'carpet', kind='hall')
 room('kids', "Kids' Room", 'U', (-73, -50, -40, 7), 'carpet')
 room('game', 'Game Room', 'U', (-39, -50, -12, -18), 'carpet')
-room('uback', 'Back Corridor', 'U', (-11, -50, -2, 7), 'carpet')
+room('uback', 'Back Corridor', 'U', (-11, -50, -2, 7), 'carpet', kind='hall')
 room('bath', 'Family Bathroom', 'U', (-39, -17, -20, 7), 'bathtile', 'tile')
 room('linen', 'Linen Closet', 'U', (-19, -17, -12, 7), 'carpet', kind='closet')
 room('office', 'Home Office', 'U', (-11, -17, 30, 7), 'oak')
@@ -188,7 +188,8 @@ def win(lv, side, a0, a1, kind='win', s=SILL, t=HEAD, meant=None):
     b = LVY[lv]
     WINDOWS.append((side, float(a0), float(a1), b + s, b + t, kind, lv, meant))
 for lv in ('G', 'U'):
-    for (a0, a1) in ((-66, -56), (-44, -34), (20, 30), (34, 40), (52, 62)): win(lv, 'n', a0, a1)
+    # (the main bedroom's front window 5 west upstairs: the king bed's headboard wants the wall between it and the next)
+    for (a0, a1) in ((-66, -56) if lv == 'G' else (-71, -63), (-44, -34), (20, 30), (34, 40), (52, 62)): win(lv, 'n', a0, a1)
     for (a0, a1) in ((-66, -56), (-50, -42), (-22, -14) if lv == 'U' else (-12, -6), (52, 62)): win(lv, 's', a0, a1)
     for (a0, a1) in ((-44, -34), (-14, -6), (26, 36), (40, 46)): win(lv, 'w', a0, a1)
     for (a0, a1) in ((-44, -34), (-20, -10), (26, 36), (40, 46)) if lv == 'U' else ((-44, -34), (-20, -10), (26, 36), (40, 46)):
@@ -482,24 +483,23 @@ def lights():
 
 # ================================================================ spawns, hide spots
 SPAWNS = []       # the lobby's: (x, y, z, face x, face z)
-for (x, z) in ((-8, 36), (8, 22), (-8, 22), (0, 44)): SPAWNS.append((x, G0, z, 0, -1))
-for (x, z) in ((-60, 12), (-40, 12), (-20, 12), (20, 12), (40, 12), (60, 12)): SPAWNS.append((x, G0, z, 0, -1))
-for (x, z) in ((-50, 30), (-30, 40), (60, 30), (30, 30), (-50, -20), (40, -10)): SPAWNS.append((x, G0, z, 0, 1))
+for (x, z) in ((-8, 36), (2, 22), (-8, 22), (0, 44)): SPAWNS.append((x, G0, z, 0, -1))
+for x in (-66, -54, -42, -30, -18, 18, 30, 42, 54, 66): SPAWNS.append((x, G0, 12.5, 0, -1))
+for x in (-6, 6): SPAWNS.append((x, G0, 12.5, 0, 1))
 ROUND_HIDERS = [(x, G0, z) for (x, _y, z, *_r) in SPAWNS] + [
     (-50, U0, 12), (-10, U0, 12), (20, U0, 12), (50, U0, 12), (-50, U0, 30), (30, U0, 30), (60, U0, 30), (-55, U0, -20),
     (-20, U0, -35), (10, U0, -30), (50, U0, -20), (-40, B0, 30), (-20, B0, 20), (6, B0, 30), (40, B0, 0), (40, B0, -35),
     (-50, B0, -20), (0, A0, 0), (40, A0, -10), (-40, A0, 10)]
 GUNMAN = (0.0, GROUND, 90.0, 0, -1)               # his intro's end: the front walk, facing the door
 
-# (id, x0, y0, z0, x1, y1, z1, door id, pose, scale, front x, front z): the architecture's own hides (closets, eaves); the
+# (id, x0, y0, z0, x1, y1, z1, door id, pose, scale, front x, front z): the architecture's own hides (closets, eaves: the
+# walk-in and the linen closet hide in their wardrobe and linen tower instead, hunt_house2_furnish); the
 # pieces' insides (wardrobes, cabinets, drawers, fridges...) come with the vehicles session's hollow models
 HIDES = [
     ('coats', -13.6, G0, 41.4, -8.4, G0 + 9.0, 49.6, 'g_coats', 'stand', 1.0, 1, 0),
     ('understair', 6.4, G0, 29.0, 13.6, G0 + 6.4, 34.0, 'g_under', 'stand', 1.0, -1, 0),
     ('utility', -30.6, G0, -16.0, -16.4, G0 + 9.0, -8.4, 'g_utility', 'stand', 1.0, 0, -1),
     ('pantry', 6.4, G0, -16.6, 13.6, G0 + 9.0, -8.0, 'g_pantry', 'stand', 1.0, 1, 0),
-    ('linen', -18.6, U0, -16.6, -12.4, U0 + 9.0, -6.0, 'u_linen', 'crouch', 1.0, 0, 1),
-    ('walkin', -28.6, U0, 18.4, -15.4, U0 + 9.0, 27.6, 'u_walkin', 'stand', 1.0, -1, 0),
     ('eavesN', -40.0, A0, 40.0, 40.0, A0 + 3.4, 47.0, None, 'lie', 1.0, 0, -1),
     ('eavesS', -40.0, A0, -47.0, 40.0, A0 + 3.4, -40.0, None, 'lie', 1.0, 0, 1),
 ]
@@ -515,6 +515,11 @@ for lv in ('G', 'U'):
             SOLID.remove(b)
             for (a, c, e, f) in subtract([(b[0], b[2], b[3], b[5])], CHUTE): keep.append((a, b[1], c, e, b[4], f, 'floor'))
     for k in keep: SOLID.append(k)
+
+# ================================================================ the furniture (plan step 4: hunt_house2_furnish's auto-placer)
+import hunt_house2_furnish as FU
+FURNISHER = FU.furnish(sys.modules[__name__])
+FURN, PIECES, FURN_MISSES = FU.FURN, FU.PIECES, FU.MISSES
 
 # ================================================================ the decoys (3 Dec, the owner: "Make sure those props can be
 # found on the map so it's not so obvious because I'm sure people can memorize maps!"): every prop-gun disguise also
@@ -534,7 +539,7 @@ DECOY_ROOMS = {
 }
 def decoy_inputs():
     import hunt_decoys as DC
-    furn = []
+    furn = [(f[0], f[4], f[1], f[2], f[5], f[3]) for f in FU.FEET]
     avoid = [(x, y, z, 2.2) for (x, y, z, *_r) in SPAWNS] + [(x, y, z, 2.2) for (x, y, z) in ROUND_HIDERS]
     for h in HIDES: avoid.append(((h[1] + h[4]) / 2, h[2], (h[3] + h[6]) / 2, max(h[4] - h[1], h[6] - h[3]) / 2 + 1.0))
     # (the stairs' feet and tops: a body steps off there)
@@ -548,11 +553,12 @@ def decoy_inputs():
     return DC, furn, avoid, wins
 def decoys():
     DC, furn, avoid, wins = decoy_inputs()
-    return DC.spots(ROOMS, LVY, SOLID, DOORS, wins, DECOY_ROOMS, furn, avoid, opens=OPENS)
+    return DC.spots(ROOMS, LVY, SOLID, [d for d in DOORS if d['leaf']], wins, DECOY_ROOMS, furn, avoid, opens=OPENS)
 def decoy_gate():
     DC, furn, avoid, wins = decoy_inputs()
     pool = decoys()
-    return pool, DC.check(pool, SOLID, DOORS, wins, furn, avoid, OPENS), DC.seeds(pool, SOLID, DOORS, wins, furn, avoid, opens=OPENS)
+    lf = [d for d in DOORS if d['leaf']]
+    return pool, DC.check(pool, SOLID, lf, wins, furn, avoid, OPENS), DC.seeds(pool, SOLID, lf, wins, furn, avoid, opens=OPENS)
 
 # ================================================================ the gates
 def floor_at(x, z, y, tol=1.2):
@@ -649,13 +655,15 @@ def hide_fit():
     need = {'stand': (5.6, 2.6, 1.3), 'crouch': (4.0, 2.6, 1.6), 'curl': (2.6, 2.0, 2.0), 'lie': (1.6, 5.6, 2.4)}
     for h in HIDES:
         hid, x0, y0, z0, x1, y1, z1, did, pose = h[:9]
-        H, L, W = need[pose]
-        dims = sorted((x1 - x0, z1 - z0))
-        if y1 - y0 < H or dims[1] < (L if pose == 'lie' else W) or dims[0] < (W if pose == 'lie' else min(W, 1.3)):
-            bad.append((hid, 'too small for ' + pose)); continue
-        if floor_at((x0 + x1) / 2, (z0 + z1) / 2, y0, tol=0.3) is None: bad.append((hid, 'no floor'))
+        own = ('furn_' + h[12]) if len(h) > 12 else None
+        if pose != 'auto':
+            H, L, W = need[pose]
+            dims = sorted((x1 - x0, z1 - z0))
+            if y1 - y0 < H or dims[1] < (L if pose == 'lie' else W) or dims[0] < (W if pose == 'lie' else min(W, 1.3)):
+                bad.append((hid, 'too small for ' + pose)); continue
+        if own is None and floor_at((x0 + x1) / 2, (z0 + z1) / 2, y0, tol=0.3) is None: bad.append((hid, 'no floor'))
         for b in SOLID:
-            if b[6] in ('floor', 'lawn', 'invis'): continue
+            if b[6] in ('floor', 'lawn', 'invis') or b[6] == own: continue
             if b[0] < x1 - 0.05 and b[3] > x0 + 0.05 and b[2] < z1 - 0.05 and b[5] > z0 + 0.05 and b[1] < y1 - 0.05 and b[4] > y0 + 0.1:
                 bad.append((hid, 'blocked by ' + b[6])); break
         if did and not any(d['id'] == did for d in DOORS): bad.append((hid, 'no door ' + did))
@@ -729,7 +737,7 @@ def room_sizes():
         w, d = x1 - x0, z1 - z0
         least = 5.0 if r['kind'] in ('closet', 'crawl') else 6.0
         if min(w, d) < least: bad.append((r['id'], w, d))
-        if 'hall' in r['id'] and min(w, d) < 8.0: bad.append((r['id'], 'hall under 8', w, d))
+        if r['kind'] == 'hall' and min(w, d) < 8.0: bad.append((r['id'], 'hall under 8', w, d))
     return bad
 
 def map_rule(exempt_floors=False):
@@ -761,6 +769,7 @@ def gates():
     out['decoy_check (%d spots)' % len(pool)] = dc
     out['decoy_seeds (8 rounds)'] = ds
     out['map_rule (2+ floors, a hide in every room)'] = map_rule()
+    out['furniture with no spot'] = list(FURN_MISSES)
     return out, info
 
 # ================================================================ the plan (SVG per level)

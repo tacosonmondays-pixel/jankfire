@@ -794,21 +794,19 @@ DRAW = {
 }
 
 def draw(kind, cx, y, cz, turn, tab=None):
-    import hunt_house_layout as L
+    # (3 Dec: no import of hunt_house_layout here any more: THE BIG HOUSE draws with this too, and that import would add the
+    # old house's hit boxes to maplayout's shared lists. SQUASH is gone for good: nothing is scaled on one axis)
     # (28 Nov, the vehicles session: the furniture at the avatar's scale, the beanbag, the grill: hunt_house_props2)
     import hunt_house_props2 as P2
     # (29 Nov, the vehicles session's remodel 2: hunt_house_props3 draws these first, at their real heights)
     import hunt_house_props3 as P3
     if kind in P3.DRAW3:
         P3.DRAW3[kind](Tr(cx, y, cz) @ Ry(turn * math.pi / 2)); return
-    if kind not in L.SQUASH and P2.draw2(kind, cx, y, cz, turn, tab):
+    if P2.draw2(kind, cx, y, cz, turn, tab):
         if kind == 'storetable' and tab in ('vip', 'coins', 'cases'):
             storegoods(Tr(cx, y, cz) @ Ry(turn * math.pi / 2), tab, P2.STORE_TOP)
         return
     M = Tr(cx, y, cz) @ Ry(turn * math.pi / 2)
-    if kind in L.SQUASH:                                  # (28 Nov: the tall pieces against the avatar, y only)
-        from mathutils import Matrix
-        M = M @ Matrix.Diagonal((1.0, L.SQUASH[kind], 1.0, 1.0))
     if kind == 'storetable': storetable(M, tab); return
     if kind == 'umbrella': umbrella(M, tab); return
     fn = DRAW.get(kind)

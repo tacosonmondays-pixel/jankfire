@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Matrix, Vector
 import arenakit as K
+from arenakit import Tr, Ry
 import hunt_house2_layout as L
 from maplayout import subtract
 
@@ -365,6 +366,17 @@ def grounds():
     for w in L.WATER:
         B('hh2_garden', WATERC, w[0], w[4] - 0.1, w[2], w[3], w[4], w[5], kind='water', flat=True)
 
+# ================================================================ the furniture and the hide pieces' moving parts
+def furniture():
+    import hunt_house_props as PR
+    import hunt_house_hide as HH
+    for (kind, cx, y, cz, turn) in L.FURN:
+        if kind in HH.DRAW_HIDE: HH.DRAW_HIDE[kind](Tr(cx, y, cz) @ Ry(turn * math.pi / 2))
+        else: PR.draw(kind, cx, y, cz, turn)
+    # (the hide pieces' doors, lids and drawers, drawn SHUT at their origins: HuntBuild hangs them from HuntHideData; the
+    # house's own doors and props3's moving parts are THE HOUSE's templates, which HuntBuild shares)
+    HH.templates_hide()
+
 # ================================================================ lights
 LIGHTROOMS = []
 def lights():
@@ -396,7 +408,18 @@ def hunt_luau():
     o.append('\t\tlightRooms = { %s },' % ', '.join('{ %s, %s }' % (q(l[0]), ', '.join(fmt(v) for v in l[1:4])) for l in LIGHTROOMS))
     o.append('\t\t-- the closets you can hide in: id, x0, y0, z0, x1, y1, z1, door id, pose, scale, front x, front z')
     o.append('\t\thides = { %s },' % ', '.join('{ %s, %s, %s, %s, %s, %s, %s }' % (q(h[0]), ', '.join(fmt(v) for v in h[1:7]),
-             q(h[7] or ''), q(h[8]), fmt(h[9]), fmt(h[10]), fmt(h[11])) for h in L.HIDES))
+             q(h[7] or ''), q(h[8]), fmt(h[9]), fmt(h[10]), fmt(h[11])) for h in L.HIDES if len(h) < 13))   # (the architecture's: the pieces' are HuntBuild's)
+    SEATK = ('sofa3', 'sofa2', 'armchair', 'chair', 'stool', 'bench', 'officechair', 'beanbag', 'sectional')
+    def rows(keep):
+        return ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in L.FURN if keep(k))
+    o.append('\t\t-- seats (HubSeat), beds, TVs, props3 pieces with working parts, fun props: kind, x, y, z, turn')
+    o.append('\t\tseats = { %s },' % rows(lambda k: k in SEATK))
+    o.append('\t\tbeds = { %s },' % rows(lambda k: k in ('bedking', 'beddouble', 'bunk')))
+    o.append('\t\ttvs = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in L.FURN if k == 'tvwall'))
+    o.append('\t\tp3 = { %s },' % rows(lambda k: k in ('stove', 'fridge', 'toaster', 'sinkunit', 'basin', 'vanity', 'bathtub', 'toilet', 'freezer', 'piano', 'washer', 'dryer', 'toychest')))
+    o.append('\t\tfun = { %s },' % rows(lambda k: k in ('washer', 'stove')))
+    o.append('\t\t-- the vehicles session\'s hollow hide pieces (HuntBuild hangs their parts from HuntHideData and makes their spots)')
+    o.append('\t\tpieces = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in L.PIECES))
     o.append('\t\t-- (3 Dec) the decoys: their pool, the prop-gun props as real decor (HuntDecoys): model, x, y, z, turn')
     o.append('\t\tdecoys = { %s },' % ', '.join('{ %s, %s, %d }' % (q(d[1]), ', '.join(fmt(v) for v in (d[2], d[3], d[4])), d[5]) for d in L.decoys()))
     o.append('\t\trooms = { %s },' % ', '.join('{ %s, %s, %s, %s }' % (q(r['id']), q(r['name']), q(r['lv']), ', '.join(fmt(v) for v in r['r'])) for r in L.ROOMS))
@@ -458,7 +481,7 @@ def extent():
 
 # ================================================================ build
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-floors(); ceilings(); walls(); skirting(); windows(); door_frames(); stairs(); roof(); grounds(); lights()
+floors(); ceilings(); walls(); skirting(); windows(); door_frames(); stairs(); roof(); grounds(); lights(); furniture()
 write()
 extent()
 VIEWS = [
@@ -468,6 +491,11 @@ VIEWS = [
     ('foyer', (-4, 7, 38), (10, 9, 20), 26),
 ]
 kitname = ([f.split('=', 1)[1] for f in K.FLAGS if f.startswith('--name=')] or ['hunthouse2'])[0]
+# --only=<prefix>,<prefix>: a part kit (uploads cap at 20 MB: the architecture hh2_ in one, the furniture hp_ + hx_ in another)
+only = [f.split('=', 1)[1].split(',') for f in K.FLAGS if f.startswith('--only=')]
+if only:
+    for key in [k for k in K.PIECES if not any(k[0].startswith(pf) for pf in only[0])]: del K.PIECES[key]
+    print('ONLY', sorted({k[0] for k in K.PIECES})[:12])
 import zfightfix
 zfightfix.fix(K.PIECES)
 objs = K.flush()
