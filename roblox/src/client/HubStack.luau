@@ -70,6 +70,44 @@ end
 -- its key still works; its cap isn't drawn (the mock has none). under the pointer or a pad's selection the plate lights purple
 local barStarted = false
 local docked: { GuiObject } = {}
+
+-- THE HOUSE's tuck (3 Dec 2026, the owner: "can you move the level bar to the bottom and have the icons disappear in
+-- house hunt, and then have like a toggle to bring that back so it's not so messy"): in HOUSE HUNT's lobby the dock and
+-- the top bar tuck behind one small button at the bottom left (tucked as you arrive); a tap brings them back (the button
+-- purple, an X), another tucks them. the player attribute HubTuck: true tucked, false out, nil outside the house
+-- (HubTopBar reads it too; a pad's VIEW brings them out, PadNav). the moves and the HOUSE HUNT timer aren't touched
+local function tuckButton(me: Player): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "JankHubTuck"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 6; gui.Enabled = false
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	local small = Look.dock()
+	local w, h = if small then 50 else 62, if small then 40 else 50
+	local b = Instance.new("ImageButton")
+	b.Name = "Tuck"; b.BackgroundTransparency = 1; b.AutoButtonColor = false; b.Image = ""
+	b.AnchorPoint = Vector2.new(0, 1); b.Position = UDim2.new(0, if small then 10 else 24, 1, if small then -10 else -24); b.Size = UDim2.fromOffset(w, h)
+	b:SetAttribute("HubLook", "dock") -- (in a pad's VIEW row, PadNav)
+	b.Parent = gui
+	local skin = Look.cell(b, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch })
+	local icon = Look.cell(b, "grid", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.55, 0.55), ZIndex = 2 })
+	local pop = Instance.new("UIScale"); pop.Parent = b
+	local hover = false
+	local function look()
+		local out = me:GetAttribute("HubTuck") == false
+		Look.setCell(skin, if out or hover then "plate_lit" else "plate")
+		Look.setCell(icon, if out then "close" else "grid")
+		pop.Scale = if hover then 1.07 else 1
+	end
+	b.MouseEnter:Connect(function() hover = true; look() end)
+	b.MouseLeave:Connect(function() hover = false; look() end)
+	b.SelectionGained:Connect(function() hover = true; look() end)
+	b.SelectionLost:Connect(function() hover = false; look() end)
+	b.Activated:Connect(function() me:SetAttribute("HubTuck", me:GetAttribute("HubTuck") ~= true) end)
+	me:GetAttributeChangedSignal("HubTuck"):Connect(look)
+	look()
+	gui.Parent = me:WaitForChild("PlayerGui")
+	return gui
+end
+
 local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 	if not barStarted then -- (once, with the first button: the top bar, and the dock's zone watch)
 		barStarted = true
@@ -78,9 +116,16 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 			if ok and type(Bar) == "table" then (Bar :: any).start() end
 		end)
 		local me = game:GetService("Players").LocalPlayer
+		local tuck = tuckButton(me)
 		game:GetService("RunService").Heartbeat:Connect(function()
 			local z = me:GetAttribute("Zone")
-			local here = z == nil or z == "hub"
+			local hunt = me:GetAttribute("Hunt")
+			-- (THE HOUSE: tucked as you arrive, nothing once you leave)
+			if hunt ~= nil and me:GetAttribute("HubTuck") == nil then me:SetAttribute("HubTuck", true) end
+			if hunt == nil and me:GetAttribute("HubTuck") ~= nil then me:SetAttribute("HubTuck", nil) end
+			local lobby = hunt == "lobby"
+			if tuck.Enabled ~= lobby then tuck.Enabled = lobby end
+			local here = (z == nil or z == "hub") and me:GetAttribute("HubTuck") ~= true
 			for _, b in docked do
 				local holder = b.Parent
 				if holder and holder:IsA("GuiObject") and holder.Visible ~= here then holder.Visible = here end

@@ -13,10 +13,11 @@ local L = {}
 
 -- (filled in after the upload; "" = not uploaded yet)
 L.IMG = {
-	atlas = "rbxassetid://137058210457307",
+	atlas = "rbxassetid://76951700604867", -- (3 Dec 2026: + the counters' disc and + squares, the tuck icons; was 137058210457307)
 	bar = "rbxassetid://82893660756685",
 	xp_track = "rbxassetid://136682592897024",
 	xp_fill = "rbxassetid://107402431405829",
+	trap = "rbxassetid://112689760471826", -- (3 Dec 2026: the top bar's soft rounded trapezoid)
 } :: { [string]: string }
 
 -- the atlas map (hub_kit_atlas.py prints it): x, y, w, h. each icon is cut to its own edges, so a box with ScaleType Fit
@@ -26,12 +27,18 @@ L.CELLS = {
 	loadout = { 394, 258, 128, 70 }, shop = { 524, 258, 128, 108 }, quests = { 654, 258, 112, 128 }, party = { 768, 258, 128, 90 },
 	hubs = { 0, 588, 128, 74 }, profile = { 130, 588, 116, 128 }, play = { 248, 588, 117, 128 }, gear = { 367, 588, 128, 126 },
 	coin = { 497, 588, 127, 128 }, ticket = { 626, 588, 128, 96 },
+	-- (3 Dec 2026: the counters' disc, the "+" squares, THE HOUSE's tuck button icons)
+	disc = { 756, 588, 128, 128 }, sq_purple = { 886, 588, 96, 96 }, sq_green = { 0, 718, 96, 96 },
+	grid = { 98, 718, 128, 118 }, close = { 228, 718, 128, 126 },
 } :: { [string]: { number } }
+-- the top bar's "+" square: the kit's purple (our accent), or "sq_green" (the colour in the owner's Rivals reference)
+L.PLUS = "sq_purple"
 -- (plate_play is the purple plate with its glow: 36 px of glow round a 320 x 256 plate; shine is the plate's shape in
 -- white, for the light that sweeps across PLAY)
 L.PLAY_GLOW = Vector2.new(392 / 320, 328 / 256)
 -- the stretching pieces: their size and the centre that stretches (x0, y0, x1, y1)
 L.SLICES = {
+	trap = { 512, 120, 60, 0, 452, 120 },
 	bar = { 768, 100, 50, 0, 718, 100 }, xp_track = { 512, 36, 18, 0, 494, 36 }, xp_fill = { 512, 36, 18, 0, 494, 36 },
 } :: { [string]: { number } }
 

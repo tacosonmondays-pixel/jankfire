@@ -62,6 +62,25 @@ for name, file in (("loadout", "Loadout"), ("shop", "Shop"), ("quests", "Quests"
                    ("profile", "Profile"), ("play", "Play"), ("gear", "Settings"), ("coin", "Coin"), ("ticket", "Ticket")):
     cells.append((name, trimmed(f"{SEP}/Icons/{file}.png")))
 
+# (3 Dec 2026, the top bar's counters, the owner: "just show your coins and tickets!" with Rivals' structure in our
+# kit's look) the kit's dark disc under each currency icon, the "+" button's rounded square (the kit's purple card; a
+# green one beside it, the owner's reference colour, one switch away), and the HOUSE HUNT tuck button's two icons
+def recolor(im: Image.Image, top: tuple, bottom: tuple) -> Image.Image:
+    a = np.array(im).astype(np.float32)
+    h = a.shape[0]
+    lum = (a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11) / 255.0
+    t = np.linspace(0, 1, h)[:, None]
+    for c in range(3):
+        g = top[c] * (1 - t) + bottom[c] * t
+        a[..., c] = np.clip(g * (0.75 + 0.5 * lum), 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+sq = load(f"{KIT}/Common/Card_Selected.png", (96, 96))
+cells.append(("disc", load(f"{KIT}/Lobby/Button_Blank.png", (128, 128))))
+cells.append(("sq_purple", sq))
+cells.append(("sq_green", recolor(sq, (128, 224, 150), (34, 150, 82))))
+cells.append(("grid", trimmed(f"{SEP}/Icons/Grid.png")))
+cells.append(("close", trimmed(f"{SEP}/Icons/Close.png")))
+
 AW, x, y, rowh = 1024, 0, 0, 0
 place = {}
 for name, im in cells:
@@ -74,7 +93,36 @@ for name, im in cells:
     atlas.alpha_composite(im, tuple(place[name][:2]))
 atlas.save(f"{OUT}/atlas.png")
 
+def trapezoid() -> Image.Image:
+    # the soft rounded trapezoid under the counters (hangs from the screen's top edge: wide at the top, narrower at the
+    # bottom), charcoal with the kit's gradient and a faint lavender rim; the slants sit inside its 9-slice ends
+    S, W, H, inset = 4, 512, 120, 34
+    from PIL import ImageDraw
+    P = 80 * S # (drawn on a bigger canvas and cut back: the blur reads black past the edges, which would round the top)
+    m = Image.new("L", (W * S + 2 * P, H * S + 2 * P), 0)
+    up = 80 # (the sides carried on above the top edge, so only the bottom corners round)
+    k = inset / (H - 3)
+    ImageDraw.Draw(m).polygon([(P - up * k * S, P - up * S), (P + (W + up * k) * S, P - up * S), (P + (W - inset) * S, P + (H - 3) * S),
+        (P + inset * S, P + (H - 3) * S)], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(9 * S)).point(lambda v: 255 if v > 128 else 0)
+    m = m.crop((P, P, P + W * S, P + H * S))
+    rim = m.filter(ImageFilter.MinFilter(9))
+    grad = Image.new("RGBA", (W * S, H * S))
+    g = np.zeros((H * S, W * S, 4), np.uint8)
+    t = np.linspace(0, 1, H * S)[:, None]
+    for c, (a, b) in enumerate(((44, 26), (45, 27), (58, 36))):
+        g[..., c] = (a * (1 - t) + b * t).astype(np.uint8)
+    g[..., 3] = 240
+    grad = Image.fromarray(g, "RGBA")
+    edge = Image.new("RGBA", (W * S, H * S), (181, 138, 255, 120))
+    out = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    out.paste(edge, (0, 0), m)
+    out.paste(grad, (0, 0), rim)
+    return out.resize((W, H), Image.LANCZOS)
+
 slices = {}
+tz = trapezoid(); tz.save(f"{OUT}/trap.png")
+slices["trap"] = [tz.width, tz.height, 60, 0, tz.width - 60, tz.height]
 for name, rel, inset in (("bar", "Lobby/XP_Pill.png", 50), ("xp_track", "Common/Bar_Track.png", 18), ("xp_fill", "Common/Bar_Fill_XP.png", 18)):
     im = load(f"{KIT}/{rel}")
     im.save(f"{OUT}/{name}.png")

@@ -361,7 +361,7 @@ local function barTargets(): ({ GuiObject }, string, string)
 	if v then addShown(out, v) end
 	if #out > 0 then return out, "row", "vote" end
 	-- the hub's menu column, then SETTINGS
-	for _, n in { "JankLoadoutButton", "JankPlayButton", "JankShopButton", "JankProfileButton", "JankQuestsButton", "JankHubsButton", "JankDevButton" } do -- (JankDevButton: the owner's only, OwnerDev.client; JankHubsButton: HubTravelUI)
+	for _, n in { "JankLoadoutButton", "JankPlayButton", "JankShopButton", "JankProfileButton", "JankQuestsButton", "JankHubsButton", "JankDevButton", "JankHubTuck" } do -- (JankDevButton: the owner's only, OwnerDev.client; JankHubsButton: HubTravelUI)
 		addShown(out, pg:FindFirstChild(n))
 	end
 	-- (29 Nov 2026: the owner's dock (HubStack, HubLook): the menu is one row at the bottom, left to right, PLAY first in
@@ -392,6 +392,10 @@ local function endBar()
 end
 local function openSettings() me:SetAttribute("SettingsOpen", true) end
 local function startBar(auto: boolean?)
+	if not auto and me:GetAttribute("HubTuck") == true then -- (3 Dec 2026: THE HOUSE's tucked dock comes out for a pad's VIEW, HubStack)
+		me:SetAttribute("HubTuck", false)
+		RunService.Heartbeat:Wait(); RunService.Heartbeat:Wait()
+	end
 	local list, how, kind = barTargets()
 	local h = hint()
 	if auto and kind ~= "pop" then return end -- (the last ad closed: back to playing)

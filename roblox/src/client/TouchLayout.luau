@@ -47,10 +47,10 @@ TL.ACTIONS = {
 	lunge = { key = K.Z, label = "LUNGE", fight = true, melee = true, act = "lunge" }, -- (26 Nov 2026: the melee lunge, MeleeLunge)
 	light = { key = K.F, label = "LIGHT", zm = true, act = "light" }, -- (27 Nov 2026: the flashlight, in a ZOMBIES game only: ZombieLight.client)
 	-- (29 Nov 2026, main for HOUSE HUNT: its three moves as buttons of their own, for a hider only (TL.huntShows);
-	-- HuntMoves.client reads the same keys through Keys. hold: one tap holds the key for HuntConfig's super shove time)
+	-- HuntMoves.client reads the same keys through Keys; 3 Dec: E pushes, Q super-pushes, each a plain tap)
 	hunt_punch = { key = MB1, label = "PUNCH", look = true, hunt = true }, -- (tap: a jab; hold: the wind-up, let go: the haymaker)
-	hunt_push = { key = K.E, label = "PUSH", look = true, hunt = true }, -- (tap: a shove; held long enough, the super shove)
-	hunt_super = { key = K.E, label = "SUPER\nPUSH", look = true, hunt = true, hold = true },
+	hunt_push = { key = K.E, label = "PUSH", look = true, hunt = true }, -- (tap: a shove)
+	hunt_super = { key = K.Q, label = "SUPER\nPUSH", look = true, hunt = true }, -- (3 Dec 2026, hunt-mode: its own bind, "superpush" = Q; a tap)
 } :: { [string]: any }
 -- the editor's ACTION list, in this order (only actions whose listeners hear Keys: the goggles' flash listens to the
 -- keyboard alone, so it isn't here)

@@ -250,14 +250,6 @@ local function btnDown(b: Btn)
 	end
 	if b.act == "fire" then fireThumb = true; autoReset() end
 	local key = b.A and b.A.key
-	if key and b.A.hold then
-		-- (29 Nov 2026, HOUSE HUNT's SUPER PUSH: one tap holds its key for the super shove's time, HuntConfig.MOVES.super)
-		local ok, HC = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any end)
-		local t = (if ok and HC.MOVES and HC.MOVES.super and HC.MOVES.super.hold then HC.MOVES.super.hold else 0.8) + 0.1
-		Keys.press(key, true, b.A.act)
-		task.delay(t, function() Keys.press(key, false, b.A.act) end)
-		return
-	end
 	if key then Keys.press(key, true, b.A.act) end -- (act: that action alone, TouchLayout)
 end
 local function btnUp(b: Btn)
@@ -266,7 +258,6 @@ local function btnUp(b: Btn)
 	b.scale.Scale = 1
 	if b.act == "aim" and S.aim then return end
 	if b.act == "swap" then return end
-	if b.A and b.A.hold then return end -- (SUPER PUSH lets go by itself)
 	if b.act == "fire" then
 		fireThumb = false
 		for _, o in BTNS do if o ~= b and o.down and o.act == "fire" then fireThumb = true end end -- (two FIRE buttons)
