@@ -372,9 +372,11 @@ H.byArena.SuburbV2 = "suburb2"
 -- THE HOUSE (HOLDOUT's lobby, tools/roblox/hunt_house_models.py; studio-tools/HuntBuild): a calm late afternoon, warm
 -- sun through the windows and the rooms' own ceiling lights on; the suburb's plain sky. HubLife gives it to anyone in
 -- Map.Hub.LookZones.HuntHouseLook (the house is Zone "hub" to the server)
+-- (3 Dec, main for the owner: "real lighting": the fill down again so the rooms' own lamps carry them and a switch
+-- turned off really darkens a room; HuntConfig.LAMPS raised the lamps, client/HuntLights fades them)
 H.looks.hunt_house = { -- (judge round 3, 27 Nov: the rooms read washed out and cool; a lower, warmer fill, less sky)
 	Lighting = {
-		Ambient = Color3.fromRGB(86, 80, 72), OutdoorAmbient = Color3.fromRGB(142, 136, 128), Brightness = 2.6,
+		Ambient = Color3.fromRGB(50, 46, 42), OutdoorAmbient = Color3.fromRGB(118, 112, 104), Brightness = 2.6,
 		ExposureCompensation = -0.16, EnvironmentDiffuseScale = 0.24, EnvironmentSpecularScale = 0.35,
 		ClockTime = 15.6, GeographicLatitude = 40, ColorShift_Top = Color3.fromRGB(255, 232, 205),
 		FogColor = Color3.fromRGB(206, 212, 220), FogStart = 500, FogEnd = 2400,

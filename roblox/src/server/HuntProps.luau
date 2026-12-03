@@ -146,8 +146,35 @@ local function glowsOf(root: Instance, lights: Instance?, room: string): { BaseP
 	end
 	return out
 end
+-- (3 Dec, main for the owner: "real lighting") the house's lamps as HuntConfig.LAMPS has them, once per house (the
+-- lobby's, a round's copy: a copy made from a set-up house keeps its Base and skips): every lamp's Base (its full
+-- Brightness, what client/HuntLights fades to and from); a room's ceiling lamp brighter, further, with shadows, and a
+-- soft fill beside it. The porch and patio lamps stay as built
+local function lamps(lights: Instance?)
+	local LP = HC.LAMPS or {}
+	for _, lm in (if lights then lights:GetChildren() else {}) do
+		local room = lm:GetAttribute("Room")
+		for _, l in lm:GetChildren() do
+			if not l:IsA("Light") or l:GetAttribute("Base") ~= nil then continue end
+			local room_ = if type(room) == "string" then room else ""
+			if room_ ~= "" and not (LP.outside and LP.outside[room_]) and l.Name ~= "Fill" then
+				l.Brightness *= (LP.gain or 1)
+				if l:IsA("SpotLight") or l:IsA("PointLight") then (l :: any).Range = math.min(60, (l :: any).Range + (LP.reach or 0)) end
+				l.Shadows = LP.shadows == true
+				if LP.fill and LP.fill > 0 and lm:IsA("BasePart") and not lm:FindFirstChild("Fill") then
+					local fl = Instance.new("PointLight")
+					fl.Name = "Fill"; fl.Brightness = LP.fill; fl.Range = LP.fillRange or 20; fl.Color = l.Color; fl.Shadows = false
+					fl:SetAttribute("Base", fl.Brightness)
+					fl.Parent = lm
+				end
+			end
+			l:SetAttribute("Base", l.Brightness)
+		end
+	end
+end
 local function switches(root: Instance, sf: Instance)
 	local lights = root:FindFirstChild("Lights")
+	lamps(lights)
 	local on: { [string]: boolean } = {}
 	for _, s in sf:GetChildren() do
 		if not s:IsA("BasePart") then continue end
@@ -160,12 +187,9 @@ local function switches(root: Instance, sf: Instance)
 		for _, g in glows do was[g] = { m = g.Material, c = g.Color } end
 		local function flip(v: boolean?)
 			on[room] = if v == nil then not on[room] else v
+			-- (3 Dec: the lamps themselves fade on every screen, client/HuntLights, from this attribute; the glows and
+			-- the click are here)
 			root:SetAttribute("Light_" .. room, on[room])
-			for _, lm in (if lights then lights:GetChildren() else {}) do
-				if lm:GetAttribute("Room") == room then
-					for _, l in lm:GetDescendants() do if l:IsA("Light") then l.Enabled = on[room] end end
-				end
-			end
 			for g, w in was do
 				if g.Parent then
 					if on[room] then g.Material = w.m; g.Color = w.c else g.Material = Enum.Material.SmoothPlastic; g.Color = GLOW_OFF end

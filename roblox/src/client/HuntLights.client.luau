@@ -1,74 +1,66 @@
 --!strict
 -- THE HOUSE's light switches, felt (owner, 28 Nov: "There's a light switch in house that turns on and off lights but
--- doesn't actually connect to the lights they're always on!!"). The switches did turn the room's lamps off, but in the
--- afternoon sun a few ceiling spots going out barely showed. The server keeps each room's state on the house
--- (Light_<room>, HuntProps); while your camera is inside a room whose lights are off, the view goes dim (a soft grade
--- on this screen only, HuntConfig.DARK_ROOM). Works for the lobby and the round's copy (both carry the attributes).
--- Checks five times a second; writes only on a change.
-local Players = game:GetService("Players")
+-- doesn't actually connect to the lights they're always on!!"). Since 3 Dec (main for the owner: "real lighting, not a
+-- screen dim") the room's own lamps do it: the look's fill is low (HubLook hunt_house) and the lamps carry the rooms
+-- (HuntConfig.LAMPS, set by HuntProps), so a room whose switch is off really goes dark. The server keeps each room's
+-- state on the house (Light_<room>, HuntProps: it also dims the fittings' glows and plays the switch's click); here
+-- every lamp of that room fades to 0 or back to its Base in HuntConfig.LAMPS.fade s. Works for the lobby and every
+-- round's copy (both carry the attributes); a house seen for the first time takes its rooms' states at once.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
-local D = HC.DARK_ROOM or { brightness = -0.2, contrast = 0.05, saturation = -0.3, tint = Color3.fromRGB(196, 202, 218), fade = 0.35 }
-local ROOMS = HC.HOUSE_ROOMS or {}
-local me = Players.LocalPlayer
+local FADE = (HC.LAMPS and HC.LAMPS.fade) or 0.15
 
-local cc: ColorCorrectionEffect? = nil
-local dark = false
-local function setDark(on: boolean)
-	if on == dark then return end
-	dark = on
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	if not cc or cc.Parent ~= cam then
-		cc = Instance.new("ColorCorrectionEffect")
-		cc.Name = "HuntRoomDark"; cc.Brightness = 0; cc.Contrast = 0; cc.Saturation = 0; cc.TintColor = Color3.new(1, 1, 1)
-		cc.Parent = cam
+local seen: { [Instance]: boolean } = {}
+
+local function roomLamps(house: Instance, room: string): { Light }
+	local out = {}
+	local lights = house:FindFirstChild("Lights")
+	for _, lm in (if lights then lights:GetChildren() else {}) do
+		if lm:GetAttribute("Room") == room then
+			for _, l in lm:GetChildren() do if l:IsA("Light") then table.insert(out, l) end end
+		end
 	end
-	local goal = if on then { Brightness = D.brightness, Contrast = D.contrast, Saturation = D.saturation, TintColor = D.tint }
-		else { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }
-	TweenService:Create(cc :: ColorCorrectionEffect, TweenInfo.new(D.fade or 0.35, Enum.EasingStyle.Sine), goal):Play()
+	return out
+end
+
+local function apply(house: Instance, room: string, on: boolean, fade: number)
+	for _, l in roomLamps(house, room) do
+		local base = tonumber(l:GetAttribute("Base")) or l.Brightness
+		if not l.Enabled then l.Enabled = true end -- (an older server switched them off outright)
+		local goal = if on then base else 0
+		if fade <= 0 then l.Brightness = goal
+		else TweenService:Create(l, TweenInfo.new(fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = goal }):Play() end
+	end
+end
+
+local function watch(house: Instance)
+	if seen[house] then return end
+	seen[house] = true
+	for name, v in house:GetAttributes() do
+		if string.sub(name, 1, 6) == "Light_" and v == false then apply(house, string.sub(name, 7), false, 0) end
+	end
+	house.AttributeChanged:Connect(function(name: string)
+		if string.sub(name, 1, 6) ~= "Light_" then return end
+		local v = house:GetAttribute(name)
+		if type(v) == "boolean" then apply(house, string.sub(name, 7), v, FADE) end
+	end)
+	house.AncestryChanged:Connect(function() if not house.Parent then seen[house] = nil end end)
 end
 
 -- the houses on this server: the lobby and the round's copy (anything carrying a Light_ attribute and a Hunt folder)
-local houses: { Model } = {}
 local function scan()
-	table.clear(houses)
 	local map = workspace:FindFirstChild("Map")
 	for _, root in { map, workspace } do
 		if not root then continue end
 		for _, m in root:GetChildren() do
-			if m:IsA("Model") and m:FindFirstChild("Hunt") and m:GetAttribute("Light_entry") ~= nil then table.insert(houses, m) end
+			if m:IsA("Model") and not seen[m] and m:FindFirstChild("Hunt") and m:GetAttribute("Light_entry") ~= nil then watch(m) end
 		end
 	end
 end
 
-local function roomAt(m: Model, at: Vector3): string?
-	local l = m:GetPivot():PointToObjectSpace(at)
-	local lv = if l.Y < 12.5 then "G" else "U"
-	if l.Y < -2 or l.Y > 27 then return nil end
-	for _, r in ROOMS do
-		if r[2] == lv and l.X >= r[3] and l.X <= r[5] and l.Z >= r[4] and l.Z <= r[6] then return r[1] end
-	end
-	return nil
-end
-
-local nextScan = 0
 while true do
-	task.wait(0.2)
-	if os.clock() >= nextScan then scan(); nextScan = os.clock() + 3 end
-	local cam = workspace.CurrentCamera
-	local inDark = false
-	if cam then
-		local at = cam.CFrame.Position
-		for _, m in houses do
-			if not m.Parent then continue end
-			local room = roomAt(m, at)
-			if room and m:GetAttribute("Light_" .. room) == false then inDark = true; break end
-		end
-	end
-	-- (not during a film: the intro and the win films grade their own picture)
-	if me:GetAttribute("HuntIntro") or me:GetAttribute("HuntOutro") then inDark = false end
-	setDark(inDark)
+	scan()
+	task.wait(2)
 end

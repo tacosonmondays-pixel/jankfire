@@ -35,9 +35,11 @@ H.HOUSE_ROOMS = {
 	{ "playroom", "U", 13, -40, 58, -9 },
 	{ "bath", "U", -12, -40, 12, -24 },
 }
--- a room whose lights are off, seen from inside it (owner, 28 Nov: "doesn't actually connect to the lights they're
--- always on": in the afternoon sun a few ceiling spots going out barely showed)
-H.DARK_ROOM = { brightness = -0.2, contrast = 0.05, saturation = -0.3, tint = Color3.fromRGB(196, 202, 218), fade = 0.35 }
+-- the house's lamps (3 Dec, main for the owner: "real lighting, not a screen dim": the camera grade that darkened a
+-- room whose switch was off is gone; the look's fill went down (HubLook hunt_house) and the lamps up). HuntProps sets
+-- them on the lobby and on every round's copy: each room's ceiling lamp x gain, its range + reach, shadows on, and a
+-- soft fill round it (fill, fillRange: no shadows). A switch fades its room's lamps in fade s (client/HuntLights)
+H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.45, fillRange = 20, fade = 0.15, outside = { porch = true, patio = true } }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)
 H.TITLE = "HOUSE HUNT" -- (the owner's pick, 27 Nov: the mode's on-screen name, one constant; internal ids stay "hunt")
 H.HOUSE_TITLE = "THE HOUSE"
