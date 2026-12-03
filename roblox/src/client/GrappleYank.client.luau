@@ -80,6 +80,15 @@ local function snap(from: Model, to: Model, mate: boolean)
 end
 
 GrappleRemote.OnClientEvent:Connect(function(what: unknown, from: unknown, to: unknown, mate: unknown)
+	-- (3 Dec 2026) the drop kick (Main.server's kick): the hit where it lands, the recorded melee thud
+	if what == "kick" then
+		if typeof(to) ~= "Instance" or not (to :: Instance):IsA("Model") then return end
+		local troot = (to :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+		if troot then
+			if from == me.Character then Sfx.play("bonk", nil, 1) else Sfx.play("bonk", troot.Position, 1) end
+		end
+		return
+	end
 	if what ~= "yank" then return end
 	if typeof(from) ~= "Instance" or typeof(to) ~= "Instance" or not (from :: Instance):IsA("Model") or not (to :: Instance):IsA("Model") then return end
 	local ok, err = pcall(snap, from :: Model, to :: Model, mate == true)

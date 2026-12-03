@@ -129,6 +129,65 @@ local function tryYank(): boolean
 	return true
 end
 
+-- the drop kick (3 Dec 2026, main for the owner, from a reference clip: "GRAPPLE an enemy to DROP KICK them"): a rope on
+-- a person with a gun out ends in a kick when you get there, where it used to just let go. the server checks it like the
+-- yank (Main.server's kick: reach, KickT, never a teammate) and does the hurt, the knock and the stagger; you bounce off
+-- them a little (Config.hook.kickBack of your speed back, kickHop up). false: not now, let go as before
+local function tryKick(): boolean
+	local H = Config.hook
+	if not H.KICK or not (st.hook and hookBody) or player:GetAttribute("NoGrapple") then return false end
+	if not YANK_ZONES[player:GetAttribute("Zone") :: any] or player:GetAttribute("RoundLock") then return false end
+	local ready = player:GetAttribute("KickT")
+	if type(ready) == "number" and workspace:GetServerTimeNow() < ready then return false end
+	local tp = Players:GetPlayerFromCharacter(hookBody :: Model)
+	local myTeam = player:GetAttribute("Team")
+	if tp and myTeam ~= nil and tp:GetAttribute("Team") == myTeam then return false end -- (a teammate: just let go)
+	GrappleRemote:FireServer("kick")
+	releaseHook(false) -- (the server drops its rope with the kick)
+	st.vx, st.vz = -st.vx * H.kickBack, -st.vz * H.kickBack
+	st.vy = math.max(st.vy, H.kickHop)
+	Body.kick() -- (Move's fling guard: our own push)
+	Hud.callout("DROP KICK", 0.6)
+	return true
+end
+
+-- the wall kick (3 Dec 2026, main for the owner, from a reference clip: "press SPACE next to a wall to WALL KICK off
+-- it"; Config.wall): Jump in the air, off the rope, not in the last wall.low studs over the ground (a bhop's press just
+-- before landing stays a bhop), with a wall within wall.reach of your body (a ray each eighth of the way round you):
+-- off it at wall.out, up at wall.up, wall.keep of your speed along it kept. one per wall, wall.max a jump
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Exclude
+wallParams.RespectCanCollide = true
+local wallUsed: { [Instance]: boolean } = {}
+local wallCount = 0
+local function wallKick(root: BasePart, hum: Humanoid, ch: Model): boolean
+	local W = Config.wall
+	if not W or wallCount >= W.max then return false end
+	wallParams.FilterDescendantsInstances = { ch }
+	local feet = root.Size.Y / 2 + hum.HipHeight
+	if workspace:Raycast(root.Position, Vector3.new(0, -(feet + W.low), 0), wallParams) then return false end
+	local best: RaycastResult? = nil
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local r = workspace:Raycast(root.Position, Vector3.new(math.sin(a), 0, math.cos(a)) * (root.Size.X / 2 + W.reach), wallParams)
+		if r and math.abs(r.Normal.Y) < 0.35 and not wallUsed[r.Instance] and (best == nil or r.Distance < (best :: RaycastResult).Distance) then best = r end
+	end
+	if not best then return false end
+	local hit = best :: RaycastResult
+	local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
+	if n.Magnitude < 0.1 then return false end
+	n = n.Unit
+	local v = Vector3.new(st.vx, 0, st.vz)
+	local along = (v - n * v:Dot(n)) * W.keep
+	st.vx, st.vz = along.X + n.X * W.out, along.Z + n.Z * W.out
+	st.vy = math.max(st.vy, W.up)
+	wallUsed[hit.Instance] = true
+	wallCount += 1
+	Body.kick() -- (Move's fling guard: our own push)
+	Hud.callout("WALL KICK", 0.5)
+	return true
+end
+
 -- the reel (19 Nov 2026, the owner: "the same way how you press F to push people in, I want a button that reels you
 -- in"; a HOLD since 26 Nov 2026: "an actual reel in with f"): with your rope on anything, HOLD the REEL key (Binds
 -- "reelin": F with the yank, a pad's B, the phone's REEL) and you're pulled along the rope at a steady
@@ -264,7 +323,9 @@ local function tryHook(locked: Model?, lockedRoot: BasePart?)
 	-- (the 4th: "lock" = the AUTO GRAPPLE, true = the passive auto-lock: the server checks each one's own rule)
 	GrappleRemote:FireServer("hook", p, body, if locked then "lock" elseif auto and not snapped then true else nil) -- (a snap is a plain hook on them)
 	-- our own rope right away (the server draws it for everyone else)
-	local a0 = (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm") or root):FindFirstChildWhichIsA("Attachment") or root:FindFirstChildWhichIsA("Attachment")
+	-- (3 Dec 2026: from the LEFT hand, the gun stays in the right; Main.server's tieRope the same for everyone else)
+	local hand = ch:FindFirstChild("LeftHand") or ch:FindFirstChild("Left Arm") or root
+	local a0 = (hand:FindFirstChild("LeftGripAttachment") or hand:FindFirstChildWhichIsA("Attachment")) or root:FindFirstChildWhichIsA("Attachment")
 	local a1 = Instance.new("Attachment")
 	if troot and body then
 		a1.Position = Vector3.new(0, Config.hook.bodyUp, 0)
@@ -528,6 +589,13 @@ RunService.PreSimulation:Connect(function(dt: number)
 	keys.jumpPressed = false
 	if Body.stunned() then inp.wx, inp.wz, inp.jump, inp.jumpPressed, inp.forward, inp.sprint = 0, 0, false, false, false, false end -- (tased: frozen)
 	if grounded and inp.jump and not st.hook then pressT = -10 end -- (one press, one jump)
+	-- (3 Dec 2026) the wall kick: a fresh press in the air, off the rope, a wall right there. the ground or a hook gives
+	-- the wall kicks back
+	if grounded or st.hook then
+		if wallCount > 0 then wallCount = 0; table.clear(wallUsed) end
+	elseif inp.jumpPressed and not swimming and not player:GetAttribute("NoGrapple") and wallKick(root, hum, ch) then
+		pressT = -10
+	end
 	local chest = root.Position -- (the root's centre sits about 1 m over the feet: the web game's chest)
 	local event: any = nil
 	if pullPress and os.clock() - pullPress.t >= Config.hook.reelTap then pullPress = nil; tryReel() end -- (held: the reel)
@@ -552,7 +620,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 				if lk and lk.melee then
 					h.tie, h.len = true, math.max(dist, Config.hook.tieMin)
 					lockShow(player:GetAttribute("HookLockEnd") :: any, player:GetAttribute("HookLockDur") :: any, true)
-				else
+				elseif not tryKick() then -- (3 Dec 2026: a gun out, the drop kick)
 					releaseHook(true)
 				end
 			elseif nowL - hookLookT >= 0.1 then
@@ -665,7 +733,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 			if hookBody and lk and lk.melee then
 				h.tie, h.len = true, math.max(d.Magnitude, Config.hook.tieMin)
 				lockShow(player:GetAttribute("HookLockEnd") :: any, player:GetAttribute("HookLockDur") :: any, true)
-			else
+			elseif not (hookBody and tryKick()) then -- (3 Dec 2026: reeled into a person with a gun out, the drop kick)
 				releaseHook(true)
 			end
 		elseif os.clock() > (reel :: any).untilT then
@@ -788,4 +856,93 @@ RunService.PreSimulation:Connect(function(dt: number)
 	hum.HipHeight = hipBase - (if st.sliding then 0.9 else 0) - Body.sink -- (Body.sink: HOLDOUT's lie-down)
 	Hud.speed(math.sqrt(st.vx * st.vx + st.vz * st.vz) / Config.S, st.sliding, st.hook ~= nil)
 	if rope and not st.hook then dropRope() end
+end)
+
+-- ------------------------------------------------------------------ the hook marker (3 Dec 2026)
+-- main for the owner, from a reference clip: the opponent X would grapple right now (autoTarget, the AUTO GRAPPLE's own
+-- pick: in range, in sight, nearest the middle of your view) gets thin corner brackets and X's key under them, while X
+-- is ready (a match after GO, the LOCK charge back). nothing else: no words
+local markGui = Instance.new("ScreenGui")
+markGui.Name = "JankHookMark"; markGui.ResetOnSpawn = false; markGui.IgnoreGuiInset = true; markGui.DisplayOrder = 3; markGui.Enabled = false
+markGui.Parent = player:WaitForChild("PlayerGui")
+local marks: { Frame } = {}
+for i = 1, 8 do
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0; f.BackgroundColor3 = Color3.new(1, 1, 1); f.BackgroundTransparency = 0.1
+	f.Parent = markGui
+	local s = Instance.new("UIStroke"); s.Color = Color3.new(0, 0, 0); s.Transparency = 0.6; s.Thickness = 1; s.Parent = f
+	marks[i] = f
+end
+local markKey = Instance.new("TextLabel")
+markKey.Name = "Key"; markKey.AnchorPoint = Vector2.new(0.5, 0); markKey.Size = UDim2.fromOffset(22, 20); markKey.BorderSizePixel = 0
+markKey.BackgroundColor3 = Color3.fromRGB(26, 27, 36); markKey.BackgroundTransparency = 0.25; markKey.TextColor3 = Color3.new(1, 1, 1)
+markKey.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold); markKey.TextSize = 13
+markKey.Parent = markGui
+do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 4); c.Parent = markKey end
+local markBody: Model? = nil
+local markT = 0
+local function markReady(): boolean
+	local L = HC.LOCK
+	if not (L and L.on) or st.hook then return false end
+	if player:GetAttribute("Zone") ~= "match" and not lockTest() then return false end
+	if player:GetAttribute("NoGrapple") or player:GetAttribute("ZmOn") or player:GetAttribute("RoundLock") then return false end
+	if player:GetAttribute("LoadoutOpen") == true then return false end
+	return HookChargesUI.lockWait() <= 0
+end
+RunService.RenderStepped:Connect(function()
+	local now = os.clock()
+	if now - markT >= 0.1 then
+		markT = now
+		markBody = nil
+		local ch, hum, root = character()
+		if ch and hum and root and markReady() then
+			markBody = autoTarget(root.Position + Vector3.new(0, 1.5, 0), ch, HC.LOCK.cone)
+		end
+	end
+	local tr = markBody and bodyRoot(markBody)
+	if not tr then
+		if markGui.Enabled then markGui.Enabled = false end
+		return
+	end
+	local top, onTop = camera:WorldToViewportPoint(tr.Position + Vector3.new(0, 2.6, 0))
+	local bot, onBot = camera:WorldToViewportPoint(tr.Position - Vector3.new(0, 3.2, 0))
+	if not (onTop or onBot) or top.Z <= 0 then
+		if markGui.Enabled then markGui.Enabled = false end
+		return
+	end
+	if not markGui.Enabled then markGui.Enabled = true end
+	local h = math.max(24, bot.Y - top.Y)
+	local w = h * 0.55
+	local cx, y0 = (top.X + bot.X) / 2, top.Y
+	local x0, x1, y1 = cx - w / 2, cx + w / 2, y0 + h
+	local len, th = math.max(6, h * 0.16), 2
+	-- four corners, each an across and a down stroke
+	local corners = { { x0, y0, 1, 1 }, { x1, y0, -1, 1 }, { x0, y1, 1, -1 }, { x1, y1, -1, -1 } }
+	for i, c in corners do
+		local a, b = marks[i * 2 - 1], marks[i * 2]
+		a.Size = UDim2.fromOffset(len, th); a.Position = UDim2.fromOffset(if c[3] > 0 then c[1] else c[1] - len, if c[4] > 0 then c[2] else c[2] - th)
+		b.Size = UDim2.fromOffset(th, len); b.Position = UDim2.fromOffset(if c[3] > 0 then c[1] else c[1] - th, if c[4] > 0 then c[2] else c[2] - len)
+	end
+	local key = Binds.label("reel")
+	if markKey.Text ~= key then markKey.Text = key end
+	markKey.Position = UDim2.fromOffset(cx, y1 + 6)
+end)
+
+-- ------------------------------------------------------------------ the rope roll (3 Dec 2026)
+-- main for the owner, from a reference clip: on the rope in the air the view tilts a little into the swing (at most
+-- ROLL_MAX, by how fast you go across your view), and comes back level off it. Settings > CONTROLS > ROPE ROLL. after
+-- the camera's own update, so nothing builds up (the camera scripts level it again every frame)
+local ROLL_MAX = math.rad(3)
+local roll = 0
+local okSettings, SettingsMod = pcall(function() return require(script.Parent:WaitForChild("Settings")) :: any end)
+RunService:BindToRenderStep("JankRopeRoll", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+	local want = 0
+	local on = not okSettings or SettingsMod.get("cam.roll") ~= false
+	if on and st.hook and not st.onGround and camera.CameraType == Enum.CameraType.Custom then
+		local right = camera.CFrame.RightVector
+		local side = st.vx * right.X + st.vz * right.Z
+		want = -math.clamp(side / (40 * Config.S), -1, 1) * ROLL_MAX
+	end
+	roll += (want - roll) * math.min(1, dt * 6)
+	if math.abs(roll) > 1e-4 then camera.CFrame = camera.CFrame * CFrame.Angles(0, 0, roll) end
 end)

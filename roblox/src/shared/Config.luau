@@ -33,6 +33,11 @@ local Config = {
 	slideEye = 0.95 * S,
 	bhopTicks = 3, -- jump within this many ground ticks of landing: no friction, the combo goes up
 	-- shared/weapons.js HOOK + shared/hookphys.js classic grapple (what players use)
+	-- the wall kick (3 Dec 2026, main for the owner, from a reference clip: "press SPACE next to a wall to WALL KICK off
+	-- it"; Move.client's wallKick): Jump in the air with a wall within reach studs of your body, not in the last low studs
+	-- over the ground (a bhop's press just before landing stays a bhop), off the rope: off the wall at out, up at up, keep
+	-- of your speed along the wall kept. one per wall, max a jump (the ground or a hook gives them back)
+	wall = { reach = 1.4 * S, low = 1.2 * S, out = 14 * S, up = 10 * S, keep = 0.85, max = 2 },
 	hook = {
 		range = 90 * S,
 		pull = 42 * S, -- steady pull toward the point
@@ -74,6 +79,14 @@ local Config = {
 		-- go. with a gun it still lets go as you reach them (bodyLet); with a melee weapon it ties on there instead (the tie
 		-- below: you walk, they can't get further than the rope) till the time is up
 		lockGun = 1.5, lockMelee = 3, snapGun = 4, snapMelee = 7,
+		-- the drop kick (3 Dec 2026, main for the owner, from a reference clip: "GRAPPLE an enemy to DROP KICK them"): a rope
+		-- on a person with a gun out ends in a kick when you get there (Move.client's tryKick; the server checks it like the
+		-- yank, Main.server's kick). balanced like the yank (main): kickDmg but never their last HP (no kill by itself; a fall
+		-- after is yours, the grapple's tag), a knock along your travel (kickSpeed sideways, kickUp up), a short stagger
+		-- (kickStun: no shots), one every kickCool s, never a teammate; the server allows kickReach from where it saw them.
+		-- you bounce off them a little: kickBack of your speed back, kickHop up
+		KICK = true, kickDmg = 15, kickSpeed = 26 * S, kickUp = 9 * S, kickStun = 0.5, kickCool = 4, kickReach = 5 * S,
+		kickBack = 0.25, kickHop = 5 * S,
 		-- the tie (19 Nov 2026): a rope on a PERSON doesn't pull you in; it ties and holds: no pull, no lift, its length the
 		-- one it was tied at (never under tieMin), and when they get further than that you're dragged after them, tieK x
 		-- the slack a second, at most tieDrag. TIE = false: OFF, a rope on a person pulls you in as it always did (the

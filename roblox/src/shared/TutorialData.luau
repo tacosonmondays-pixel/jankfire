@@ -215,7 +215,7 @@ e("radar", "RUNNER", { { "RADAR", "HOLD @item" }, { "OVER 100", "3 S TO SLOW" } 
 e("laptop", "GROUP", { { "POP-UPS", "@item AT SOMEONE" } }, { hits = 1 })
 e("overdrive", "GROUP", { { "SUIT UP", "@item, 12 S" }, { "ROCKET PUNCH", "HOLD @fire" }, { "MISSILES", "@aim" } }, { kills = 3 })
 -- MOVES (no weapon: the movement itself)
-e("move:grapple", "GRAPPLE", { { "GRAPPLE", "HOLD @grapple AT A WALL" }, { "GRAPPLE JUMP", "SPACE ON THE ROPE" } }, { reach = true })
+e("move:grapple", "GRAPPLE", { { "GRAPPLE", "HOLD @grapple AT A WALL" }, { "GRAPPLE JUMP", "SPACE ON THE ROPE" }, { "WALL KICK", "SPACE BY A WALL, IN THE AIR" } }, { reach = true }) -- (WALL KICK: 3 Dec 2026, Config.wall)
 e("move:slide", "SLIDE", { { "SLIDE", "@crouch WHILE FAST" }, { "SLIDE JUMP", "SPACE IN A SLIDE" }, { "BHOP", "JUMP AS YOU LAND" } }, { reach = true })
 D.W = W
 D.MOVES = { { id = "move:grapple", name = "GRAPPLE" }, { id = "move:slide", name = "SLIDE & JUMP" } }

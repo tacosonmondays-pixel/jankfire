@@ -77,9 +77,10 @@ end
 local function tieRope(i: Info, p: Player, a1: Attachment)
 	dropRope(i)
 	local root = (p.Character :: Model):FindFirstChild("HumanoidRootPart")
-	-- (the hold session, 18 Nov 2026: R6 bodies too) the hand: R15's RightHand, an R6 body's Right Arm (its grip at the end)
-	local hand = (p.Character :: Model):FindFirstChild("RightHand") or (p.Character :: Model):FindFirstChild("Right Arm") or root
-	local a0 = hand and ((hand.Name == "Right Arm" and hand:FindFirstChild("RightGripAttachment")) or hand:FindFirstChildWhichIsA("Attachment"))
+	-- (the hold session, 18 Nov 2026: R6 bodies too) the hand: since 3 Dec 2026 the LEFT one (main for the owner: the rope
+	-- leaves your raised left hand, the gun stays in the right): R15's LeftHand, an R6 body's Left Arm (its grip at the end)
+	local hand = (p.Character :: Model):FindFirstChild("LeftHand") or (p.Character :: Model):FindFirstChild("Left Arm") or root
+	local a0 = hand and ((hand.Name == "Left Arm" and hand:FindFirstChild("LeftGripAttachment")) or hand:FindFirstChildWhichIsA("Attachment"))
 	local b = Instance.new("Beam")
 	b.Name = "Rope_" .. p.UserId -- (AntiCheat reads this name: on a rope, no fly checks)
 	b.Attachment0 = a0; b.Attachment1 = a1
@@ -233,11 +234,66 @@ local function autoOk(p: Player, kind: string): boolean
 	return not (type(ready) == "number" and workspace:GetServerTimeNow() < ready - 0.2)
 end
 
+-- the drop kick (3 Dec 2026, Config.hook.KICK; Move.client's tryKick): with your rope on a person, arriving at them with a
+-- gun out. the server's own record says who is on your rope (i.body); checked like the yank (alive, where weapons work,
+-- after GO, not held, the cooldown KickT) and within kickReach of where the server saw them lately (Fight.path: a
+-- ping behind). never a teammate (a friend on your rope is just let go). kickDmg but never their last HP, the knock
+-- along your travel, a short stagger (Rules.stun: no shots), the grapple's tag (a fall after is yours), the anti-cheat
+-- told about your bounce off them. everyone sees and hears it (GrappleYank.client's "kick")
+local function kick(p: Player, i: Info)
+	local H = Config.hook
+	local function stop(why: string)
+		dropRope(i)
+		GrappleRemote:FireClient(p, "cut", why)
+	end
+	local tm = i.body
+	local hum, root = alive(p)
+	if not H.KICK or not tm or not hum or not root then return stop("nobody there") end
+	local ready = p:GetAttribute("KickT")
+	if type(ready) == "number" and workspace:GetServerTimeNow() < ready - 0.15 then return stop("recharging") end
+	if not YANK_ZONES[Matches.zoneOf(p)] or p:GetAttribute("LoadoutWindow") ~= nil or Matches.roundLocked(p) then return stop("not here") end
+	local tp = Players:GetPlayerFromCharacter(tm)
+	local tf = Fight.of(tp or tm)
+	local troot = tm:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not tf or not tf.alive or not troot or not tm:IsDescendantOf(workspace) then return stop("gone") end
+	if tp and (tp:GetAttribute("Trap") or tp:GetAttribute("Jail") or tp:GetAttribute("Quiz") or tp:GetAttribute("LoadoutWindow") ~= nil) then return stop("held") end
+	local mf = Fight.byPlayer[p]
+	if not mf or mf == tf or not Fight.allow(mf, tf) then return stop("a friend") end
+	local near = (troot.Position - root.Position).Magnitude <= H.kickReach
+	if not near then
+		for _, at in Fight.path(tf, 0.5) do
+			if (at - root.Position).Magnitude <= H.kickReach then near = true; break end
+		end
+	end
+	if not near then return stop("too far") end
+	p:SetAttribute("KickT", workspace:GetServerTimeNow() + H.kickCool)
+	p:SetAttribute("ACGrace", os.clock() + 0.8) -- (the anti-cheat: your bounce off them is the game's)
+	-- the knock: along your travel on the flat (your body's speed as the server sees it), else from you to them
+	local v = root.AssemblyLinearVelocity
+	local flat = Vector3.new(v.X, 0, v.Z)
+	local d = Vector3.new(troot.Position.X - root.Position.X, 0, troot.Position.Z - root.Position.Z)
+	local dir = if flat.Magnitude > 8 then flat.Unit elseif d.Magnitude > 0.1 then d.Unit else Vector3.zAxis
+	local kb = dir * H.kickSpeed + Vector3.new(0, H.kickUp, 0)
+	Rules.tagged(tf, mf, "grapple", os.clock())
+	Rules.stun(tf, H.kickStun, os.clock())
+	local th = tm:FindFirstChildOfClass("Humanoid")
+	local dmg = if th then math.min(H.kickDmg, math.max(0, th.Health - 1)) else 0
+	if dmg > 0 then
+		Fight.hurt(tf, dmg, mf, "grapple", false, kb, troot.Position, root.Position)
+	else
+		Fight.knock(tf, kb, "grapple")
+	end
+	if tf.kind == "dummy" then pcall(Dummies.slip, tf) end
+	GrappleRemote:FireAllClients("kick", p.Character, tm)
+	dropRope(i)
+end
+
 GrappleRemote.OnServerEvent:Connect(function(p: Player, what: unknown, point: unknown, body: unknown, isAuto: unknown)
 	local i = info[p]
 	if not i or type(what) ~= "string" then return end
 	if what == "release" then dropRope(i); return end
 	if what == "yank" then yank(p, i); return end
+	if what == "kick" then kick(p, i); return end
 	if what == "reel" then reel(p, i); return end
 	if what == "reeled" then reeled(p, i); return end
 	if what ~= "hook" then return end
