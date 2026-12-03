@@ -548,12 +548,16 @@ def broken_car():
     n = VP.place('fo_road', car, M)
     print('BROKEN CAR: the web sedan, %d triangles' % n)
 
+CAR_SCALE = 1.0          # (uniform, on every axis: the bake at its own size)
+
 def detail_car():
     """the detailed bake (tools/roblox/car_detail.py -- <dir> forestcar: forestcar.glb + 4 maps) laid on the web car's spot the
     way broken_car() lays the web sedan: centred on its own body (the fenders across, the bumpers along: the open door and
     the stood-up bonnet stay out of the sums), front +X, onto the same 5.7 x 13.8 footprint, 1.08 tall. Three pieces in
     fo_road: the body (colour key CAR_BODY, the bake's UVs; WebArena's surfaces give it the maps), the glass (Glass),
-    the indicators (Neon ffa448, for ForestLife's blinker)"""
+    the indicators (Neon ffa448, for ForestLife's blinker). (3 Dec 2026, the owner's rule: never squash or stretch one
+    axis. The fit was 1.025 across, 1.08 up, 0.966 along; the bake now keeps its own size and proportions, CAR_SCALE on
+    every axis: about 5.56 wide and 14.3 long on the 5.7 x 13.8 spot.)"""
     import rbxglb
     if not os.path.exists(FORESTCAR):
         raise SystemExit('no %s: build it first: blender -b --factory-startup -P tools/roblox/car_detail.py -- <dir> forestcar' % FORESTCAR)
@@ -574,7 +578,8 @@ def detail_car():
     cx0, cz0 = (min(side) + max(side)) / 2, (min(p.z for p in pts) + max(p.z for p in pts)) / 2
     wid, ln = max(side) - min(side), max(p.z for p in pts) - min(p.z for p in pts)
     cx, cz = L.lx(-8.0), L.lz(56.2)
-    Mr = Tr(cx, 0.0, cz) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Diagonal((5.7 / wid, 1.08, 13.8 / ln, 1)) @ Tr(-cx0, 0.0, -cz0)
+    s = CAR_SCALE
+    Mr = Tr(cx, 0.0, cz) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Diagonal((s, s, s, 1)) @ Tr(-cx0, 0.0, -cz0)
     W_ = K.P @ Mr @ Pi
     names = {'body': 'fo_road90__plastic_' + CAR_BODY, 'glass': 'fo_road91__glass_2b3236', 'ind_neon_ffa448': 'fo_road92__neon_ffa448'}
     out = []
