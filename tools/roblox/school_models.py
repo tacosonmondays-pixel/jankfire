@@ -19,6 +19,7 @@ PREVIEW = K.ARGS[1] if len(K.ARGS) > 1 else None
 #  the same layout, its own arena (name, site, look, kit). v1 is the default and builds exactly as before)
 VARIANT = ([f.split('=', 1)[1] for f in K.FLAGS if f.startswith('--variant=')] or ['v1'])[0]
 V2 = VARIANT in ('v2A', 'v2B')
+K.ZFIX_PASSES = 24   # (29 Nov 2026: 10 left 23 coplanar pairs on v2B's upper walls, the flicker Studio found; 14 clear them)
 _VNAME = {'v1': 'JankfieldHigh', 'v2A': 'JankfieldHighV2A', 'v2B': 'JankfieldHighV2B'}[VARIANT]
 LAYOUT = os.path.normpath(os.path.join(K.HERE, '..', '..', 'roblox', 'studio-tools', _VNAME + 'Layout.luau'))
 INFO = dict(name=_VNAME, title={'v1': 'JANKFIELD HIGH', 'v2A': 'JANKFIELD HIGH (OLD)', 'v2B': 'JANKFIELD HIGH'}[VARIANT],   # (v2B: the owner's pick, 20 Nov)
@@ -1745,10 +1746,10 @@ else:
             import school_props
             if V2:      # (each look's furniture palette: v2A old oak, walnut and sage steel; v2B pale ash and charcoal steel)
                 for _k, _v in {'v2A': dict(WOOD='8c6c4e', WOOD_D='6a4c36', WOOD_L='bb9f7c', METAL='7d8a84', METAL_D='55605a', FABRIC='5e6f68',
-                            LEGT=0.4, NO_FLAG=True, PILLAR_GROW=1.0,
+                            LEGT=0.4, NO_FLAG=True, PILLAR_GROW=1.0, WALL_OUT=0.25,
                             TRUNK=1.9, LIMB=1.4, BARK='8a755d', LEAF='6f9058', LEAF_D='5e7c4a'),
                                'v2B': dict(WOOD='c2a986', WOOD_D='8a7559', WOOD_L='d2bf9f', METAL='6a7076', METAL_D='45494e',
-                                           STEEL='a9aeb2', FABRIC='5f6a72', LEGT=0.4, NO_FLAG=True, PILLAR_GROW=1.0,
+                                           STEEL='a9aeb2', FABRIC='5f6a72', LEGT=0.4, NO_FLAG=True, PILLAR_GROW=1.0, WALL_OUT=0.25,
                                            LEAF='6f9058', LEAF_D='5e7c4a', TRUNK=1.9, LIMB=1.4, BARK='8a755d')}[VARIANT].items():
                     setattr(school_props, _k, _v)
             school_props.furniture(K, L)

@@ -19,6 +19,9 @@ import rbxglb
 S = 3.0  # studs per metre
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 FLAGS = [a for a in ARGS if a.startswith('--')]
+# (29 Nov 2026, zombies-fix: the school's kit kept 23 coplanar pairs after zfightfix's 10 passes, the flicker Studio
+#  found on its upper walls; a map script can ask for more: the fix stops as soon as a pass finds none)
+ZFIX_PASSES = 10
 ARGS = [a for a in ARGS if not a.startswith('--')]
 
 I4 = Matrix.Identity(4)
@@ -356,7 +359,7 @@ def finish(kit, out_dir, preview_dir=None, views=(), prefix='kit', **pv):
     only = [f.split('=', 1)[1].split(',') for f in FLAGS if f.startswith('--only=')]
     # (the z-fight fix runs on the WHOLE kit first, so a patch's pieces move exactly as they do in a full build: 27 Nov
     # 2026, a Platform patch made after the cut lost its quarters floor's lift off the deck and flickered, 0.02 studs)
-    zfightfix.fix(PIECES)
+    zfightfix.fix(PIECES, passes=ZFIX_PASSES)
     if only:
         for key in [k for k in PIECES if k[0] not in only[0]]: del PIECES[key]
         print('ONLY', sorted({k[0] for k in PIECES}))

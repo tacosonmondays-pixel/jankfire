@@ -26,6 +26,9 @@ LEAF, LEAF_D, SOIL, POT = '5d7a48', '4a6339', '5a4a3c', '9c6b52'
 # (knobs the v2 builds turn: desk legs at least a third of a stud thick, no classroom pennant, the lobby's posts bigger
 #  than their hit boxes; school_models.py sets them per variant)
 LEGT, NO_FLAG, PILLAR_GROW = 0.2, False, 0.0
+# (29 Nov 2026, zombies-fix: v2's walls have piers standing 0.25 proud of the hit face a mirror is laid on; they came
+#  through its frame and fought its glass, 0.02 apart. WALL_OUT: how far a mirror hangs off that face, on the piers)
+WALL_OUT = 0.0
 TRUNK, LIMB = 1.5, 0.9         # (the courtyard tree's trunk radius and limb thickness)
 BARK = '6a5a48'
 MIRROR, SCREEN = 'b9c7cc', '1f2326'
@@ -244,8 +247,9 @@ def m_sinks(f, it):
 
 def m_mirror(f, it):
     W, D, H = f.W, f.D, f.H
-    f.box(STEEL, -W / 2, 0, -D / 2, W / 2, H, D / 2, bev=0.04)
-    f.box(MIRROR, -W / 2 + 0.15, 0.15, -D / 2, W / 2 - 0.15, H - 0.15, D / 2 + 0.07, bev=0.02)
+    o = WALL_OUT
+    f.box(STEEL, -W / 2, 0, -D / 2 + o, W / 2, H, D / 2 + o, bev=0.04)
+    f.box(MIRROR, -W / 2 + 0.15, 0.15, -D / 2 + o, W / 2 - 0.15, H - 0.15, D / 2 + 0.07 + o, bev=0.02)
 
 
 def m_reception(f, it):
