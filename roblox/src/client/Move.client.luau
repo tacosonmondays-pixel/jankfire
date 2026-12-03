@@ -133,7 +133,31 @@ end
 -- a person with a gun out ends in a kick when you get there, where it used to just let go. the server checks it like the
 -- yank (Main.server's kick: reach, KickT, never a teammate) and does the hurt, the knock and the stagger; you bounce off
 -- them a little (Config.hook.kickBack of your speed back, kickHop up). false: not now, let go as before
-local function tryKick(): boolean
+-- (the kick's mocap, Config.hook.kickAnims: played on your own body, so everyone sees it, and you do in third person)
+local kickTracks: { [string]: AnimationTrack } = {}
+local kickChar: Model? = nil
+local function playKick(which: string)
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	local ids = Config.hook.kickAnims and (Config.hook.kickAnims :: any)[which]
+	if not (animator and ids) then return end
+	if kickChar ~= ch then kickTracks = {}; kickChar = ch end
+	local tr = kickTracks[which]
+	if not tr then
+		local id = if (hum :: Humanoid).RigType == Enum.HumanoidRigType.R6 then ids.r6 else ids.r15
+		if not id then return end
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. tostring(id)
+		local ok, t = pcall(function() return (animator :: Animator):LoadAnimation(a) end)
+		if not ok or not t then return end
+		t.Priority = Enum.AnimationPriority.Action4; t.Looped = false
+		kickTracks[which] = t
+		tr = t
+	end
+	(tr :: AnimationTrack):Play(0.05, 1, 1)
+end
+local function tryKick(reeled: boolean?): boolean
 	local H = Config.hook
 	if not H.KICK or not (st.hook and hookBody) or player:GetAttribute("NoGrapple") then return false end
 	if not YANK_ZONES[player:GetAttribute("Zone") :: any] or player:GetAttribute("RoundLock") then return false end
@@ -148,6 +172,7 @@ local function tryKick(): boolean
 	st.vy = math.max(st.vy, H.kickHop)
 	Body.kick() -- (Move's fling guard: our own push)
 	Hud.callout("DROP KICK", 0.6)
+	playKick(if reeled then "side" else "drop")
 	return true
 end
 
@@ -733,7 +758,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 			if hookBody and lk and lk.melee then
 				h.tie, h.len = true, math.max(d.Magnitude, Config.hook.tieMin)
 				lockShow(player:GetAttribute("HookLockEnd") :: any, player:GetAttribute("HookLockDur") :: any, true)
-			elseif not (hookBody and tryKick()) then -- (3 Dec 2026: reeled into a person with a gun out, the drop kick)
+			elseif not (hookBody and tryKick(true)) then -- (3 Dec 2026: reeled into a person with a gun out, the drop kick)
 				releaseHook(true)
 			end
 		elseif os.clock() > (reel :: any).untilT then

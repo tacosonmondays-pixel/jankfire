@@ -1,0 +1,72 @@
+# Grapple moves from the owner's reference clip (3 Dec 2026)
+
+The owner sent a clip of another game with similar grapple mechanics. Frames were read with ffmpeg; the clip stays on the
+owner's D: drive, never in git. Main picked four things to bring over, built in this order. X stays the auto-grapple
+key: no double-tap Space by default, because it fights the bhop's jump timing and the grapple jump. Move names show in
+the training area only.
+
+## The drop kick
+- **What happens.** You have a rope on a person (E on them, or X's auto grapple) with a gun out. Where the hook used to
+  let go 3.2 m short and drift you into them, you now kick them on arrival. A reel into a person (hold F) ends the
+  same way. A melee weapon still ties on, as before (MELEE.md).
+- **Balanced like the yank** (main):
+  - `kickDmg` 15, but never their last HP: the kick doesn't kill by itself. A fall afterwards is yours, through the
+    grapple's tag.
+  - A knock along your travel: `kickSpeed` 26 m/s sideways, `kickUp` 9 m/s up.
+  - A 0.5 s stagger (`Rules.stun`: no shots).
+  - One every `kickCool` 4 s (`KickT` on you, server time). Never a teammate: a friend on your rope is just let go.
+  - You bounce off them a little: `kickBack` 0.25 of your speed back, `kickHop` 5 m/s up.
+- **Server-checked** (`Main.server` kick):
+  - Its own record of who is on your rope.
+  - Alive, where weapons work, after GO, not held (bubble, cage, quiz, the loadout window).
+  - Within `kickReach` 5 m of where the server saw them in the last half second.
+  - The anti-cheat is told about your bounce (ACGrace 0.8 s).
+- **What everyone sees:** the recorded melee thud where it lands (GrappleYank.client).
+- **The animation:** mocap from main's Mixamo batch (the clips stay in the vault), retargeted with
+  `tools/blender/mixamo_r15.py`. The ids are in `Config.hook.kickAnims`. It plays on your own body (Action4), so
+  everyone sees it, and you see it in third person.
+  - `drop`, the rope's own arrival: "Kicking With Both Legs", frames 31-50, both feet out at 0.12 s.
+  - `side`, a reel's arrival: "Flying Sidekick From A Run", frames 5-22, the foot out at 0.1 s.
+  - Both last 0.45 s. R6 bodies play their own uploads (`--r6`).
+
+## The wall kick
+- **What it is:** Jump in the air with a wall right beside you. You go off the wall at `wall.out` 14 m/s and up at
+  `wall.up` 10 m/s, keeping `wall.keep` 0.85 of your speed along the wall.
+- **What counts as beside you:** a ray each eighth of the way round you, `wall.reach` 1.4 m past your body, onto a face
+  steeper than about 70°.
+- **What doesn't fire it:**
+  - The last `wall.low` 1.2 m over the ground: a bhop's press just before landing stays a bhop.
+  - Being on the rope: Space there is the grapple jump.
+  - Swimming.
+  - Places with no grapple (HOLDOUT).
+- **Limits:** one kick per wall and `wall.max` 2 per jump. The ground or a hook gives them back.
+
+## The hook marker
+- While X is ready (a match after GO, the LOCK charge back, no menu up), the opponent X would grapple right now gets
+  thin white corner brackets. That's autoTarget, the auto grapple's own pick: in range, in sight, nearest the middle of
+  your view.
+- X's key sits under the brackets. There are no words.
+
+## The rope roll and the left hand
+- **The roll:** on the rope in the air, the view tilts up to 3° into the swing, by how fast you move across your view.
+  It comes back level off the rope. It's applied after the camera's own update, so it never builds up.
+- **The switch:** Settings > CONTROLS > VIEW > ROPE ROLL (`cam.roll`).
+- **The left hand:** the rope now leaves your LEFT hand, for your own rope and everyone else's, so the gun stays in
+  the right.
+- **Not in yet:** the raised left arm (a reach pose taken from mocap) comes with the animation work.
+
+## Training
+- DROP KICK and WALL KICK are `train` callouts (Hud KINDS): their names show in the training area only.
+- The training grapple room's moves list shows WALL KICK: "SPACE BY A WALL, IN THE AIR".
+
+## Files
+- `shared/Config.luau`: `hook.KICK` and the `kick*` numbers; `wall`.
+- `server/Main.server.luau`: `kick` and the rope's left hand.
+- `client/Move.client.luau`:
+  - `tryKick` at both arrivals;
+  - `wallKick` on a fresh Jump press in the air;
+  - the hook marker (ScreenGui `JankHookMark`);
+  - the roll (`JankRopeRoll`, bound after the camera);
+  - your own rope from the left hand.
+- `client/GrappleYank.client.luau`: the kick's thud for everyone.
+- `client/Hud.luau` (KINDS), `client/Settings.luau` / `SettingsUI.luau` (`cam.roll`), `shared/TutorialData.luau`.

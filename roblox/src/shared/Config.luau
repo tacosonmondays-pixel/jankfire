@@ -87,6 +87,13 @@ local Config = {
 		-- you bounce off them a little: kickBack of your speed back, kickHop up
 		KICK = true, kickDmg = 15, kickSpeed = 26 * S, kickUp = 9 * S, kickStun = 0.5, kickCool = 4, kickReach = 5 * S,
 		kickBack = 0.25, kickHop = 5 * S,
+		-- the kick's mocap (Mixamo, main's batch of 3 Dec 2026, retargeted by tools/blender/mixamo_r15.py; the clips stay
+		-- in the vault): drop = "Kicking With Both Legs" (frames 31-50, both feet out at 0.12 s) for the rope's own arrival,
+		-- side = "Flying Sidekick From A Run" (frames 5-22, the foot out at 0.1 s) for a reel; R6 bodies play their own
+		kickAnims = {
+			drop = { r15 = 88798040071533, r6 = 89452186272764 },
+			side = { r15 = 120360442108557, r6 = 113209752635143 },
+		},
 		-- the tie (19 Nov 2026): a rope on a PERSON doesn't pull you in; it ties and holds: no pull, no lift, its length the
 		-- one it was tied at (never under tieMin), and when they get further than that you're dragged after them, tieK x
 		-- the slack a second, at most tieDrag. TIE = false: OFF, a rope on a person pulls you in as it always did (the
