@@ -305,6 +305,42 @@ local function props(pf: Instance, zone: BasePart?)
 				pr = q
 			end
 			m:GetAttributeChangedSignal("Open"):Connect(function() set(m:GetAttribute("Open") == true) end)
+		elseif (kind == "slider" or kind == "swap") and p:IsA("Model") then
+			-- (3 Dec, the big house's hide pieces: a drawer slides out, the tub's curtain swaps drawn for gathered) on its
+			-- prompt, and on its Open attribute (HuntHide shuts it behind a hider)
+			local m = p :: Model
+			local hinge = m.PrimaryPart
+			local leaf = m:FindFirstChild("Leaf") :: BasePart?
+			if not (hinge and leaf) then continue end
+			local closed = hinge.CFrame
+			local off = m:GetAttribute("Slide")
+			local isOpen = false
+			local pr: ProximityPrompt? = nil
+			local function set(v: boolean)
+				if v == isOpen then return end
+				isOpen = v
+				if kind == "slider" and typeof(off) == "Vector3" then
+					TweenService:Create(hinge, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { CFrame = if v then closed * CFrame.new(off) else closed }):Play()
+				else
+					for _, which in { "Shut", "Open" } do
+						local sm = m:FindFirstChild(which)
+						for _, d in (if sm then sm:GetDescendants() else {}) do
+							if d:IsA("BasePart") then
+								if d:GetAttribute("Seen") == nil then d:SetAttribute("Seen", d.Transparency) end
+								d.Transparency = if (which == "Open") == v then (d:GetAttribute("Seen") :: number) else 1
+							end
+						end
+					end
+				end
+				if pr then pr.ActionText = if v then "CLOSE" else "OPEN" end
+				sfx(if v then "hunt_door_open" else "hunt_door_shut", leaf, 0.3)
+				if m:GetAttribute("Open") ~= v then m:SetAttribute("Open", v) end
+			end
+			local q = prompt(leaf, "OPEN", 7)
+			q.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+			q.Triggered:Connect(function() set(not isOpen) end)
+			pr = q
+			m:GetAttributeChangedSignal("Open"):Connect(function() set(m:GetAttribute("Open") == true) end)
 		elseif kind == "toilet" and p:IsA("BasePart") then
 			local t = p
 			local busy = false

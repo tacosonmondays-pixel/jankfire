@@ -59,7 +59,9 @@ local function templates(root: Instance): Folder
 	local tf = Instance.new("Folder"); tf.Name = "HuntTemplates"; tf.Parent = ServerStorage
 	local lib = ServerStorage:FindFirstChild("JankfireMeshes")
 	for _, m in (if lib then lib:GetChildren() else {}) do
-		if m:GetAttribute("Kit") == "hunthouse" and string.sub(m.Name, 1, 3) == "hx_" then m:Clone().Parent = tf end
+		-- (3 Dec: THE BIG HOUSE shares THE HOUSE's doors and props3 parts and adds its hide pieces' parts)
+		local kit = m:GetAttribute("Kit")
+		if (kit == "hunthouse" or kit == "hunthouse2") and string.sub(m.Name, 1, 3) == "hx_" and not tf:FindFirstChild(m.Name) then m:Clone().Parent = tf end
 	end
 	local shell = root:FindFirstChild("Shell")
 	if shell then for _, m in shell:GetChildren() do if string.sub(m.Name, 1, 3) == "hx_" then m:Destroy() end end end
@@ -381,6 +383,11 @@ B.FURN = 106873670103091 -- (hunt_furn31, 3 Dec: the room critic's fixes: the fr
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 93214590909526 -- (hunt_items3, 29 Nov: the vehicles session's items again, the prop gun's grip no longer inside out; hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.PROPGUN = 82725845404500 -- (3 Dec, the vehicles session's hunt_propgun e58c831: hpg_box, hpg_plant, hpg_bin, hpg_stool, hpg_basket, hpg_floorlamp: the prop gun's random props, HuntConfig house props; B.importIntroExtra(B.PROPGUN))
+-- (3 Dec) THE BIG HOUSE (hunt_house2_layout.py, hunt_house2_models.py; not live: HuntConfig.MAP_ONLY stays "house"): its
+-- architecture and its furniture kits (split under the 20 MB upload cap). Build it with B.NAME = "HuntHouse2":
+-- W.import("HuntHouse2", B.BIG_ARCH), B.importExtra(B.BIG_FURN), W.build("HuntHouse2"), B.build()
+B.BIG_ARCH = 111230387447638
+B.BIG_FURN = 87723874427038
 B.FRIDGE_SY = 1 -- (29 Nov: props3 draws the fridge at its real 8.5; its two doors are pieces3's)
 local MAT = { plastic = Enum.Material.SmoothPlastic, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = Enum.Material.SmoothPlastic }
 local SEE = { glass = 0.35, water = 0.25 }
@@ -812,6 +819,80 @@ local function swings(H: any, O: Vector3, tf: Folder, into: Folder): number
 	return n
 end
 
+-- (3 Dec) the vehicles session's hollow hide pieces (PolishBackup.HuntHideData, hunt_house_hide.py): each piece's doors and
+-- lids hung on hinges (as the fridge's: Kind "hinged"), its drawers on slides (Kind "slider": Slide = the open offset
+-- in the hinge's frame), the tub's curtain as a swap (Kind "swap": its Shut model shows, Open shows the gathered one);
+-- then a hiding spot per data spot, its doors linked (a part named twice in a piece is "name#1", "name#2", in order)
+local function slideAt(tf: Folder, tname: string, at: CFrame, into: Instance, name: string, off: Vector3): Model
+	local m = Instance.new("Model"); m.Name = name
+	local hinge = part(m, "Hinge", at, V3(0.3, 0.3, 0.3))
+	m.PrimaryPart = hinge
+	local c, sz = tplBox(tf, tname)
+	local leaf = part(m, "Leaf", at * CF(c), V3(math.max(sz.X, 0.3), math.max(sz.Y, 0.3), math.max(sz.Z, 0.3)), true)
+	leaf.Anchored = false; leaf.Massless = true
+	local w = Instance.new("WeldConstraint"); w.Part0 = hinge; w.Part1 = leaf; w.Parent = leaf
+	hang(tf, tname, at, m, hinge)
+	m:SetAttribute("Kind", "slider"); m:SetAttribute("Slide", off)
+	m.Parent = into
+	return m
+end
+local function swapAt(tf: Folder, shut: string, open: string, at: CFrame, into: Instance, name: string): Model
+	local m = Instance.new("Model"); m.Name = name
+	local hinge = part(m, "Hinge", at, V3(0.3, 0.3, 0.3))
+	m.PrimaryPart = hinge
+	for _, which in { "Shut", "Open" } do
+		local sm = Instance.new("Model"); sm.Name = which; sm.Parent = m
+		hang(tf, if which == "Shut" then shut else open, at, sm, hinge)
+		if which == "Open" then
+			for _, d in sm:GetDescendants() do if d:IsA("BasePart") then d:SetAttribute("Seen", d.Transparency); d.Transparency = 1 end end
+		end
+	end
+	local c, sz = tplBox(tf, shut)
+	local leaf = part(m, "Leaf", at * CF(c), V3(math.max(sz.X, 0.3), math.max(sz.Y, 0.3), math.max(sz.Z, 0.3)), false)
+	leaf.Anchored = false; leaf.Massless = true
+	local w = Instance.new("WeldConstraint"); w.Part0 = hinge; w.Part1 = leaf; w.Parent = leaf
+	m:SetAttribute("Kind", "swap")
+	m.Parent = into
+	return m
+end
+local function axisName(v: any): string
+	if typeof(v) ~= "Vector3" then return "y" end
+	if math.abs(v.X) > 0.5 then return "x" elseif math.abs(v.Z) > 0.5 then return "z" end
+	return "y"
+end
+local function hidePieces(H: any, O: Vector3, tf: Folder, into: Folder, hides: Folder): string
+	local mod = ServerStorage:FindFirstChild("PolishBackup") and ServerStorage.PolishBackup:FindFirstChild("HuntHideData")
+	if not mod or not H.pieces then return "no hide pieces" end
+	local D = require(mod:Clone()) :: any
+	local np, ns = 0, 0
+	for _, pc in H.pieces do
+		local kind = pc[1]
+		local data = D.HIDE[if kind == "bathtub" then "tubCurtain" else kind]
+		if not data then continue end
+		local piece = turnCF(pc[2], pc[3], pc[4], pc[5], O)
+		local total, seen, made = {}, {}, {}
+		for _, prt in (data.parts or {}) do total[prt.template] = (total[prt.template] or 0) + 1 end
+		for _, prt in (data.parts or {}) do
+			seen[prt.template] = (seen[prt.template] or 0) + 1
+			local key = if total[prt.template] > 1 then prt.template .. "#" .. seen[prt.template] else prt.template
+			local at = piece * CF(prt.at)
+			local m: Model
+			if prt.swap then m = swapAt(tf, prt.template, prt.swap, at, into, key)
+			elseif prt.slide then m = slideAt(tf, prt.template, at, into, key, (prt.slide :: Vector3) * (prt.travel or 2))
+			else m = hingedAt(tf, prt.template, at, into, key, axisName(prt.axis), prt.open_deg or 90, true) end
+			made[key] = m
+			np += 1
+		end
+		for _, sp in (data.spots or {}) do
+			local ds = {}
+			for _, dn in (sp.door or {}) do if made[dn] then table.insert(ds, made[dn]) end end
+			hideAt(hides, kind, piece, sp.inside, ds, "auto", sp.scale, sp.peek)
+			ns += 1
+		end
+	end
+	return ("%d hide pieces' parts, %d spots in them"):format(np, ns)
+end
+
 function B.build(): string
 	local L = layout()
 	local H = L.hunt
@@ -820,8 +901,9 @@ function B.build(): string
 	local root = map and map:FindFirstChild(B.NAME)
 	if not root then return "no workspace.Map." .. B.NAME .. ": W.import + W.build it first" end
 	root:SetAttribute("Enabled", false) -- (never in the PvP pool)
-	root:SetAttribute("HuntLobby", true)
-	root:SetAttribute("Title", "THE HOUSE")
+	local lobby = B.NAME == "HuntHouse" -- (3 Dec: B.NAME = "HuntHouse2" builds THE BIG HOUSE, a round map: no lobby parts)
+	if lobby then root:SetAttribute("HuntLobby", true) end
+	root:SetAttribute("Title", if lobby then "THE HOUSE" else (L.title or B.NAME))
 	local old = root:FindFirstChild("Hunt")
 	if old then old:Destroy() end
 	local hf = Instance.new("Folder"); hf.Name = "Hunt"
@@ -829,11 +911,13 @@ function B.build(): string
 	local out = {}
 	local df = folder(hf, "Doors")
 	table.insert(out, ("%d doors"):format(doors(H, O, tf, df)))
-	table.insert(out, rollup(H, O, tf, folder(hf, "Garage")))
-	local ns, nl = switches(H, O, tf, root, folder(hf, "Switches"))
-	table.insert(out, ("%d switches, %d lights by room"):format(ns, nl))
+	if H.rollup then table.insert(out, rollup(H, O, tf, folder(hf, "Garage"))) end
+	if H.switches then
+		local ns, nl = switches(H, O, tf, root, folder(hf, "Switches"))
+		table.insert(out, ("%d switches, %d lights by room"):format(ns, nl))
+	end
 	local pf = folder(hf, "Props")
-	table.insert(out, props(H, O, tf, pf))
+	if H.props and H.tvs then table.insert(out, props(H, O, tf, pf)) end
 	local hides = folder(hf, "Hides")
 	table.insert(out, pieces3(H, O, tf, pf, hides))
 	-- (3 Dec) the closets you can hide in (the layout's hides: id, box, its door, pose, scale, the front's x and z)
@@ -850,6 +934,7 @@ function B.build(): string
 		nc += 1
 	end
 	table.insert(out, ("%d closets to hide in"):format(nc))
+	table.insert(out, hidePieces(H, O, tf, pf, hides))
 	-- (3 Dec, the owner: "Make sure those props can be found on the map") the decoys' spots: a marker each, its floor and
 	-- its turn (the prop's front +z); server/HuntDecoys puts a random part of them out every round
 	local dc = folder(hf, "Decoys")
@@ -860,11 +945,11 @@ function B.build(): string
 	table.insert(out, ("%d decoy spots"):format(#(H.decoys or {})))
 	table.insert(out, ("%d swings"):format(swings(H, O, tf, pf)))
 	local tables = folder(hf, "Tables")
-	for _, t in H.tables do
+	for _, t in (H.tables or {}) do
 		local p = part(tables, "Table", CFrame.lookAt(O + V3(t[2], t[3] + 1.9, t[4] + 3.4), O + V3(t[2], t[3] + 1.9, t[4] + 10)), V3(9, 4, 1)) -- (28 Nov: the tables' top 3.1)
 		p:SetAttribute("Tab", t[1])
 	end
-	table.insert(out, ("%d store tables"):format(#H.tables))
+	table.insert(out, ("%d store tables"):format(#(H.tables or {})))
 	-- (owner, 28 Nov: fun props) an anchor per washing machine, oven, grill, shower, coffee maker and toaster (Kind; the
 	-- turn's front is the prop's front): server/HuntFun brings them to life
 	local ff = folder(hf, "Fun")
@@ -912,11 +997,15 @@ function B.build(): string
 		part(sp, "Spawn" .. i, CFrame.lookAt(pos, pos + V3(s[4], 0, s[5])), V3(4, 0.2, 4))
 	end
 	local ex = H.exit
-	local e = part(hf, "Exit", CF(O + V3(ex.at[1], ex.at[2] + 3.0, ex.at[3])), V3(6, 6, 2))
-	e:SetAttribute("Door", ex.door)
+	if ex then
+		local e = part(hf, "Exit", CF(O + V3(ex.at[1], ex.at[2] + 3.0, ex.at[3])), V3(6, 6, 2))
+		e:SetAttribute("Door", ex.door)
+	end
 	local bd = H.board
-	local bp = part(hf, "Board", CFrame.lookAt(O + V3(bd.at[1] + 0.12, bd.at[2], bd.at[3]), O + V3(bd.at[1] + 5, bd.at[2], bd.at[3])), V3(bd.size[1], bd.size[2], 0.05))
-	bp:SetAttribute("Kind", "board")
+	if bd then
+		local bp = part(hf, "Board", CFrame.lookAt(O + V3(bd.at[1] + 0.12, bd.at[2], bd.at[3]), O + V3(bd.at[1] + 5, bd.at[2], bd.at[3])), V3(bd.size[1], bd.size[2], 0.05))
+		bp:SetAttribute("Kind", "board")
+	end
 	local z = H.zone
 	local zp = part(hf, "Zone", CF(O + V3((z[1] + z[4]) / 2, (z[2] + z[5]) / 2, (z[3] + z[6]) / 2)), V3(z[4] - z[1], z[5] - z[2], z[6] - z[3]))
 	zp:SetAttribute("Kind", "zone")
@@ -926,12 +1015,12 @@ function B.build(): string
 	local lz = hub and hub:FindFirstChild("LookZones")
 	if hub and not lz then lz = folder(hub, "LookZones") end
 	if lz then
-		local o = lz:FindFirstChild("HuntHouseLook")
+		local o = lz:FindFirstChild(B.NAME .. "Look")
 		if o then o:Destroy() end
-		local p = zp:Clone(); p.Name = "HuntHouseLook"; p:SetAttribute("Look", "hunt_house"); p:SetAttribute("Kind", nil)
+		local p = zp:Clone(); p.Name = B.NAME .. "Look"; p:SetAttribute("Look", "hunt_house"); p:SetAttribute("Kind", nil)
 		p.Parent = lz
 	end
-	return "THE HOUSE: " .. table.concat(out, ", ")
+	return (if lobby then "THE HOUSE: " else B.NAME .. ": ") .. table.concat(out, ", ")
 end
 
 function B.check(): string

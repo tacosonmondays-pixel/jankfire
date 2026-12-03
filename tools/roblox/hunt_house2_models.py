@@ -422,6 +422,8 @@ def hunt_luau():
     o.append('\t\tpieces = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in L.PIECES))
     o.append('\t\t-- (3 Dec) the decoys: their pool, the prop-gun props as real decor (HuntDecoys): model, x, y, z, turn')
     o.append('\t\tdecoys = { %s },' % ', '.join('{ %s, %s, %d }' % (q(d[1]), ', '.join(fmt(v) for v in (d[2], d[3], d[4])), d[5]) for d in L.decoys()))
+    o.append('\t\t-- the house\'s zone (its lot: the look, and who is in it): x0, y0, z0, x1, y1, z1')
+    o.append('\t\tzone = { %s },' % ', '.join(fmt(v) for v in (L.LOT[0], -20.0, L.LOT[1], L.LOT[2], 70.0, L.LOT[3])))
     o.append('\t\trooms = { %s },' % ', '.join('{ %s, %s, %s, %s }' % (q(r['id']), q(r['name']), q(r['lv']), ', '.join(fmt(v) for v in r['r'])) for r in L.ROOMS))
     o.append('\t},')
     return '\n'.join(o) + '\n'
