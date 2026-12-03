@@ -88,53 +88,17 @@ def balustrade():
     bx('plastic', CREAM2, 6.6, 0.8, 1.2, 0, 0, 1.8, bevel=0.08)               # the recessed field
     soft('plastic', CREAM, 8.0, 1.6, 0.6, 0, 0, 3.1, 0.25, pick='x')          # the cap: z 2.8..3.4, rounded along its length
 balustrade(); keep('ht_baluster')
-bx('plastic', CREAM, 1.8, 1.8, 3.3, 0, 0, 1.65, bevel=0.25)
-bx('plastic', CREAM2, 2.1, 2.1, 0.6, 0, 0, 3.6, bevel=0.2)
-keep('ht_newel')
+# (3 Dec 2026, the prop audit: the newel, coffer, chandelier, palm, table, fountain, sconce and wall panel are the
+# one-piece models of hotel_props.py; the old stacked versions are in git history, 7d2f4f9)
+import hotel_props
+hotel_props.newel(); keep('ht_newel')
 
-def coffer():
-    # (round 2) a 14 x 16 cell (4 x 4 over the lobby), beams 1.4 wide and 2.0 deep, a recessed lamp housing in the middle
-    for sy in (-1, 1):
-        bx('plastic', CREAM, 14.0, 1.4, 2.0, 0, sy * 7.3, -1.0, bevel=0.3)
-    for sx in (-1, 1):
-        bx('plastic', CREAM, 1.4, 13.2, 2.0, sx * 6.3, 0, -1.0, bevel=0.3)
-    bx('plastic', CREAM2, 9.0, 10.4, 0.35, 0, 0, -0.175, bevel=0.12)          # the field's step
-    for sy in (-1, 1):
-        bx('plastic', CREAM, 5.2, 0.6, 0.7, 0, sy * 2.6, -0.65, bevel=0.15)     # the lamp's housing round a 4.6 x 4.6 opening
-    for sx in (-1, 1):
-        bx('plastic', CREAM, 0.6, 4.6, 0.7, sx * 2.6, 0, -0.65, bevel=0.15)
-coffer(); keep('ht_coffer')
+hotel_props.coffer(); keep('ht_coffer')
 
-def chandelier():
-    # (round 3) a ceiling ring light: a canopy, four short drops, ONE thick brass ring with a glowing ring inside it; no
-    # spokes, no bulbs (judge round 2), and only 1.8 deep, so it hangs above the galleries' sight lines to the signs
-    cy('plastic', CREAM, 2.6, 0.4, 0, 0, -0.2, bevel=0.14)                    # canopy: z 0..-0.4
-    for i in range(4):
-        a = i * math.pi / 2 + math.pi / 4
-        cy('plastic', BRASS, 0.22, 0.6, 4.4 * math.cos(a), 4.4 * math.sin(a), -0.7, bevel=0.06)
-        bx('plastic', BRASS, 2.2, 0.5, 0.35, 3.3 * math.cos(a), 3.3 * math.sin(a), -0.35, bevel=0.1, rot=RZ(a))
-    lathe('plastic', BRASS, ring_prof(4.4, 0.6, 12), M=T(0, 0, -1.2), segs=36, cap=False)   # the ring: z -0.6..-1.8
-    lathe('neon', WARM, ring_prof(3.55, 0.3, 8), M=T(0, 0, -1.3), segs=32, cap=False)       # its inner glow
-chandelier(); keep('ht_chandelier')
+hotel_props.chandelier(); keep('ht_chandelier')
 
 # ------------------------------------------------------------------ furniture and planting
-def palm():
-    # (round 3) fewer, broader, thicker fronds (judge round 2: thin flat blades)
-    lathe('plastic', POT, [(0.0, 0.0), (1.2, 0.0), (1.55, 1.9), (1.75, 2.0), (1.75, 2.4), (0.0, 2.4)], segs=18)
-    cy('plastic', SOIL, 1.5, 0.1, 0, 0, 2.3, bevel=0.0)
-    z = 2.3
-    for i, (r0, r1, h, dx) in enumerate([(0.5, 0.44, 2.0, 0.0), (0.44, 0.38, 1.9, 0.15), (0.38, 0.32, 1.6, 0.3)]):
-        cy('plastic', TRUNK, r0, h, dx, 0, z + h / 2, bevel=0.1, r2=r1)
-        z += h - 0.1
-    top = (0.35, 0, z)
-    for i in range(6):
-        a = i * 2 * math.pi / 6 + 0.3
-        hexc = LEAF if i % 2 == 0 else LEAF2
-        leaf = [(0, 0), (1.5, 0.75), (3.9, 0.0), (1.5, -0.75)]
-        M = T(*top) @ RZ(a) @ RY(math.radians(30))
-        prism('plastic', hexc, [(u, v * 0.5) for u, v in leaf], 1.9, M=M, bevel=0.12)
-    ball('plastic', LEAF2, 0.65, top[0], top[1], top[2] + 0.1)
-palm(); keep('ht_palm')
+hotel_props.palm(); keep('ht_palm')
 
 # the sofa and armchair: since 3 Dec 2026 the fused seats of hotel_seats.py (one carved shell, cushions one shade
 # lighter, wooden feet; the owner: "can they be one piece?"). The old stack of four soft boxes is in git history (499c78e)
@@ -142,9 +106,7 @@ import hotel_seats
 hotel_seats.seat(7.4, 3); keep('ht_sofa')
 hotel_seats.seat(3.6, 1); keep('ht_armchair')
 
-bx('wood', WOOD, 4.4, 2.6, 0.3, 0, 0, 1.15, bevel=0.12)
-bx('plastic', STONE2, 3.6, 1.8, 1.0, 0, 0, 0.5, bevel=0.15)
-keep('ht_table')
+hotel_props.table(); keep('ht_table')
 
 def desk():
     L = 15.0
@@ -157,16 +119,7 @@ def desk():
     bx('wood', WOOD2, L - 0.4, 1.2, 2.8, 0, 1.6, 1.4, bevel=0.15)             # the staff's side: a low counter
 desk(); keep('ht_desk')
 
-def fountain():
-    # (round 2) the lobby's centre object: a basin 18 across with a 2-wide rounded rim, a two-tier middle 10 high
-    lathe('plastic', STONE, [(7.0, 0.0), (9.0, 0.0), (9.0, 1.4), (8.7, 1.8), (7.3, 1.8), (7.0, 1.5)], segs=36)
-    cy('plastic', BASIN, 7.1, 0.3, 0, 0, 0.15, segs=36, bevel=0.0)
-    lathe('plastic', STONE, [(0.0, 0.0), (2.2, 0.0), (2.2, 1.4), (1.5, 1.8), (1.2, 4.6), (1.6, 5.0), (0.0, 5.0)], segs=24)
-    lathe('plastic', STONE, [(0.0, 4.9), (1.3, 4.9), (3.8, 5.6), (3.9, 6.1), (3.3, 6.2), (0.0, 6.0)], segs=28)
-    lathe('plastic', STONE2, [(0.0, 6.0), (0.9, 6.0), (0.7, 7.6), (1.0, 7.9), (0.0, 7.9)], segs=16)
-    lathe('plastic', STONE, [(0.0, 7.8), (0.8, 7.8), (2.2, 8.3), (2.2, 8.7), (1.8, 8.8), (0.0, 8.6)], segs=24)
-    lathe('plastic', STONE2, [(0.0, 8.6), (0.5, 8.6), (0.35, 9.4), (0.6, 9.7), (0.0, 10.1)], segs=12)
-fountain(); keep('ht_fountain')
+hotel_props.fountain(); keep('ht_fountain')
 
 # ------------------------------------------------------------------ wall pieces
 def dado():
@@ -188,11 +141,7 @@ def doors():
         bx('plastic', BRASS, 0.2, 0.3, 1.2, s * 0.35, -0.55, 4.3, bevel=0.06)
 doors(); keep('ht_doors')
 
-def sconce():
-    bx('plastic', BRASS, 0.8, 0.25, 1.4, 0, -0.12, 0, bevel=0.08)
-    bx('plastic', BRASS, 0.2, 0.6, 0.2, 0, -0.5, -0.1, bevel=0.05)
-    lathe('neon', WARM, [(0.0, 0.0), (0.55, 0.0), (0.38, 0.7), (0.0, 0.7)], M=T(0, -0.65, 0.0), segs=12)
-sconce(); keep('ht_sconce')
+hotel_props.sconce(); keep('ht_sconce')
 
 def lift():
     door_surround(8, 10)
@@ -202,14 +151,7 @@ def lift():
     bx('neon', WARM, 2.2, 0.1, 0.4, 0, -1.38, 10.8, bevel=0.0)
 lift(); keep('ht_lift')
 
-def wallpanel():
-    # a raised moulded panel for a bare plaster field: 6 wide, 10 high (wall piece, its foot at the origin)
-    for sz in (0.25, 9.75):
-        bx('plastic', CREAM, 6.0, 0.4, 0.5, 0, -0.15, sz, bevel=0.12)
-    for sx in (-1, 1):
-        bx('plastic', CREAM, 0.5, 0.4, 9.0, sx * 2.75, -0.15, 5.0, bevel=0.12)
-    bx('plastic', CREAM2, 4.6, 0.2, 8.6, 0, -0.05, 5.0, bevel=0.05)
-wallpanel(); keep('ht_wallpanel')
+hotel_props.wallpanel(); keep('ht_wallpanel')
 
 # ------------------------------------------------------------------ the ballroom's barrel vault (52 wide, walls 18 high, crown 26)
 R, ZC = 46.25, -20.25

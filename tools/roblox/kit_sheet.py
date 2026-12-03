@@ -2,7 +2,7 @@
 # every model in one or more kit .glb files rendered ALONE, framed to its own size, from the front three-quarter
 # (and optionally from behind), one PNG per model named after it, for critic sheets. Kit pieces are named
 # "<model><n>__<kind>_<hex>" (arenakit / structkit / chunky), so a model is every piece sharing the prefix.
-# run: blender -b --factory-startup -P tools/roblox/kit_sheet.py -- <out_dir> <kit.glb> [<kit2.glb> ...] [--back] [--only=a,b]
+# run: blender -b --factory-startup -P tools/roblox/kit_sheet.py -- <out_dir> <kit.glb> [<kit2.glb> ...] [--back] [--only=a,b] [--raw] [--below=ceiling,models]
 import bpy, sys, os, re, math
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,13 +13,15 @@ OUT = argv[0]
 GLBS = [a for a in argv[1:] if not a.startswith('--')]
 BACK = '--back' in argv
 ONLY = ([a.split('=', 1)[1].split(',') for a in argv if a.startswith('--only=')] or [None])[0]
+BELOW = ([a.split('=', 1)[1].split(',') for a in argv if a.startswith('--below=')] or [[]])[0]
 os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 groups = {}
 # the export turned every kit for Roblox (about the up axis); undo it so the fronts face -Y again
-UNDO = Matrix.Rotation(-rbxglb.PRE_TURN, 4, 'Z')
+# (--raw: kits written straight by chunky.flush, e.g. hub_models' hb_ pieces, were never turned: leave them as they are)
+UNDO = Matrix.Identity(4) if '--raw' in sys.argv else Matrix.Rotation(-rbxglb.PRE_TURN, 4, 'Z')
 for g in GLBS:
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=g)
@@ -62,6 +64,10 @@ for ob in bpy.data.objects:
 
 names = sorted(groups)
 print('MODELS %d: %s' % (len(names), ', '.join(names)))
+fname, low = {}, {}
+for name in names:                     # (Windows file names ignore case: ht_doors and ht_doorS would overwrite)
+    k = name.lower(); low[k] = low.get(k, 0) + 1
+    fname[name] = name if low[k] == 1 else '%s~%d' % (name, low[k])
 for name in names:
     objs = groups[name]
     for o in bpy.data.objects:
@@ -71,14 +77,15 @@ for name in names:
     c = (lo + hi) / 2; size = hi - lo; r = max(size.length / 2, 0.5)
     fs = max(size.x, size.y) * 1.6 + 4
     floor.scale = (fs / 2, fs / 2, 1); floor.location = (c.x, c.y, 0.0 if lo.z > -0.5 else lo.z)
-    floor.hide_render = '--no-floor' in argv
-    views = [('', Vector((0.62, -1.0, 0.55)))] + ([('_back', Vector((-0.62, 1.0, 0.5)))] if BACK else [])
+    floor.hide_render = '--no-floor' in argv or name in BELOW
+    up = -1.3 if name in BELOW else 1.0                      # (ceiling pieces: shot from below, the way players see them)
+    views = [('', Vector((0.62, -1.0, 0.55 * up)))] + ([('_back', Vector((-0.62, 1.0, 0.5 * up)))] if BACK else [])
     for suf, d in views:
         d = d.normalized()
         dist = r / math.tan(math.radians(17)) * 1.05
         cam.location = c + d * dist
         cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
         cam.data.clip_end = dist * 4
-        sc.render.filepath = os.path.join(OUT, name + suf + '.png')
+        sc.render.filepath = os.path.join(OUT, fname[name] + suf + '.png')
         bpy.ops.render.render(write_still=True)
     print('SHOT %s %.1f x %.1f x %.1f (y %.2f..%.2f)' % (name, size.x, size.y, size.z, lo.z, hi.z))

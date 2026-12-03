@@ -20,6 +20,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chunky import *
 from chunky import _emit, _bevel
+import ring_lights          # (3 Dec 2026, the prop audit: hb_screen, hb_walllight, hb_droplight are ring_lights.py's one-piece models)
 
 PALE, MID, LENS, WARM = 'a4aab8', '5b6478', 'f4f8ff', 'fff1d6'
 
@@ -86,14 +87,9 @@ for i in range(8):
     box('neon', LENS, 8.0, 0.9, 0.2, 24.0 * math.sin(a), 24.0 * math.cos(a), -2.78, bevel=0.06, rot=r)
 flush('hb_ring')
 
-# ------------------------------------------------------------------ hb_screen (the screen is 22 x 11, centred, z 2.1 .. 13.3)
+# ------------------------------------------------------------------ hb_screen (ring_lights: one carved bezel; the screen is 22 x 11, centred, z 2.1 .. 13.3)
 reset()
-box('plastic', DARK, 25.4, 1.6, 2.1, 0, 0, 14.35, bevel=0.5)
-box('plastic', DARK, 25.4, 1.6, 2.1, 0, 0, 1.05, bevel=0.5)
-for s in (-1, 1):
-    box('plastic', DARK, 1.6, 1.6, 11.3, s * 11.9, 0, 7.7, bevel=0.3)
-    box('neon', CYAN, 0.8, 0.2, 0.3, 10.2, s * 0.78, 1.0, bevel=0.06)
-    box('plastic', PINK, 2.4, 0.2, 0.5, -10.0, s * 0.78, 1.0, bevel=0.08)
+ring_lights.screen()
 flush('hb_screen')
 
 # ------------------------------------------------------------------ hb_hangsign (the sign board is 13 x 3.6, centred on z 2.4)
@@ -137,12 +133,9 @@ cyl('plastic', DARK, 1.6, 0.7, 0, 0, -0.35, segs=20, bevel=0.2)
 cyl('neon', 'fff4e0', 1.15, 0.2, 0, 0, -0.74, segs=20, bevel=0.06)
 flush('hb_panel')
 
-# ------------------------------------------------------------------ hb_droplight (the ceiling is z 0; the rod here is 4 long)
+# ------------------------------------------------------------------ hb_droplight (ring_lights; the ceiling is z 0)
 reset()
-cyl('plastic', '3a3d4a', 0.9, 0.4, 0, 0, -0.2, segs=14, bevel=0.12)       # the cup on the ceiling
-box('plastic', INK, 0.45, 0.45, 4.0, 0, 0, -2.4, bevel=0.1)               # the rod (z -0.4 .. -4.4)
-cyl('plastic', DARK, 1.5, 1.6, 0, 0, -5.2, segs=18, bevel=0.3)            # the shade
-cyl('neon', WARM, 1.15, 0.2, 0, 0, -6.04, segs=18, bevel=0.06)
+ring_lights.droplight()
 flush('hb_droplight')
 
 # ------------------------------------------------------------------ hb_bar (hangs from z 0, runs along X)
@@ -152,10 +145,9 @@ box('plastic', DARK, 10.4, 2.6, 0.9, 0, 0, -1.65, bevel=0.3)
 box('neon', LENS, 9.0, 1.6, 0.25, 0, 0, -2.08, bevel=0.08)
 flush('hb_bar')
 
-# ------------------------------------------------------------------ hb_walllight (the wall is at y +0.45)
+# ------------------------------------------------------------------ hb_walllight (ring_lights; the wall is at y +0.45)
 reset()
-box('plastic', DARK, 1.5, 0.45, 3.0, 0, 0.22, 1.5, bevel=0.16)
-box('neon', 'ffcf8a', 0.9, 0.5, 2.3, 0, -0.2, 1.5, bevel=0.18)
+ring_lights.walllight()
 flush('hb_walllight')
 
 # ------------------------------------------------------------------ hb_slab (the wall is at y +0.25)
