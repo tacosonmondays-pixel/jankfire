@@ -1,36 +1,60 @@
 --!strict
 -- THE SHOP, V3 (3 Dec 2026). The owner: "notice how they structure their shop" (side-session-notes/owner-refs-03dec
--- 09-11); the mock main passed: side-session-notes/local_f6d4e505.../shop-v3-mock. The structure is the reference's,
--- everything else ours: the owner's V3 kit (charcoal #1A1B24, purple #6332C8 to #B58AFF, Fredoka One on the tabs,
--- Montserrat Heavy Italic for names and numbers), our tab names, our own 3D previews, our prices and rules.
---   M.theme()        the shop's Theme in V3's colours (ShopUI reads it once: every old panel follows: the inspect page,
---                    the confirm and odds panels, CRATES' cards, INVENTORY)
---   M.build(C, X)    the tab row, the wallet and the new pages, on ShopUI's helpers (C, as ShopBundles gets them); adds
---                    X.v3alias(tab), X.v3fill(tab) and X.v3layout(topL, topY, side), which ShopUI's tab() and layout() call
--- The tabs: HOME (was FEATURED), BUNDLES (banners), DAILY (today's six with the countdown, YOUR DEALS, FINISHERS),
--- CRATES (ShopBundles' containers page), HOUSE HUNT (its own tab: main's call), COINS (the packs and VIP), MORE
--- (INVENTORY). The old tab names still open the right page (ShopOpen prompts, ShopTest "open:<tab>").
--- The switch: M.ON; in Studio ReplicatedStorage's attribute ShopV3Off = true (set before the shop is first built)
--- brings the old shop back.
+-- 09-11); the mock the owner approved ("shop redesign looking really nice"): side-session-notes/local_f6d4e505.../
+-- shop-v3-mock (mock.py + four 1920x1080 frames). The structure is the reference's, everything else ours: the owner's V3
+-- kit (charcoal #1A1B24, purple #6332C8 to #B58AFF, Fredoka One on the tabs, Montserrat Black Italic for names and
+-- numbers, Builder Sans for small words), our tab names, our own 3D previews, our prices and rules.
+-- MATCHED TO THE MOCK (3 Dec, the owner: "I swear the other one was better", "Overlay it until it matches the mock
+-- one!!"): every size and place below is the mock's CSS, in mock pixels through px() (the mock is 1920x1080, where the
+-- shop's own scale is 1.5: px(n) = n / 1.5 shop units). On a PC the shop's units are 1280 x 720 at 16:9, the content
+-- column 840 wide (the mock's 1260 px), centred.
+-- ON TOP OF THE MOCK, deliberately (the owner's later notes, 3 Dec): dark panels see-through (KitStyle.PANEL_T, agreed
+-- with ui-mocks; Studio attribute ReplicatedStorage.ShopV3Opaque = true turns it off for the overlay check), the item
+-- previews sway round slowly, an item grows 9% under the mouse (a press on a phone, a pad's selection), glossy coloured
+-- boxes (KitStyle.gloss), and the HOUSE HUNT tab (main's call) between CRATES and COINS.
+--   M.theme()        the shop's Theme in V3's colours (ShopUI reads it once: every old panel follows)
+--   M.build(C, X)    the tab row, the wallet and the pages, on ShopUI's helpers (C, as ShopBundles gets them); adds
+--                    X.v3alias(tab), X.v3fill(tab), X.v3layout(topL, topY, side), X.v3paint, X.v3head
+-- The switch: M.ON; in Studio ReplicatedStorage's attribute ShopV3Off = true (before the shop is first built) brings the
+-- old shop back.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local M = {}
 M.ON = true
 
 local rgb = Color3.fromRGB
--- the owner's V3 kit
-local K = {
+local function hex(s: string): Color3 return Color3.fromHex(s) end
+-- mock pixels to shop units (the mock is 1920x1080; the shop's scale there is 1.5)
+local function px(n: number): number return n / 1.5 end
+M.px = px
+
+-- the owner's V3 kit, and the mock's own colours
+local K: any = {
 	CHAR = rgb(26, 27, 36), CARD = rgb(36, 37, 46), CARD2 = rgb(46, 47, 60), HI = rgb(54, 55, 70),
 	P1 = rgb(181, 138, 255), P2 = rgb(99, 50, 200), PMID = rgb(126, 84, 228), PLIP = rgb(61, 31, 134),
 	WHITE = rgb(244, 244, 250), MUTED = rgb(169, 166, 196), SOFT = rgb(214, 212, 230), DIM = rgb(118, 116, 138),
 	GOLD1 = rgb(253, 231, 154), GOLD2 = rgb(235, 185, 76), GOLDINK = rgb(58, 42, 8), GOLDLIP = rgb(169, 124, 30),
 	LIGHT1 = rgb(255, 255, 255), LIGHT2 = rgb(220, 216, 232), INK = rgb(26, 27, 36), INK2 = rgb(93, 90, 114),
-	OUTLINE = rgb(20, 20, 28),
+	OUTLINE = rgb(20, 20, 28), TAB1 = hex("2E2F3C"), TAB2 = hex("1A1B24"), CHIPINK = hex("4A2A9A"), WAS = hex("8E8BA6"),
+	PILLIC = hex("262734"), LAV = hex("E8DFFF"), INKSUB = hex("5D5A72"),
+}
+K.RAR = { legendary = hex("E2BC5C"), epic = hex("A877FF"), rare = hex("4E96E2"), common = hex("7AB268") }
+-- the banners' washes (the mock's 110deg gradients: dark, mid at `m`, bright)
+K.WASH = {
+	purple = { hex("1E1733"), hex("33205F"), hex("5A2DB8"), 0.45 },
+	teal = { hex("141F22"), hex("173A37"), hex("1F6157"), 0.5 },
+	ember = { hex("1E1616"), hex("4A2117"), hex("9A4A1E"), 0.5 },
+	gold = { hex("1E1B14"), hex("4A3A15"), hex("8E6B1E"), 0.5 },
+	night = { hex("121626"), hex("1B2A55"), hex("2B4CA8"), 0.55 },
 }
 M.K = K
 M.ROUND = Font.fromEnum(Enum.Font.FredokaOne)
-M.DISPLAY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+M.BLACK = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic) -- (900: Montserrat Black)
+M.DISPLAY = M.BLACK
+M.SANS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+M.SANSX = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 
 function M.on(): boolean
 	if not M.ON then return false end
@@ -45,11 +69,47 @@ function M.theme(): any
 	if theme then return theme end
 	local Theme = require(script.Parent:WaitForChild("Theme")) :: any
 	local P: any = {
-		BG = K.CHAR, BG_A = 0.03, CARD = K.CARD, CARD_HI = K.HI, TRACK = rgb(64, 65, 82),
+		-- (CARD and ACCENT a step lighter than the kit's flat ones: the gloss below darkens their bottoms to the kit's)
+		BG = K.CHAR, BG_A = 0.22, CARD = rgb(46, 46, 62), CARD_HI = rgb(60, 59, 80), TRACK = rgb(70, 70, 90),
 		EDGE = rgb(255, 255, 255), EDGE_A = 0.9, TEXT = K.WHITE, MUTED = K.MUTED, SOFT = K.SOFT, DIM = K.DIM,
-		ACCENT = K.PMID, INK = K.WHITE, DANGER = rgb(235, 90, 96), RADIUS = 10, MARK = K.P1,
+		ACCENT = rgb(172, 130, 255), INK = K.WHITE, DANGER = rgb(235, 90, 96), RADIUS = 10, MARK = K.P1,
 		FONT_TITLE = M.DISPLAY, FONT_SHOUT = M.DISPLAY,
 	}
+	-- the owner's 3 Dec rule on ShopUI's own buttons and cards (ShopUI calls these from button() and card()): a
+	-- multiplying gradient, the colour itself at the top and darker at the bottom, so every colour the old code sets
+	-- (ACCENT, TRACK, CARD, the hover's lighter one) still shows, glossy. a button's words move to a child label: a
+	-- gradient on a button tints its own text
+	local GLOSS = ColorSequence.new(Color3.new(1, 1, 1), rgb(150, 132, 200))
+	P.v3button = function(b: any)
+		if b.kind == "tab" then return end
+		local face = b.face :: TextButton
+		local l = Instance.new("TextLabel")
+		l.Name = "V3Words"; l.BackgroundTransparency = 1; l.Size = UDim2.fromScale(1, 1)
+		local busy = false
+		local function copy()
+			if busy then return end
+			busy = true
+			l.Text = face.Text; l.TextColor3 = face.TextColor3; l.TextSize = face.TextSize; l.FontFace = face.FontFace; l.RichText = face.RichText
+			l.TextXAlignment = face.TextXAlignment; l.TextYAlignment = face.TextYAlignment; l.TextScaled = face.TextScaled
+			l.TextWrapped = face.TextWrapped; l.TextTruncate = face.TextTruncate; l.ZIndex = face.ZIndex
+			if face.TextTransparency < 1 then l.TextTransparency = face.TextTransparency; face.TextTransparency = 1 end
+			busy = false
+		end
+		copy()
+		for _, p in { "Text", "TextColor3", "TextSize", "FontFace", "TextXAlignment", "TextScaled", "TextTransparency", "ZIndex", "RichText" } do
+			face:GetPropertyChangedSignal(p):Connect(copy)
+		end
+		l.Parent = face
+		local g = Instance.new("UIGradient")
+		g.Name = "V3Gloss"; g.Rotation = 90; g.Color = GLOSS
+		g.Parent = face
+	end
+	P.v3card = function(c: GuiObject, _st: UIStroke?)
+		c.BackgroundTransparency = 0.34 -- (see-through, like the kit's panels: the owner, 3 Dec)
+		local g = Instance.new("UIGradient")
+		g.Name = "V3Gloss"; g.Rotation = 90; g.Color = ColorSequence.new(Color3.new(1, 1, 1), rgb(150, 146, 172))
+		g.Parent = c
+	end
 	P.corner = function(o: Instance, r: number?): UICorner return Theme.corner(o, r or 10) end
 	P.edge = function(o: Instance, color: Color3?, alpha: number?, thick: number?): UIStroke
 		return Theme.edge(o, color or P.EDGE, alpha or P.EDGE_A, thick)
@@ -82,16 +142,6 @@ function M.build(C: any, X: any)
 	local Look = require(script.Parent:WaitForChild("HubLook")) :: any
 
 	-- ---------------------------------------------------------------- small parts
-	local function corner(o: Instance, r: number) new("UICorner", { CornerRadius = UDim.new(0, r) }, o) end
-	local function grad(o: Instance, a: Color3, b: Color3, rot: number?): UIGradient
-		return new("UIGradient", { Color = ColorSequence.new(a, b), Rotation = rot or 90 }, o)
-	end
-	local function stroke(o: Instance, col: Color3, a: number, th: number?): UIStroke
-		return new("UIStroke", { Color = col, Transparency = a, Thickness = th or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
-	end
-	-- the owner's style rule (3 Dec, ui-mocks' KitStyle.luau): coloured boxes glossy, darker at the bottom; panels and
-	-- cards see-through with a soft gradient and a faint lavender rim. this file's own gradients while KitStyle isn't in
-	-- the place
 	local KS: any = nil
 	do
 		local m = script.Parent:FindFirstChild("KitStyle")
@@ -100,79 +150,173 @@ function M.build(C: any, X: any)
 			if ok and type(r) == "table" then KS = r end
 		end
 	end
-	local function dark(o: GuiObject, alpha: number?)
-		if KS then KS.panel(o, { alpha = alpha }) else grad(o, K.CARD2, K.CHAR); stroke(o, Color3.new(1, 1, 1), 0.92, 1.5) end
+	local function corner(o: Instance, r: number) new("UICorner", { CornerRadius = UDim.new(0, r) }, o) end
+	local function grad(o: Instance, a: Color3, b: Color3, rot: number?): UIGradient
+		return new("UIGradient", { Name = "V3Fill", Color = ColorSequence.new(a, b), Rotation = rot or 90 }, o)
 	end
+	local function stroke(o: Instance, col: Color3, a: number, th: number?): UIStroke
+		return new("UIStroke", { Color = col, Transparency = a, Thickness = th or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+	end
+	-- how see-through the dark panels are: KitStyle's agreed value (the owner: "Can the black or like dark gray parts be
+	-- more transparent"); opaque, as mocked, while Studio's ShopV3Opaque is on (the overlay check)
+	local function see(): number
+		if RunService:IsStudio() and ReplicatedStorage:GetAttribute("ShopV3Opaque") == true then return 0 end
+		return if KS and type(KS.PANEL_T) == "number" then KS.PANEL_T else 0.4
+	end
+	-- a dark kit panel (the mock's linear-gradient(#2E2F3C, #1A1B24) and its faint inset rim), see-through
+	local function dark(o: GuiObject, alpha: number?, rim: number?)
+		o.BackgroundColor3 = Color3.new(1, 1, 1)
+		o.BackgroundTransparency = alpha or see()
+		local g = o:FindFirstChild("V3Fill")
+		if g then g:Destroy() end
+		grad(o, K.TAB1, K.TAB2)
+		local st = o:FindFirstChild("V3Rim")
+		if not st then
+			st = stroke(o, Color3.new(1, 1, 1), 1 - (rim or 0.06), px(2))
+			st.Name = "V3Rim"
+		end
+	end
+	-- a coloured box: the mock's gradients, and the owner's gloss band on top (KitStyle.gloss)
+	local FILL = { purple = { hex("B58AFF"), hex("6332C8") }, gold = { hex("FDE79A"), hex("EBB94C") }, light = { hex("FFFFFF"), hex("DCD8E8") } }
 	local function fill(o: GuiObject, color: string)
-		if KS then KS.box(o, color); return end
-		if color == "purple" then grad(o, K.P1, K.P2) elseif color == "gold" then grad(o, K.GOLD1, K.GOLD2) else grad(o, K.LIGHT1, K.LIGHT2) end
+		local c = FILL[color] or FILL.purple
+		o.BackgroundColor3 = Color3.new(1, 1, 1)
+		o.BackgroundTransparency = 0
+		local g = o:FindFirstChild("V3Fill")
+		if g then g:Destroy() end
+		grad(o, c[1], c[2])
+		if KS and type(KS.gloss) == "function" and color ~= "light" then pcall(KS.gloss, o) end
 	end
 	local function label(parent: Instance, text: string, size: number, col: Color3, font: Font, align: Enum.TextXAlignment?): TextLabel
 		return new("TextLabel", { BackgroundTransparency = 1, Text = text, TextSize = size, TextColor3 = col, FontFace = font, RichText = true,
 			TextXAlignment = align or Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd }, parent)
 	end
+	-- a soft dark edge so words read over the see-through panels (KitStyle.shadow when it's there)
+	local function edge(l: TextLabel)
+		if KS and type(KS.shadow) == "function" then pcall(KS.shadow, l); return end
+		new("UIStroke", { Color = rgb(10, 8, 16), Thickness = 1.4, Transparency = 0.5 }, l)
+	end
+	-- the mock's banner-name shadow (0 3px 0 rgba(0,0,0,.35)): a dark copy 3 px under it
+	local function drop(l: TextLabel)
+		local d = l:Clone()
+		d.Name = l.Name .. "Drop"
+		d.TextColor3 = Color3.new(0, 0, 0); d.TextTransparency = 0.65
+		d.Position = l.Position + UDim2.fromOffset(0, px(3)); d.ZIndex = l.ZIndex - 1
+		for _, c in d:GetChildren() do if c:IsA("UIStroke") then c:Destroy() end end
+		d.Parent = l.Parent
+		l:GetPropertyChangedSignal("Text"):Connect(function() d.Text = l.Text end)
+	end
+	local MARGIN = px(60)
 	local function scroller(page: Instance): ScrollingFrame
 		for _, c in page:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-		return new("ScrollingFrame", { Name = "V3Scroll", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(),
-			ScrollBarThickness = 4, ScrollBarImageColor3 = K.MUTED, ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true }, page)
+		-- (wider than the column by MARGIN each side, the column padded back in: a hero breaking out past a banner's
+		-- left edge isn't cut off, as in the mock; the scroll bar sits outside the column)
+		local f = new("ScrollingFrame", { Name = "V3Scroll", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(-MARGIN, 0),
+			Size = UDim2.new(1, 2 * MARGIN, 1, 0), CanvasSize = UDim2.new(),
+			ScrollBarThickness = 3, ScrollBarImageColor3 = K.MUTED, ScrollBarImageTransparency = 0.5, ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true }, page)
+		new("UIPadding", { PaddingLeft = UDim.new(0, MARGIN), PaddingRight = UDim.new(0, MARGIN) }, f)
+		return f
 	end
-	-- a price you press: the kit's purple (Robux), gold (coins) or dark slab, with its lip. anchored by `anchor` at `pos`
-	local function priceButton(parent: Instance, kind: string, words: string, w: number, h: number, pos: UDim2, anchor: Vector2?, z: number?): TextButton
-		local zz = z or 6
-		local holder = new("Frame", { Name = "Price", BackgroundTransparency = 1, Size = UDim2.fromOffset(w, h), Position = pos, AnchorPoint = anchor or Vector2.new(1, 1), ZIndex = zz }, parent)
-		local lip = new("Frame", { Name = "Lip", BorderSizePixel = 0, Position = UDim2.fromOffset(0, 3), Size = UDim2.fromScale(1, 1), ZIndex = zz,
-			BackgroundColor3 = if kind == "robux" then K.PLIP elseif kind == "coins" then K.GOLDLIP else rgb(10, 10, 14) }, holder)
-		corner(lip, 12)
+	-- (the owner, 3 Dec: "will the guns still rotate? And get larger if you hover over it, just a bit!!": every item
+	-- preview sways round slowly, and the hovered card's item grows 9% on a quick ease and settles back; a press on a
+	-- phone and a pad's selection do the same)
+	local SPIN = "slow"
+	local GROW = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local function grow(card: GuiObject, item: GuiObject)
+		local sc = new("UIScale", { Name = "V3Grow", Scale = 1 }, item)
+		local function to(s: number) TweenService:Create(sc, GROW, { Scale = s }):Play() end
+		card.MouseEnter:Connect(function() to(1.09) end)
+		card.MouseLeave:Connect(function() to(1) end)
+		card.SelectionGained:Connect(function() to(1.09) end)
+		card.SelectionLost:Connect(function() to(1) end)
+		card.InputBegan:Connect(function(i: InputObject) if i.UserInputType == Enum.UserInputType.Touch then to(1.09) end end)
+		card.InputEnded:Connect(function(i: InputObject) if i.UserInputType == Enum.UserInputType.Touch then to(1) end end)
+	end
+
+	-- a price you press, the mock's .buy: the kit's purple (Robux), gold (coins) or the dark slab, its lip under it, as
+	-- wide as its words. o: h (height), fs (text size), pad, r (corner), lip, pos, anchor, z
+	local LIPC = { robux = hex("3D1F86"), coins = hex("A97C1E"), dark = hex("0B0B10") }
+	local function buy(parent: Instance, kind: string, words: string, o: any): TextButton
+		local zz = o.z or 6
+		local h, fs = o.h or px(50), o.fs or px(22)
+		local holder = new("Frame", { Name = "Price", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X,
+			Position = o.pos or UDim2.new(), AnchorPoint = o.anchor or Vector2.new(1, 1), ZIndex = zz }, parent)
+		local lip = new("Frame", { Name = "Lip", BorderSizePixel = 0, Position = UDim2.fromOffset(0, o.lip or px(4)), Size = UDim2.fromScale(1, 1), ZIndex = zz,
+			BackgroundColor3 = LIPC[kind] or LIPC.dark }, holder)
+		corner(lip, o.r or px(14))
 		local b = new("TextButton", { Name = "Face", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
-			Size = UDim2.fromScale(1, 1), ZIndex = zz + 1 }, holder)
-		corner(b, 12)
-		if kind == "robux" then fill(b, "purple") elseif kind == "coins" then fill(b, "gold") else dark(b, 0.06) end
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = zz + 2 }, b)
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+			Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, ZIndex = zz + 1 }, holder)
+		corner(b, o.r or px(14))
+		if kind == "robux" then fill(b, "purple") elseif kind == "coins" then fill(b, "gold") else b.BackgroundColor3 = K.TAB2 end
+		stroke(b, Color3.new(1, 1, 1), if kind == "coins" then 0.65 elseif kind == "robux" then 0.8 else 0.85, px(2))
+		local row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, ZIndex = zz + 2 }, b)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, px(8)), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+		local pad = o.pad or px(22)
+		new("UIPadding", { PaddingLeft = UDim.new(0, pad), PaddingRight = UDim.new(0, pad) }, row)
 		local col = if kind == "coins" then K.GOLDINK else K.WHITE
-		local ts = math.floor(h * 0.46)
-		if kind == "robux" and string.sub(words, 1, 1) ~= "C" and words ~= "OWNED" and words ~= "YOURS" then
-			local r = label(row, ROBUX, ts, col, T.FONT_BOLD, Enum.TextXAlignment.Center)
-			r.Size = UDim2.fromOffset(ts + 2, h); r.LayoutOrder = 1; r.ZIndex = zz + 3
+		if kind == "robux" and words ~= "CLAIM" and words ~= "OWNED" and words ~= "YOURS" then
+			local r = label(row, ROBUX, fs * 0.92, col, T.FONT_BOLD, Enum.TextXAlignment.Center)
+			r.Size = UDim2.fromOffset(fs, h); r.LayoutOrder = 1; r.ZIndex = zz + 3; r.TextTruncate = Enum.TextTruncate.None
 		elseif kind == "coins" then
-			local ic = Look.cell(row, "coin", { Size = UDim2.fromOffset(ts + 4, ts + 4), LayoutOrder = 1, ZIndex = zz + 3 })
+			local ic = Look.cell(row, "coin", { Size = UDim2.fromOffset(fs * 1.1, fs * 1.1), LayoutOrder = 1, ZIndex = zz + 3 })
 			ic.ZIndex = zz + 3
 		end
-		local l = label(row, words, ts, col, M.DISPLAY, Enum.TextXAlignment.Center)
+		local l = label(row, words, fs, col, M.BLACK, Enum.TextXAlignment.Center)
 		l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.fromOffset(0, h); l.LayoutOrder = 2; l.ZIndex = zz + 3; l.TextTruncate = Enum.TextTruncate.None
+		local pos = holder.Position
 		b.MouseEnter:Connect(function() holder.Position = pos - UDim2.fromOffset(0, 1) end)
 		b.MouseLeave:Connect(function() holder.Position = pos end)
 		return b
 	end
-	local function chip(parent: Instance, words: string, light: boolean, pos: UDim2, anchor: Vector2?, z: number?): Frame
+	-- the mock's white NEW / -25% chip
+	local function chip(parent: Instance, words: string, light: boolean, pos: UDim2, anchor: Vector2?, z: number?, fs: number?, padX: number?, padY: number?): Frame
 		local zz = z or 6
 		local f = new("Frame", { Name = "Chip", BorderSizePixel = 0, BackgroundColor3 = if light then K.WHITE else K.CHAR, Position = pos, AnchorPoint = anchor or Vector2.new(0, 0),
-			Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, ZIndex = zz }, parent)
-		corner(f, 9)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, f)
-		local l = label(f, words, 15, if light then rgb(74, 42, 154) else K.WHITE, M.DISPLAY, Enum.TextXAlignment.Center)
-		l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.fromOffset(0, 28); l.ZIndex = zz + 1; l.TextTruncate = Enum.TextTruncate.None
+			Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, ZIndex = zz }, parent)
+		corner(f, px(10))
+		new("UIPadding", { PaddingLeft = UDim.new(0, padX or px(16)), PaddingRight = UDim.new(0, padX or px(16)), PaddingTop = UDim.new(0, padY or px(7)),
+			PaddingBottom = UDim.new(0, padY or px(7)) }, f)
+		local s = fs or px(18)
+		local l = label(f, words, s, if light then K.CHIPINK else K.WHITE, M.BLACK, Enum.TextXAlignment.Center)
+		l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.fromOffset(0, s * 1.2); l.ZIndex = zz + 1; l.TextTruncate = Enum.TextTruncate.None
 		return f
 	end
-	local function strip(parent: Instance, title: string, y: number, w: number, h: number, x: number?): (Frame, TextLabel)
-		local f = new("Frame", { Name = "Strip", BackgroundColor3 = K.CHAR, BorderSizePixel = 0, Position = UDim2.fromOffset(x or 0, y), Size = UDim2.fromOffset(w, h) }, parent)
-		corner(f, 14)
-		dark(f)
-		local t = label(f, title, math.floor(h * 0.42), K.WHITE, M.DISPLAY)
-		t.Position = UDim2.fromOffset(18, 0); t.Size = UDim2.new(0.5, 0, 1, 0)
-		local r = label(f, "", math.floor(h * 0.3), K.MUTED, T.FONT_BOLD, Enum.TextXAlignment.Right)
-		r.Position = UDim2.new(0.4, 0, 0, 0); r.Size = UDim2.new(0.6, -18, 1, 0)
+	-- the mock's .strip: a dark bar, a title at the left, words at the right (the right one is returned)
+	local function strip(parent: Instance, title: string, x: number, y: number, w: number, h: number, ts: number): (Frame, Frame)
+		local f = new("Frame", { Name = "Strip", BorderSizePixel = 0, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }, parent)
+		corner(f, px(16))
+		dark(f, nil, 0.05)
+		local t = label(f, title, ts, K.WHITE, M.BLACK)
+		edge(t)
+		t.Position = UDim2.fromOffset(px(22), 0); t.Size = UDim2.new(0.5, 0, 1, 0)
+		local r = new("Frame", { Name = "Right", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -px(22), 0, 0),
+			Size = UDim2.new(0.6, 0, 1, 0) }, f)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, px(12)), SortOrder = Enum.SortOrder.LayoutOrder }, r)
 		return f, r
 	end
-	local function heading(parent: Instance, title: string, sub: string, y: number): number
-		local l = label(parent, title .. '  <font size="14" color="#A9A6C4" face="BuilderSans">' .. sub .. "</font>", 24, K.WHITE, M.DISPLAY)
-		l.Position = UDim2.fromOffset(2, y); l.Size = UDim2.new(1, -4, 0, 32)
-		return y + 42
+	local function words(parent: Instance, text: string, size: number, col: Color3, font: Font, order: number): TextLabel
+		local l = label(parent, text, size, col, font, Enum.TextXAlignment.Center)
+		l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.fromScale(0, 1); l.LayoutOrder = order; l.TextTruncate = Enum.TextTruncate.None
+		return l
 	end
+	-- the mock's .h heading: an icon, the title, a small grey line. returns the y under it
+	local function heading(parent: Instance, title: string, sub: string, y: number, cell: string?): number
+		local row = new("Frame", { Name = "Heading", BackgroundTransparency = 1, Position = UDim2.fromOffset(px(2), y), Size = UDim2.new(1, -px(4), 0, px(34)) }, parent)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, px(12)),
+			SortOrder = Enum.SortOrder.LayoutOrder }, row)
+		if cell then Look.cell(row, cell, { Size = UDim2.fromOffset(px(34), px(34)), LayoutOrder = 1 }) end
+		local t = words(row, title, px(26), K.WHITE, M.BLACK, 2)
+		edge(t)
+		local s = words(row, sub, px(15), K.MUTED, M.SANS, 3)
+		new("UIPadding", { PaddingLeft = UDim.new(0, px(6)) }, s)
+		return y + px(34) + px(14)
+	end
+	local function rarityCol(r: string?): Color3 return K.RAR[r or ""] or rarityColor(r or "common") end
 	local function rarityBar(parent: Instance, r: string?, pos: UDim2, size: UDim2, z: number?)
-		local f = new("Frame", { Name = "Rarity", BorderSizePixel = 0, BackgroundColor3 = rarityColor(r or "common"), Position = pos, Size = size, ZIndex = z or 4 }, parent)
-		corner(f, 2)
+		local f = new("Frame", { Name = "Rarity", BorderSizePixel = 0, BackgroundColor3 = rarityCol(r), Position = pos, Size = size, ZIndex = z or 4 }, parent)
+		corner(f, px(2))
 	end
 
 	-- ---------------------------------------------------------------- previews built as they come near the view
@@ -204,19 +348,19 @@ function M.build(C: any, X: any)
 		end
 		lazyQ = keep
 	end)
-	-- a countdown that ticks while the shop is up
-	local clocks: { TextLabel } = {}
-	local function clockText(sec: number): string
+	-- countdowns that tick while the shop is up ("13h 42m" on HOME, "13h 42m 07s" on DAILY)
+	local clocks: { any } = {}
+	local function clockText(sec: number, long: boolean): string
 		local h, m, s = math.floor(sec / 3600), math.floor(sec % 3600 / 60), math.floor(sec % 60)
-		return string.format('<font color="#A9A6C4" size="15" face="BuilderSans">new items in</font>  %dh %02dm %02ds', h, m, s)
+		return if long then string.format("%dh %02dm %02ds", h, m, s) else string.format("%dh %02dm", h, m)
 	end
 	local tick0 = 0
 	RunService.Heartbeat:Connect(function()
 		if not S.open or os.clock() - tick0 < 1 then return end
 		tick0 = os.clock()
 		local keep = {}
-		for _, l in clocks do
-			if l.Parent then l.Text = clockText(Shop.secondsLeft()); table.insert(keep, l) end
+		for _, c in clocks do
+			if c.l.Parent then c.l.Text = clockText(Shop.secondsLeft(), c.long); table.insert(keep, c) end
 		end
 		clocks = keep
 	end)
@@ -235,14 +379,14 @@ function M.build(C: any, X: any)
 		if cp and cp > 0 then return "coins", cp end
 		return "none", nil
 	end
-	local function priceFor(parent: Instance, o: any, w: number, h: number, pos: UDim2, anchor: Vector2?, z: number?): TextButton
+	local function priceFor(parent: Instance, o: any, opts: any): TextButton
 		local kind, n = costOf(o)
 		local b
-		if kind == "owned" then b = priceButton(parent, "dark", "OWNED", w, h, pos, anchor, z)
-		elseif kind == "claim" then b = priceButton(parent, "robux", "CLAIM", w, h, pos, anchor, z)
-		elseif kind == "robux" then b = priceButton(parent, "robux", commas(n :: number), w, h, pos, anchor, z)
-		elseif kind == "coins" then b = priceButton(parent, "coins", commas(n :: number), w, h, pos, anchor, z)
-		else b = priceButton(parent, "dark", "SOON", w, h, pos, anchor, z) end
+		if kind == "owned" then b = buy(parent, "dark", "OWNED", opts)
+		elseif kind == "claim" then b = buy(parent, "robux", "CLAIM", opts)
+		elseif kind == "robux" then b = buy(parent, "robux", commas(n :: number), opts)
+		elseif kind == "coins" then b = buy(parent, "coins", commas(n :: number), opts)
+		else b = buy(parent, "dark", "SOON", opts) end
 		b.MouseButton1Click:Connect(function() ShopUI.inspect(o.id) end)
 		return b
 	end
@@ -275,56 +419,91 @@ function M.build(C: any, X: any)
 		local what = if #parts <= 1 then (parts[1] or "") else table.concat(parts, ", ", 1, #parts - 1) .. " AND " .. parts[#parts]
 		return (if o.set then "SKIN SET" else "BUNDLE") .. (if what ~= "" then "  ·  " .. what else "") .. (if fin then "  ·  FINISHER" else "")
 	end
-	local function washOf(o: any): Color3
-		local c = if typeof(o.colour) == "Color3" then o.colour elseif typeof(o.accent) == "Color3" then o.accent else rarityColor(o.rarity or "rare")
-		-- (quiet: the colour's own hue, never bright; a white or grey set gets the kit's purple, low)
-		local hh, ss, vv = (c :: Color3):ToHSV()
-		if ss < 0.22 then hh, ss = 0.72, 0.42 end
-		return Color3.fromHSV(hh, math.min(ss, 0.5), math.min(vv, 0.36))
+	-- a banner's wash: the mock's five (its sets purple; the bundles by their own colour, Tea House teal, Machine Shop
+	-- ember, Deep Space gold, Night Shift night, as mocked)
+	local WASH_OF: { [string]: string } = { bundle_teahouse = "teal", bundle_machineshop = "ember", bundle_deepspace = "gold", bundle_nightshift = "night",
+		bundle_quarry = "teal", bundle_fieldissue = "ember", bundle_cards = "purple" }
+	local function washOf(o: any): any
+		if WASH_OF[o.id] then return K.WASH[WASH_OF[o.id]] end
+		local c = if typeof(o.colour) == "Color3" then o.colour elseif typeof(o.accent) == "Color3" then o.accent else nil
+		if not c or o.set then return K.WASH.purple end
+		local h, s = (c :: Color3):ToHSV()
+		if s < 0.25 then return K.WASH.purple end
+		if h < 0.11 or h >= 0.94 then return K.WASH.ember elseif h < 0.2 then return K.WASH.gold elseif h < 0.55 then return K.WASH.teal
+		elseif h < 0.7 then return K.WASH.night else return K.WASH.purple end
 	end
 
-	-- ---------------------------------------------------------------- a bundle banner: a colour wash on charcoal, the hero
-	-- breaking out of the top, the pieces as tiles, the name, the price. `tiles` = how many pieces show (0..4)
-	local function banner(parent: Instance, o: any, x: number, y: number, w: number, h: number, nTiles: number, tag: string?): TextButton
-		local f = new("TextButton", { Name = "B_" .. o.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
+	-- ---------------------------------------------------------------- a bundle banner, the mock's .ban: the wash with its
+	-- diagonal stripes (a CanvasGroup cuts them to the round corners), ONE hero gun breaking out of the top, the pieces as
+	-- tiles, the name with its sub line, NEW / FEATURED, the price. s: hero = { x, y, w, h }, tiles = { x, y, cols, size,
+	-- max } or nil, name (text size), sub, tag, top (price at the top right: a small banner)
+	local function banner(parent: Instance, o: any, x: number, y: number, w: number, h: number, s: any): TextButton
+		local f = new("TextButton", { Name = "B_" .. o.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ClipsDescendants = false, ZIndex = 1 }, parent)
-		corner(f, 20)
-		grad(f, rgb(22, 21, 32), washOf(o), 0)
-		stroke(f, Color3.new(1, 1, 1), 0.9, 1.5)
-		-- the hero, bigger than its half of the banner and lifted over its top edge
-		local hero = new("Frame", { Name = "Hero", BackgroundTransparency = 1, Position = UDim2.fromOffset(-w * 0.02, -h * 0.16), Size = UDim2.fromOffset(w * 0.6, h * 1.02), ZIndex = 3 }, f)
-		lazy(hero, function() V.put(hero, o, nil, "none", 0.86) end)
-		-- the pieces
-		local items = o.items or {}
-		local n = math.min(nTiles, #items)
-		if n > 0 then
-			-- (four pieces on a tall banner: two by two, bigger; else one row)
-			local two = n == 4 and h >= 240
-			local ts = if two then math.floor(math.min((h - 96) / 2, (w * 0.4 - 8) / 2)) else math.floor(math.min(h * 0.42, (w * 0.42 - (n - 1) * 8) / n))
-			for i = 1, n do
-				local it = items[i]
-				local px = if two then w - 20 - (1 - (i - 1) % 2) * (ts + 8) else w - 20 - (n - i) * (ts + 8)
-				local py = if two then 18 + math.floor((i - 1) / 2) * (ts + 8) else 18
-				local tl = new("Frame", { Name = "Tile" .. i, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4,
-					AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(ts, ts) }, f)
-				corner(tl, 10)
-				dark(tl, 0.18)
+		corner(f, px(22))
+		stroke(f, Color3.new(1, 1, 1), 0.92, px(2))
+		local bg = new("CanvasGroup", { Name = "Bg", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 1,
+			GroupTransparency = see() * 0.45 }, f)
+		corner(bg, px(22))
+		local wash = washOf(o)
+		local wf = new("Frame", { Name = "Wash", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), ZIndex = 1 }, bg)
+		new("UIGradient", { Rotation = 20, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, wash[1]), ColorSequenceKeypoint.new(wash[4], wash[2]),
+			ColorSequenceKeypoint.new(1, wash[3]) }) }, wf)
+		-- (repeating-linear-gradient(115deg, white .035 0 26px, clear 26px 52px): bars 26 px wide every 52 px, leaning 25
+		-- degrees, "/")
+		local step = px(52) / math.cos(math.rad(25))
+		local bw = px(26) / math.cos(math.rad(25))
+		local n = math.ceil((w + h) / step) + 1
+		for i = 0, n do
+			new("Frame", { Name = "Stripe", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.965, Rotation = 25,
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(i * step - h * 0.47 + bw / 2, h / 2), Size = UDim2.fromOffset(bw * math.cos(math.rad(25)), h * 1.25),
+				ZIndex = 2 }, bg)
+		end
+		-- the hero: one gun (the set's best skin; a bundle's gun in its wrap and hat), over the banner's top edge
+		local hs = s.hero
+		local hero = new("Frame", { Name = "Hero", BackgroundTransparency = 1, Position = UDim2.fromOffset(hs[1], hs[2]), Size = UDim2.fromOffset(hs[3], hs[4]), ZIndex = 3 }, f)
+		local hh = o.hero
+		lazy(hero, function()
+			if hh then V.show(hero, V.gun(hh.weapon or "ar", hh.wrap, hh.hat, nil, hh.skin), SPIN, s.zoom or 1.0) else V.put(hero, o, nil, SPIN, 1.1) end
+		end)
+		grow(f, hero)
+		-- the pieces: everything but the hero's own skin or wrap
+		local ts = s.tiles
+		if ts then
+			local list = {}
+			for _, it in o.items or {} do
+				local isHero = hh and ((it.kind == "skin" and it.id == hh.skin) or (it.kind == "wrap" and it.id == hh.wrap and it.weapon == hh.weapon))
+				if not isHero then table.insert(list, it) end
+			end
+			local nT = math.min(ts[5] or 4, #list)
+			local g = px(10)
+			for i = 1, nT do
+				local it = list[i]
+				local col, row = (i - 1) % ts[3], math.floor((i - 1) / ts[3])
+				local tl = new("Frame", { Name = "Tile" .. i, BorderSizePixel = 0, ZIndex = 4,
+					Position = UDim2.fromOffset(ts[1] + col * (ts[4] + g), ts[2] + row * (ts[4] + g)), Size = UDim2.fromOffset(ts[4], ts[4]) }, f)
+				corner(tl, px(12))
+				dark(tl, see() * 0.3, 0.07) -- (barely see-through: the hero stands behind these)
 				local _, r = Shop.itemInfo(it.kind, it.id)
-				rarityBar(tl, r, UDim2.new(0, 0, 1, -4), UDim2.new(1, 0, 0, 4), 6)
-				local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -12), ZIndex = 5 }, tl)
-				lazy(view, function() if it.kind == "hat" then V.chip(view, it) else V.put(view, nil, it, "none", 1.0) end end)
+				rarityBar(tl, r, UDim2.new(0, 0, 1, -px(5)), UDim2.new(1, 0, 0, px(5)), 6)
+				local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.07, 0.12), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 5 }, tl)
+				lazy(view, function() if it.kind == "hat" then V.show(view, V.hat(it.id), SPIN, 1.1) else V.put(view, nil, it, SPIN, 1.0) end end)
+				if i == nT and #list > nT then chip(tl, "+" .. (#list - nT), false, UDim2.new(1, -px(5), 0, px(5)), Vector2.new(1, 0), 7, px(14), px(8), px(3)) end
 			end
 		end
-		local big = math.floor(math.clamp(h * 0.24, 26, 68))
-		local name = label(f, string.upper(o.name), big, K.WHITE, M.DISPLAY)
-		name.TextScaled = true; name.TextTruncate = Enum.TextTruncate.None -- (a long name shrinks to fit, never "...")
-		new("UITextSizeConstraint", { MaxTextSize = big, MinTextSize = 14 }, name)
-		name.ZIndex = 6;name.Position = UDim2.new(0, 22, 1, -(big + 40)); name.Size = UDim2.new(0.62, 0, 0, big + 4)
-		local sub = label(f, lineOf(o), math.clamp(math.floor(h * 0.05), 11, 15), K.SOFT, T.FONT_BOLD)
-		sub.ZIndex = 6; sub.Position = UDim2.new(0, 24, 1, -34); sub.Size = UDim2.new(0.62, 0, 0, 18)
-		local small = w < 520
-		priceFor(f, o, if small then 110 else 130, if small then 40 else 46, if small and n > 0 then UDim2.new(1, -16, 1, -14) else UDim2.new(1, -20, 1, -18), nil, 7)
-		if tag then chip(f, tag, true, UDim2.fromOffset(20, 16), nil, 7) end
+		-- the name (Montserrat Black Italic, its 3 px shadow) and the sub line under it, 34 px in, 26 px up
+		local sub = label(f, s.sub, px(16), K.WHITE, M.SANS)
+		sub.TextTransparency = 0.25; sub.ZIndex = 6
+		sub.Position = UDim2.new(0, px(34), 1, -(px(26) + px(19))); sub.Size = UDim2.new(0.66, 0, 0, px(19))
+		local name = label(f, string.upper(o.name), s.name, K.WHITE, M.BLACK)
+		name.TextScaled = true; name.TextTruncate = Enum.TextTruncate.None
+		new("UITextSizeConstraint", { MaxTextSize = s.name, MinTextSize = 14 }, name)
+		name.TextYAlignment = Enum.TextYAlignment.Bottom
+		name.ZIndex = 6; name.Position = UDim2.new(0, px(34), 1, -(px(26) + px(19) + px(2) + s.name * 1.25)); name.Size = UDim2.new(0.66, 0, 0, s.name * 1.25)
+		drop(name)
+		if s.tag then chip(f, s.tag, true, UDim2.new(1, -px(26), 0, px(22)), Vector2.new(1, 0), 8) end
+		priceFor(f, o, if s.top then { pos = UDim2.new(1, -px(22), 0, px(20)), anchor = Vector2.new(1, 0), z = 7 }
+			else { pos = UDim2.new(1, -px(26), 1, -px(24)), anchor = Vector2.new(1, 1), z = 7 })
 		f.MouseButton1Click:Connect(function() ShopUI.inspect(o.id) end)
 		return f
 	end
@@ -337,130 +516,193 @@ function M.build(C: any, X: any)
 		end
 		pages[id] = UI.pages[id]
 	end
-	local function bw(): number return S.bw or 1100 end
+	local TOP = px(84) -- (room above the first row inside the page, for a hero breaking out over it, as the mock's; the page sits under the tabs)
+	local function bw(): number return S.bw or 840 end
 	local function bh(): number return S.bh or 560 end
+	local function dealsRemote(): RemoteFunction?
+		local f = ReplicatedStorage:FindFirstChild("JankfireRemotes")
+		local r = f and f:FindFirstChild("Deals")
+		return if r and r:IsA("RemoteFunction") then r else nil
+	end
+	local function getDeals(cb: (any) -> ())
+		task.spawn(function()
+			local r = dealsRemote()
+			local ok, res = false, nil
+			if r then ok, res = pcall(function() return (r :: RemoteFunction):InvokeServer("get") end) end
+			cb(if ok and type(res) == "table" and res.ok and type(res.deals) == "table" then res.deals else nil)
+		end)
+	end
 
-	-- one of today's six: the kit's light card, the thing popping over its top edge, its price chip half over the bottom
+	-- one of today's six, the mock's .dc: the kit's light card, the item over its top edge, the coin chip half over the
+	-- bottom (or OWNED)
 	local function dailyCard(parent: Instance, so: any, x: number, y: number, w: number, h: number)
-		local c = new("TextButton", { Name = "D_" .. so.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
+		local c = new("TextButton", { Name = "D_" .. so.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0,
 			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ClipsDescendants = false }, parent)
-		corner(c, 16)
+		corner(c, px(18))
 		fill(c, "light")
-		local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, -h * 0.1), Size = UDim2.new(1, -12, 0, h * 0.6), ZIndex = 3 }, c)
-		lazy(art, function() V.put(art, so, nil, "none", 0.95) end)
-		local name = label(c, so.name, math.clamp(math.floor(w * 0.085), 13, 18), K.INK, T.FONT_HEAVY)
-		name.ZIndex = 4; name.Position = UDim2.new(0, 12, 0, h * 0.55); name.Size = UDim2.new(1, -24, 0, 22)
+		local u = h / px(236)
+		-- (a flat thing (a kill effect, a card look) sits inside the card in a dark well: a viewport doesn't draw in a
+		-- CanvasGroup)
+		local flat = Shop.isFlair(so.kind) or Shop.isCard(so.kind)
+		local art: Frame
+		if flat then
+			local well = new("Frame", { Name = "Well", BorderSizePixel = 0, BackgroundColor3 = K.CHAR, Position = UDim2.fromOffset(px(12), px(10) * u),
+				Size = UDim2.new(1, -px(24), 0, px(112) * u), ZIndex = 3 }, c)
+			corner(well, px(12))
+			art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), ZIndex = 3 }, well)
+		else
+			art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), -px(22) * u), Size = UDim2.new(1, -px(20), 0, px(140) * u), ZIndex = 3 }, c)
+		end
+		lazy(art, function() V.put(art, so, nil, SPIN, 0.82) end)
+		grow(c, art)
+		local nm = label(c, so.name, px(17) * math.min(u, 1), K.INK, M.SANSX)
+		nm.ZIndex = 4; nm.Position = UDim2.new(0, px(14), 0, px(132) * u); nm.Size = UDim2.new(1, -px(28), 0, px(22) * u)
 		local kind = Shop.KIND_NAMES[so.kind] or so.kind
-		local sub = label(c, string.upper(tostring(so.rarity) .. "  ·  " .. kind), 11, K.INK2, T.FONT_BOLD)
-		sub.ZIndex = 4; sub.Position = UDim2.new(0, 12, 0, h * 0.55 + 22); sub.Size = UDim2.new(1, -24, 0, 14)
-		rarityBar(c, so.rarity, UDim2.new(0, 12, 0, h * 0.55 + 40), UDim2.new(1, -24, 0, 4), 4)
+		local sb = label(c, string.upper(tostring(so.rarity) .. "  ·  " .. kind), px(12) * math.min(u, 1), K.INKSUB, M.SANS)
+		sb.ZIndex = 4; sb.Position = UDim2.new(0, px(14), 0, px(156) * u); sb.Size = UDim2.new(1, -px(28), 0, px(15) * u)
+		rarityBar(c, so.rarity, UDim2.new(0, px(14), 0, px(176) * u), UDim2.new(1, -px(28), 0, px(4)), 4)
 		local kd, n = costOf(so)
-		local bwid = math.min(w - 24, 130)
-		local b = if kd == "owned" then priceButton(c, "dark", "OWNED", bwid, 38, UDim2.new(0.5, 0, 1, 14), Vector2.new(0.5, 1), 6)
-			elseif kd == "robux" then priceButton(c, "robux", commas(n :: number), bwid, 38, UDim2.new(0.5, 0, 1, 14), Vector2.new(0.5, 1), 6)
-			elseif kd == "coins" then priceButton(c, "coins", commas(n :: number), bwid, 38, UDim2.new(0.5, 0, 1, 14), Vector2.new(0.5, 1), 6)
-			else priceButton(c, "robux", "CLAIM", bwid, 38, UDim2.new(0.5, 0, 1, 14), Vector2.new(0.5, 1), 6)
+		local o = { h = px(40), fs = px(19), pad = px(16), r = px(12), lip = px(3), pos = UDim2.new(0.5, 0, 1, px(16)), anchor = Vector2.new(0.5, 1), z = 6 }
+		local b = if kd == "owned" then buy(c, "dark", "OWNED", o)
+			elseif kd == "robux" then buy(c, "robux", commas(n :: number), o)
+			elseif kd == "coins" then buy(c, "coins", commas(n :: number), o)
+			else buy(c, "robux", "CLAIM", o)
 		b.MouseButton1Click:Connect(function() ShopUI.inspect(so.id) end)
 		c.MouseButton1Click:Connect(function() ShopUI.inspect(so.id) end)
 	end
+	-- a crate on HOME, the mock's .dl row: the crate, its name and what's in it, its price
 	local function crateRow(parent: Instance, o: any, x: number, y: number, w: number, h: number)
-		local r = new("TextButton", { Name = "C_" .. o.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
+		local r = new("TextButton", { Name = "C_" .. o.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0,
 			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }, parent)
-		corner(r, 14)
+		corner(r, px(16))
 		dark(r)
-		local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(h * 1.15, h - 12), ZIndex = 2 }, r)
-		lazy(view, function() V.show(view, V.container(o.id), "none", 1.0) end)
+		local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(14), px(20) * h / px(150)), Size = UDim2.fromOffset(px(150), px(110) * h / px(150)), ZIndex = 2 }, r)
+		lazy(view, function() V.show(view, V.container(o.id), SPIN, 1.0) end)
+		grow(r, view)
 		local isSpray = o.spray == true
-		local name = label(r, if isSpray then "Spray Can" else o.name, 18, K.WHITE, T.FONT_HEAVY)
-		name.Position = UDim2.fromOffset(h * 1.15 + 18, h * 0.2); name.Size = UDim2.new(1, -(h * 1.15 + 30), 0, 22) -- (the price sits under the words)
+		local name = label(r, if isSpray then "Spray Can" else o.name, px(18), K.WHITE, M.SANSX)
+		name.Position = UDim2.fromOffset(px(180), px(30) * h / px(150)); name.Size = UDim2.new(1, -px(194), 0, px(22))
 		local what = ({ crate = "one weapon skin", bag = "one hat or card look" } :: any)[o.id] or "one wrap  ·  six sets"
-		local sub = label(r, what, 13, K.MUTED, T.FONT_BOLD)
-		sub.Position = UDim2.fromOffset(h * 1.15 + 18, h * 0.2 + 24); sub.Size = UDim2.new(1, -(h * 1.15 + 30), 0, 16)
+		local sub = label(r, what, px(15), K.WAS, M.SANS)
+		sub.Position = UDim2.fromOffset(px(180), px(58) * h / px(150)); sub.Size = UDim2.new(1, -px(194), 0, px(18))
 		local function go() if isSpray then ShopUI.tab("containers") else ShopUI.ask(o.id) end end
-		local kind = if Shop.free() then "robux" else "robux"
-		priceButton(r, kind, if Shop.free() then "CLAIM" else commas(o.robux or 0), 96, 38, UDim2.new(1, -14, 1, -14), nil, 4).MouseButton1Click:Connect(go)
+		buy(r, "robux", if Shop.free() then "CLAIM" else commas(o.robux or 0), { h = px(40), fs = px(18), pad = px(14), pos = UDim2.new(1, -px(14), 1, -px(16)), z = 4 })
+			.MouseButton1Click:Connect(go)
 		r.MouseButton1Click:Connect(go)
 	end
 
-	-- HOME: the day's featured set or bundle, today's six, your deals, the crates
+	-- HOME: the day's featured set or bundle, today's six and your deals beside it, the crates under it
 	local function fillHome()
 		local sc = scroller(pages.home)
-		local W, k = bw() - 8, S.compact
-		local gap = if k then 10 else 14
+		local W, k = bw(), S.compact
+		local gap = px(14)
 		local rot = Shop.rotation()
 		local feat = Shop.offer(rot.hero)
-		local leftW = if k then W else math.floor(W * 0.64)
-		local fh = if k then math.min(230, bh() - 20) else math.min(400, bh() - 190)
-		local y = if k then 14 else 26
-		if feat then banner(sc, feat, 0, y, leftW, fh, 4, "FEATURED") end
-		-- today, beside it (under it on a phone)
-		local rx, ry, rw = if k then 0 else leftW + gap, if k then y + fh + gap else y, if k then W else W - leftW - gap
-		local _, right = strip(sc, "TODAY", ry, rw, 50, rx)
-		right.Text = clockText(Shop.secondsLeft()); table.insert(clocks, right)
+		local fx = W / px(1260)
+		local leftW = if k then W else W * 820 / 1260
+		local fh = if k then math.min(px(300), bh() - 20) else px(420)
+		local y = TOP
+		if feat then
+			local hu = fh / px(420)
+			banner(sc, feat, 0, y, leftW, fh, { hero = { px(-60) * fx, px(-96) * hu, px(760) * fx * hu, px(420) * hu }, zoom = 0.92,
+				tiles = { px(430) * fx, px(96) * hu, 2, px(118) * hu, 4 }, name = px(84) * hu,
+				sub = "TODAY'S FEATURED " .. (if feat.set then "SET" else "BUNDLE"), tag = "FEATURED" })
+		end
+		-- today and your deals, beside it (under it on a phone)
+		local rx, ry = if k then 0 else leftW + gap, if k then y + fh + gap else y
+		local rw = if k then W else W - leftW - gap
+		local _, right = strip(sc, "TODAY", rx, ry, rw, px(56), px(22))
+		local tl = words(right, clockText(Shop.secondsLeft(), false), px(22), K.WHITE, M.BLACK, 2)
+		table.insert(clocks, { l = tl, long = false })
 		local cols = if k then 6 else 3
-		local tw = (rw - (cols - 1) * 10) / cols
-		local th = if k then tw * 1.0 else math.min(tw * 0.9, (fh - 50 - 10 - 56 - 10 - 10) / 2)
+		local tw = (rw - (cols - 1) * px(12)) / cols
+		local th = if k then tw else px(120)
 		for i, id in rot.daily do
 			local so = Shop.offer(id)
 			if not so then continue end
-			local cx, cy = ((i - 1) % cols) * (tw + 10), ry + 60 + math.floor((i - 1) / cols) * (th + 10)
-			local t = new("TextButton", { Name = "T_" .. id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
+			local cx, cy = ((i - 1) % cols) * (tw + px(12)), ry + px(56) + px(14) + math.floor((i - 1) / cols) * (th + px(12))
+			local t = new("TextButton", { Name = "T_" .. id, AutoButtonColor = false, Text = "", BorderSizePixel = 0,
 				Position = UDim2.fromOffset(rx + cx, cy), Size = UDim2.fromOffset(tw, th) }, sc)
-			corner(t, 12)
-			dark(t, 0.18)
-			rarityBar(t, so.rarity, UDim2.new(0, 0, 1, -4), UDim2.new(1, 0, 0, 4), 3)
-			local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -12), ZIndex = 2 }, t)
-			lazy(view, function() V.put(view, so, nil, "none", 1.0) end)
-			if Till.owns(so.kind, so.item, so.weapon) then chip(t, "OWNED", false, UDim2.new(0, 6, 0, 6), nil, 4) end
+			corner(t, px(12))
+			dark(t, nil, 0.07)
+			rarityBar(t, so.rarity, UDim2.new(0, 0, 1, -px(5)), UDim2.new(1, 0, 0, px(5)), 3)
+			local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.07, 0.12), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 2 }, t)
+			lazy(view, function() V.put(view, so, nil, SPIN, 1.0) end)
+			grow(t, view)
+			if Till.owns(so.kind, so.item, so.weapon) then chip(t, "OWNED", false, UDim2.new(0, px(6), 0, px(6)), nil, 4, px(12), px(8), px(3)) end
 			t.MouseButton1Click:Connect(function() ShopUI.inspect(id) end)
 		end
 		local rows = math.ceil(#rot.daily / cols)
-		local dy = ry + 60 + rows * (th + 10)
-		local deals, dr = strip(sc, "YOUR DEALS", dy, rw, 50, rx)
-		dr.Text = '<font face="BuilderSans">three a day, on DAILY</font>'
+		local dy = ry + px(56) + px(14) + rows * (th + px(12)) + px(2)
+		local deals, dr = strip(sc, "YOUR DEALS", rx, dy, rw, px(56), px(22))
+		local left = words(dr, "", px(15), K.MUTED, M.SANS, 1)
+		getDeals(function(list)
+			if not left.Parent then return end
+			local n = 0
+			for _, d in list or {} do if not d.bought and not d.owned then n += 1 end end
+			left.Text = if list then (n .. " left today") else ""
+		end)
 		local db = new("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 3 }, deals)
 		db.MouseButton1Click:Connect(function() ShopUI.tab("daily") end)
 		-- the crates
-		y = math.max(y + fh, dy + 50) + (if k then 16 else 30)
-		y = heading(sc, "CRATES", "coins and tickets too", y)
+		y = math.max(y + fh, dy + px(56)) + px(34)
+		y = heading(sc, "CRATES", "coins and tickets too", y, "shop")
 		local boxes = {}
 		for _, o in Shop.containers do if not o.legacy and (not o.spray or #boxes < 3) then table.insert(boxes, o) end end
 		local per = if k then 1 else 3
 		local cw = (W - (per - 1) * gap) / per
-		local ch = if k then 96 else 120
+		local ch = if k then px(130) else px(150)
 		for i, o in boxes do
 			if i > 3 then break end
 			local col = (i - 1) % per
 			if i > 1 and col == 0 then y += ch + gap end
 			crateRow(sc, o, col * (cw + gap), y, cw, ch)
 		end
-		y += ch + 20
+		y += ch + px(30)
 		sc.CanvasSize = UDim2.fromOffset(0, y)
 	end
 
 	-- BUNDLES: every bundle and skin set as a banner: the featured one full width, then two a row, then three
 	local function fillSets()
 		local sc = scroller(pages.sets)
-		local W, k = bw() - 8, S.compact
-		local gap = if k then 10 else 16
+		local W, k = bw(), S.compact
+		local fx = W / px(1260)
 		local list = {}
 		local rot = Shop.rotation()
 		local feat = Shop.offer(rot.hero)
 		if feat then table.insert(list, feat) end
-		for _, b in Shop.shown(true) do if not feat or b.id ~= feat.id then table.insert(list, b) end end
-		local y = if k then 30 else 50
-		local i = 1
-		local band = 0
+		-- (the mock's order first: Tea House, Machine Shop, Deep Space, Night Shift, Quarry; then the rest as the shop lists them)
+		local FIRST = { bundle_teahouse = 1, bundle_machineshop = 2, bundle_deepspace = 3, bundle_nightshift = 4, bundle_quarry = 5 }
+		local rest = {}
+		for _, b in Shop.shown(true) do if not feat or b.id ~= feat.id then table.insert(rest, b) end end
+		local order = {}
+		for i2, b in rest do order[b] = FIRST[b.id] or (100 + i2) end
+		table.sort(rest, function(a, b) return order[a] < order[b] end)
+		for _, b in rest do table.insert(list, b) end
+		local y = TOP
+		local i, band = 1, 0
 		while i <= #list do
 			local per = if i == 1 then 1 elseif k then (if band % 2 == 0 then 1 else 2) else (if band % 2 == 0 then 2 else 3)
 			per = math.min(per, #list - i + 1)
-			local h = if per == 1 then (if k then 190 else 290) elseif per == 2 then (if k then 170 else 250) else 220
-			local w = (W - (per - 1) * gap) / per
+			local g = if per == 3 then px(15) else px(14)
+			local w = (W - (per - 1) * g) / per
+			local h = if per == 1 then px(300) elseif per == 2 then px(270) else px(250)
+			if k then h = h * 0.8 end
 			for j = 0, per - 1 do
 				local o = list[i + j]
-				banner(sc, o, j * (w + gap), y, w, h, if per == 1 then 4 elseif per == 2 then (if k then 2 else 4) else 2, if i + j == 1 then "FEATURED" else nil)
+				local spec
+				if per == 1 then
+					spec = { hero = { px(-50) * fx, px(-86), px(740) * fx, px(400) }, zoom = 0.92, tiles = { px(660) * fx, px(40), 4, px(132) * math.min(fx, 1), 4 },
+						name = px(72), sub = lineOf(o), tag = if i + j == 1 then "FEATURED" else nil }
+				elseif per == 2 then
+					spec = { hero = { px(-34), px(-70), w * 0.72, w * 0.44 }, zoom = 0.82, tiles = if k then nil else { w * 245 / 623, px(22), 4, px(82), 4 },
+						name = px(44), sub = lineOf(o) }
+				else
+					spec = { hero = { px(-26), px(-70), w * 0.95, w * 0.56 }, zoom = 0.82, name = px(40), sub = if o.set then "SKIN SET" else "BUNDLE", top = true }
+				end
+				banner(sc, o, j * (w + g), y, w, h, spec)
 			end
-			y += h + (if k then 30 else 48)
+			y += h + px(44)
 			i += per
 			if i > 2 then band += 1 end
 		end
@@ -469,11 +711,6 @@ function M.build(C: any, X: any)
 
 	-- DAILY: today's six with the countdown, your deals, the finishers
 	local dealGen = 0
-	local function dealsRemote(): RemoteFunction?
-		local f = ReplicatedStorage:FindFirstChild("JankfireRemotes")
-		local r = f and f:FindFirstChild("Deals")
-		return if r and r:IsA("RemoteFunction") then r else nil
-	end
 	local function finPreview(skin: string)
 		local id = finOf(skin)
 		local m = script.Parent:FindFirstChild("Finisher")
@@ -491,68 +728,69 @@ function M.build(C: any, X: any)
 	end
 	local function fillDaily()
 		local sc = scroller(pages.daily)
-		local W, k = bw() - 8, S.compact
-		local gap = if k then 10 else 14
-		local y = 4
-		local _, right = strip(sc, "TODAY", y, W, if k then 46 else 58)
-		right.Text = clockText(Shop.secondsLeft()); table.insert(clocks, right)
-		y += (if k then 46 else 58) + (if k then 34 else 50)
+		local W, k = bw(), S.compact
+		local gap = px(14)
+		local y = TOP
+		local sh = if k then px(56) else px(64)
+		local _, right = strip(sc, "TODAY", 0, y, W, sh, px(26))
+		words(right, "new items in", px(17), K.MUTED, M.SANS, 1)
+		local tl = words(right, clockText(Shop.secondsLeft(), true), px(28), K.WHITE, M.BLACK, 2)
+		table.insert(clocks, { l = tl, long = true })
+		y += sh + px(40)
 		local rot = Shop.rotation()
 		local per = if k then 3 else 6
 		local cw = (W - (per - 1) * gap) / per
-		local ch = if k then 170 else 236
+		local ch = if k then px(200) else px(236)
 		for i, id in rot.daily do
 			local so = Shop.offer(id)
 			if not so then continue end
 			local col = (i - 1) % per
-			if i > 1 and col == 0 then y += ch + 40 end
+			if i > 1 and col == 0 then y += ch + px(40) end
 			dailyCard(sc, so, col * (cw + gap), y, cw, ch)
 		end
-		y += ch + (if k then 34 else 44)
+		y += ch + px(46)
 		-- your deals (the Deals remote; the buy is ShopUI.askDeal's)
 		y = heading(sc, "YOUR DEALS", "three a day, one each", y)
 		local dealsY = y
-		local dh = if k then 110 else 130
-		y += dh + (if k then 24 else 34)
+		local dh = px(130)
+		y += dh + px(30)
 		dealGen += 1
 		local gen = dealGen
-		local note = label(sc, "loading your deals", 15, K.MUTED, T.FONT_BOLD, Enum.TextXAlignment.Center)
+		local note = label(sc, "loading your deals", px(15), K.MUTED, M.SANS, Enum.TextXAlignment.Center)
 		note.Position = UDim2.fromOffset(0, dealsY); note.Size = UDim2.new(1, 0, 0, dh)
-		task.spawn(function()
-			local r = dealsRemote()
-			local ok, res = false, nil
-			if r then ok, res = pcall(function() return (r :: RemoteFunction):InvokeServer("get") end) end
+		getDeals(function(list)
 			if gen ~= dealGen or not sc.Parent then return end
-			local list = if ok and type(res) == "table" and res.ok and type(res.deals) == "table" then res.deals else nil
 			if not list then note.Text = "can't load your deals right now"; return end
 			if #list == 0 then note.Text = "you have every skin that's on sale"; return end
 			note.Visible = false
 			local dw = (W - 2 * gap) / 3
 			for i, d in list do
 				if i > 3 then break end
-				local c = new("TextButton", { Name = "Deal" .. i, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
+				local c = new("TextButton", { Name = "Deal" .. i, AutoButtonColor = false, Text = "", BorderSizePixel = 0,
 					Position = UDim2.fromOffset((i - 1) * (dw + gap), dealsY), Size = UDim2.fromOffset(dw, dh) }, sc)
-				corner(c, 16)
+				corner(c, px(16))
 				dark(c)
-				local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 10), Size = UDim2.new(0.5, -8, 1, -20), ZIndex = 2 }, c)
+				local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(14), px(18)), Size = UDim2.fromOffset(px(200), px(94)), ZIndex = 2 }, c)
 				lazy(view, function()
 					local m = V.gun(d.weapon, nil, nil, nil, d.skin)
 					if m then m:SetAttribute("ShopFit", "box") end -- (fitted by its box: a knife or a calculator fills the picture too)
-					V.show(view, m, "none", 1.0)
+					V.show(view, m, SPIN, 1.0)
 				end)
-				chip(c, "-" .. tostring(d.pct) .. "%", true, UDim2.fromOffset(10, 10), nil, 4)
-				local nm = label(c, tostring(d.name), if k then 15 else 18, K.WHITE, T.FONT_HEAVY)
-				nm.Position = UDim2.new(0.5, 8, 0, 14); nm.Size = UDim2.new(0.5, -18, 0, 22)
+				grow(c, view)
+				chip(c, "-" .. tostring(d.pct) .. "%", true, UDim2.fromOffset(px(14), px(12)), nil, 4, px(16), px(10), px(4))
+				local nm = label(c, tostring(d.name), px(18), K.WHITE, M.SANSX)
+				nm.Position = UDim2.fromOffset(px(232), px(18)); nm.Size = UDim2.new(1, -px(246), 0, px(22))
 				local coinsD = Shop.coinsOnly() and not Shop.free()
 				local was = if coinsD then commas(Shop.coinPrice({ type = "single", kind = "skin", rarity = d.rarity }) or 0) else commas(d.was or 0)
-				local wl = label(c, "<s>" .. was .. "</s>", 14, K.MUTED, T.FONT_BOLD)
-				wl.Position = UDim2.new(0.5, 8, 0, 40); wl.Size = UDim2.new(0.5, -18, 0, 16)
+				local wl = label(c, "<s>" .. was .. "</s>", px(15), K.WAS, M.SANS)
+				wl.Position = UDim2.fromOffset(px(232), px(46)); wl.Size = UDim2.new(1, -px(246), 0, px(18))
+				local o = { h = px(42), fs = px(19), pad = px(16), pos = UDim2.new(1, -px(14), 1, -px(14)), z = 4 }
 				local b
-				if d.bought then b = priceButton(c, "dark", "YOURS", 110, 40, UDim2.new(1, -12, 1, -12), nil, 4)
-				elseif d.owned then b = priceButton(c, "dark", "OWNED", 110, 40, UDim2.new(1, -12, 1, -12), nil, 4)
-				elseif Shop.free() then b = priceButton(c, "robux", "CLAIM", 110, 40, UDim2.new(1, -12, 1, -12), nil, 4)
-				elseif coinsD then b = priceButton(c, "coins", commas(Shop.coinDealPrice(d.skin, d.pct)), 120, 40, UDim2.new(1, -12, 1, -12), nil, 4)
-				else b = priceButton(c, "robux", commas(d.price or 0), 110, 40, UDim2.new(1, -12, 1, -12), nil, 4) end
+				if d.bought then b = buy(c, "dark", "YOURS", o)
+				elseif d.owned then b = buy(c, "dark", "OWNED", o)
+				elseif Shop.free() then b = buy(c, "robux", "CLAIM", o)
+				elseif coinsD then b = buy(c, "coins", commas(Shop.coinDealPrice(d.skin, d.pct)), o)
+				else b = buy(c, "robux", commas(d.price or 0), o) end
 				local can = not d.bought and not d.owned
 				b.MouseButton1Click:Connect(function() if can then ShopUI.askDeal(d.skin) end end)
 				c.MouseButton1Click:Connect(function() if can then ShopUI.askDeal(d.skin) end end)
@@ -567,37 +805,37 @@ function M.build(C: any, X: any)
 				if row and row.built and type(row.skins) == "table" and row.skins[1] then table.insert(tiles, { id = fid, row = row, skin = row.skins[1] }) end
 			end
 			if #tiles > 0 then
-				y = heading(sc, "FINISHERS", "skins with their own finisher", y)
+				y = heading(sc, "FINISHERS", "skins with their own finisher", y, "play")
 				local fper = if k then 4 else 7
 				local fw = (W - (fper - 1) * gap) / fper
-				local fh = if k then 130 else 168
+				local fh = if k then px(140) else px(168)
 				for i, e in tiles do
 					local col = (i - 1) % fper
-					if i > 1 and col == 0 then y += fh + 30 end
+					if i > 1 and col == 0 then y += fh + px(30) end
 					local setO = if type(e.row.set) == "string" and e.row.set ~= "" then Shop.offer(e.row.set) else nil
 					local c = new("TextButton", { Name = "F_" .. e.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
-						Position = UDim2.fromOffset(col * (fw + gap), y), Size = UDim2.fromOffset(fw, fh), ClipsDescendants = false }, sc)
-					corner(c, 14)
-					grad(c, rgb(59, 42, 110), K.CHAR)
-					stroke(c, K.P1, 0.75, 1.5)
-					local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 26), Size = UDim2.new(1, -12, 0.5, 0), ZIndex = 2 }, c)
+						BackgroundTransparency = see() * 0.6, Position = UDim2.fromOffset(col * (fw + gap), y), Size = UDim2.fromOffset(fw, fh), ClipsDescendants = false }, sc)
+					corner(c, px(16))
+					new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("3B2A6E")), ColorSequenceKeypoint.new(0.85, K.TAB2),
+						ColorSequenceKeypoint.new(1, K.TAB2) }) }, c)
+					stroke(c, K.P1, 0.75, px(2))
+					local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), px(20)), Size = UDim2.new(1, -px(20), 0, px(86)), ZIndex = 2 }, c)
 					local wid = Shop.skinWeapon(e.skin)
-					lazy(view, function() V.show(view, V.gun(wid or "ar", nil, nil, nil, e.skin), "none", 1.0) end)
-					local nm = label(c, string.upper(tostring(e.row.name)), 12, K.SOFT, T.FONT_BOLD, Enum.TextXAlignment.Center)
-					nm.Position = UDim2.new(0, 6, 1, -48); nm.Size = UDim2.new(1, -12, 0, 14)
-					local pv = new("TextButton", { Name = "Play", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = K.CHAR,
-						BackgroundTransparency = 0.1, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(28, 28), ZIndex = 4 }, c)
-					corner(pv, 8)
-					Look.cell(pv, "play", { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(16, 16), ZIndex = 5 })
+					lazy(view, function() V.show(view, V.gun(wid or "ar", nil, nil, nil, e.skin), SPIN, 1.0) end)
+					grow(c, view)
+					local pv = new("TextButton", { Name = "Play", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = K.TAB2,
+						BackgroundTransparency = 0.15, Position = UDim2.fromOffset(px(10), px(10)), Size = UDim2.fromOffset(px(30), px(30)), ZIndex = 4 }, c)
+					corner(pv, px(9))
+					Look.cell(pv, "play", { Position = UDim2.fromOffset(px(7), px(7)), Size = UDim2.fromOffset(px(16), px(16)), ZIndex = 5 })
 					pv.MouseButton1Click:Connect(function() finPreview(e.skin) end)
 					local owned = Till.owns("skin", e.skin)
+					local o = { h = px(34), fs = px(16), pad = px(12), r = px(12), lip = px(3), pos = UDim2.new(0.5, 0, 1, px(12)), anchor = Vector2.new(0.5, 1), z = 5 }
 					local b
-					if owned then b = priceButton(c, "dark", "OWNED", math.min(fw - 16, 110), 34, UDim2.new(0.5, 0, 1, 12), Vector2.new(0.5, 1), 5)
+					if owned then b = buy(c, "dark", "OWNED", o)
 					elseif setO then
 						local kd, n = costOf(setO)
-						b = priceButton(c, if kd == "coins" then "coins" else "robux", if n then commas(n) else (if kd == "owned" then "OWNED" else "SET"),
-							math.min(fw - 16, 110), 34, UDim2.new(0.5, 0, 1, 12), Vector2.new(0.5, 1), 5)
-					else b = priceButton(c, "dark", "VIP", math.min(fw - 16, 110), 34, UDim2.new(0.5, 0, 1, 12), Vector2.new(0.5, 1), 5) end
+						b = buy(c, if kd == "coins" then "coins" else "robux", if n then commas(n) else (if kd == "owned" then "OWNED" else "SET"), o)
+					else b = buy(c, "dark", "VIP", o) end
 					local function go()
 						if setO then ShopUI.inspect(setO.id)
 						elseif ShopUI.viewOffer("view:skin:" .. e.skin) then ShopUI.inspect("view:skin:" .. e.skin) end
@@ -605,7 +843,7 @@ function M.build(C: any, X: any)
 					b.MouseButton1Click:Connect(go)
 					c.MouseButton1Click:Connect(go)
 				end
-				y += fh + 34
+				y += fh + px(34)
 			end
 		end
 		sc.CanvasSize = UDim2.fromOffset(0, y)
@@ -614,12 +852,13 @@ function M.build(C: any, X: any)
 	-- HOUSE HUNT: its own tab (main's call, 3 Dec): ShopBundles' cards, three to a row (two on a phone)
 	local function fillHunt()
 		local sc = scroller(pages.hunt)
-		local W, k = bw() - 8, S.compact
-		local gap = if k then 10 else 14
-		local y = 4
-		local _, right = strip(sc, "HOUSE HUNT", y, W, if k then 46 else 58)
-		right.Text = '<font face="BuilderSans">yours to keep  ·  Robux or coins</font>'
-		y += (if k then 46 else 58) + gap
+		local W, k = bw(), S.compact
+		local gap = px(14)
+		local y = TOP
+		local sh = if k then px(56) else px(64)
+		local _, right = strip(sc, "HOUSE HUNT", 0, y, W, sh, px(26))
+		words(right, "yours to keep  ·  Robux or coins", px(17), K.MUTED, M.SANS, 1)
+		y += sh + px(24)
 		for _, hnd in X.huntMounts or {} do pcall(hnd.destroy) end
 		if X.huntMounts then table.clear(X.huntMounts) end
 		if type(Shop.hunt) == "table" and X.huntCard then
@@ -630,80 +869,95 @@ function M.build(C: any, X: any)
 				local col = (i - 1) % per
 				if i > 1 and col == 0 then y += hh + gap end
 				local c = X.huntCard(sc, o, hw, hh)
-				dark(c, 0.12)
+				dark(c)
 				c.Position = UDim2.fromOffset(col * (hw + gap), y); c.Size = UDim2.fromOffset(hw, hh)
+				local pic = c:FindFirstChild("Pic")
+				if pic and pic:IsA("GuiObject") then grow(c, pic) end
 			end
 			y += hh + gap
 		end
 		sc.CanvasSize = UDim2.fromOffset(0, y)
 	end
 
-	-- COINS: the packs as big cards (the amount, the bonus, the Robux button), and VIP
+	-- COINS, the mock's .pk: the packs as big cards (the amount, the bonus, the Robux button), and VIP
 	local function fillPacks()
 		local sc = scroller(pages.packs)
-		local W, k = bw() - 8, S.compact
-		local gap = if k then 10 else 18
+		local W, k = bw(), S.compact
+		local gap = px(18)
 		local packs = Shop.coinPacks()
 		local sell = Shop.ROBUX == true and not Shop.free()
-		local function card(o: any, x: number, y: number, w: number, h: number, big: boolean)
-			local c = new("Frame", { Name = "P_" .. o.id, BorderSizePixel = 0, BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }, sc)
-			corner(c, 20)
-			stroke(c, Color3.new(1, 1, 1), 0.9, 1.5)
+		local function card(name: string, x: number, y: number, w: number, h: number, bgc: Color3?, big: boolean): (Frame, CanvasGroup)
+			local c = new("Frame", { Name = name, BorderSizePixel = 0, BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }, sc)
+			corner(c, px(22))
+			stroke(c, Color3.new(1, 1, 1), 0.92, px(2))
 			-- (the picture and its shade in a CanvasGroup: cut to the card's round corners)
-			local art = new("CanvasGroup", { Name = "Art", BorderSizePixel = 0, BackgroundColor3 = rgb(42, 33, 64), Size = UDim2.fromScale(1, 1), ZIndex = 1 }, c)
-			corner(art, 20)
+			local art = new("CanvasGroup", { Name = "Art", BorderSizePixel = 0, BackgroundColor3 = bgc or hex("2A2140"), BackgroundTransparency = see() * 0.6,
+				Size = UDim2.fromScale(1, 1), ZIndex = 1 }, c)
+			corner(art, px(22))
+			return c, art
+		end
+		local function texts(c: Frame, amount: string, small: string, bonus: string?, big: boolean, h: number)
+			local ts = if big then px(64) else px(50)
+			if k then ts *= 0.72 end
+			local amt = label(c, amount, ts, K.WHITE, M.BLACK)
+			edge(amt)
+			amt.ZIndex = 3; amt.Position = UDim2.fromOffset(px(26), px(24)); amt.Size = UDim2.new(0.7, 0, 0, ts)
+			local sl = label(c, small, px(20), K.LAV, M.BLACK)
+			sl.ZIndex = 3; sl.Position = UDim2.fromOffset(px(26), px(24) + ts + px(6)); sl.Size = UDim2.fromOffset(px(300), px(22))
+			if bonus and bonus ~= "" then
+				local b = new("Frame", { Name = "Bonus", BorderSizePixel = 0, BackgroundColor3 = K.WHITE, BackgroundTransparency = 0.88,
+					Position = UDim2.fromOffset(px(26), if big then px(146) else px(120)), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, ZIndex = 3 }, c)
+				corner(b, px(9))
+				new("UIPadding", { PaddingLeft = UDim.new(0, px(12)), PaddingRight = UDim.new(0, px(12)), PaddingTop = UDim.new(0, px(5)), PaddingBottom = UDim.new(0, px(5)) }, b)
+				local bl = label(b, bonus, px(15), K.LAV, M.SANS)
+				bl.AutomaticSize = Enum.AutomaticSize.X; bl.Size = UDim2.fromOffset(0, px(18)); bl.ZIndex = 4; bl.TextTruncate = Enum.TextTruncate.None
+			end
+		end
+		local function pack(o: any, x: number, y: number, w: number, h: number, big: boolean)
+			local c, art = card("P_" .. o.id, x, y, w, h, if big then hex("3A2A12") else nil, big)
 			if type(o.image) == "string" and o.image ~= "" then
-				new("ImageLabel", { BackgroundTransparency = 1, Image = o.image, ScaleType = Enum.ScaleType.Crop, AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, 20, 0.5, 0), Size = UDim2.fromOffset(h * 1.15, h * 1.15) }, art)
+				local ih = if big then px(340) else px(300)
+				if k then ih *= 0.72 end
+				local img = new("ImageLabel", { Name = "Pic", BackgroundTransparency = 1, Image = o.image, ScaleType = Enum.ScaleType.Fit, ImageTransparency = 0.05,
+					AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, px(40), 0, -px(10)), Size = UDim2.fromOffset(ih, ih), ZIndex = 1 }, art)
+				grow(c, img)
 			end
 			local shade = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = K.CHAR, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, art)
-			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.04), NumberSequenceKeypoint.new(0.36, 0.1),
-				NumberSequenceKeypoint.new(0.72, 0.85), NumberSequenceKeypoint.new(1, 1) }) }, shade)
-			local ts = if big then (if k then 40 else 62) else (if k then 30 else 46)
-			local amt = label(c, commas(o.amount), ts, K.WHITE, M.DISPLAY)
-			amt.ZIndex = 3; amt.Position = UDim2.fromOffset(22, 16); amt.Size = UDim2.new(0.7, 0, 0, ts + 6)
-			local cl = label(c, "COINS", if k then 14 else 18, rgb(232, 223, 255), M.DISPLAY)
-			cl.ZIndex = 3; cl.Position = UDim2.fromOffset(24, 16 + ts + 2); cl.Size = UDim2.fromOffset(200, 22)
-			if (tonumber(o.bonus) or 0) > 0 then
-				local bp = chip(c, commas(o.bonus) .. " of them bonus", false, UDim2.fromOffset(22, 16 + ts + 32), nil, 3)
-				bp.BackgroundTransparency = 0.25
-			end
-			local b = priceButton(c, "robux", commas(o.robux), if k then 104 else 130, if k then 40 else 48, UDim2.new(0, 22, 1, -20), Vector2.new(0, 1), 4)
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.04), NumberSequenceKeypoint.new(0.34, 0.04),
+				NumberSequenceKeypoint.new(0.7, 0.8), NumberSequenceKeypoint.new(1, 1) }) }, shade)
+			texts(c, commas(o.amount), "COINS", if (tonumber(o.bonus) or 0) > 0 then commas(o.bonus) .. " of them bonus" else nil, big, h)
+			local b = buy(c, "robux", commas(o.robux), { pos = UDim2.new(0, px(26), 1, -px(24)), anchor = Vector2.new(0, 1), z = 4 })
 			b.MouseButton1Click:Connect(function() if sell then ShopUI.prompt(o) end end)
 		end
-		local y = 4
+		local y = TOP
 		local per = if k then 2 else 3
 		local cw = (W - (per - 1) * gap) / per
-		local ch = if k then 150 else 250
+		local ch = if k then px(200) else px(262)
 		for i = 1, math.min(3, #packs) do
 			local col = (i - 1) % per
 			if i > 1 and col == 0 then y += ch + gap end
-			card(packs[i], col * (cw + gap), y, cw, ch, false)
+			pack(packs[i], col * (cw + gap), y, cw, ch, false)
 		end
 		y += ch + gap
 		local bw2 = (W - gap) / 2
-		local bh2 = if k then 170 else 290
-		if packs[4] then card(packs[4], 0, y, bw2, bh2, true) end
+		local bh2 = if k then px(240) else px(300)
+		if packs[4] then pack(packs[4], 0, y, bw2, bh2, true) end
 		-- VIP: the game pass, yours for good; GIFT gives it to someone (VIP's own product)
-		local v = new("Frame", { Name = "VIP", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(bw2 + gap, y),
-			Size = UDim2.fromOffset(bw2, bh2), ClipsDescendants = false }, sc)
-		corner(v, 20)
-		grad(v, rgb(30, 23, 51), K.P2, 0)
-		stroke(v, K.P1, 0.6, 1.5)
-		local view = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, -6), Size = UDim2.fromOffset(bh2 * 0.95, bh2 * 0.95), ZIndex = 2 }, v)
-		lazy(view, function() V.show(view, V.hat("royalduck"), "none", 1.0) end)
-		local ts = if k then 40 else 62
-		local vl = label(v, "VIP", ts, K.WHITE, M.DISPLAY); vl.ZIndex = 3; vl.Position = UDim2.fromOffset(22, 16); vl.Size = UDim2.fromOffset(240, ts + 6)
-		local fl = label(v, "FOR GOOD", if k then 14 else 18, rgb(232, 223, 255), M.DISPLAY); fl.ZIndex = 3; fl.Position = UDim2.fromOffset(24, 16 + ts + 2); fl.Size = UDim2.fromOffset(240, 22)
+		local v, vart = card("VIP", bw2 + gap, y, bw2, bh2, Color3.new(1, 1, 1), true)
+		new("UIGradient", { Rotation = 20, Color = ColorSequence.new(hex("1E1733"), hex("5A2DB8")) }, vart)
+		local dh = if k then px(220) else px(300)
+		local view = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -px(10), 0, -px(6)), Size = UDim2.fromOffset(dh, dh), ZIndex = 2 }, v)
+		lazy(view, function() V.show(view, V.hat("royalduck"), SPIN, 1.0) end)
+		grow(v, view)
+		texts(v, "VIP", "FOR GOOD", string.lower(string.sub(Shop.vip.blurb or "", 1, 1)) .. string.sub(string.gsub(Shop.vip.blurb or "", "%.$", ""), 2), true, bh2)
 		local mine = me:GetAttribute("VIP") == true
-		local vb = priceButton(v, if mine then "dark" else "robux", if mine then "YOURS" else commas(Shop.MONEY.vip or 399), if k then 104 else 130, if k then 40 else 48,
-			UDim2.new(0, 22, 1, -20), Vector2.new(0, 1), 4)
+		local vb = buy(v, if mine then "dark" else "robux", if mine then "YOURS" else commas(Shop.MONEY.vip or 399), { pos = UDim2.new(0, px(26), 1, -px(24)), anchor = Vector2.new(0, 1), z = 4 })
 		vb.MouseButton1Click:Connect(function() if not mine then ShopUI.getVip() end end)
 		if Shop.giftsOn() and sell then
-			local gb = priceButton(v, "dark", "GIFT", if k then 84 else 100, if k then 40 else 48, UDim2.new(0, 22 + (if k then 112 else 142), 1, -20), Vector2.new(0, 1), 4)
+			local gb = buy(v, "dark", "GIFT", { pos = UDim2.new(1, -px(26), 1, -px(24)), anchor = Vector2.new(1, 1), z = 4 })
 			gb.MouseButton1Click:Connect(function() ShopUI.showGift("vipgift") end)
 		end
-		y += bh2 + 20
+		y += bh2 + px(30)
 		sc.CanvasSize = UDim2.fromOffset(0, y)
 	end
 
@@ -713,129 +967,134 @@ function M.build(C: any, X: any)
 		{ id = "hunt", word = "HOUSE HUNT" }, { id = "packs", word = "COINS" }, { id = "inventory", word = "MORE" },
 	}
 	local row = new("Frame", { Name = "V3Tabs", BackgroundTransparency = 1, ZIndex = 5 }, UI.stage)
+	-- the open tab's glow (the mock's 0 0 22px rgba(150,112,255,.55)): two soft rims round it
+	local glow1 = new("Frame", { Name = "Glow1", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
+	corner(glow1, px(14))
+	stroke(glow1, rgb(150, 112, 255), 0.55, px(6))
+	local glow2 = new("Frame", { Name = "Glow2", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
+	corner(glow2, px(18))
+	stroke(glow2, rgb(150, 112, 255), 0.82, px(14))
 	local tabs: { [string]: any } = {}
 	local artDone = false
 	for i, d in TABS3 do
 		local b = new("TextButton", { Name = d.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5 }, row)
-		corner(b, 14)
-		local g = if KS then nil else grad(b, K.CARD2, K.CHAR)
-		local st = stroke(b, Color3.new(1, 1, 1), 0.92, 1.5)
-		st.Name = "KitEdge" -- (KitStyle.panel reuses it: one stroke per tab)
+		corner(b, px(14))
+		local g = grad(b, K.TAB1, K.TAB2)
+		local st = stroke(b, Color3.new(1, 1, 1), 0.95, px(2))
 		local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), ZIndex = 6 }, b)
-		local w = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = d.word, FontFace = M.ROUND, TextColor3 = K.WHITE, TextScaled = true, ZIndex = 8 }, b)
-		new("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 9 }, w)
-		new("UIStroke", { Color = K.OUTLINE, Thickness = 1.4 }, w)
+		local w = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Text = d.word, FontFace = M.ROUND, TextColor3 = K.WHITE, TextSize = px(24), ZIndex = 8,
+			AnchorPoint = Vector2.new(0, 1), TextYAlignment = Enum.TextYAlignment.Bottom }, b)
+		new("UIStroke", { Color = K.OUTLINE, Thickness = px(1.2) * 1.6 }, w)
 		b.MouseButton1Click:Connect(function() ShopUI.tab(d.id) end)
-		b.MouseEnter:Connect(function() if S.tab ~= d.id then st.Transparency = 0.35 end end)
-		b.MouseLeave:Connect(function() if S.tab ~= d.id then st.Transparency = if KS then KS.EDGE_T else 0.92 end end)
+		b.MouseEnter:Connect(function() if S.tab ~= d.id then st.Transparency = 0.6 end end)
+		b.MouseLeave:Connect(function() if S.tab ~= d.id then st.Transparency = 0.95 end end)
 		tabs[d.id] = { b = b, g = g, st = st, art = art, word = w, order = i }
 	end
 	local function paintTabs(t: string)
 		for id, tb in tabs do
 			local on = id == t
-			if KS then
-				if on then
-					KS.box(tb.b, "purple")
-				else
-					local gl = tb.b:FindFirstChild("KitGloss")
-					if gl then gl:Destroy() end
-					KS.panel(tb.b, { alpha = 0.2 })
-				end
-			else
-				tb.g.Color = if on then ColorSequence.new(K.P1, K.P2) else ColorSequence.new(K.CARD2, K.CHAR)
+			tb.b.BackgroundTransparency = if on then 0 else see() * 0.8
+			tb.g.Color = if on then ColorSequence.new(FILL.purple[1], FILL.purple[2]) else ColorSequence.new(K.TAB1, K.TAB2)
+			tb.st.Transparency = if on then 0.75 else 0.95
+			local gl = tb.b:FindFirstChild("KitGloss")
+			if gl then gl:Destroy() end
+			if on and KS and type(KS.gloss) == "function" then pcall(KS.gloss, tb.b) end
+			if on then
+				glow1.Visible = true; glow2.Visible = true
+				glow1.Position = tb.b.Position; glow1.Size = tb.b.Size
+				glow2.Position = tb.b.Position; glow2.Size = tb.b.Size
 			end
-			tb.st.Color = if on then K.P1 elseif KS then KS.EDGE else Color3.new(1, 1, 1)
-			tb.st.Transparency = if on then 0.1 elseif KS then KS.EDGE_T else 0.92
-			tb.st.Thickness = if on then 2.5 else 1.2
 		end
 	end
-	-- each tab's own art over its pill: the kit's cart, a set's hero gun, a hat, a crate, the prop gun, a coin, a grid
+	-- each tab's own art over its pill: the kit's cart, the Seraph rifle, the Star Tricorne, the crate, the prop gun, a
+	-- coin, the kit's grid
 	local function drawArt()
 		if artDone then return end
 		artDone = true
 		local function view(id: string, m: Model?)
 			if m then V.show(tabs[id].art, m, "none", 0.95) end
 		end
-		pcall(function() Look.cell(tabs.home.art, "shop", { Size = UDim2.fromScale(1, 1), ZIndex = 7 }) end)
+		local function icon(id: string, cell: string, size: number, lift: number)
+			Look.cell(tabs[id].art, cell, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -px(lift)), Size = UDim2.fromOffset(px(size), px(size)),
+				ZIndex = 7, ScaleType = Enum.ScaleType.Fit })
+		end
+		pcall(icon, "home", "shop", 44, 17)
 		pcall(function() view("sets", V.gun("ar", nil, nil, nil, "ar_seraph_tripo")) end)
-		pcall(function() view("daily", V.hat("tophat")) end)
+		pcall(function() view("daily", V.hat("tricorne")) end)
 		pcall(function() view("containers", V.container("crate")) end)
 		pcall(function()
 			local kit = ReplicatedStorage:FindFirstChild("JankfireHuntIntro")
 			local pg = kit and kit:FindFirstChild("hiT_propgun")
 			if pg and pg:IsA("Model") then view("hunt", pg:Clone()) end
 		end)
-		pcall(function() Look.cell(tabs.packs.art, "coin", { Size = UDim2.fromScale(1, 1), ZIndex = 7 }) end)
-		-- (MORE: four small lavender squares)
-		local grid = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62),
-			ZIndex = 7 }, tabs.inventory.art)
-		new("UIAspectRatioConstraint", {}, grid)
-		new("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0.5, -3), CellPadding = UDim2.fromOffset(6, 6) }, grid)
-		for _ = 1, 4 do
-			local sq = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 7 }, grid)
-			corner(sq, 4)
-			grad(sq, rgb(236, 226, 255), rgb(190, 160, 250))
-			new("UIStroke", { Color = K.OUTLINE, Thickness = 1.4, Transparency = 0.1 }, sq) -- (reads on the lit purple pill too)
-		end
+		pcall(icon, "packs", "coin", 50, 11)
+		pcall(icon, "inventory", "grid", 36, 20)
 	end
-	-- the wallet: the kit's dark pills (coins with a "+" to COINS, tickets)
-	local wallet = new("Frame", { Name = "V3Wallet", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, 40),
+	-- the wallet: the kit's dark pills (coins with a "+" to COINS, tickets), the mock's sizes
+	local wallet = new("Frame", { Name = "V3Wallet", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, px(46)),
 		AutomaticSize = Enum.AutomaticSize.X, ZIndex = 5 }, UI.stage)
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, px(14)), HorizontalAlignment = Enum.HorizontalAlignment.Right,
 		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, wallet)
-	local function pill(order: number, cell: string, plus: boolean): TextLabel
-		local p = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = K.CHAR, Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, ZIndex = 5 }, wallet)
-		corner(p, 20)
-		dark(p, 0.15)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 14) }, p)
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center,
+	local function pill(order: number, cell: string, plus: boolean): (TextLabel, Frame, TextButton?)
+		local p = new("Frame", { BorderSizePixel = 0, Size = UDim2.fromOffset(0, px(46)), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, ZIndex = 5 }, wallet)
+		corner(p, px(23))
+		p.BackgroundColor3 = K.TAB2
+		stroke(p, Color3.new(1, 1, 1), 0.94, px(2))
+		new("UIPadding", { PaddingLeft = UDim.new(0, px(6)), PaddingRight = UDim.new(0, px(18)) }, p)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, px(10)), VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder }, p)
-		local ic = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = rgb(38, 39, 52), Size = UDim2.fromOffset(30, 30), LayoutOrder = 1, ZIndex = 6 }, p)
-		corner(ic, 15)
-		Look.cell(ic, cell, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(22, 22), ZIndex = 7 })
-		local n = label(p, "0", 19, K.WHITE, M.DISPLAY)
-		n.AutomaticSize = Enum.AutomaticSize.X; n.Size = UDim2.fromOffset(0, 40); n.LayoutOrder = 2; n.ZIndex = 6; n.TextTruncate = Enum.TextTruncate.None
+		local ic = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = K.PILLIC, Size = UDim2.fromOffset(px(36), px(36)), LayoutOrder = 1, ZIndex = 6 }, p)
+		corner(ic, px(18))
+		Look.cell(ic, cell, { Position = UDim2.fromOffset(px(5), px(5)), Size = UDim2.fromOffset(px(26), px(26)), ZIndex = 7 })
+		local n = label(p, "0", px(22), K.WHITE, M.BLACK)
+		n.AutomaticSize = Enum.AutomaticSize.X; n.Size = UDim2.fromOffset(0, px(46)); n.LayoutOrder = 2; n.ZIndex = 6; n.TextTruncate = Enum.TextTruncate.None
+		local pb: TextButton? = nil
 		if plus then
-			local pb = new("TextButton", { AutoButtonColor = false, Text = "", BorderSizePixel = 0,
-				BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(26, 26), LayoutOrder = 3, ZIndex = 6 }, p)
-			corner(pb, 7)
-			fill(pb, "purple")
-			-- (the "+" on its own label: a button's gradient tints its own text, and white went lavender on lavender)
-			local pl = label(pb, "+", 20, K.WHITE, M.DISPLAY, Enum.TextXAlignment.Center)
+			local b = new("TextButton", { AutoButtonColor = false, Text = "", BorderSizePixel = 0, Size = UDim2.fromOffset(px(30), px(30)), LayoutOrder = 3, ZIndex = 6 }, p)
+			corner(b, px(8))
+			fill(b, "purple")
+			-- (the "+" on its own label: a button's gradient tints its own text)
+			local pl = label(b, "+", px(22), K.WHITE, M.BLACK, Enum.TextXAlignment.Center)
 			pl.Size = UDim2.fromScale(1, 1); pl.ZIndex = 8
-			new("UIStroke", { Color = K.PLIP, Thickness = 1.2 }, pl)
-			pb.MouseButton1Click:Connect(function() ShopUI.tab("packs") end)
+			b.MouseButton1Click:Connect(function() ShopUI.tab("packs") end)
+			pb = b
 		end
-		return n
+		return n, p, pb
 	end
-	local coinsL = pill(1, "coin", true)
-	local tixL = pill(2, "ticket", false)
+	local coinsL, coinsP, coinsPlus = pill(1, "coin", true)
+	local tixL, tixP = pill(2, "ticket", false)
 	local function paintWallet()
 		coinsL.Text = commas(Purse.of("brass"))
 		tixL.Text = tostring(Purse.of("tix"))
+		coinsP.BackgroundTransparency = see() * 0.7
+		tixP.BackgroundTransparency = see() * 0.7
 	end
 	me:GetAttributeChangedSignal("Brass"):Connect(paintWallet)
 	me:GetAttributeChangedSignal("CrateTickets"):Connect(paintWallet)
 
-	-- ---------------------------------------------------------------- what ShopUI calls
+	-- ---------------------------------------------------------------- what ShopUI and ShopBundles call
 	local ALIAS = { featured = "home", bundles = "sets", deals = "daily", coins = "packs", weapons = "home" }
 	function X.v3alias(t: string): string return ALIAS[t] or t end
-	-- ShopBundles' priceBtn (HOUSE HUNT's cards): the kit's glossy fill, gold for coins and purple for Robux; short of
-	-- it: a dark slab, the price still readable. its old lip is hidden (a child: it drew over the face)
-	function X.v3paint(b: TextButton, words: TextLabel, icon: string?, ok: boolean)
+	-- ShopBundles' priceBtn (HOUSE HUNT's cards): the mock's buy look, gold for coins and purple for Robux; short of it:
+	-- a dark slab, the price still readable. its old lip is hidden (a child: it drew over the face)
+	function X.v3paint(b: TextButton, w: TextLabel, icon: string?, ok: boolean)
 		local lip = b:FindFirstChild("Lip")
 		if lip and lip:IsA("GuiObject") then lip.Visible = false end
 		local cr = b:FindFirstChildOfClass("UICorner")
-		if cr then cr.CornerRadius = UDim.new(0, 10) end
+		if cr then cr.CornerRadius = UDim.new(0, px(14)) end
 		if ok then
 			fill(b, if icon == "brass" then "gold" else "purple")
-			words.TextColor3 = if icon == "brass" then K.GOLDINK else K.WHITE
+			w.TextColor3 = if icon == "brass" then K.GOLDINK else K.WHITE
 		else
-			dark(b, 0.1)
-			words.TextColor3 = K.SOFT
+			dark(b, see() * 0.5)
+			w.TextColor3 = K.SOFT
 		end
-		words.TextTransparency = 0
-		words.FontFace = M.DISPLAY
+		w.TextTransparency = 0
+		w.FontFace = M.BLACK
+	end
+	-- ShopBundles' CRATES headings ("CRATES AND BAGS", "SPRAY SETS"): the mock's heading. returns the y under it
+	function X.v3head(parent: Instance, text: string, y: number, _w: number): number
+		return heading(parent, string.upper(text), "", y)
 	end
 	function X.v3fill(t: string): boolean
 		paintTabs(t)
@@ -853,39 +1112,80 @@ function M.build(C: any, X: any)
 		local W, H = S.W, S.H
 		UI.title.Visible = false; UI.rule.Visible = false; UI.sub.Visible = false; UI.tabRow.Visible = false; UI.wallet.Visible = false
 		if UI.purse then UI.purse.Visible = false end
-		local cw = if k then W - topL - side else math.min(W - 2 * side, 1120)
+		-- the mock: the content column 1260 px wide (840 units at 16:9), centred; the tabs 96 px down, 60 tall; the
+		-- pages from 214 px down. a phone: the row keeps clear of Roblox's own top-left buttons
+		local cw = if k then W - topL - side else math.min(W - 2 * side, px(1260))
 		local cx = if k then topL else (W - cw) / 2
-		local walletH = if k then 0 else 44
-		local artH = if k then 20 else 38
-		local pillH = if k then 40 else 52
-		local rowY = topY + walletH + artH
-		local closeW = if k then 46 else 64
-		local gap = if k then 5 else 12
+		local pillH = if k then 40 else px(60)
+		local rowY = if k then topY + 20 else px(96)
+		local closeW = if k then 46 else px(76)
+		local gap = if k then 5 else px(14)
 		local n = #TABS3
-		local tw = (cw - closeW - gap * n) / n
+		-- (a phone: the coins sit in the tab row by the close button; tickets and the "+" off there)
+		local walletW = if k then 106 else 0
+		local tw = (cw - closeW - walletW - gap * (n + (if k then 1 else 0))) / n
 		row.Position = UDim2.fromOffset(cx, rowY); row.Size = UDim2.fromOffset(cw, pillH)
+		-- (every tab's word one size, the mock's 24 px where it fits; a phone says HUNT for HOUSE HUNT)
+		local ws = math.floor(math.min(if k then 15 else px(24), (tw - 8) / ((if k then 7 else 10) * 0.6)))
 		for _, d in TABS3 do
 			local tb = tabs[d.id]
 			tb.b.Position = UDim2.fromOffset((tb.order - 1) * (tw + gap), 0); tb.b.Size = UDim2.fromOffset(tw, pillH)
-			local ah = artH + pillH * 0.42
-			tb.art.Size = UDim2.fromOffset(math.min(tw * 0.86, ah * 1.9), ah); tb.art.Position = UDim2.new(0.5, 0, 0, pillH * 0.44)
-			tb.word.Position = UDim2.new(0, 4, 1, -(pillH * 0.56)); tb.word.Size = UDim2.new(1, -8, 0, pillH * 0.5)
+			local ah = if k then 34 else px(74)
+			tb.art.Size = UDim2.fromOffset(math.min(tw * 0.82, if k then 60 else px(150)), ah); tb.art.Position = UDim2.new(0.5, 0, 1, -(if k then 16 else px(22)))
+			tb.word.Position = UDim2.new(0, 0, 1, -(if k then 3 else px(6))); tb.word.Size = UDim2.new(1, 0, 0, ws * 1.3)
+			tb.word.TextSize = ws
+			tb.word.Text = if k and d.id == "hunt" then "HUNT" else d.word
 		end
 		local cf = UI.close.face
 		cf.Parent = row
 		cf.AnchorPoint = Vector2.new(1, 0); cf.Position = UDim2.new(1, 0, 0, 0); cf.Size = UDim2.fromOffset(closeW, pillH)
-		cf.Text = "×"; cf.TextSize = if k then 26 else 32; cf.TextXAlignment = Enum.TextXAlignment.Center; cf.FontFace = T.FONT_BOLD
+		cf.Text = ""
+		if not cf:FindFirstChild("V3Close") then
+			local x = Look.cell(cf, "close", { Name = "V3Close", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(px(20), px(20)), ZIndex = cf.ZIndex + 2 })
+			x.Name = "V3Close"
+		end
 		local cp = cf:FindFirstChildOfClass("UIPadding"); if cp then cp.PaddingLeft = UDim.new(0, 0) end
 		UI.closeKey.Visible = false
-		wallet.Visible = not k
-		wallet.Position = UDim2.fromOffset(cx + cw, topY)
-		local by = rowY + pillH + (if k then 10 else 18)
-		local bottom = if k then 8 else 22
-		UI.body.Position = UDim2.fromOffset(cx, by)
-		UI.body.Size = UDim2.fromOffset(cw, H - by - bottom)
-		S.bw, S.bh = cw, H - by - bottom
-		UI.insp.Position = UDim2.new(0.5, 0, 0, by)
-		UI.insp.Size = UDim2.fromOffset(math.min(cw, 1100), math.min(S.bh, 600))
+		wallet.Visible = true
+		tixP.Visible = not k
+		if coinsPlus then coinsPlus.Visible = not k end
+		wallet.Position = if k then UDim2.fromOffset(cx + cw - closeW - gap, rowY + (pillH - px(46)) / 2) else UDim2.fromOffset(W - px(64), px(26))
+		-- (the dark sheet over the hub behind the shop: lighter, so the see-through panels show the hub. was 0.2; a tween,
+		-- so it takes over open()'s own fade)
+		if UI.catcher and S.open then T.tween(UI.catcher, 0.3, { BackgroundTransparency = if see() > 0 then 0.36 else 0.2 }) end
+		-- the pages: from the mock's 214 px (less the room kept above the first row)
+		local by = if k then rowY + pillH + 10 - TOP * 0.5 else px(214) - TOP
+		local bottom = if k then 8 else px(30)
+		local bx, bwid = if k then side else cx, if k then W - 2 * side else cw
+		UI.body.Position = UDim2.fromOffset(bx, by)
+		UI.body.Size = UDim2.fromOffset(bwid, H - by - bottom)
+		-- (ShopUI's own pages, CRATES and MORE, padded TOP down: the body reaches up under the tabs for the heroes. a
+		-- padding, not a move: ShopUI slides its pages back to 0 when a tab opens)
+		for id, pg in UI.pages do
+			if not pages[id] and pg:IsA("GuiObject") then
+				local pd = pg:FindFirstChild("V3Top") :: UIPadding?
+				if not pd then pd = new("UIPadding", { Name = "V3Top" }, pg) end
+				(pd :: UIPadding).PaddingTop = UDim.new(0, TOP)
+			end
+		end
+		S.bw, S.bh = bwid, H - by - bottom
+		UI.insp.Position = UDim2.new(0.5, 0, 0, by + TOP)
+		UI.insp.Size = UDim2.fromOffset(math.min(bwid, 1100), math.min(S.bh - TOP, 600))
+		-- (MORE: ShopUI sized its cards and filters for its own, wider page: re-fit them to this one)
+		if UI.invScroll then
+			local icols = math.max(3, math.floor((bwid + 10) / (if k then 150 else 160)))
+			local iw = math.floor((bwid - 16 - (icols - 1) * 10) / icols)
+			S.invCell = UDim2.fromOffset(iw, math.floor(iw * 1.12))
+			for _, g in UI.invScroll:GetDescendants() do if g:IsA("UIGridLayout") then g.CellSize = S.invCell end end
+		end
+		if not k and UI.invBtns then
+			local nb = 0
+			for _ in UI.invBtns do nb += 1 end
+			local fw = math.floor((bwid - 110 - (nb - 1) * 8) / math.max(nb, 1))
+			for _, m in UI.invMins or {} do m.MinSize = Vector2.new(math.min(fw, 120), 0) end
+			for _, b in UI.invBtns do b.face.Size = UDim2.fromOffset(fw, 40); b.face.TextSize = if fw < 100 then 11 else 13 end
+		end
 		paintTabs(S.tab)
 		paintWallet()
 	end

@@ -220,6 +220,7 @@ local function button(parent: Instance, text: string, kind: string, size: UDim2,
 		mark.Visible = on
 		face.TextColor3 = if kind == "tab" then (if on then WHITE else DIMW) else (if on then T.TEXT else T.MUTED)
 	end
+	if T.v3button then T.v3button(b) end
 	return b
 end
 -- a card: the slightly lighter plate an offer sits on, with its rarity as a thin line along the bottom
@@ -227,6 +228,7 @@ local function card(parent: Instance, r: string?): (TextButton, Frame?)
 	local c = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = T.CARD, BorderSizePixel = 0, ClipsDescendants = true }, parent)
 	T.corner(c)
 	local st = T.edge(c)
+	if T.v3card then T.v3card(c, st) end
 	-- (it lifts a little under the mouse and dips when pressed: the look pass, 19 Nov)
 	local sc = new("UIScale", { Scale = 1 }, c)
 	c.MouseEnter:Connect(function() c.BackgroundColor3 = T.CARD_HI; st.Transparency = 0.7; T.tween(sc, 0.14, { Scale = 1.025 }) end)

@@ -581,6 +581,7 @@ return function(C: any): any
 		local h = math.max(if k then 250 else 420, H - 34) -- (a row fills the page, its heading above it)
 		local y = 4 -- (and 4 in from the left: room for a card's lift under the mouse)
 		local function head(text: string)
+			if X.v3head then y = X.v3head(s, text, y, W); return end -- (V3: the pages' italic bar)
 			local l = txt(s, text, 15, T.MUTED, T.FONT_BOLD)
 			l.Position = UDim2.fromOffset(4, y); l.Size = UDim2.new(1, -16, 0, 22)
 			y += 30
@@ -835,27 +836,37 @@ return function(C: any): any
 		local bar = new("Frame", { Name = "Bar", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 1, -50), Size = UDim2.new(1, 0, 0, 46) }, c)
 		local sell = Shop.ROBUX == true and not Shop.free()
 		local canGift = sell and Shop.giftsOn() and Shop.giftable(o) and Shop.productFor(o) ~= nil
+		local g: any = nil
+		-- (a narrow card, V3's three-a-row in the mock's column: smaller buttons, so GIFT and both prices fit)
+		local nar = (w or 300) < 320
+		local gW, rW, cW = if nar then 62 else 84, if nar then 90 else 112, if nar then 92 else 110
 		if canGift then
-			local g = button(bar, "GIFT", "dark", UDim2.fromOffset(84, 32), UDim2.new(0, 14, 0.5, -18))
+			g = button(bar, "GIFT", "dark", UDim2.fromOffset(gW, 32), UDim2.new(0, 14, 0.5, -18))
 			g.face.MouseButton1Click:Connect(function() ShopUI.showGift(o.id) end)
+		end
+		-- (V3, 3 Dec critics: GIFT sits just left of the prices, so a card with one price has no hole between them)
+		local function giftBy(used: number)
+			if g and X.v3fill then g.face.AnchorPoint = Vector2.new(1, 0); g.face.Position = UDim2.new(1, -(used + 8), 0.5, -18) end
 		end
 		if X.huntOwned(o.id) then
 			local l = txt(bar, "OWNED", 15, T.MUTED, T.FONT_HEAVY, Enum.TextXAlignment.Right)
 			l.AnchorPoint = Vector2.new(1, 0.5); l.Position = UDim2.new(1, -16, 0.5, -2); l.Size = UDim2.fromOffset(120, 32)
+			giftBy(16 + 64)
 		else
 			-- (3 Dec: the Robux price at the right, and beside it the coins to own it, where it has both)
 			local rx = 14
 			if (o.robux or 0) > 0 then
 				local okR = sell and Shop.productFor(o) ~= nil
-				priceBtn(bar, nil, ROBUX .. " " .. commas(o.robux or 0), okR, nil, UDim.new(1, -14), 112).MouseButton1Click:Connect(function()
+				priceBtn(bar, nil, ROBUX .. " " .. commas(o.robux or 0), okR, nil, UDim.new(1, -14), rW).MouseButton1Click:Connect(function()
 					if okR then ShopUI.prompt(o) end
 				end)
-				rx = 14 + 112 + 8
+				rx = 14 + rW + 8
 			end
-			if not m.coins then return c end
+			if not m.coins then giftBy(rx - 8); return c end
+			giftBy(rx + cW)
 			local have = Purse.of("brass")
 			local okB = have >= m.coins
-			priceBtn(bar, "brass", commas(m.coins), okB, if okB or have <= 0 then nil else "Need " .. commas(m.coins - have) .. " more", UDim.new(1, -rx), 110).MouseButton1Click:Connect(function()
+			priceBtn(bar, "brass", commas(m.coins), okB, if okB or have <= 0 then nil else "Need " .. commas(m.coins - have) .. " more", UDim.new(1, -rx), cW).MouseButton1Click:Connect(function()
 				if not okB then ShopUI.tab("coins"); return end
 				local f = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
 				local r = f and f:FindFirstChild("Purchases")
