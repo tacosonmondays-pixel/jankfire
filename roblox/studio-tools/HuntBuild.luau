@@ -723,7 +723,8 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder, hides: Fold
 			if hides and kind == "dryer" then
 				local d = L3.drum
 				local h = d.radius * 0.7
-				hideAt(hides, "dryer", piece, { d.centre[1] - h, d.centre[2] - h, d.z0, d.centre[1] + h, d.centre[2] + h, d.z1 }, { m }, "lie")
+				local dc: Vector3 = d.centre
+				hideAt(hides, "dryer", piece, { dc.X - h, dc.Y - h, d.z0, dc.X + h, dc.Y + h, d.z1 }, { m }, "lie")
 				n.hide += 1
 			end
 		elseif kind == "toychest" and D.TOYCHEST then
