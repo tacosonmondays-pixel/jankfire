@@ -600,6 +600,13 @@ PROPS = [   # the interactables: (kind, x, y, z, room)
 ]
 # the pieces with moving or working parts (HuntBuild.pieces3 hangs their templates, spouts and keys)
 P3_LIVE = ('stove', 'fridge', 'toaster', 'sinkunit', 'basin', 'vanity', 'bathtub', 'toilet', 'freezer', 'piano', 'washer', 'dryer', 'toychest')
+# (3 Dec, the owner: "hiding INSIDE drawers, fridges, closets ... you clip in and it hides you, but you can still be
+# shot") the closets you can hide in: (id, x0, y0, z0, x1, y1, z1, its door's id, pose, scale, front x, front z). The
+# pieces' own insides (the fridge, the freezer, the toy chests, the dryer, the tubs) come from hunt_house_props3_data
+HIDES = [
+    ('understair', 4.4, 0.0, 4.4, 11.6, 9.0, 10.9, 'understair', 'stand', 1.0, -1, 0),
+    ('coats', 4.9, 0.0, -11.6, 11.6, 9.0, 2.6, 'coats', 'stand', 1.0, -1, 0),
+]
 BOUNCY = ['bedking', 'beddouble', 'bunk']      # beds you can bounce on (a soft Trampoline)
 ZONE = (LOT[0], -8.0, LOT[1], LOT[2], 160.0, LOT[3])    # the HuntZone box (x0, y0, z0, x1, y1, z1)
 

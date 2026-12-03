@@ -934,6 +934,8 @@ def hunt_luau():
     o.append('\t\tseats = { %s },' % ', '.join('{ %s, %s, %d }' % (q(k), ', '.join(fmt(v) for v in (cx, y, cz)), t) for (k, cx, y, cz, t) in seats))
     o.append('		-- the swings: where each hangs under the swing set beam (HuntBuild hangs hx_swing there on a hinge): x, y, z')
     o.append('		swings = { %s },' % ', '.join('{ %s }' % ', '.join(fmt(v) for v in sw) for sw in L.SWINGS))
+    o.append('		-- the closets you can hide in: id, x0, y0, z0, x1, y1, z1, door id, pose, scale, front x, front z (HuntBuild, HuntHide)')
+    o.append('		hides = { %s },' % ', '.join('{ %s, %s, %s, %s, %s, %s, %s }' % (q(h[0]), ', '.join(fmt(v) for v in h[1:7]), q(h[7]), q(h[8]), fmt(h[9]), fmt(h[10]), fmt(h[11])) for h in L.HIDES))
     tvs = [(cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k == 'tvwall']
     o.append('\t\t-- the TVs (their screen faces the turn\'s front): x, y, z, turn')
     o.append('\t\ttvs = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in tvs))

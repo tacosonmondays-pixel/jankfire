@@ -371,7 +371,7 @@ end
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
 B.ARCH = 83791506661896 -- (hunt_arch19, 3 Dec: the under-stair closet's wall and the flush balustrade, the ensuite window moved, the main bed's picture and the dining mirror under the cornice; hunt_arch18, 29 Nov: the owner's second walk-through: the stair's back end closed, the stairwell pendant gone, the garage wall to the lawn line, the sliding door's old fixed glass gone; hunt_arch17, 29 Nov: the hall's board 7.4 wide, clear of the arch's casing; hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
-B.FURN = 78413799071590 -- (hunt_furn27, 3 Dec: the vehicles session's crisp beds, simpler couches, the R15 toilet, the narrower vanity, the lounger's legs; thin swing ropes; the landing and closet furnished; hunt_furn26, 29 Nov: the swings as hx_swing on hinges, the frame without them; hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+B.FURN = 95933699477756 -- (hunt_furn28, 3 Dec: the vehicles session's fuller beds on shorter legs (51986963); hunt_furn27: the vehicles session's crisp beds, simpler couches, the R15 toilet, the narrower vanity, the lounger's legs; thin swing ropes; the landing and closet furnished; hunt_furn26, 29 Nov: the swings as hx_swing on hinges, the frame without them; hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 93214590909526 -- (hunt_items3, 29 Nov: the vehicles session's items again, the prop gun's grip no longer inside out; hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.FRIDGE_SY = 1 -- (29 Nov: props3 draws the fridge at its real 8.5; its two doors are pieces3's)
@@ -677,35 +677,61 @@ local function spout(into: Instance, piece: CFrame, tip: Vector3, bowl: { number
 	a:SetAttribute("Fill", math.max(0.1, full - bowl[2]))
 	return a
 end
-local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder): string
+-- (3 Dec, the owner: "hiding INSIDE drawers, fridges, closets etc.") a hiding spot: an invisible box the size of a
+-- piece's inside (box = x0, y0, z0, x1, y1, z1 in the piece's frame), its +z the piece's front, an ObjectValue "Door"
+-- for each of the piece's doors and lids; server/HuntHide puts a hider in it
+local function hideAt(into: Instance, name: string, piece: CFrame, box: { number }, doorsOf: { Instance }, pose: string, scale: number?): BasePart
+	local c = piece * CF((box[1] + box[4]) / 2, (box[2] + box[5]) / 2, (box[3] + box[6]) / 2)
+	local p = part(into, "Hide", c, V3(box[4] - box[1], box[5] - box[2], box[6] - box[3]))
+	p:SetAttribute("Kind", "hide"); p:SetAttribute("Piece", name); p:SetAttribute("Pose", pose)
+	if scale then p:SetAttribute("Scale", scale) end
+	for _, m in doorsOf do
+		local v = Instance.new("ObjectValue"); v.Name = "Door"; v.Value = m; v.Parent = p
+	end
+	return p
+end
+local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder, hides: Folder?): string
 	local mod = ServerStorage:FindFirstChild("PolishBackup") and ServerStorage.PolishBackup:FindFirstChild("HuntProps3Data")
 	if not mod then return "no HuntProps3Data" end
 	local D = require(mod:Clone()) :: any
-	local n = { door = 0, tap = 0, key = 0 }
+	local n = { door = 0, tap = 0, key = 0, hide = 0 }
 	for _, p in (H.p3 or {}) do
 		local kind = p[1]
 		local piece = turnCF(p[2], p[3], p[4], p[5], O)
 		if kind == "stove" then
-			hingedAt(tf, "hx_ovendoor", piece * CF(D.OVEN.hinge), into, "OvenDoor", "x", D.OVEN.open_deg, true); n.door += 1
+			local m = hingedAt(tf, "hx_ovendoor", piece * CF(D.OVEN.hinge), into, "OvenDoor", "x", D.OVEN.open_deg, true); n.door += 1
+			if hides and D.OVEN.cavity then hideAt(hides, "oven", piece, D.OVEN.cavity, { m }, "lie"); n.hide += 1 end
 		elseif kind == "fridge" then
+			local ms = {}
 			for _, k in { "top", "bottom" } do
 				local f = D.FRIDGE[k]
 				local m = hingedAt(tf, f.template, piece * CF(f.hinge), into, if k == "top" then "FridgeTop" else "FridgeBottom", "y", D.FRIDGE.open_deg, true)
 				local light = Instance.new("PointLight"); light.Name = "Inside"; light.Range = 9; light.Brightness = 0.8
 				light.Color = hex("e8f2ff"); light.Enabled = false; light.Parent = m.PrimaryPart
+				table.insert(ms, m)
 				n.door += 1
 			end
+			if hides and D.FRIDGE.inside then hideAt(hides, "fridge", piece, D.FRIDGE.inside, ms, "stand"); n.hide += 1 end
 		elseif (kind == "washer" or kind == "dryer") and D.LAUNDRY then
 			-- (29 Nov, props3's hollow drums) the round door on its hinge: the dryer's opens on its prompt; the washer's is
 			-- HuntFun's (it opens for GET IN, shuts while you spin, opens to let you out)
 			local L3 = D.LAUNDRY
-			hingedAt(tf, if kind == "washer" then L3.washer_door else L3.dryer_door, piece * CF(L3.door_hinge), into,
+			local m = hingedAt(tf, if kind == "washer" then L3.washer_door else L3.dryer_door, piece * CF(L3.door_hinge), into,
 				if kind == "washer" then "WasherDoor" else "DryerDoor", "y", L3.door_open_deg, kind == "dryer")
 			n.door += 1
+			-- (the dryer's drum hides you, lying along it; the washer's is HuntFun's spin)
+			if hides and kind == "dryer" then
+				local d = L3.drum
+				local h = d.radius * 0.7
+				hideAt(hides, "dryer", piece, { d.centre[1] - h, d.centre[2] - h, d.z0, d.centre[1] + h, d.centre[2] + h, d.z1 }, { m }, "lie")
+				n.hide += 1
+			end
 		elseif kind == "toychest" and D.TOYCHEST then
-			hingedAt(tf, D.TOYCHEST.lid, piece * CF(D.TOYCHEST.hinge), into, "ToyChestLid", "x", D.TOYCHEST.open_deg, true); n.door += 1
+			local m = hingedAt(tf, D.TOYCHEST.lid, piece * CF(D.TOYCHEST.hinge), into, "ToyChestLid", "x", D.TOYCHEST.open_deg, true); n.door += 1
+			if hides and D.TOYCHEST.inside then hideAt(hides, "toy chest", piece, D.TOYCHEST.inside, { m }, "lie"); n.hide += 1 end
 		elseif kind == "freezer" then
-			hingedAt(tf, D.FREEZER.lid, piece * CF(D.FREEZER.hinge), into, "FreezerLid", "x", D.FREEZER.open_deg, true); n.door += 1
+			local m = hingedAt(tf, D.FREEZER.lid, piece * CF(D.FREEZER.hinge), into, "FreezerLid", "x", D.FREEZER.open_deg, true); n.door += 1
+			if hides and D.FREEZER.inside then hideAt(hides, "freezer", piece, D.FREEZER.inside, { m }, "lie"); n.hide += 1 end
 		elseif kind == "toilet" then
 			-- the lid opens (onto the hollow bowl and its water); the seat stays down; the lever flushes
 			hingedAt(tf, D.TOILET.seat, piece * CF(D.TOILET.hinge), into, "ToiletSeat", "x", D.TOILET.seat_open, false)
@@ -738,7 +764,7 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder): string
 			pm.Parent = into
 		end
 	end
-	return ("props3: %d doors and lids, %d taps, %d piano keys"):format(n.door, n.tap, n.key)
+	return ("props3: %d doors and lids, %d taps, %d piano keys, %d hiding spots"):format(n.door, n.tap, n.key, n.hide)
 end
 
 -- (29 Nov, the owner: "sitting on the swings you don't really sit on them can you also swing from them?") each swing
@@ -782,13 +808,29 @@ function B.build(): string
 	local hf = Instance.new("Folder"); hf.Name = "Hunt"
 	local tf = templates(root)
 	local out = {}
-	table.insert(out, ("%d doors"):format(doors(H, O, tf, folder(hf, "Doors"))))
+	local df = folder(hf, "Doors")
+	table.insert(out, ("%d doors"):format(doors(H, O, tf, df)))
 	table.insert(out, rollup(H, O, tf, folder(hf, "Garage")))
 	local ns, nl = switches(H, O, tf, root, folder(hf, "Switches"))
 	table.insert(out, ("%d switches, %d lights by room"):format(ns, nl))
 	local pf = folder(hf, "Props")
 	table.insert(out, props(H, O, tf, pf))
-	table.insert(out, pieces3(H, O, tf, pf))
+	local hides = folder(hf, "Hides")
+	table.insert(out, pieces3(H, O, tf, pf, hides))
+	-- (3 Dec) the closets you can hide in (the layout's hides: id, box, its door, pose, scale, the front's x and z)
+	local nc = 0
+	for _, h in (H.hides or {}) do
+		local c = O + V3((h[2] + h[5]) / 2, h[3], (h[4] + h[7]) / 2)
+		local front = V3(h[11], 0, h[12])
+		local piece = CFrame.lookAt(c, c - front) -- (its +z the closet's front: the way out)
+		local sx, sz = math.abs(h[5] - h[2]), math.abs(h[7] - h[4])
+		-- the box in the closet's own frame (x across the front, z out of it)
+		local w, d = if math.abs(h[11]) > 0.5 then sz else sx, if math.abs(h[11]) > 0.5 then sx else sz
+		local dm = df:FindFirstChild("Door_" .. h[8])
+		hideAt(hides, h[1], piece, { -w / 2, 0, -d / 2, w / 2, h[6] - h[3], d / 2 }, if dm then { dm } else {}, h[9], h[10])
+		nc += 1
+	end
+	table.insert(out, ("%d closets to hide in"):format(nc))
 	table.insert(out, ("%d swings"):format(swings(H, O, tf, pf)))
 	local tables = folder(hf, "Tables")
 	for _, t in H.tables do

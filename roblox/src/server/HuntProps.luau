@@ -64,6 +64,7 @@ end
 local function openDoor(d: Door, from: Vector3)
 	if d.open then return end
 	d.open = true
+	d.m:SetAttribute("Open", true) -- (3 Dec: HuntHide's closets hear it; setting it opens the door too)
 	local cf: CFrame
 	if d.slide then
 		-- (lift and slide: back off the fixed half's plane first, then along the track behind it)
@@ -88,6 +89,7 @@ end
 local function shutDoor(d: Door)
 	if not d.open then return end
 	d.open = false
+	d.m:SetAttribute("Open", false)
 	if d.slide then
 		local back = d.closed * CFrame.new(0, 0, -(d.step or 0.4))
 		swingTo(d, back, P.doorOpen * 1.4)
@@ -451,6 +453,12 @@ function HuntProps.wire(model: Instance): string
 			end)
 			d.pr = pr
 		end
+		-- (3 Dec) its Open attribute drives it too (HuntHide shuts a closet behind a hider), from the front (+z) side
+		m:GetAttributeChangedSignal("Open"):Connect(function()
+			local v = m:GetAttribute("Open") == true
+			if v and not d.open then openDoor(d, (d.closed * CFrame.new(d.w / 2, 4.5, 3)).Position)
+			elseif not v and d.open then shutDoor(d) end
+		end)
 		table.insert(doorList, d)
 		nd += 1
 	end
@@ -468,7 +476,13 @@ function HuntProps.wire(model: Instance): string
 		local ok, HuntFun = pcall(require, script.Parent:WaitForChild("HuntFun"))
 		if ok then (HuntFun :: any).wire(ff) end
 	end
-	return ("wired %s: %d doors"):format(model.Name, nd)
+	-- (3 Dec, the owner: "hiding INSIDE drawers, fridges, closets") the hiding spots
+	local nh = 0
+	if hf:FindFirstChild("Hides") then
+		local ok, HuntHide = pcall(require, script.Parent:WaitForChild("HuntHide"))
+		if ok then nh = (HuntHide :: any).wire(model) else warn("[HuntProps] " .. tostring(HuntHide)) end
+	end
+	return ("wired %s: %d doors, %d hiding spots"):format(model.Name, nd, nh)
 end
 
 -- the doors' heartbeat: anyone alive within reach of a door's middle opens it (away from them); it shuts doorShut s

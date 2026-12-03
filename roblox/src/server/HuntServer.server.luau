@@ -30,6 +30,7 @@ local HuntMoves = require(script.Parent:WaitForChild("HuntMoves")) :: any
 local HuntProps = require(script.Parent:WaitForChild("HuntProps")) :: any
 local HuntItems = require(script.Parent:WaitForChild("HuntItems")) :: any
 local HuntFun = require(script.Parent:WaitForChild("HuntFun")) :: any -- (28 Nov: the fun props)
+local HuntHide = require(script.Parent:WaitForChild("HuntHide")) :: any -- (3 Dec: the hiding spots)
 local rate: { [Player]: { t: number, n: number } } = {}
 ;(remote :: RemoteEvent).OnServerEvent:Connect(function(p: Player, op: any, a: any, b: any)
 	if type(op) ~= "string" then return end
@@ -39,9 +40,14 @@ local rate: { [Player]: { t: number, n: number } } = {}
 	if not r or now - r.t > 1 then r = { t = now, n = 0 }; rate[p] = r end
 	r.n += 1
 	if r.n > 30 then return end
+	-- (3 Dec) hiding in a piece: out first to travel; no moves or items from inside one
+	if p:GetAttribute("HuntHiding") and op ~= "hideexit" and op ~= "loadout" then
+		if op == "go" or op == "back" then HuntHide.handle(p, "hideexit") else return end
+	end
 	if op == "go" then HuntTravel.goGroup(p) -- (28 Nov: with your party)
 	elseif op == "back" then HuntTravel.back(p)
 	elseif HuntFun.handle(p, op) then return -- (28 Nov: the fun props' "funexit" / "fundrop")
+	elseif HuntHide.handle(p, op) then return -- (3 Dec: "hideexit")
 	elseif HuntItems.handle(p, op, a, b) then return
 	else HuntMoves.handle(p, op, a, b) end
 end)
@@ -110,6 +116,9 @@ if RunService:IsStudio() then
 		if op == "getup" then require(script.Parent:WaitForChild("HuntRagdoll")).ask(p); return "asked" end
 		if op == "light" then return HuntProps.light(args[1], args[2]) end -- (29 Nov: a room's lights, as its switch)
 		if op == "fun" then return require(script.Parent:WaitForChild("HuntFun")).test(p, args[1], args[2]) end -- (29 Nov: press a fun prop)
+		-- (3 Dec) ("hide", p, i) hide p in spot i (nil: out); ("hides") the spots
+		if op == "hide" then return HuntHide.test(p, args[1]) end
+		if op == "hides" then return HuntHide.list() end
 		-- (27 Nov, the harness: HuntBots) ("bots", p, scenario) runs "show" | "kill" | "hunter" | "time" in the current round; ("botlog")
 		if op == "bots" then return require(script.Parent:WaitForChild("HuntBots")).run(p, args[1]) end
 		if op == "botlog" then return require(script.Parent:WaitForChild("HuntBots")).log() end

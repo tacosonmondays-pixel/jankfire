@@ -128,6 +128,14 @@ H.PROPS = {
 	ballHome = 12.0, -- (the ball goes home this long after it leaves the lot)
 }
 
+-- (3 Dec, the owner: "hiding INSIDE drawers, fridges, closets etc. You clip in and it hides you, but you can still be
+-- shot") the hiding spots (server/HuntHide, client/HuntHide.client): HIDE's prompt (R: F is the pieces' own OPEN), its
+-- reach, the wait before hiding again, how far the rustle carries, how far out you step, the look-out's turn (degrees)
+H.HIDE = {
+	hold = 0.25, prompt = 7, reach = 12, again = 2.5, hear = 40, out = 2.8, rustle = "hunt_cloth",
+	lookYaw = 70, lookPitch = 35,
+}
+
 -- the store tables' prompts (ShopClient: a prompt's ShopOpen opens the shop on that tab or offer). VIP, coins, cases:
 -- the store's own items only (THE ROBUX RULE, roblox/docs/MONEY.md)
 H.TABLES = {
