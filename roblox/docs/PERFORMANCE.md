@@ -251,6 +251,25 @@ modes, ranked, cross-server, private duels) goes through claimSite.
 - Cost moved, not removed: each match start now sends its copy (141 to 4,620 instances) to every client, a hitch in the
   hub, as a second match in an arena always did.
 
+**The void after the screen, and rejoining your hub (3 Dec 2026, place version 1724).** The owner: "you were still
+floating in the void for upwards 20 seconds until you spawned in the hub".
+- The join screen ends only when your body is placed (Hub, Arena, ZmArena or Hunt set), a ray from the root finds a
+  floor, the world within 700 studs is fetched and 6 frames are drawn; 45 s from the start at most, and then it warns
+  why. Before, a 12 s body wait could end it with the body still in the void.
+- `JoinLoad.server` stamps each join on the server's clock (ServerStartT, JoinT, JoinReadT, JoinCharT, JoinPlacedT), and
+  the screen prints one line, `[JankLoading] world .. s, body .. s; server: boot->join .., join->LastHub read ..,
+  join->body .., join->placed ..`, in a live client's F9 console. That line names where a slow join's time goes.
+- Rejoining never put you back in your last hub: the first spawn didn't wait for the LastHub DataStore read, and the hub
+  tracker then saved where you had spawned over it. Now `HubTravelServer` sets `HubRead` once the read lands, the
+  tracker writes nothing before it, the first spawn waits for it 1.5 s at most (`Matches.spawnAt` ->
+  `HubTravel.awaitRead`), and a read that lands later moves you on to the saved hub once your body is in the default one
+  (unless you're already in a match, a mini-game or a party room).
+- Studio's first DataStore read takes about 4 s; that's what the late move is for. Rejoin test: travel to the Hotel,
+  save, rejoin: spawned in the Grand at 2.5 s, read at 3.9 s, moved to the Hotel, screen gone with the Hotel loaded.
+- With 0.5 s of simulated replication lag (`settings().Network.IncomingReplicationLag`): world 1.05 s, body 2.02 s,
+  screen gone 3.86 s, no timeout. The play-of-the-match replay on a copied arena (a dummy killed in a RooftopV3 copy):
+  the camera went Scriptable, the replay ghost drew, and all 134 map parts the replay camera uses came from the copy.
+
 **Still on the table (measure first):** travel hubs on demand (their Scenery holds the spots NPCs, mini-games and the
 armory are built from; audit in side-session-notes .../join-load-28nov.md), training behind the gate, the background preloads
 (Arsenal, GunHats, Fx, KillFx) waiting for `JankLoaded`. StreamingEnabled stays off: about 100 client paths find map

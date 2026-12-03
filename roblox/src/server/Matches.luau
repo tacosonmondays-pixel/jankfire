@@ -387,6 +387,9 @@ local function spawnAt(f: Fighter): (Vector3, Vector3?)
 		if htm and htm:IsA("ModuleScript") then
 			local okR, HT = pcall(require, htm)
 			if okR and type(HT) == "table" and type((HT :: any).homeOf) == "function" then
+				-- (3 Dec, join-load: the first spawn waits for the saved LastHub's read, 1.5 s at most: HubTravel.awaitRead;
+				-- Studio's first DataStore read took 3.9 s, and a slower read just spawns you in the default hub, as before)
+				if p:GetAttribute("HubRead") ~= true and type((HT :: any).awaitRead) == "function" then pcall((HT :: any).awaitRead, p, 1.5) end
 				local okH, cf = pcall((HT :: any).homeOf, p)
 				if okH and typeof(cf) == "CFrame" then return cf.Position, cf.LookVector end
 			end

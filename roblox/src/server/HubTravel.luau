@@ -60,6 +60,14 @@ function HubTravel.at(pos: Vector3): HubInfo?
 	end
 	return best
 end
+-- (3 Dec 2026, join-load: rejoining never put you back in your last hub: the join spawn was placed before the
+-- DataStore read of LastHub landed, and the 0.5 s tracker then saved wherever you had spawned over it.) HubTravelServer
+-- sets the player attribute HubRead once the read has landed (or failed, or there is no store); the first spawn waits
+-- for it here, at most cap s (Matches.spawnAt), and the tracker writes nothing before it
+function HubTravel.awaitRead(p: Player, cap: number)
+	local t0 = os.clock()
+	while p.Parent and p:GetAttribute("HubRead") ~= true and os.clock() - t0 < cap do task.wait(0.05) end
+end
 -- a player's hub: where they are, else the one they were last in, else the default, else the ring
 function HubTravel.hubOf(p: Player): HubInfo?
 	return HubTravel.find(p:GetAttribute("Hub") :: string?) or HubTravel.find(p:GetAttribute("LastHub") :: string?)

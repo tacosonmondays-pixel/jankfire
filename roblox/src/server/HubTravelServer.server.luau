@@ -36,15 +36,41 @@ local function save(p: Player, force: boolean?)
 	if st then task.spawn(function() pcall(function() (st :: DataStore):SetAsync("u" .. p.UserId, id) end) end) end
 end
 
-Players.PlayerAdded:Connect(function(p)
-	local st = store
-	if not st then return end
-	local ok, v = pcall(function() return (st :: DataStore):GetAsync("u" .. p.UserId) end)
-	if ok and type(v) == "string" and p.Parent then
-		saved[p] = v
-		if p:GetAttribute("LastHub") == nil then p:SetAttribute("LastHub", v) end
+-- (3 Dec 2026, join-load) the saved LastHub, then HubRead = true whatever happened (no store, an error, nothing
+-- saved): the first spawn waits for it (HubTravel.awaitRead) and the tracker below writes nothing before it
+-- a read that landed after the first spawn (Matches.spawnAt waits for it 1.5 s at most; Studio's took 4 s): once the
+-- body stands in a hub (the default one), take them on to the saved hub, the travel's own way, unless they're already
+-- busy (a match, a mini-game, a party's room). the tracker stays off until then, so the default can't overwrite it
+local function lateMove(p: Player, v: string)
+	local t0 = os.clock()
+	while p.Parent and os.clock() - t0 < 10 do
+		local ch = p.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local h = root and HubTravel.at(root.Position)
+		if h then
+			if h.id ~= v and HubTravel.find(v) and not Matches.matchOf(p) and p:GetAttribute("MiniGame") == nil
+				and not (okParty and Party and Party.inLobby and Party.inLobby(p)) then
+				HubTravel.move(p, v)
+			end
+			return
+		end
+		task.wait(0.1)
 	end
-end)
+end
+local function loadLast(p: Player)
+	local st = store
+	if st then
+		local ok, v = pcall(function() return (st :: DataStore):GetAsync("u" .. p.UserId) end)
+		if ok and type(v) == "string" and p.Parent then
+			saved[p] = v
+			if p:GetAttribute("LastHub") == nil then p:SetAttribute("LastHub", v) end
+			if p.Character then lateMove(p, v) end -- (the spawn didn't wait for this read: it's in the default hub)
+		end
+	end
+	if p.Parent then p:SetAttribute("HubRead", true) end
+end
+Players.PlayerAdded:Connect(loadLast)
+for _, p in Players:GetPlayers() do task.spawn(loadLast, p) end -- (a player in before this script ran: Studio Play)
 Players.PlayerRemoving:Connect(function(p)
 	save(p, true)
 	saved[p] = nil; savedAt[p] = nil
@@ -56,6 +82,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.5)
 		for _, p in Players:GetPlayers() do
+			if p:GetAttribute("HubRead") ~= true then continue end -- (not before the saved LastHub is in: loadLast)
 			local ch = p.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then

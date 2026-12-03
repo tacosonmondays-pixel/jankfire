@@ -10,6 +10,27 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+-- (3 Dec 2026, the owner: "you were still floating in the void for upwards 20 seconds until you spawned in the hub")
+-- where a join's time goes, on the server's clock (workspace:GetServerTimeNow()), as attributes the join screen reads
+-- and prints: workspace.ServerStartT (this script's start: a join before it waited for the server to boot), and per
+-- player JoinT (PlayerAdded), JoinReadT (the saved LastHub read: HubRead), JoinCharT (the body made), JoinPlacedT (the
+-- body in a hub: the Hub attribute)
+local Players = game:GetService("Players")
+workspace:SetAttribute("ServerStartT", workspace:GetServerTimeNow())
+local function stamp(p: Player, k: string)
+	if p:GetAttribute(k) == nil then p:SetAttribute(k, workspace:GetServerTimeNow()) end
+end
+local function watchJoin(p: Player)
+	stamp(p, "JoinT")
+	if p:GetAttribute("HubRead") then stamp(p, "JoinReadT") end
+	if p.Character then stamp(p, "JoinCharT") end
+	p.CharacterAdded:Connect(function() stamp(p, "JoinCharT") end)
+	p:GetAttributeChangedSignal("HubRead"):Connect(function() stamp(p, "JoinReadT") end)
+	p:GetAttributeChangedSignal("Hub"):Connect(function() if p:GetAttribute("Hub") ~= nil then stamp(p, "JoinPlacedT") end end)
+end
+Players.PlayerAdded:Connect(watchJoin)
+for _, p in Players:GetPlayers() do watchJoin(p) end
+
 local loader = ReplicatedFirst:FindFirstChild("JankLoading")
 if loader then
 	local n = #workspace:GetDescendants() + #ReplicatedStorage:GetDescendants()

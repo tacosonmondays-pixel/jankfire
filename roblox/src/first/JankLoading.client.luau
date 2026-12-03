@@ -13,18 +13,19 @@
 --     3 every mesh and picture within HubRadius (700) of your spawn is fetched, the camera is on your body and a few
 --     frames are drawn; then it fades. Roblox's own top bar is hidden meanwhile.
 --   * Another place can use it as it is (THE HOUSE): with no Map, step 3 takes whatever is round your spawn; set
---     this script's attribute PlacedAttr to the player attribute that means "placed" there ("" = your body is enough),
+--     this script's attribute PlacedAttr to the player attribute that means "placed" there ("" = your body is enough;
+--     unset = any of Hub, Arena, ZmArena, Hunt),
 --     and copy JoinLoad.server for the bar's count (without it the bar creeps on time).
---   * Caps: BodyWait s (12) for step 2 after the world is in; steps 2-3 end MaxWait s (45) after the start at the latest
---     (attribute TimedOut); if anything here errors the screen goes.
+--   * Steps 2-3 need your body placed in a hub, a floor under it (a ray from the root), then the world round you;
+--     MaxWait s (45) after the start at the latest: then it goes anyway, warns why and sets TimedOut. An error ends it too.
 --   * In Studio it leaves the moment your body is placed (no step 3), so other sessions' Play tests and photos aren't
 --     held; workspace attribute LoadScreenStudio = true gives the full screen there, for testing it (a number: the full
 --     screen, held at least that many seconds from the start, for a clip).
 --   * Measuring (Studio or a live client, from the Client datamodel): this script's attributes, seconds after it
 --     started: Loaded (game.Loaded), Body (placed in a hub), Ready (the screen began to go); Got / Expect (instances
 --     received / the server's count; ExpectAtLoaded = its count at Loaded), KB (data received, Stats.DataReceiveKbps
---     summed), Assets (step 3's asset ids), Fetched (how many came in), HubWaited (s) and TimedOut. shared.JankJoin has
---     the times.
+--     summed), Assets (step 3's asset ids), Fetched (how many came in), HubWaited (s), TimedOut, and Summary: one line with
+--     the server's side too (JoinLoad.server's stamps), printed on a live client (F9). shared.JankJoin has the times.
 --   * Others can wait for it: the player's attribute JankLoaded (os.clock() when the screen began to go).
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local Players = game:GetService("Players")
@@ -209,33 +210,51 @@ local ok, err = pcall(function()
 	script:SetAttribute("ExpectAtLoaded", script:GetAttribute("Expect")) -- (the server's count as it was at Loaded)
 	setGoal(0.86)
 
-	-- step 2: your body, placed in a hub ------------------------------------------
-	local bodyCap = tonumber(script:GetAttribute("BodyWait")) or 12
-	local pa = script:GetAttribute("PlacedAttr") -- (the player attribute that means "placed": Hub here; "" = the body is enough)
-	local placedAttr = if type(pa) == "string" then pa else "Hub"
+	-- step 2: your body, placed in a hub, standing on its floor --------------------------
+	-- (3 Dec, the owner: "you were still floating in the void for upwards 20 seconds until you spawned in the hub": the
+	-- screen had gone after BodyWait while the body hadn't been placed yet. Now nothing ends it but the body in a hub
+	-- with a floor under it (a ray from the root), or MaxWait from the start; in Studio's quick mode the body is enough)
+	local maxWait = tonumber(script:GetAttribute("MaxWait")) or 45
+	local function timeLeft(): number return maxWait - (os.clock() - t0) end
+	local lss = workspace:GetAttribute("LoadScreenStudio")
+	local quick = studio and lss ~= true and type(lss) ~= "number"
+	-- "placed": the player attribute PlacedAttr if this script has one ("" = the body is enough); else any of Hub (in a hub),
+	-- Arena (in a match: a cross-server arrival lands straight in one), ZmArena (a zombies game), Hunt (THE HOUSE)
+	local pa = script:GetAttribute("PlacedAttr")
+	local function isPlaced(): boolean
+		if type(pa) == "string" then return pa == "" or me:GetAttribute(pa) ~= nil end
+		for _, k in { "Hub", "Arena", "ZmArena", "Hunt" } do if me:GetAttribute(k) ~= nil then return true end end
+		return false
+	end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	local function onFloor(ch: Model, r: BasePart): boolean
+		ray.FilterDescendantsInstances = { ch }
+		return workspace:Raycast(r.Position, Vector3.new(0, -14, 0), ray) ~= nil
+	end
 	local tB = os.clock()
 	local root: BasePart? = nil
-	while os.clock() - tB < bodyCap do
+	local placed, floor = false, false
+	while timeLeft() > 0 and not (quick and os.clock() - tB > 12) do -- (Studio's quick mode: 12 s, so others' tests aren't held)
 		local ch = me.Character
 		root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root and (placedAttr == "" or me:GetAttribute(placedAttr) ~= nil) then break end
-		setGoal(0.86 + 0.07 * (os.clock() - tB) / bodyCap)
+		placed = root ~= nil and isPlaced()
+		floor = placed and (quick or onFloor(ch :: Model, root :: BasePart))
+		if floor then break end
+		setGoal(0.86 + 0.07 * math.min((os.clock() - tB) / 15, 1))
 		task.wait(0.1)
 	end
 	J.body = since()
+	J.why = if floor then nil elseif placed then "no floor under the body" elseif root then "body not placed (no Hub / Arena attribute)" else "no body"
 	script:SetAttribute("Body", J.body)
 	setGoal(0.93)
-	local lss = workspace:GetAttribute("LoadScreenStudio")
-	if studio and lss ~= true and type(lss) ~= "number" then return end
+	if quick or not floor then return end
 
 	-- step 3: the world round your spawn, really there ----------------------------------
 	-- (3 Dec, the owner: "can the loading screen load until it's sure everything is loaded": with a 4 s cap the screen
 	-- had gone while the hub's meshes were still on their way, an empty sky behind the menu. Now it waits for every mesh
 	-- and picture within HubRadius of the spawn, then for the camera on your body and a few frames drawn; MaxWait s
 	-- from the start at most, so nobody is held for good)
-	if not root then return end
-	local maxWait = tonumber(script:GetAttribute("MaxWait")) or 45
-	local function timeLeft(): number return maxWait - (os.clock() - t0) end
 	RunService.RenderStepped:Wait(); RunService.RenderStepped:Wait() -- (ZoneCull brings the pieces round you back first)
 	local area: Instance = workspace:FindFirstChild("Map") or workspace -- (a place without a Map, THE HOUSE's own: all of it)
 	local at = (root :: BasePart).Position
@@ -291,10 +310,28 @@ local ok, err = pcall(function()
 	end
 	for _ = 1, 6 do RunService.RenderStepped:Wait() end
 	script:SetAttribute("Fetched", fetched)
-	script:SetAttribute("TimedOut", timeLeft() <= 0)
+	if timeLeft() <= 0 then J.why = ("the world round you: %d of %d assets in"):format(fetched, nIds) end
 	script:SetAttribute("HubWaited", math.floor((os.clock() - tH) * 100 + 0.5) / 100)
 end)
 if not ok then warn("[JankLoading] " .. tostring(err)) end
+-- one line on where the join's time went (F9 on a live client): the client's own steps, then the server's stamps
+-- (JoinLoad.server: ServerStartT, JoinT, JoinReadT, JoinCharT, JoinPlacedT, on the server's clock)
+pcall(function()
+	local function d(a: string, b: string, obj: Instance?): string
+		local x, y = (obj or me):GetAttribute(a), me:GetAttribute(b)
+		if a == "ServerStartT" then x = workspace:GetAttribute(a) end
+		return if type(x) == "number" and type(y) == "number" then ("%.1f"):format(y - x) else "?"
+	end
+	local line = ("[JankLoading] world %s s, body %s s; server: boot->join %s s, join->LastHub read %s s, join->body %s s, join->placed %s s"):format(
+		tostring(J.loaded), tostring(J.body), d("ServerStartT", "JoinT"), d("JoinT", "JoinReadT"), d("JoinT", "JoinCharT"), d("JoinT", "JoinPlacedT"))
+	script:SetAttribute("Summary", line)
+	if J.why then
+		script:SetAttribute("TimedOut", true)
+		warn(("[JankLoading] gave up at %d s: %s. %s"):format(math.floor(os.clock() - t0), J.why, line))
+	elseif not studio then
+		print(line)
+	end
+end)
 local hold = workspace:GetAttribute("LoadScreenStudio")
 if studio and type(hold) == "number" then while os.clock() - t0 < hold do task.wait(0.05) end end
 finish(if ok then "ready" else "error")
