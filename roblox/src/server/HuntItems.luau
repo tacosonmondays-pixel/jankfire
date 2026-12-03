@@ -32,7 +32,7 @@ local TRAP: { [string]: any } = {}
 for _, t in HC.TRAPS do TRAP[t.id] = t end
 
 type St = { points: number, items: { { id: string, uses: number, plus: boolean? } }, weapon: string?, nextAlive: number, prop: Model?,
-	picked: string?, healing: { untilT: number, rate: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any }?, nextUse: number?, flash: Model? }
+	picked: string?, healing: { untilT: number, rate: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any, breakSpeed: number? }?, nextUse: number?, flash: Model?, itemCd: number? }
 local st: { [Player]: St } = {}
 local world: { any } = {} -- (the live traps in the map: bear traps, spills, decoys, clouds)
 local spots: { BasePart } = {}
@@ -83,13 +83,14 @@ end
 local function publish(p: Player)
 	local s = st[p]
 	if not s then
-		for _, a in { "HuntPoints", "HuntItems", "HuntWeapon", "HuntPicked", "HuntProp" } do p:SetAttribute(a, nil) end
+		for _, a in { "HuntPoints", "HuntItems", "HuntWeapon", "HuntPicked", "HuntProp", "HuntItemCd" } do p:SetAttribute(a, nil) end
 		return
 	end
 	p:SetAttribute("HuntPoints", s.points)
 	local parts = {}
-	for _, it in s.items do table.insert(parts, it.id .. ":" .. it.uses) end
+	for _, it in s.items do table.insert(parts, it.id .. ":" .. it.uses .. (if it.plus then "+" else "")) end
 	p:SetAttribute("HuntItems", table.concat(parts, ","))
+	p:SetAttribute("HuntItemCd", s.itemCd) -- (3 Dec: the shared item cooldown's end, server time: the hotbar's sweep)
 	p:SetAttribute("HuntWeapon", s.weapon)
 	p:SetAttribute("HuntPicked", s.picked)
 	p:SetAttribute("HuntProp", if s.disguise then true else nil)
@@ -405,7 +406,11 @@ USE.propgun = function(p, root, look, T)
 		-- (a random one that fits where you stand: the next if it doesn't, nothing if none does)
 		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
 		for _, src in pool do
-			if wearProp(p, root, hum, src, yaw) then return true end
+			if wearProp(p, root, hum, src, yaw) then
+				local s2 = st[p]
+				if s2 and s2.disguise then s2.disguise.breakSpeed = T and T.breakSpeed or nil end -- (a + holds while you walk)
+				return true
+			end
 		end
 		return false
 	end
@@ -1105,7 +1110,7 @@ function HuntItems.tick(g: any, dt: number)
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local v = root and root.AssemblyLinearVelocity
 			local T = TRAP.propgun
-			if not root or not s.disguise.part.Parent or (v and Vector3.new(v.X, 0, v.Z).Magnitude > T.breakSpeed) then HuntItems.unprop(p) end
+			if not root or not s.disguise.part.Parent or (v and Vector3.new(v.X, 0, v.Z).Magnitude > (s.disguise.breakSpeed or T.breakSpeed)) then HuntItems.unprop(p) end
 		end
 	end
 	local g0 = gunRoot()
@@ -1160,14 +1165,17 @@ function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 	if not m or not m.alive or m.role ~= "hider" then return true end
 	if op == "buy" then
 		local T = TRAP[a]
-		if not T or T.shop == false or s.points < T.cost or #s.items >= PTS.carry then return true end
+		local carried = 0
+		for _, it in s.items do if it.uses > 0 then carried += 1 end end
+		if not T or T.shop == false or s.points < T.cost or carried >= PTS.carry then return true end
 		s.points -= T.cost
 		table.insert(s.items, { id = T.id, uses = T.uses or 1 })
 		publish(p)
 	else
 		local slot = tonumber(a)
 		local it = slot and s.items[slot]
-		if not it then return true end
+		if not it or it.uses <= 0 then return true end -- (used: greyed on the hotbar till the next round)
+		if s.itemCd and workspace:GetServerTimeNow() < s.itemCd then return true end -- (the shared item cooldown)
 		local ch = p.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not root then return true end
@@ -1185,8 +1193,8 @@ function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 		if fn and fn(p, root, look, T0) then
 			local T = T0
 			flashHeld(p, it.id, if it.id == "medkit" and T and T.time then T.time else 0.9)
-			it.uses -= 1
-			if it.uses <= 0 then table.remove(s.items, slot) end
+			it.uses -= 1 -- (3 Dec: one use; it stays on the hotbar, greyed)
+			s.itemCd = workspace:GetServerTimeNow() + (HC.ITEMCD or 3)
 			publish(p)
 		end
 	end

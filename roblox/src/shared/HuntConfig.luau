@@ -257,16 +257,21 @@ H.MAPS = {
 -- ------------------------------------------------------------------ stage 3: the hiders' points, traps and weapons
 -- points: a hider starts with `start`, earns `alive` every `every` s alive in the hunt, `punch` / `push` for each one that
 -- lands on the gunman, `trap` when one of their traps gets him. two traps carried at once
-H.POINTS = { start = 40, every = 3, alive = 1, punch = 5, push = 8, trap = 20, carry = 2 } -- (on screen: CASH, $)
+H.POINTS = { start = 40, every = 3, alive = 1, punch = 5, push = 8, trap = 20, carry = 9 } -- (on screen: CASH, $; 3 Dec: carry = the hotbar's 9 slots, every owned item comes along)
+-- (3 Dec, the owner: "they're all one time use maybe?") every item is ONE USE a round (the + ones too: they keep their
+-- upgrade); a used one stays on the hotbar, greyed, till the next round. After using any item, none for `itemCd` s
+-- (a buyer carrying everything can't chain taser, trap and spray in a second). The bat and the fight-back weapons are
+-- melee weapons with their swing cooldowns, not items
+H.ITEMCD = 3.0
 H.TRAPS = {
 	{ id = "beartrap", name = "BEAR TRAP", cost = 30, say = "set on the floor: holds him 3 s, 20 damage", hold = 3, dmg = 20, arm = 1.0, reach = 2.8 },
-	{ id = "spray", name = "PEPPER SPRAY", cost = 25, say = "3 puffs: his view goes white for 3 s", uses = 3, range = 12, cone = 35, blind = 3 },
+	{ id = "spray", name = "PEPPER SPRAY", cost = 25, say = "one burst: his view goes white for 3 s", range = 12, cone = 45, blind = 3.5 }, -- (3 Dec: the 3 puffs folded into one burst)
 	{ id = "taser", name = "TASER", cost = 40, say = "one shot: he can't move or shoot for 2 s", range = 18, cone = 12, stun = 2, shop = false }, -- (the tables only)
 	{ id = "smoke", name = "SMOKE BOMB", cost = 20, say = "a cloud that hides everyone in it for 8 s", radius = 14, time = 8 },
 	{ id = "marbles", name = "MARBLES", cost = 15, say = "a spill he slips on, 10 s", radius = 7, time = 10 },
 	{ id = "decoy", name = "DECOY", cost = 20, say = "footsteps that walk away from it, 10 s", time = 10 },
 	-- the tables' own (not in the trap menu): shop = false
-	{ id = "bandage", name = "BANDAGES", cost = 0, say = "+25 health a use", uses = 3, heal = 25, shop = false },
+	{ id = "bandage", name = "BANDAGES", cost = 0, say = "+35 health", heal = 35, shop = false }, -- (3 Dec: one use, +35 so it's still worth a slot)
 	{ id = "medkit", name = "MEDKIT", cost = 40, say = "back to full health over 2.5 s", heal = 100, time = 2.5, shop = false },
 	{ id = "propgun", name = "PROP GUN", cost = 40, say = "aim at furniture: become it; moving fast, attacking or a hit breaks it", range = 30, breakSpeed = 9, shop = false },
 }
@@ -305,7 +310,7 @@ H.SHOP = {
 	moves = { push = "hunt_push", super = "hunt_superpush", punch = "hunt_punch" },
 	moveNames = { hunt_push = "PUSH", hunt_superpush = "SUPER PUSH", hunt_punch = "PUNCH" }, -- (the lobby's moves table)
 	-- the upgrades: a modest step, the base stays fully useful (heals in 1.8 s, not 2.5; stuns 2.5 s, not 2; two disguises)
-	plus = { medkit = { time = 1.8 }, taser = { stun = 2.5 }, propgun = { uses = 2 } },
+	plus = { medkit = { time = 1.8 }, taser = { stun = 2.5 }, propgun = { breakSpeed = 14 } }, -- (3 Dec: one use each; the prop gun's + holds while you walk)
 }
 function H.shopOn(): boolean
 	if H.SHOP.on then return true end
