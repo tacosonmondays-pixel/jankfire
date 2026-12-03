@@ -74,7 +74,7 @@ def crate(x, y, z0, s=4.4, yaw=0.0):
 
 def flush(model):
     # (3 Dec 2026: a model name must not end in a digit; the importers' "^(.-)%d+__" split would merge it, see arenakit.put)
-    if model[-1].isdigit():
+    if model[-1].isdigit() and not model.startswith('zz_'):     # (zz_: preview-only helpers)
         raise ValueError('kit model name %r ends in a digit: the importers would merge it into %r' % (model, model.rstrip('0123456789')))
     objs = []
     for i, (key, fns) in enumerate(PIECES.items()):
