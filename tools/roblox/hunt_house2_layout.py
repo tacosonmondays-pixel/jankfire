@@ -732,6 +732,21 @@ def room_sizes():
         if 'hall' in r['id'] and min(w, d) < 8.0: bad.append((r['id'], 'hall under 8', w, d))
     return bad
 
+def map_rule(exempt_floors=False):
+    """(3 Dec, the owner: "Maps must have multiple rooms with props to hide in and multiple floors"; the Backrooms is the
+    exception on floors) at least two levels with walkable rooms, and every room (not a stair, closet or crawl space) with
+    at least one hide spot inside it: an architectural one (HIDES) or a hide piece's (HIDES from the pieces' data)"""
+    bad = []
+    lvls = sorted({r['lv'] for r in ROOMS if r['kind'] == 'room'})
+    if len(lvls) < 2 and not exempt_floors: bad.append(('floors', len(lvls)))
+    for r in ROOMS:
+        if r['kind'] != 'room': continue
+        x0, z0, x1, z1 = r['r']
+        y = LVY[r['lv']]
+        if not any(x0 - 0.5 <= (h[1] + h[4]) / 2 <= x1 + 0.5 and z0 - 0.5 <= (h[3] + h[6]) / 2 <= z1 + 0.5 and abs(h[2] - y) < 3 for h in HIDES):
+            bad.append((r['id'], 'no hide spot'))
+    return bad
+
 def gates():
     out = {}
     sc, n = spawn_clear(); out['spawn_clear (%d spawns)' % n] = sc
@@ -745,6 +760,7 @@ def gates():
     pool, dc, ds = decoy_gate()
     out['decoy_check (%d spots)' % len(pool)] = dc
     out['decoy_seeds (8 rounds)'] = ds
+    out['map_rule (2+ floors, a hide in every room)'] = map_rule()
     return out, info
 
 # ================================================================ the plan (SVG per level)

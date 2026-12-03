@@ -717,6 +717,66 @@ at least one hide piece or hide spot.
 - the room critics.
 - The working CCTV room is a shared piece too: one build, used by every map that has one.
 
+## 19. Playbook: a new HOUSE HUNT map (from a cold start)
+THE BIG HOUSE is the template: tools/roblox/hunt_house2_layout.py (the layout and gates) and hunt_house2_models.py (the
+kit). Copy both, rename, and keep the data names, because HuntBuild, HuntHide and HuntDecoys read them.
+
+**1. The layout:** `tools/roblox/<map>_layout.py`, plain Python. Studs, x east, z south (front +z), y up; a storey 13 (12
+clear + a 1-stud slab).
+- **Rooms:** `room(id, name, level, (x0, z0, x1, z1), floor, wall, kind)`, with a stud between neighbours. Walls are
+  rasterised from the rooms: every footprint stud no room covers becomes wall; a closet inside a bigger room gets its own
+  ring; a wall under a stair stops at its underside.
+- **Openings:** `VOIDS` per level (stair openings, double heights). `door(...)` opens any opening; arches and open ones
+  have no leaf. `win(level, side, a0, a1, kind, sill, head, meant=...)` makes windows.
+- **Stairs:** `flight(...)` (treads with open undersides; `solid_low` fills a stair's low end; `under=` a closet).
+- **Markers:** SPAWNS (the lobby's), ROUND_HIDERS, GUNMAN, LIGHTS, and the outside pieces.
+- **Hide spots:** `HIDES` (id, box, door id, pose, scale, front). The architecture's own (closets, crawl spaces) are
+  typed in; a hide piece's come from its data (step 3).
+- **Decoys:** `DECOY_ROOMS` lists, per room, the props that belong there (step 4).
+
+**2. The gates.** Run `py tools/roblox/<map>_layout.py` and nothing ships unless every line prints 0:
+- spawn_clear, door_fit, door_approach, stair_fit, hide_fit, window_clear, room_sizes;
+- reach: each level flooded from its stair;
+- decoy_check, plus 8 seeded rounds;
+- map_rule: 2+ floors (the Backrooms excepted: `map_rule(exempt_floors=True)`) and a hide spot in every room.
+- `--svg=DIR` writes a plan per level for the owner.
+- In Studio: PolishBackup.Clip, ZFight, and the room critics at 8+ (step 6).
+
+**3. Hide pieces** (the vehicles session models them): each piece is DRAW_HIDE + templates_hide in
+`hunt_house_hide.py`, with data in `HuntHideData.luau`.
+- The data per piece: `inside` (the clear box), `peek` (the eye at the gap), `door` (its parts), `pose`, `scale`,
+  `fit`, plus its parts' hinges or slides.
+- Place pieces with `F(kind, x, z, y, turn)` in the layout and generate a HIDES entry per spot with pose "auto":
+  HuntHide picks lie when an upright body would fit under 0.9 and lying fits 15% bigger.
+- HuntBuild hangs the parts (hinged or slide) and makes Hunt.Hides; HuntHide wires them and sets the Peek.
+- A body at scale 1 is about 2.3 wide, 5.3 tall and 1.2 deep (limbs only).
+
+**4. Decoys:**
+- `hunt_decoys.spots(...)` builds the pool from DECOY_ROOMS; the gate checks every spot and 8 seeded subsets.
+- The map's def in HuntConfig.MAPS gets `props = { ... }`: the prop gun's list, models in the items kit (hpg_*,
+  or the map's own pieces, built at their real size).
+- HuntBuild makes the Hunt.Decoys markers; HuntDecoys puts out 40-65% of each pool every round.
+
+**5. The kit:** `tools/roblox/<map>_models.py`.
+- `INFO`: a unique name, kit, and origin far from every other map (THE HOUSE is at z -90000, THE BIG HOUSE at -97000;
+  pick another and check Map). Keep the kit inside +-1000 studs.
+- Build with `blender -b --factory-startup -P tools/roblox/<map>_models.py -- <out> [<preview dir>] --name=<kit>`.
+  Builds run one at a time: parallel ones race on the layout file. Names never end in a digit (the exporters refuse).
+- Upload with open_cloud_invoke POST /assets/v1/assets (Model, creator 2833796200), then poll the operation.
+- Push `<Name>Layout.luau` to ServerStorage.PolishBackup (the guarded push: hash bases, compile check).
+- In Studio: `W.import(name, id)`, `W.build(name)`, then `Map.<name>:SetAttribute("Enabled", false)`, so it's never in
+  the PvP pool. Then HuntBuild for its Hunt folder: doors, hides, decoys, seats.
+- Add a map def to HuntConfig.MAPS (id, source, title, hiders, gunman, outside, props, `wire = true`, the strip
+  list). HuntConfig.MAP_ONLY stays on the live map until the owner signs off.
+
+**6. The hand-off:**
+- One Play per Studio turn (5 minutes at most) under the shared lock and queue (side-session-notes studio-lock.txt /
+  studio-queue.txt). Check spawns, a hide in each kind of piece, decoys out, the prop gun, every door.
+- Room-by-room photos (one or two per room, from ROOMS) go to independent critic agents (facing, clipping, floating,
+  blocked doors and windows, squashed pieces, empty rooms) until nothing real is left.
+- Then send the owner plan images and photos. Commit only your own files
+  (`git -c user.name=Claude ... commit -- <paths>`); never publish.
+
 ## Built so far (26 Nov 2026, hunt-mode session)
 
 ### The house's kit and layout (stage 1)
