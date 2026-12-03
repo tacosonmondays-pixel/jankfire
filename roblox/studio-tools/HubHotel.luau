@@ -13,7 +13,8 @@
 local HH = {}
 HH.ID, HH.FOLDER, HH.TITLE, HH.ORDER = "hotel", "Hotel", "THE HOTEL", 4
 HH.SITE = CFrame.new(-200, 240, -17400)
-HH.KIT = 124554368492862 -- (the hotel kit's Model asset: tools/roblox/hotel_models.py, uploaded 20 Nov)
+HH.KIT = 113421693709221 -- (the hotel kit's Model asset: tools/roblox/hotel_models.py; 3 Dec: vehicles' prop audit batch 1, all 25 ht_ models, the fused sofa and armchair among them; 20 Nov's was 124554368492862)
+HH.FOUNTAIN_KIT = 98042904409962 -- (3 Dec: ht_fountainH, the hollow fountain: tools/roblox/fountain_hollow.py)
 local PAL = {
 	wall = "d6cbb8", wall2 = "cbbfab", floor = "b5a996", floor2 = "a39784", runner = "3f5a4a", carpet = "6e5a4c",
 	carpet2 = "7a6556", ceil = "e3d9c7", stone = "cdc2b1", stone2 = "b5aa98", accent = "4d6a58", wood = "6e5340",
@@ -33,6 +34,7 @@ function HH.build(K, parent, name, site, live, opts)
 	-- deep framed portal and its PLAY sign round the opening; opts.lookZ0: where the hotel's light stops toward the N
 	opts = opts or {}
 	local LOBBY, NO, BAR = opts.lobbyOnly, opts.northOpen, opts.withBar
+	local CLASSIC = opts.classicSides == true -- (3 Dec: THE GRAND ROTUNDA's side walls in the classic Rotunda's lounge look, HH.classicSides)
 	local GZ0, GZ1 = table.unpack(opts.golfZ or { -50, 44 }) -- (the golf room's z span; THE GRAND ROTUNDA moves it clear of its ring's gym)
 	local f = K.begin(parent, name or HH.FOLDER, site or HH.SITE, HH.ID, { Title = HH.TITLE, Order = HH.ORDER, Accent = PAL.accent }, live)
 	local box, cyl = K.box, K.cyl
@@ -56,7 +58,7 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the walls (plaster): the ballroom's doors N; the gym's W; the bar's E; S: the armory's mouth and the service door
 	K.wall(FN, "Wall", -30, 30, 0, 28.4, -34, -32, PAL.wall, { NO or { -8, 8, 14 } }, PLASTER) -- (up to the ballroom's lid: it closes the vault's S end)
 	K.wall(FW, "Wall", -32, 32, 0, H + 1, -30, -28, PAL.wall, if LOBBY then {} else { { -4, 4, 10 } }, PLASTER) -- (west: its x runs north)
-	K.wall(FE, "Wall", -32, 32, 0, H + 1, -30, -28, PAL.wall, if LOBBY and not BAR then { { -24, -8, 12 } } else { { 10, 18, 10 }, { -24, -8, 12 } }, PLASTER) -- (east: its x runs south) (29 Nov: the shop's room, z -24..-8, 12 high)
+	K.wall(FE, "Wall", -32, 32, 0, H + 1, -30, -28, PAL.wall, if LOBBY and not BAR then (if CLASSIC then {} else { { -24, -8, 12 } }) else (if CLASSIC then { { 10, 18, 10 } } else { { 10, 18, 10 }, { -24, -8, 12 } }), PLASTER) -- (east: its x runs south) (29 Nov: the shop's room, z -24..-8, 12 high; not with CLASSIC)
 	K.wall(FS, "Wall", -30, 30, 0, MZ, -34, -32, PAL.wall, if LOBBY then { { -26, -22, 8.5 } } else { { 16.5, 27.5, 11 }, { -26, -22, 8.5 } }, PLASTER) -- (south: its x runs west)
 	for _, s in { -1, 1 } do box(F0, "Shell", "Wall", s * 20, s * 30, MZ, H + 1, 32, 34, PAL.wall, PLASTER) end -- (VIP's front fills x -20..20)
 	box(F0, "Shell", "Roof", -29.95, 29.95, H, H + 0.95, -33.95, 33.95, PAL.soffit, PLASTER) -- (27 Nov, ZFight: inside the walls, under their tops)
@@ -89,7 +91,7 @@ function HH.build(K, parent, name, site, live, opts)
 	for _, x in { -16, -8, 8, 16 } do put("ht_baluster", at(x, MZ, 24.75, 0), { solid = true }) end
 	for _, s in { -1, 1 } do put("ht_newel", at(s * 4.95, MZ, 24.75), { solid = true }) end
 	-- under the mezzanine: a warm flat ceiling with lamps
-	for _, s in { -1, 1 } do for _, z in { -20, 0, 20 } do K.panel(F0, s * 24, MZ - 1, z, 3, 6, { bright = 0.6, range = 16, lightHex = PAL.warm }) end end
+	for _, s in { -1, 1 } do for _, z in { -20, 0, 20 } do if not (CLASSIC and s > 0 and z == 0) then K.panel(F0, s * 24, MZ - 1, z, 3, 6, { bright = 0.6, range = 16, lightHex = PAL.warm }) end end end -- (CLASSIC: the seat group's drop light there)
 	for _, x in { -14, 14 } do K.panel(F0, x, MZ - 1, 28.2, 6, 3, { bright = 0.6, range = 16, lightHex = PAL.warm }) end
 	-- the stair: 21 marble steps from z 4 (floor) to z 24 (the mezzanine), x -4..4; stepped cheeks with a raked cap
 	local SN, SR, RUN = 21, MZ / 21, 20 / 21
@@ -140,10 +142,16 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the fountain, the lobby's centre object (18 across, 10 high), an invisible kerb round its rim; its water (29 Nov, the
 	-- owner: "can this fountain be actual water, with water falling off the top of fountain like an actual fountain"):
 	-- HH.fountainWater (judge round 1 had already ruled out Terrain water: a shallow basin meshes as a crumpled mound)
-	HH.fountainWater(K, F0 * CFrame.new(0, 0, -20), put("ht_fountain", at(0, 0, -20)))
-	for i = 0, 15 do
+	-- (3 Dec, the owner: "also make sure the fountain is hollow too and make actual water!") the hollow fountain,
+	-- ht_fountainH (imported the first time it's wanted), Terrain water in its basin; the old one if it can't be had
+	do
+		local lib = game:GetService("ServerStorage"):FindFirstChild("JankfireMeshes")
+		if lib and not lib:FindFirstChild("ht_fountainH") then K.importKit("fountainH", HH.FOUNTAIN_KIT) end
+		HH.fountainWater(K, F0 * CFrame.new(0, 0, -20), put("ht_fountainH", at(0, 0, -20)) or put("ht_fountain", at(0, 0, -20)))
+	end
+	for i = 0, 15 do -- (its rim stands 2.05 now)
 		local a = i * math.pi / 8
-		K.part("Shell", "FountainKerb", F0 * CFrame.new(math.cos(a) * 8.0, 0.9, -20 + math.sin(a) * 8.0) * CFrame.Angles(0, -a, 0), Vector3.new(2.0, 1.8, 3.6), PAL.stone, nil, { tr = 1, noshadow = true })
+		K.part("Shell", "FountainKerb", F0 * CFrame.new(math.cos(a) * 8.0, 1.025, -20 + math.sin(a) * 8.0) * CFrame.Angles(0, -a, 0), Vector3.new(2.0, 2.05, 3.6), PAL.stone, nil, { tr = 1, noshadow = true })
 	end
 	cyl(F0, "Shell", "FountainCore", 0, 0, 5.0, -20, 4.4, PAL.stone, nil, { tr = 1, noshadow = true })
 
@@ -214,7 +222,7 @@ function HH.build(K, parent, name, site, live, opts)
 	-- (round 5: ZOMBIES over its own door, not stacked over the lifts; TRAINING again over the armory's mouth)
 	K.wordSign(K.facing(24, 31.95, 0, -1), "Scenery", "WaySign", 7, 1.6, 0, 10.4, 0, "ZOMBIES", { accent = PAL.accent, bg = NAVY })
 	if not LOBBY then K.wordSign(K.facing(-22, 31.95, 0, -1), "Scenery", "WaySign", 9, 1.4, 0, 12.0, 0, "TRAINING", { accent = PAL.accent, bg = NAVY }) end
-	for _, w in { { FW, -1, { -18, 16 } }, { FE, 1, { 4, 26 } } } do
+	for _, w in (if CLASSIC then {} else { { FW, -1, { -18, 16 } }, { FE, 1, { 4, 26 } } }) do -- (CLASSIC: the lounge lights its frames and seats instead)
 		for _, z in w[3] do
 			local x = z * w[2]
 			K.put(w[1], "ht_sconce", at(x, 8.5, -28, 0))
@@ -226,24 +234,28 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the loadout and the bundles (W), reception (E)
 	local function palm(x, z) put("ht_palm", at(x, 0, z)); cyl(F0, "Shell", "PalmPot", x, 0, 2.3, z, 3.2, PAL.stone, nil, { tr = 1, noshadow = true }) end
 	for _, s in { -1, 1 } do
-		local zc = if s < 0 then 16 else 0
-		box(F0, "Scenery", "Rug", s * 21.5, s * 27.6, -0.05, 0.07, zc - 5, zc + 5, PAL.carpet2, CARPET)
-		put("ht_sofa", at(s * 25.8, 0, zc, if s < 0 then 90 else -90), { solid = true }) -- (26 Nov: 0.4 off the dado)
-		put("ht_table", at(s * 23.2, 0, zc, 90), { solid = true })
-		for _, dz in { -3.4, 3.4 } do put("ht_armchair", at(s * 21.2, 0, zc + dz, if s < 0 then -90 else 90), { solid = true }) end
+		if not CLASSIC then -- (CLASSIC: the classic lounge's seat group on the E wall instead, HH.classicSides)
+			local zc = if s < 0 then 16 else 0
+			box(F0, "Scenery", "Rug", s * 21.5, s * 27.6, -0.05, 0.07, zc - 5, zc + 5, PAL.carpet2, CARPET)
+			put("ht_sofa", at(s * 25.8, 0, zc, if s < 0 then 90 else -90), { solid = true }) -- (26 Nov: 0.4 off the dado)
+			put("ht_table", at(s * 23.2, 0, zc, 90), { solid = true })
+			for _, dz in { -3.4, 3.4 } do put("ht_armchair", at(s * 21.2, 0, zc + dz, if s < 0 then -90 else 90), { solid = true }) end
+		end
 		palm(s * 16.3, -27.4) -- (27 Nov, Clip v2: the fronds were 1 into the N wall, then 0.8 into the bar side's pier)
 	end
 	-- (29 Nov: the loadout's plinth out of the corner, the dado behind it; the bundles turned to face the room, the owner:
 	-- "the podiums with the bundles are facing the wrong way": their plates were between them and the wall; between the
 	-- piers, the arc tighter so its wings clear them)
 	K.holoLoadout(K.at(F0, -24.2, -28.2, 90))
-	K.bundles(K.at(F0, -25.0, -16, -90), nil, { gap = 4.4, wing = 1.0 })
+	if not CLASSIC then K.bundles(K.at(F0, -25.0, -16, -90), nil, { gap = 4.4, wing = 1.0 }) end -- (CLASSIC: the lounge's showroom, HH.classicSides)
 	-- THE SHOP (29 Nov, the owner in THE GRAND ROTUNDA: "the shop is too compact, can you pull the desk up or should it be
 	-- concave and push in? should there be an npc?"; main: concave, pushed back into the shop with floor in front of it,
 	-- a shopkeeper behind it whose prompt opens the shop): a room let into the E wall between the piers (z -24..-8, 12
 	-- high, under the mezzanine; its floor x 30..39.5), the counter a concave arc in it (the customers' face r 5 round
 	-- (27, -16), 120 degrees: 2 to 4.5 studs of floor in front of it), Looticus standing behind it for good (THE
-	-- REGULARS), the four lit cases on its back wall, the SHOP word on the mezzanine's front over its mouth
+	-- REGULARS), the four lit cases on its back wall, the SHOP word on the mezzanine's front over its mouth. (CLASSIC: the
+	-- counter forward between the piers instead, HH.classicSides)
+	if not CLASSIC then
 	do
 		local X0, X1, Z0, Z1, SH = 30, 39.5, -24, -8, 12
 		box(F0, "Shell", "Floor", X0, X1, -1, 0, Z0, Z1, PAL.floor2)
@@ -279,6 +291,8 @@ function HH.build(K, parent, name, site, live, opts)
 			K.light(box(F0, "Scenery", "CaseLight", X1 - 0.7, X1 - 0.3, 10.6, 10.8, zc - 0.2, zc + 0.2, PAL.lamp, nil, { ghost = true, tr = 1 }), 7, 0.8, PAL.lamp)
 		end
 	end
+	end
+	if CLASSIC then HH.classicSides(K, F0, MZ) end
 	-- (round 4) a display plinth in front of reception: the newest premium weapon turning on it, lit from above
 	cyl(F0, "Shell", "ShowPlinth", 16.5, 0, 3.2, -21.5, 3.6, PAL.stone)
 	cyl(F0, "Scenery", "ShowPlinthLip", 16.5, 3.0, 3.3, -21.5, 3.9, PAL.wood)
@@ -526,9 +540,9 @@ function HH.build(K, parent, name, site, live, opts)
 	-- Looticus: the shopkeeper, standing behind the shop's counter for good (29 Nov: main's call on the owner's "should there
 	-- be an npc?"; no more puffing off to the sofas). His own regular, his place's overrides only: standing (Dune's
 	-- mocap idle, his own stretch now and then), no moves, his Shop prompt on the shop's front page
-	K.npc(F0, "Looticus", 35.2, 0, -16, 90, { as = { pose = "stand", moves = false, idle = K.MX.duneIdle, extra = K.MX.stretch, extraLen = 8.9,
+	K.npc(F0, "Looticus", if CLASSIC then 25.7 else 35.2, 0, -16, 90, { as = { pose = "stand", moves = false, idle = K.MX.duneIdle, extra = K.MX.stretch, extraLen = 8.9,
 		extraStand = false, extraStandLen = false, every = { 20, 40 }, rise = false, settle = false, prompt = { "Shop", "ShopOpen", "tab:featured" } } })
-	K.npcPoint(F0, "Looticus", 1, "spot", "stand", 35.2, 0, -16, 90)
+	K.npcPoint(F0, "Looticus", 1, "spot", "stand", if CLASSIC then 25.7 else 35.2, 0, -16, 90)
 	if not LOBBY then
 	-- Frisk1636: along the ballroom's stage
 	local BZ1 = -34 - 7 * 17
@@ -596,11 +610,12 @@ function HH.build(K, parent, name, site, live, opts)
 	-- an outside corner). Inside corners: the N, S and side faces stop a dado's depth short (0.61), the other runs through
 	do
 		local X, Z = Vector3.xAxis, Vector3.zAxis
-		local faces = {
-			{ "N", Z, -32, -27.39, 27.39 }, { "S", -Z, -32, -27.39, 27.39 }, { "W", X, -28, -32, 32 }, { "E", -X, -28, -32, 32 },
-			{ "shop N wall", Z, -24, 27.39, 38.89, { { 27.39, 28 } } }, { "shop S wall", -Z, 8, -38.89, -27.39, { { -28, -27.39 } } },
-			{ "shop back", -X, -39.5, -24, -8 },
-		}
+		local EN = if CLASSIC then 27.78 else 27.39 -- (CLASSIC: the N and S runs to the lounge dado's face, 0.22 off the side walls)
+		local faces = { { "N", Z, -32, -EN, EN }, { "S", -Z, -32, -EN, EN } }
+		if not CLASSIC then
+			for _, fc in { { "W", X, -28, -32, 32 }, { "E", -X, -28, -32, 32 }, { "shop N wall", Z, -24, 27.39, 38.89, { { 27.39, 28 } } },
+				{ "shop S wall", -Z, 8, -38.89, -27.39, { { -28, -27.39 } } }, { "shop back", -X, -39.5, -24, -8 } } do table.insert(faces, fc) end
+		end
 		if PORTAL then
 			for _, sx in { -1, 1 } do
 				local a, b = sx * (PX - 0.61), sx * (PX + 2.61)
@@ -611,9 +626,148 @@ function HH.build(K, parent, name, site, live, opts)
 			end
 		end
 		HH.lastSkirt = HH.skirt(K, f, faces)
+		if CLASSIC then -- (the side walls: the classic lounge's skin, dado, ledge and cornice, layer by layer)
+			for _, layer in HH.CLASSIC_LAYERS do HH.lastSkirt ..= " | " .. HH.skirt(K, f, { { "W", X, -28, -32, 32 }, { "E", -X, -28, -32, 32 } }, layer) end
+		end
 	end
 	return f
 end
+
+-- (3 Dec 2026) THE GRAND ROTUNDA's spawn lobby, its side walls in the classic Rotunda's spawn-lounge look. The owner: "can
+-- we bring back the old rotunda hotel spawn thingy I liked it wayy more, well I like the elevator part of the current one,
+-- but I liked the left and right wall more of the old and how it was decorated can you mix the two?"; asked which old, he
+-- picked "The classic Rotunda" (Map.Hub.Classic's spawn lounge, HubRotundaRooms' "lounge" wing, place v810): under the
+-- galleries, the lounge's warm grey wall, its wood dado to hand height with a pale ledge on it, a cream cornice; the
+-- showroom down the W wall (each bundle on a plinth in front of a dark board in a cream frame with a lit cove, the name
+-- on the board); a seat group on the E wall (a long sofa on the wall, two armchairs over a low table on a round rug, a
+-- drop light), big planters in the corners. On the E wall too (the owner: "Yes, counter forward") the shop's counter
+-- forward between the piers, Looticus behind it, the weapons on a board in the same frame behind him. The lift wall,
+-- the fountain, the HUBS terminal stay as they are. The lounge's own colours and kit models (Map.Hub.Classic, 3 Dec).
+-- Built by HH.build with opts.classicSides (THE GRAND ROTUNDA's lobby; THE HOTEL keeps its own)
+HH.CLASSIC = {
+	wall = "80746e", dado = "5c4d42", ledge = "c4bfb5", cornice = "b3aea4", board = "262a34", frame = "b3aea4", cove = "d8eef2",
+	sill = "68707c", plinth = "b3aea4", foot = "68707c", top = "393e46", ring = "6fc9c9", rug = "56504c",
+	seat = { ["3b2a52"] = "c4bfb5", ff4fd8 = "6c6862", d6dbe3 = "b9bec8" }, lamp = { fff1d6 = "ffe2b8", ["2e3140"] = "434a55", ["17141f"] = "434a55" },
+	warm = "ffe2b8",
+}
+-- a kit model's pieces recoloured by the hex in their names (the classic lounge's B.put colour maps)
+local function recolor(m, map)
+	if not m then return end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			local hex = p.Name:match("_(%x%x%x%x%x%x)$")
+			if hex and map[hex:lower()] then p.Color = Color3.fromHex(map[hex:lower()]) end
+			-- (3 Dec, the Play photos: the classic lounge's seats are flat-painted, as HubRotunda's B.put makes them: Roblox's
+			-- Fabric weave read as dark wicker, its Metal as grey)
+			if p.Material == Enum.Material.Fabric or p.Material == Enum.Material.Metal then p.Material = Enum.Material.SmoothPlastic end
+		end
+	end
+end
+-- a kit model put at (x, z) in F0 facing yaw, scaled, then slid so its box's side "side" (a world axis and sign) lies at v
+local function placeModel(K, F0, tmpl, name, x, y, z, yaw, scale, map, solid)
+	local m = K.put(F0, tmpl, CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0), { solid = solid })
+	if not m then return nil end
+	m.Name = name
+	if scale and scale ~= 1 then m:ScaleTo(m:GetScale() * scale) end
+	-- on the floor (or the given height): its box's underside at y
+	local cf, sz = m:GetBoundingBox()
+	local site = K.S.site
+	local foot = site:PointToObjectSpace(cf.Position).Y - sz.Y / 2
+	m:PivotTo(m:GetPivot() + site:VectorToWorldSpace(Vector3.new(0, y - foot, 0)))
+	if map then recolor(m, map) end
+	return m
+end
+-- its box in the site's frame (min, max), for sliding it against a wall
+local function siteBox(K, m)
+	local site = K.S.site
+	local cf, sz = m:GetBoundingBox()
+	local c = site:ToObjectSpace(cf)
+	local h = sz / 2
+	local mn, mx = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz2 in { -1, 1 } do
+		local v = c * Vector3.new(sx * h.X, sy * h.Y, sz2 * h.Z); mn = mn:Min(v); mx = mx:Max(v)
+	end end end
+	return mn, mx
+end
+function HH.classicSides(K, F0, MZ)
+	local CL, MAT = HH.CLASSIC, K.MAT
+	local box, cyl = K.box, K.cyl
+	local G = { ghost = true }
+	local out = {}
+	-- the showroom (W): three bundles, one in each bay between the piers, each on a plinth in front of its framed board
+	for slot, zc in { -16, 0, 16 } do
+		local Fq = F0 * CFrame.new(-28, 0, zc) * CFrame.Angles(0, -math.pi / 2, 0) -- (its look +x: into the room; d off the wall = -z)
+		box(Fq, "Scenery", "ShowBoard", -4.2, 4.2, 0.7, 9.6, -0.8, -0.24, CL.board)
+		for _, s in { -1, 1 } do box(Fq, "Scenery", "ShowJamb", s * 4.2, s * 4.75, -0.04, 10.06, -1.05, -0.2, CL.frame) end
+		box(Fq, "Scenery", "ShowHead", -4.75, 4.75, 9.6, 10.1, -1.35, -0.2, CL.frame)
+		box(Fq, "Scenery", "ShowCove", -4, 4, 9.46, 9.6, -1.25, -1.0, CL.cove, MAT.Neon, { ghost = true, noshadow = true })
+		box(Fq, "Scenery", "ShowSill", -4.2, 4.2, 0.35, 0.7, -1.0, -0.26, CL.sill)
+		local plate = box(Fq, "Scenery", "ShowName" .. slot, -3.2, 3.2, 7.75, 9.15, -0.88, -0.8, CL.board, nil, { solid = false })
+		K.text(plate, Enum.NormalId.Front, { { "BUNDLE", CL.ring, 0.32, "S" }, { "", "f2f0ea", 0.58 } }, { guiName = "Gui", flat = true, pps = 40 }) -- (HubHolo writes the bundle's name)
+		cyl(Fq, "Shell", "PlinthFoot", 0, 0, 0.35, -3.4, 4.6, CL.foot)
+		cyl(Fq, "Shell", "Plinth", 0, 0.35, 1.5, -3.4, 4, CL.plinth)
+		cyl(Fq, "Scenery", "PlinthTop", 0, 1.4, 1.53, -3.4, 3.6, CL.top, nil, G)
+		cyl(Fq, "Scenery", "PlinthRing", 0, 1.36, 1.57, -3.4, 3, CL.ring, MAT.Neon, { ghost = true, noshadow = true })
+		cyl(Fq, "Scenery", "PlinthInner", 0, 1.32, 1.61, -3.4, 2.6, CL.top, nil, G)
+		cyl(Fq, "Scenery", "PlinthLens", 0, 1.28, 1.65, -3.4, 0.9, CL.ring, MAT.Neon, { ghost = true, noshadow = true })
+		K.holo(Fq, "bundle", 0, 1.5 + 2.2, -3.4, 1.8, 3.6, { base = 2.2, slot = slot, prompt = "View bundle" })
+		K.light(box(Fq, "Scenery", "ShowLamp", -0.3, 0.3, 9.1, 9.3, -1.9, -1.3, CL.warm, nil, { ghost = true, tr = 1 }), 11, 0.45, CL.warm, { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 })
+	end
+	-- the shop (E): the counter forward between the piers (concave to the room: the customers' face r 5.5 round (17.2,
+	-- -16), 100 degrees), Looticus behind it (THE REGULARS), the weapons on a board in the lounge's frame on the wall
+	local CX, CZ, RIN, ROUT, HALF, N = 17.2, -16, 5.5, 7.1, 50, 10
+	local half = math.rad(HALF / N)
+	for i = 0, N - 1 do
+		local th = math.rad(-HALF + (i + 0.5) * 2 * HALF / N)
+		local dir = Vector3.new(math.cos(th), 0, math.sin(th))
+		local function seg(folder, name, r0, r1, y0, y1, len, hex, m)
+			local c = Vector3.new(CX, (y0 + y1) / 2, CZ) + dir * ((r0 + r1) / 2)
+			return K.part(folder, name, F0 * CFrame.fromMatrix(c, Vector3.new(-dir.Z, 0, dir.X), Vector3.yAxis), Vector3.new(len, y1 - y0, r1 - r0), hex, m)
+		end
+		local len = 2 * ROUT * math.tan(half) + 0.02
+		seg("Shell", "ShopCounter", RIN, ROUT, 0, 3.4, len, HH.PAL.wood, MAT.Wood)
+		seg("Scenery", "ShopCounterKick", RIN - 0.06, ROUT - 0.02, 0, 0.35, len - 0.04, HH.PAL.dark)
+		seg("Scenery", "ShopCounterPanel", RIN - 0.1, RIN, 0.9, 2.9, 2 * RIN * math.tan(half) - 0.28, HH.PAL.wood2, MAT.Wood)
+		seg("Scenery", "ShopCounterTop", RIN - 0.25, ROUT + 0.1, 3.4, 3.7, 2 * (ROUT + 0.1) * math.tan(half) + 0.04, CL.ledge)
+	end
+	do
+		local Fe = F0 * CFrame.new(28, 0, -16) * CFrame.Angles(0, math.pi / 2, 0) -- (its look -x: into the room)
+		box(Fe, "Scenery", "ShowBoard", -6.2, 6.2, 4.4, 10.2, -0.8, -0.24, CL.board)
+		for _, s in { -1, 1 } do box(Fe, "Scenery", "ShowJamb", s * 6.2, s * 6.75, 4.0, 10.66, -1.05, -0.2, CL.frame) end
+		box(Fe, "Scenery", "ShowHead", -6.75, 6.75, 10.2, 10.7, -1.35, -0.2, CL.frame)
+		box(Fe, "Scenery", "ShowCove", -6, 6, 10.06, 10.2, -1.25, -1.0, CL.cove, MAT.Neon, { ghost = true, noshadow = true })
+		box(Fe, "Scenery", "ShowSill", -6.2, 6.2, 4.05, 4.4, -1.0, -0.26, CL.sill)
+		for i, wid in { "ar", "sniper", "shotgun", "smg" } do -- (two rows of two on the board, as the old display wall's cases had them)
+			K.gun(F0, "JankfireWeapons", "w_" .. wid, 3.0, 27.05, if i <= 2 then 8.6 else 6.2, -16 + (if i % 2 == 1 then -3.4 else 3.4), -90, "Show_w_" .. wid)
+		end
+		for _, zl in { -3.4, 3.4 } do
+			K.light(box(Fe, "Scenery", "ShowLamp", zl - 0.3, zl + 0.3, 9.8, 10.0, -1.9, -1.3, CL.warm, nil, { ghost = true, tr = 1 }), 10, 0.5, CL.warm, { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 })
+		end
+	end
+	-- the seat group (E, between the middle piers): the sofa on the wall, the table, two armchairs turned in to it, a round
+	-- rug under them, a drop light over the table from the gallery's underside
+	cyl(F0, "Scenery", "WingRug", 22.4, -0.05, 0.07, 0, 11, CL.rug, nil, G)
+	local sofa = placeModel(K, F0, "bc_sofa", "WingSofa", 25.8, 0, 0, -90, 1.1, CL.seat, true)
+	if sofa then local _, mx = siteBox(K, sofa); sofa:PivotTo(sofa:GetPivot() + K.S.site:VectorToWorldSpace(Vector3.new(27.63 - mx.X, 0, 0))) end
+	placeModel(K, F0, "rk_coffeetable", "WingTable", 22.6, 0, 0, 90, 1, nil, true)
+	if sofa then K.seatsOn(sofa, nil, 3) end
+	for _, k in { -1, 1 } do placeModel(K, F0, "bc_armchair", "WingArmchair", 19.4, 0, k * 3.2, 90 + k * 20, 1.1, CL.seat, true) end -- (each turned in toward the table)
+	for _, d in K.S.root:GetDescendants() do if d:IsA("Model") and d.Name == "WingArmchair" then K.seatsOn(d, nil, 1) end end
+	local dl = placeModel(K, F0, "hb_droplight", "DropLight", 22.6, 0, 0, 0, 0.9, CL.lamp, false)
+	if dl then local mn, mx = siteBox(K, dl); dl:PivotTo(dl:GetPivot() + K.S.site:VectorToWorldSpace(Vector3.new(0, (MZ - 1) - mx.Y, 0))) end
+	K.light(box(F0, "Scenery", "DropLamp", 22.3, 22.9, 7.4, 7.6, -0.3, 0.3, CL.warm, nil, { ghost = true, tr = 1 }), 18, 0.7, CL.warm)
+	-- (no corner planters: 3 Dec, the critic on the Play photos: the SW one poked over the stair's rail, the NE one was
+	-- squeezed between the SHOP pier and the counter; the ring props' planter is bigger since vehicles' rebuild)
+	return out
+end
+-- the lounge's wall treatment on a face, for HH.skirt: profiles { name, depth (the layer's), reach (an obstacle this far
+-- into it stops it), y0, y1, hex, mat, solid }
+HH.CLASSIC_LAYERS = {
+	{ "LoungeSkin", 0.05, 0.04, 0, 12.6, "80746e" },
+	{ "LoungeDado", 0.22, 0.12, 0, 3.6, "5c4d42" },
+	{ "LoungeLedge", 0.5, 0.3, 3.6, 3.95, "c4bfb5" },
+	{ "LoungeCornice", 0.8, 0.5, 12.2, 13.0, "b3aea4" },
+}
 
 -- (29 Nov 2026) THE GRAND ROTUNDA's fountain made real water. The owner: "can this fountain be actual water, with water
 -- falling off the top of fountain like an actual fountain"; main: water in the basin and both dishes, sheets falling
@@ -639,8 +793,43 @@ function HH.fountainWater(K, Ff, fnt)
 	local W, MAT = HH.WATER, K.MAT
 	local WATER = "2c7d8a" -- (29 Nov, Play photo: at 3a8794 / 0.3 the basin read as a pale floor, not water)
 	if fnt then for _, p in fnt:GetDescendants() do if p:IsA("BasePart") and p.Name:match("^ht_fountain1") then p.Color = K.c3("6c9aa0") end end end
-	for _, w in { { "Water", 1.5, 1.6, 14.0 }, { "WaterLow", 6.06, 6.19, 6.6 }, { "WaterHigh", 8.68, 8.79, 3.6 } } do
+	-- (3 Dec) on the hollow fountain (ht_fountainH): the dishes are bowls (the lower's lip at 6.3, its inner wall r 3.38 at
+	-- 6.1; the upper's lip at 8.92, its inner wall r 1.8 at 8.75), the water just under each lip; the basin's water is
+	-- Terrain's on a live build (the hub's lobby, not a staging copy): a full 4-stud voxel under the floor, then up to 1.4
+	-- (0.65 under the rim's top), 7.6 across from the middle so the shore of its voxels stays inside the 1.8-thick ring
+	-- (the classic Rotunda's lesson: a full voxel under it or a shallow fill meshes as a crumpled mound). The old kit
+	-- fountain keeps its water skins
+	local HOLLOW = fnt ~= nil and fnt.Name == "ht_fountainH"
+	local TERRAIN = HOLLOW and K.S.live
+	local GEO = if HOLLOW then {
+		waters = { { "WaterLow", 5.95, 6.1, 6.8 }, { "WaterHigh", 8.6, 8.75, 3.65 } },
+		basin = { "Water", 1.3, 1.4, 14.4 }, top = 1.4,
+		sheets = { { "High", 14, 2.3, 8.85, 2.85, 6.1, 0.35, 0.9 }, { "Low", 18, 4.05, 6.2, 5.0, 1.4, 0.5, 2.0 } },
+		jet = 8.75, surfaces = { { "Lower", 4.5, 6.12, 3, 0.1 }, { "Upper", 2.4, 8.77, 2, 0.08 } },
+		land = { High = { 2.85, 6.1 }, Low = { 5.0, 1.4 } },
+	} else {
+		waters = { { "WaterLow", 6.06, 6.19, 6.6 }, { "WaterHigh", 8.68, 8.79, 3.6 } },
+		basin = { "Water", 1.5, 1.6, 14.0 }, top = 1.6,
+		sheets = { { "High", 14, 2.22, 8.8, 2.75, 6.2, 0.35, 0.9 }, { "Low", 18, 3.95, 6.16, 4.9, 1.6, 0.5, 2.0 } },
+		jet = 8.8, surfaces = { { "Basin", 12.4, 1.62, 6, 0.12 }, { "Lower", 4.5, 6.21, 3, 0.1 }, { "Upper", 2.4, 8.81, 2, 0.08 } },
+		land = { High = { 2.75, 6.2 }, Low = { 4.9, 1.6 } },
+	}
+	local waters = table.clone(GEO.waters)
+	if not TERRAIN then table.insert(waters, GEO.basin) end
+	for _, w in waters do
 		K.cyl(Ff, "Scenery", w[1], 0, w[2], w[3], 0, w[4], WATER, MAT.SmoothPlastic, { tr = 0.25, refl = 0.15, ghost = true, noshadow = true }) -- (Glass showed no tint over the pale stone)
+	end
+	if TERRAIN then
+		local c = (K.S.site * Ff).Position
+		local T0 = workspace.Terrain
+		T0:FillCylinder(CFrame.new(c), 9, 10.5, Enum.Material.Air) -- (the last build's water away: y -4.5..4.5)
+		T0:FillCylinder(CFrame.new(c + Vector3.new(0, (GEO.top - 4) / 2, 0)), GEO.top + 4, 7.6, Enum.Material.Water)
+		K.S.root:SetAttribute("FountainWater", c)
+	end
+	if HOLLOW then -- (the water for the game's effects: splashes and the wake as someone wades in, the anti-cheat's water)
+		local vol = K.box(Ff, "Scenery", "FountainWaterVolume", -5, 5, 0.1, GEO.top, -5, 5, WATER, nil, { ghost = true, tr = 1, noshadow = true })
+		vol:SetAttribute("NoTerrain", true)
+		game:GetService("CollectionService"):AddTag(vol, "JankWater")
 	end
 	local fx = K.part("Scenery", "FountainFx", Ff * CFrame.new(0, 0.05, 0), Vector3.new(0.2, 0.1, 0.2), WATER, nil, { ghost = true, tr = 1, noshadow = true })
 	local function att(name, pos, xAxis, yAxis)
@@ -672,7 +861,7 @@ function HH.fountainWater(K, Ff, fnt)
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(205, 232, 245)) })
 	local WHITE = ColorSequence.new(Color3.fromRGB(255, 255, 255))
 	local feet = {}
-	for _, r in { { "High", 14, 2.22, 8.8, 2.75, 6.2, 0.35, 0.9 }, { "Low", 18, 3.95, 6.16, 4.9, 1.6, 0.5, 2.0 } } do
+	for _, r in GEO.sheets do
 		local n = r[2]
 		feet[r[1]] = {}
 		for i = 0, n - 1 do
@@ -700,11 +889,11 @@ function HH.fountainWater(K, Ff, fnt)
 	for i = 0, 5 do
 		local th = i * math.pi / 3 + 0.3
 		local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
-		beam("JetStream", att("JetTop" .. i, Vector3.new(0, 10.05, 0), Vector3.yAxis, tan), att("JetFoot" .. i, out * 1.3 + Vector3.new(0, 8.8, 0), -Vector3.yAxis, tan),
+		beam("JetStream", att("JetTop" .. i, Vector3.new(0, 10.05, 0), Vector3.yAxis, tan), att("JetFoot" .. i, out * 1.3 + Vector3.new(0, GEO.jet, 0), -Vector3.yAxis, tan),
 			0.1, 0.16, 1.4, 0.9, W.strands, 1.2, W.flow * 1.25, true, seq({ { 0, 0.3 }, { 0.8, 0.35 }, { 1, 0.8 } }), 10).Color = WHITE
 	end
 	-- light moving on the still water: two flat Beams crossing each surface, drifting slowly (their corners under the stone)
-	for _, sf in { { "Basin", 12.4, 1.62, 6, 0.12 }, { "Lower", 4.5, 6.21, 3, 0.1 }, { "Upper", 2.4, 8.81, 2, 0.08 } } do
+	for _, sf in GEO.surfaces do -- (Terrain water moves by itself: no light beams over the basin then)
 		for k, ax in { Vector3.xAxis, Vector3.zAxis } do
 			local side = if k == 1 then Vector3.zAxis else Vector3.xAxis
 			local y = Vector3.new(0, sf[3] + k * 0.004, 0)
@@ -746,8 +935,8 @@ function HH.fountainWater(K, Ff, fnt)
 		m.Color = PALE; m.LightEmission = 0.1; m.LightInfluence = 0.8
 		m.Parent = mp
 	end
-	landing("High", feet.High, 2.75, 6.2, 2)
-	landing("Low", feet.Low, 4.9, 1.6, 4)
+	landing("High", feet.High, GEO.land.High[1], GEO.land.High[2], 2)
+	landing("Low", feet.Low, GEO.land.Low[1], GEO.land.Low[2], 4)
 	-- the jet's spray at the finial's top
 	local js = Instance.new("ParticleEmitter"); js.Name = "Spray"
 	js.Texture = W.drop; js.Rate = 14; js.Lifetime = NumberRange.new(0.45, 0.6); js.Speed = NumberRange.new(3.5, 5)
@@ -774,9 +963,13 @@ end
 -- (3 Dec: Portal is not skipped: a sleeve stands in front of the N wall and must stop its run; it was running on inside
 -- the sleeves, its ends flush with their inner faces: the 2 flicker spots)
 local SKIRT_SKIP = { Wall = true, Floor = true, FloorBorder = true, FloorJoint = true, Runner = true, RunnerBranch = true,
-	RunnerEdge = true, StairRunner = true, Rug = true, Threshold = true, ThresholdEdge = true, Roof = true }
-function HH.skirt(K, root, faces)
+	RunnerEdge = true, StairRunner = true, Rug = true, Threshold = true, ThresholdEdge = true, Roof = true,
+	LoungeSkin = true, LoungeDado = true, LoungeLedge = true, LoungeCornice = true, DadoFill = true }
+-- (3 Dec) layer: lay one of HH.CLASSIC_LAYERS instead of the kit's dado: { name, depth, reach, y0, y1, hex }: one box per
+-- span, the wall needed behind it over y0..y1, stopped by whatever reaches into it (reach) over y0..y1
+function HH.skirt(K, root, faces, layer)
 	local site = K.S.site
+	local Y0, Y1, REACH = if layer then layer[4] else 0, if layer then layer[5] else 4.6, if layer then layer[3] else 0.40
 	local cands, walls = {}, {}
 	for _, p in root:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -801,7 +994,7 @@ function HH.skirt(K, root, faces)
 		local have = {}
 		for _, w in walls do
 			local mn, mx = bounds(w)
-			if math.abs(mx.Z - c) < 0.06 and mn.Z < c - 0.05 and mn.Y <= 0.05 and mx.Y >= 4.5 then table.insert(have, { mn.X, mx.X }) end
+			if math.abs(mx.Z - c) < 0.06 and mn.Z < c - 0.05 and mn.Y <= Y0 + 0.05 and mx.Y >= Y1 - 0.05 then table.insert(have, { mn.X, mx.X }) end
 		end
 		for _, k in keep or {} do table.insert(have, { k[1], k[2] }) end
 		table.sort(have, function(p, q) return p[1] < q[1] end)
@@ -814,7 +1007,7 @@ function HH.skirt(K, root, faces)
 		end
 		for _, p in cands do
 			local mn, mx = bounds(p)
-			if mx.Z > c + 0.02 and mn.Z < c + 0.40 and mx.Y > 0.05 and mn.Y < 4.55 then -- (into the dado 0.15 or more: a sofa's back that grazes its face does not stop it)
+			if mx.Z > c + 0.02 and mn.Z < c + REACH and mx.Y > Y0 + 0.05 and mn.Y < Y1 - 0.05 then -- (into the dado 0.15 or more: a sofa's back that grazes its face does not stop it)
 				local x0, x1 = mn.X - 0.02, mx.X + 0.02
 				local nx = {}
 				for _, sp in spans do
@@ -830,21 +1023,22 @@ function HH.skirt(K, root, faces)
 		end
 		for _, sp in spans do
 			local len = sp[2] - sp[1]
-			if len >= 0.3 then
-				local k = math.max(1, math.floor(len / 8 + 0.5))
-				local seg = len / k
+			if len >= 0.3 and layer then
+				K.box(F, "Scenery", layer[1], sp[1], sp[2], Y0, Y1, c, c + layer[2], layer[6], nil, { noshadow = true })
+				pieces += 1; filled += len
+			elseif len >= 0.3 then
+				-- (3 Dec, the owner's rule: never squash or stretch a piece on one axis. whole 8-long pieces down the middle of
+				-- the run, the rest a plain dado of boxes at each end: the kit's dark skirting and its wood boarding)
+				local k = math.floor(len / 8)
+				local rest = len - 8 * k
+				local a0 = sp[1] + rest / 2
 				for i = 0, k - 1 do
-					local m = K.put(F, "ht_dado", CFrame.new(sp[1] + seg * (i + 0.5), 0, c))
-					if m then
-						local pv, f = m:GetPivot(), seg / 8
-						for _, p in m:GetDescendants() do
-							if p:IsA("BasePart") then
-								local q = pv:ToObjectSpace(p.CFrame)
-								p.Size = Vector3.new(p.Size.X * f, p.Size.Y, p.Size.Z)
-								p.CFrame = pv * CFrame.new(q.X * f, q.Y, q.Z) * q.Rotation
-							end
-						end
-						pieces += 1
+					if K.put(F, "ht_dado", CFrame.new(a0 + 8 * (i + 0.5), 0, c)) then pieces += 1 end
+				end
+				if rest > 0.02 then
+					for _, e in { { sp[1], a0 }, { a0 + 8 * k, sp[2] } } do
+						K.box(F, "Scenery", "DadoFill", e[1], e[2], 0, 0.6, c - 0.05, c + 0.35, "3a3530", nil, { noshadow = true })
+						K.box(F, "Scenery", "DadoFill", e[1], e[2], 0.6, 4.6, c - 0.05, c + 0.5, "6e5340", K.MAT.Wood, { noshadow = true })
 					end
 				end
 				filled += len

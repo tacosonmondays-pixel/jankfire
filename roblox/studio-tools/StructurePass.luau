@@ -25,7 +25,8 @@ local LAMPLIGHT = Color3.fromRGB(255, 214, 170)
 S.KITS = {
 	roofdress = 137202955761678,
 	lounge = 104158042477813,
-	playground = 116399697029561,
+	playground = 126321401191247, -- (3 Dec: vehicles' prop audit batch 2: pg_shaft, pg_pod, pg_gantry one-piece; the shaft and collar drawn at 32x16 (L) and 32x32 (B); 116399697029561 before)
+	playtower = 139497549393595, -- (3 Dec: the shaft and collar drawn at 32x16, 32x32 and 32x48 (TowerC's): tools/roblox/playground_tower.py; the playground kit, made by playground_models.py, has only the 16x16 ones)
 }
 -- (cloth is flat too: Roblox's Fabric weave is big and harsh on a sofa or a tent, the kind of noise the serious pass took out)
 local MAT = {
@@ -600,6 +601,50 @@ function S.playground(): string
 	-- one read as copy and paste)
 	local function pylon(cx: number, cz: number, w: number, d: number, y0: number, y1: number)
 		local foot = math.max(y0, PG_GROUND)
+		-- (3 Dec, the owner: never squash or stretch a piece on one axis. vehicles' prop audit batch 2: the kit draws the
+		-- shaft and the collar at 16x16, 32x16 ("L"), 32x32 ("B") and 32x48 ("T", TowerC's), each placed turned, never stretched across; the
+		-- shaft is one extruded section, so it is drawn to its height by stretching it up alone. a square pylon of another
+		-- size takes the 16x16 pieces at one scale, w/16; any other size the old stretch)
+		local vs, yaw, sc = nil, 0, 1
+		if w == 32 and d == 32 then vs = "B" elseif w == 32 and d == 16 then vs = "L" elseif w == 16 and d == 32 then vs, yaw = "L", math.pi / 2
+		elseif w == 32 and d == 48 then vs = "T" elseif w == 48 and d == 32 then vs, yaw = "T", math.pi / 2
+		elseif math.abs(w - d) < 0.01 then vs, sc = "", w / 16 end
+		if vs and lib():FindFirstChild("pg_shaft" .. vs) and lib():FindFirstChild("pg_collar" .. vs) then
+			local function piece(name: string, at: Vector3, ky: number): Model?
+				local m = put(name, CF(at) * CFrame.Angles(0, yaw, 0), pylons)
+				if not m then return nil end
+				if math.abs(sc - 1) > 1e-4 then m:ScaleTo(sc) end
+				if math.abs(ky - 1) > 1e-4 then
+					for _, p in m:GetChildren() do
+						if p:IsA("BasePart") then
+							local rel = p.Position - at
+							p.Size = V3(p.Size.X, p.Size.Y * ky, p.Size.Z)
+							p.CFrame = CF(at + V3(rel.X, rel.Y * ky, rel.Z)) * p.CFrame.Rotation
+						end
+					end
+				end
+				return m
+			end
+			-- (the top length unstretched, a stretched one under it down into the haze: a cap stretched 20-30 times up had its
+			-- normals bent, a dark diagonal across the pale top where players stand (3 Dec, the critic). the section is drawn to
+			-- stack, its ends flat)
+			local _, ss = lib()["pg_shaft" .. vs]:GetBoundingBox()
+			local top = ss.Y * sc
+			piece("pg_shaft" .. vs, V3(cx, y1 - top, cz), 1)
+			piece("pg_shaft" .. vs, V3(cx, PG_DEEP, cz), (y1 - top - PG_DEEP) / top)
+			local _, cs = lib()["pg_collar" .. vs]:GetBoundingBox()
+			local y = y1 - cs.Y * sc - 0.05 -- (its top 0.05 under the shaft's, where players stand: no flicker)
+			piece("pg_collar" .. vs, V3(cx, y, cz), 1)
+			if y1 - foot > 150 then
+				local step = 72 + ((math.floor(math.abs(cx) / 8) + math.floor(math.abs(cz) / 8)) % 3) * 16
+				y -= step
+				while y > foot + 30 do
+					piece("pg_collar" .. vs, V3(cx, y, cz), 1)
+					y -= step
+				end
+			end
+			return
+		end
 		local shaft = stretched("pg_shaft", V3(cx, PG_DEEP, cz), V3(w / 16, (y1 - PG_DEEP) / 16, d / 16), pylons)
 		-- (16 Nov) the shaft's ribs ended in the concrete's own top, where players stand, and flickered: stop them 0.1 short
 		if shaft then

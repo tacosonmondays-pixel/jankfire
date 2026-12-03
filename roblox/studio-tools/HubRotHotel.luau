@@ -220,7 +220,7 @@ function HRH.build(which, parent, opts)
 	local lobbyZ = (A + T) * k + 34
 	local lift = V.lift
 	local ok2, lob = pcall(HH.build, K, root, opts.lobbyName or "Lobby", CFrame.new(site + Vector3.new(0, lift, lobbyZ)), LIVE,
-		{ lobbyOnly = true, northOpen = { -half, half, math.min(headY - lift, 16) }, withBar = FIX, northPortal = FIX, lookZ0 = -33,
+		{ lobbyOnly = true, northOpen = { -half, half, math.min(headY - lift, 16) }, withBar = FIX, northPortal = FIX, classicSides = FIX, lookZ0 = -33,
 			golfZ = { -21, 73 } }) -- (the golf room 29 further from the ring: its gym reaches 61 out toward the lobby)
 	if not ok2 then return table.concat(out, "\n") .. "\nLOBBY BUILD ERROR: " .. tostring(lob) end
 	table.insert(out, ("lobby: %d instances, at z +%.1f, %.1f up; its opening %.1f wide, %.1f high"):format(#lob:GetDescendants(), lobbyZ, lift, 2 * half, math.min(headY - lift, 16)))
@@ -261,6 +261,245 @@ function HRH.build(which, parent, opts)
 	return table.concat(out, "\n"), root
 end
 
+-- (3 Dec, the owner: "smaller/bigger never means squash or stretch; shorter legs or uniform scale"; main: props at one
+-- scale at their real size, long runs drawn at length.) The ring's plan warp (HubRotunda's R.WARP_MODE "stretch" and
+-- "seat") had left kit pieces stretched on one axis: the piers 1.96 deep to 0.76 across and up, the balcony rails 1.53
+-- long and 1.6 deep, the lockers 1.6 wide and deep, the benches 1.6 long, the training gate's frame 1.6 wide to 1.2 up.
+-- HRH.unstretch sets each at one scale where it stood:
+--   "deep":  the piers from hb_pierdeep (tools/roblox/ring_unstretch.py: the kit pier with every piece that meets the
+--            wall carried back to it) at the scale their height says, their fronts where they were
+--   "run":   the rails from hb_railrun (the kit rail drawn at the ring's run, its posts repeated at their own size)
+--   "pair":  the lockers as two at one scale side by side, as wide as the stretched one, backs on the wall
+--   "rigid": the benches at their own size, where their middle was: rk_benchLong (vehicles' prop audit, 3 Dec: the kit's
+--            bench drawn 7.4 long) where the kit has it, else rk_bench
+--   "gate":  the training gate's frame at the scale its height says (the armory is 14.6 high: no taller), its wall side
+--            on the wall; the gate's lit passage drawn again (GateKit.restyle) to the frame's narrower opening
+-- B.put's solid boxes for the lockers and benches cut to their new size. HRH.squash(root) lists what is still stretched
+HRH.RINGFIX_KIT = 116858407506975 -- (hb_pierdeep + hb_railrun: tools/roblox/ring_unstretch.py, uploaded 3 Dec)
+HRH.UNSTRETCH = { hb_pier = { "deep", "hb_pierdeep" }, hb_rail = { "run", "hb_railrun" }, rk_lockers = { "pair" }, bc_lockers = { "pair" },
+	rk_bench = { "rigid", "rk_benchLong" }, bc_bench = { "rigid", "rk_benchLong" }, hb_portal = { "gate" } }
+local KIT_ATTR = { AssetId = true, UploadFlipFixed = true, FileFrame = true, Kit = true }
+local function kitName(m)
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then local n = p.Name:match("^(.-)%d+__"); if n then return n end end
+	end
+	return nil
+end
+-- the box round a model's parts in frame F (its F-space low and high corners)
+local function boundsIn(F, m)
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			local c = F:ToObjectSpace(p.CFrame)
+			local h = p.Size / 2
+			local e = Vector3.new(
+				math.abs(c.XVector.X) * h.X + math.abs(c.YVector.X) * h.Y + math.abs(c.ZVector.X) * h.Z,
+				math.abs(c.XVector.Y) * h.X + math.abs(c.YVector.Y) * h.Y + math.abs(c.ZVector.Y) * h.Z,
+				math.abs(c.XVector.Z) * h.X + math.abs(c.YVector.Z) * h.Y + math.abs(c.ZVector.Z) * h.Z)
+			lo = lo:Min(c.Position - e); hi = hi:Max(c.Position + e)
+		end
+	end
+	return lo, hi
+end
+-- a placed kit model against its template: its frame turned as the template is drawn (across x, up y, front +z), its
+-- biggest piece's size over the template's on each axis, and that ratio upright (the scale its height says)
+local function against(m, t)
+	local best, bv = nil, -1
+	for _, p in m:GetChildren() do
+		local tp = p:IsA("BasePart") and t:FindFirstChild(p.Name)
+		if tp and tp:IsA("BasePart") then
+			local v = tp.Size.X * tp.Size.Y * tp.Size.Z
+			if v > bv then best, bv = { p, tp }, v end
+		end
+	end
+	if not best then return nil end
+	local p, tp = best[1], best[2]
+	local pv = m:GetPivot()
+	local q = pv:ToObjectSpace(p.CFrame).Rotation
+	local tq = t:GetPivot():ToObjectSpace(tp.CFrame).Rotation
+	local r = Vector3.new(p.Size.X / tp.Size.X, p.Size.Y / tp.Size.Y, p.Size.Z / tp.Size.Z)
+	local up = if math.abs(p.CFrame.UpVector.Y) > 0.9 then r.Y elseif math.abs(p.CFrame.RightVector.Y) > 0.9 then r.X else r.Z
+	return pv * (q * tq:Inverse()), r, up
+end
+-- a copy of template t at scale u in frame F (turned by turn), its box set on the old one's (lo0, hi0, F space): the
+-- middle across (plus dx), the floor, and in depth its "front" (high z), "back" (low z) or "mid"
+local function placeCopy(t, u, F, lo0, hi0, zHow, dx, turn)
+	local c = t:Clone()
+	if math.abs(u - 1) > 1e-4 then c:ScaleTo(u) end
+	turn = turn or CFrame.identity
+	c:PivotTo(F * turn)
+	local lo, hi = boundsIn(F, c)
+	local sz = if zHow == "front" then hi0.Z - hi.Z elseif zHow == "back" then lo0.Z - lo.Z else (lo0.Z + hi0.Z - lo.Z - hi.Z) / 2
+	c:PivotTo(F * CFrame.new((lo0.X + hi0.X - lo.X - hi.X) / 2 + (dx or 0), lo0.Y - lo.Y, sz) * turn)
+	return c
+end
+-- the old model's look on the new one, piece by piece by the kit colour in their names; its attributes and tags
+local function copyLook(from, to)
+	local by = {}
+	for _, p in from:GetDescendants() do if p:IsA("BasePart") then local s = p.Name:match("__(.+)$"); if s then by[s] = p end end end
+	for _, p in to:GetDescendants() do
+		if p:IsA("BasePart") then
+			local s = p.Name:match("__(.+)$")
+			local o = s and by[s]
+			if o then
+				p.Color = o.Color; p.Material = o.Material; p.MaterialVariant = o.MaterialVariant; p.Transparency = o.Transparency
+				p.Reflectance = o.Reflectance; p.CastShadow = o.CastShadow
+				p.CanCollide = o.CanCollide; p.CanQuery = o.CanQuery; p.CanTouch = o.CanTouch
+			end
+			p.Anchored = true
+		end
+	end
+	for k, v in from:GetAttributes() do if not KIT_ATTR[k] then to:SetAttribute(k, v) end end
+	for _, tag in CS:GetTags(from) do CS:AddTag(to, tag) end
+	to.Name = from.Name
+end
+function HRH.unstretch(ring, gate, K)
+	local lib = game:GetService("ServerStorage"):FindFirstChild("JankfireMeshes")
+	if not lib then return "unstretch: no JankfireMeshes" end
+	local kitLine = ""
+	if HRH.RINGFIX_KIT ~= 0 and K and not (lib:FindFirstChild("hb_pierdeep") and lib:FindFirstChild("hb_railrun")) then
+		kitLine = " (" .. tostring(K.importKit("ringfix", HRH.RINGFIX_KIT)):sub(1, 120) .. ")"
+	end
+	local list = {}
+	for _, m in ring:GetDescendants() do
+		if m:IsA("Model") then
+			local kn = kitName(m)
+			if kn and HRH.UNSTRETCH[kn] and lib:FindFirstChild(kn) then table.insert(list, { m, kn }) end
+		end
+	end
+	local done, missing, boxes, portal = {}, {}, 0, nil
+	for _, e in list do
+		local m, kn = e[1], e[2]
+		local how = HRH.UNSTRETCH[kn]
+		local t = lib[kn]
+		local F, r, up = against(m, t)
+		if not F or math.max(r.X, r.Y, r.Z) / math.min(r.X, r.Y, r.Z) < 1.03 then continue end
+		local lo0, hi0 = boundsIn(F, m)
+		local kind = how[1]
+		local made
+		if kind == "deep" or kind == "run" then
+			local nt = lib:FindFirstChild(how[2])
+			if not nt then missing[how[2]] = true; continue end
+			local u = if kind == "deep" then up else 1
+			local turn = CFrame.identity
+			if kind == "deep" then -- (its front is where its lit slots are: an upload can come in turned half round)
+				local probe = nt:Clone()
+				if math.abs(u - 1) > 1e-4 then probe:ScaleTo(u) end
+				probe:PivotTo(F)
+				local plo, phi = boundsIn(F, probe)
+				local lz
+				for _, p in probe:GetDescendants() do if p:IsA("BasePart") and p.Name:match("__neon_") then lz = F:PointToObjectSpace(p.Position).Z; break end end
+				if lz and lz < (plo.Z + phi.Z) / 2 then turn = CFrame.Angles(0, math.pi, 0) end
+				probe:Destroy()
+			end
+			made = { placeCopy(nt, u, F, lo0, hi0, if kind == "deep" then "front" else "mid", 0, turn) }
+		elseif kind == "pair" then
+			local tlo, thi = boundsIn(t:GetPivot(), t)
+			local W = hi0.X - lo0.X
+			local u = math.min(W / (2 * (thi.X - tlo.X)), up)
+			made = { placeCopy(t, u, F, lo0, hi0, "back", -W / 4), placeCopy(t, u, F, lo0, hi0, "back", W / 4) }
+		elseif kind == "rigid" then
+			made = { placeCopy((how[2] and lib:FindFirstChild(how[2])) or t, up, F, lo0, hi0, "mid") }
+		elseif kind == "gate" then
+			-- (its wall side: the gate's way in leads into the wall)
+			local zHow = "back"
+			local c0 = gate and gate:GetAttribute("Center")
+			if typeof(c0) == "Vector3" then
+				for _, d in ring:GetDescendants() do
+					if d:IsA("BasePart") and d.Name == "GateBack" and (d.Position - c0).Magnitude < 12 then
+						if F.ZVector:Dot(d.CFrame.LookVector) > 0 then zHow = "front" end
+						break
+					end
+				end
+			end
+			made = { placeCopy(t, up, F, lo0, hi0, zHow) }
+			portal = { F = F, w0 = hi0.X - lo0.X, m = made[1] }
+		end
+		for _, c in made do copyLook(m, c); c.Parent = m.Parent end
+		-- (the lockers' and benches' own solid boxes to their new size)
+		if kind == "pair" or kind == "rigid" then
+			local blo, bhi = Vector3.one * math.huge, -Vector3.one * math.huge
+			for _, c in made do local a, b = boundsIn(F, c); blo = blo:Min(a); bhi = bhi:Max(b) end
+			for _, d in ring:GetDescendants() do
+				if d:IsA("BasePart") and (d.Name == m.Name .. "Box" or d.Name:match("^" .. m.Name .. "Box%d+$")) then
+					local p = F:PointToObjectSpace(d.Position)
+					if p.X > lo0.X - 0.5 and p.X < hi0.X + 0.5 and p.Z > lo0.Z - 0.5 and p.Z < hi0.Z + 0.5 and p.Y > lo0.Y - 1 and p.Y < hi0.Y + 1 then
+						d.Size = bhi - blo; d.CFrame = F * CFrame.new((blo + bhi) / 2); boxes += 1
+					end
+				end
+			end
+		end
+		done[kn] = (done[kn] or 0) + 1
+		m:Destroy()
+	end
+	local bits = {}
+	for kn, n in done do table.insert(bits, ("%s %d"):format(kn, n)) end
+	table.sort(bits)
+	local line = "unstretch: " .. (if #bits > 0 then table.concat(bits, ", ") else "nothing stretched") .. (", %d solid boxes cut"):format(boxes) .. kitLine
+	for nm in missing do line ..= " | NO " .. nm .. " in JankfireMeshes" end
+	-- the gate's lit passage drawn again to the frame's narrower opening, its end wall where it stood
+	if portal and gate then
+		local GK = require(PB.GateKit:Clone())
+		local c0 = gate:GetAttribute("Center")
+		local gb, gd = nil, math.huge
+		for _, d in ring:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "GateBack" and typeof(c0) == "Vector3" and (d.Position - c0).Magnitude < gd then gb, gd = d, (d.Position - c0).Magnitude end
+		end
+		if gb and gd < 12 then
+			local lo1, hi1 = boundsIn(portal.F, portal.m)
+			local rho = (hi1.X - lo1.X) / portal.w0
+			local walkIn = gb.CFrame.LookVector
+			local back = gb.Position + walkIn * gb.Size.Z / 2
+			local p0 = Vector3.new(back.X, gb.Position.Y - gb.Size.Y / 2, back.Z) - walkIn * GK.DEPTH
+			local W = gb.Size.X * rho
+			local OLD = { GateBack = true, GatePanel = true, GateSill = true, GatePassageSide = true, GatePassageCeiling = true, ShutterHousing = true, GateLightBar = true }
+			local reach, gone = gb.Size.X + gb.Size.Y, 0
+			for _, d in ring:GetDescendants() do
+				if d:IsA("BasePart") and OLD[d.Name] and d.Parent ~= gate.Parent and (d.Position - c0).Magnitude < reach then d:Destroy(); gone += 1 end
+			end
+			gate:SetAttribute("F", CFrame.lookAt(p0, p0 + walkIn)); gate:SetAttribute("W", W)
+			line ..= (" | gate: its frame %.2f as wide; %s"):format(rho, GK.restyle(gate, gate:GetAttribute("Look") or "passage"))
+			if gone > 0 then line ..= (" (%d more old passage parts away)"):format(gone) end
+		else
+			line ..= " | gate: NO GateBack by it, its passage left"
+		end
+	end
+	return line
+end
+-- what is still stretched: each kit model in root whose pieces are not at one scale (by kit, the worst first)
+function HRH.squash(root, tol)
+	tol = tol or 0.03
+	local lib = game:GetService("ServerStorage"):FindFirstChild("JankfireMeshes")
+	local by, order = {}, {}
+	for _, m in root:GetDescendants() do
+		if m:IsA("Model") then
+			local kn = kitName(m)
+			local t = kn and lib:FindFirstChild(kn)
+			if t then
+				local worst, wr = 1, nil
+				for _, p in m:GetChildren() do
+					local tp = p:IsA("BasePart") and t:FindFirstChild(p.Name)
+					if tp and tp:IsA("BasePart") then
+						local r = Vector3.new(p.Size.X / tp.Size.X, p.Size.Y / tp.Size.Y, p.Size.Z / tp.Size.Z)
+						local q = math.max(r.X, r.Y, r.Z) / math.min(r.X, r.Y, r.Z)
+						if q > worst then worst, wr = q, r end
+					end
+				end
+				if worst > 1 + tol then
+					local key = kn .. " as " .. m.Name
+					if not by[key] then by[key] = { n = 0, q = 0 }; table.insert(order, key) end
+					local b = by[key]; b.n += 1
+					if worst > b.q then b.q, b.r = worst, wr end
+				end
+			end
+		end
+	end
+	table.sort(order, function(a, b) return by[a].q > by[b].q end)
+	local rows = {}
+	for _, key in order do local b = by[key]; table.insert(rows, ("%s x%d %.2f/%.2f/%.2f"):format(key, b.n, b.r.X, b.r.Y, b.r.Z)) end
+	return ("squash: %d one-axis kinds%s"):format(#rows, if #rows > 0 then "\n" .. table.concat(rows, "\n") else "")
+end
+
 -- the judges' fixes for the ring part (26 Nov, the owner picked B; the twelve judges' common notes):
 --   * the teal glow quieted so the pads are the brightest things: every teal/cyan neon in the ring (the dais rings, the
 --     jump discs, the outlines round the balcony openings, the sill lines, the dome's ring) becomes a plain muted teal;
@@ -297,14 +536,36 @@ function HRH.fixes(root, ring, R, K, site, k, o)
 		elseif d:IsA("BasePart") and d.Name == "LaserField" then d.Transparency = math.max(d.Transparency, 0.94)
 		elseif d:IsA("Model") and d.Name == "TrainingShutter" then gate = d end
 	end
+	-- (3 Dec) no kit piece stretched on one axis (HRH.unstretch): the gate's frame and its passage among them
+	table.insert(out, HRH.unstretch(ring, gate, K))
 	local S = K.S
 	S.root = root; S.site = CFrame.new()
 	if gate then
 		local c, top = gate:GetAttribute("Center"), gate:GetAttribute("Top")
 		if typeof(c) == "Vector3" and type(top) == "number" then
 			local dg = Vector3.new(site.X - c.X, 0, site.Z - c.Z).Unit
-			local at = Vector3.new(c.X, top + 1.8, c.Z) + dg * 2.0 -- (on the face of the portal kit's head, which stands 1.86 out)
-			K.wordSign(CFrame.lookAt(at, at + dg), "Scenery", "GateSign", 7.4, 1.5, 0, 0, 0, "TRAINING", { accent = S.accent or "5fbcbf", bg = "28324a" })
+			-- (on the face of the portal kit's head: 0.14 in front of how far it stands out from the gate's middle, 1.86
+			-- when the warp had it 1.6 deep)
+			local fr = 1.86
+			local pt = ring:FindFirstChild("TrainingPortal", true)
+			if pt then
+				local mx = -math.huge
+				for _, p in pt:GetDescendants() do
+					if p:IsA("BasePart") then
+						for _, sx in { -0.5, 0.5 } do for _, sz in { -0.5, 0.5 } do
+							local w = (p.CFrame * CFrame.new(p.Size.X * sx, 0, p.Size.Z * sz)).Position
+							mx = math.max(mx, Vector3.new(w.X - c.X, 0, w.Z - c.Z):Dot(dg))
+						end end
+					end
+				end
+				if mx > 0 then fr = mx end
+			end
+			local at = Vector3.new(c.X, top + 1.8, c.Z) + dg * (fr + 0.14)
+			-- (3 Dec, the critic: the sign as wide as before on the narrower frame hid its amber bar but for two slivers: no
+			-- wider than the bar less 2.6, so the bar shows either side as it did)
+			local sw = 7.4
+			if pt then for _, p in pt:GetDescendants() do if p:IsA("BasePart") and p.Name:match("^hb_portal2") then sw = math.min(sw, p.Size.X - 2.6) end end end
+			K.wordSign(CFrame.lookAt(at, at + dg), "Scenery", "GateSign", sw, 1.5, 0, 0, 0, "TRAINING", { accent = S.accent or "5fbcbf", bg = "28324a" })
 		end
 	end
 	table.insert(out, ("gate: light bar %d away, %d lasers softer, TRAINING over it: %s"):format(bars, lasers, tostring(gate ~= nil)))
