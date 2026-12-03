@@ -593,5 +593,29 @@
   "sha1": "bdffca3b9b0e9d6dcebaff5e1a5a5df73807c9c9",
   "what": "practice: ink blob v2, a small core with a long tail along u and long side daggers (paint black) (tools/roblox/vfx/practice/draw_r6.py)",
   "uploaded": "2026-11-20"
+ },
+ "vfx_hunt_push_ring": {
+  "id": 76896935657259,
+  "sha1": "4c3d818f317163a7e8b0d384d0b2eef52d6bb67f",
+  "what": "HOUSE HUNT push: air-shove ripple ring, white for tinting (VFX Designer 2.0 hits/shock_rings, owner-licensed; vault only)",
+  "uploaded": "2026-12-03 (alpha-bled)"
+ },
+ "vfx_hunt_shockwave_ring": {
+  "id": 132440673960374,
+  "sha1": "46321fde46569815d3f7d8382fe7afd5b54e7020",
+  "what": "HOUSE HUNT super push: spiky shockwave ring, thickened, white for tinting (VFX Designer 2.0 hits/shock_rings)",
+  "uploaded": "2026-12-03 (alpha-bled)"
+ },
+ "vfx_hunt_speed_streaks": {
+  "id": 105765754126014,
+  "sha1": "31349aeb069e5e04f835b09060bb4a41b1732f9d",
+  "what": "HOUSE HUNT arm release: 2x2 random speed streaks, upright for VelocityParallel (VFX Designer 2.0 wind/wind_streaks)",
+  "uploaded": "2026-12-03 (alpha-bled)"
+ },
+ "vfx_hunt_dust_kick": {
+  "id": 140326618775163,
+  "sha1": "dff6ec0147030f52ed92478bb1cc26f6389ab223",
+  "what": "HOUSE HUNT push-off: 4x4 dust kick-up flipbook, white for tinting (VFX Designer 2.0 earth/dust_burst_sheet)",
+  "uploaded": "2026-12-03 (alpha-bled)"
  }
 }
