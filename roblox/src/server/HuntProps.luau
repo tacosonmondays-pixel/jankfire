@@ -485,7 +485,13 @@ function HuntProps.wire(model: Instance): string
 		local ok, HuntHide = pcall(require, script.Parent:WaitForChild("HuntHide"))
 		if ok then nh = (HuntHide :: any).wire(model) else warn("[HuntProps] " .. tostring(HuntHide)) end
 	end
-	return ("wired %s: %d doors, %d hiding spots"):format(model.Name, nd, nh)
+	-- (3 Dec) the decoys: a fresh random set of the prop-gun props as decor (each round's copy is wired at its start)
+	local nd2 = 0
+	if hf:FindFirstChild("Decoys") then
+		local ok, HuntDecoys = pcall(require, script.Parent:WaitForChild("HuntDecoys"))
+		if ok then nd2 = (HuntDecoys :: any).shuffle(model) else warn("[HuntProps] " .. tostring(HuntDecoys)) end
+	end
+	return ("wired %s: %d doors, %d hiding spots, %d decoys"):format(model.Name, nd, nh, nd2)
 end
 
 -- the doors' heartbeat: anyone alive within reach of a door's middle opens it (away from them); it shuts doorShut s

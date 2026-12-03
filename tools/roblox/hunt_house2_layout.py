@@ -516,6 +516,44 @@ for lv in ('G', 'U'):
             for (a, c, e, f) in subtract([(b[0], b[2], b[3], b[5])], CHUTE): keep.append((a, b[1], c, e, b[4], f, 'floor'))
     for k in keep: SOLID.append(k)
 
+# ================================================================ the decoys (3 Dec, the owner: "Make sure those props can be
+# found on the map so it's not so obvious because I'm sure people can memorize maps!"): every prop-gun disguise also
+# stands round the house as real decor, a random part of each pool every round (server/HuntDecoys)
+DECOY_ROOMS = {
+    # boxes in the garage, the attic and the basement; stools at the bar and the kitchen; bins in the kitchen, the bathrooms
+    # and the garage; baskets in the laundry and the bedrooms; plants and lamps in the living spaces
+    'garage': ['box', 'bin', 'box'], 'attic': ['box', 'box', 'basket', 'lamp'], 'storage': ['box', 'box'], 'workshop': ['box', 'bin', 'stool'],
+    'bstore': ['box'], 'rec': ['stool', 'plant', 'lamp', 'box'], 'gym': ['bin', 'plant'], 'wine': ['box'], 'bhall': ['box', 'plant'],
+    'kitchen': ['stool', 'bin', 'plant'], 'nook': ['plant', 'lamp', 'stool'], 'pantry': ['box', 'bin'], 'laundry': ['basket', 'bin', 'basket'],
+    'foyer': ['plant', 'lamp'], 'living': ['plant', 'lamp', 'basket'], 'family': ['plant', 'lamp', 'box'], 'study': ['lamp', 'plant', 'bin'],
+    'dining': ['plant', 'lamp'], 'hall': ['plant', 'lamp'], 'backhall': ['box', 'basket', 'plant'], 'gardenroom': ['plant', 'lamp', 'basket'],
+    'sunroom': ['plant', 'basket'], 'wc': ['bin'], 'uhall': ['plant', 'lamp'], 'landing': ['plant'], 'mainbed': ['basket', 'lamp', 'plant'],
+    'ensuite': ['bin', 'basket'], 'walkin': ['basket', 'box'], 'teen': ['basket', 'lamp', 'bin'], 'guest': ['basket', 'lamp'],
+    'kids': ['basket', 'box', 'lamp'], 'game': ['stool', 'box', 'plant'], 'bath': ['bin', 'basket'], 'office': ['bin', 'lamp', 'plant', 'box'],
+    'music': ['plant', 'lamp', 'stool'], 'cinema': ['plant', 'lamp', 'bin'],
+}
+def decoy_inputs():
+    import hunt_decoys as DC
+    furn = []
+    avoid = [(x, y, z, 2.2) for (x, y, z, *_r) in SPAWNS] + [(x, y, z, 2.2) for (x, y, z) in ROUND_HIDERS]
+    for h in HIDES: avoid.append(((h[1] + h[4]) / 2, h[2], (h[3] + h[6]) / 2, max(h[4] - h[1], h[6] - h[3]) / 2 + 1.0))
+    # (the stairs' feet and tops: a body steps off there)
+    for st in STAIRLIST:
+        for (z, y) in ((st['zb'], st['yb']), (st['zt'], st['yt'])):
+            avoid.append(((st['x0'] + st['x1']) / 2, y, z, 5.0))
+    wins = []
+    for w in WINDOWS:
+        wr = _win_rect(w)
+        if wr: wins.append((wr[0], wr[1], wr[2], wr[3], wr[4], w[3], w[4]))
+    return DC, furn, avoid, wins
+def decoys():
+    DC, furn, avoid, wins = decoy_inputs()
+    return DC.spots(ROOMS, LVY, SOLID, DOORS, wins, DECOY_ROOMS, furn, avoid, opens=OPENS)
+def decoy_gate():
+    DC, furn, avoid, wins = decoy_inputs()
+    pool = decoys()
+    return pool, DC.check(pool, SOLID, DOORS, wins, furn, avoid, OPENS), DC.seeds(pool, SOLID, DOORS, wins, furn, avoid, opens=OPENS)
+
 # ================================================================ the gates
 def floor_at(x, z, y, tol=1.2):
     best = None
@@ -704,6 +742,9 @@ def gates():
     out['window_clear'] = window_clear()
     out['room_sizes'] = room_sizes()
     m, info = reach(); out['rooms_not_reached'] = m
+    pool, dc, ds = decoy_gate()
+    out['decoy_check (%d spots)' % len(pool)] = dc
+    out['decoy_seeds (8 rounds)'] = ds
     return out, info
 
 # ================================================================ the plan (SVG per level)

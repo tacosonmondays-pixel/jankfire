@@ -918,6 +918,34 @@ def spawn_clear():
         if f is None or hit: bad.append((kind, x, y, z, 'no floor' if f is None else 'floor %.2f' % f, hit[6] if hit else ''))
     return bad, len(pts)
 
+# ================================================================ the decoys (3 Dec, the owner: "Make sure those props can be
+# found on the map so it's not so obvious"): every prop-gun disguise also stands round the house as real decor, a random
+# part of each pool every round (server/HuntDecoys). The pools: hunt_decoys.spots, per room, the props that belong there
+DECOY_ROOMS = {
+    'garage': ['box', 'bin', 'box'], 'kitchen': ['stool', 'bin', 'plant'], 'dining': ['plant', 'lamp'],
+    'living': ['plant', 'lamp', 'basket'], 'family': ['plant', 'lamp', 'box'], 'entry': ['plant', 'lamp'],
+    'backhall': ['box', 'basket', 'plant'], 'wc': ['bin'], 'gallery': ['plant', 'lamp'], 'mainbed': ['basket', 'lamp', 'plant'],
+    'ensuite': ['bin', 'basket'], 'closet': ['basket', 'box'], 'kidsbed': ['basket', 'box', 'lamp'], 'guestbed': ['basket', 'lamp'],
+    'study': ['bin', 'lamp', 'plant', 'box'], 'playroom': ['box', 'basket', 'stool'], 'bath': ['bin', 'basket'],
+}
+def decoy_inputs():
+    import hunt_decoys as DC
+    furn = []
+    for (kind, cx, y, cz, turn) in FURN:
+        k = KINDS.get(kind)
+        if not k or k[1]: continue                     # (with hit boxes: they're in SOLID already)
+        sx, sy, sz = k[0]
+        if sy < 0.4: continue                          # (rugs)
+        if turn % 2: sx, sz = sz, sx
+        furn.append((cx - sx / 2, y, cz - sz / 2, cx + sx / 2, y + sy, cz + sz / 2))
+    avoid = [(x, y, z, 2.2) for (x, y, z, *_r) in SPAWNS] + [(x, y, z, 2.2) for (_k, x, y, z) in round_spawns()]
+    for h in HIDES: avoid.append(((h[1] + h[4]) / 2, h[2], (h[3] + h[6]) / 2, max(h[4] - h[1], h[6] - h[3]) / 2 + 1.0))
+    wins = [w[:7] for w in WINDOWS]
+    return DC, furn, avoid, wins
+def decoys():
+    DC, furn, avoid, wins = decoy_inputs()
+    return DC.spots(ROOMS, LVY, SOLID, DOORS, wins, DECOY_ROOMS, furn, avoid, opens=OPENS)
+
 def walk_check():
     """per floor: 1-stud cells with a floor near the storey's height and nothing from 0.6 to 5 up; a flood from the hall
     (ground) and from the stair's top (upper). every room should be mostly reached"""
@@ -956,6 +984,12 @@ if __name__ == '__main__':
     print('solid %d, turned %d, tilted %d, doors %d, windows %d, furniture %d, spawns %d, lights %d' % (
         len(SOLID), len(ROT), len(TILT), len(DOORS), len(WINDOWS), len(FURN), len(SPAWNS), len(LIGHTS)))
     print('SPAWN PROBLEMS', spawn_check())
+    _dc = decoys()
+    DC, _furn, _avoid, _wins = decoy_inputs()
+    from collections import Counter as _C
+    print('DECOY SPOTS %d %s' % (len(_dc), dict(_C(d[0] for d in _dc))))
+    print('DECOY CHECK', len(DC.check(_dc, SOLID, DOORS, _wins, _furn, _avoid, OPENS)), DC.check(_dc, SOLID, DOORS, _wins, _furn, _avoid, OPENS)[:4])
+    print('DECOY SEEDS (8 rounds)', len(DC.seeds(_dc, SOLID, DOORS, _wins, _furn, _avoid, opens=OPENS)))
     _sc, _n = spawn_clear()
     print('SPAWN CLEAR (%d spawns)' % _n, len(_sc), _sc)
     print('DOOR SWINGS BLOCKED', door_clear())

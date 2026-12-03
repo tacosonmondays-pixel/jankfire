@@ -850,6 +850,14 @@ function B.build(): string
 		nc += 1
 	end
 	table.insert(out, ("%d closets to hide in"):format(nc))
+	-- (3 Dec, the owner: "Make sure those props can be found on the map") the decoys' spots: a marker each, its floor and
+	-- its turn (the prop's front +z); server/HuntDecoys puts a random part of them out every round
+	local dc = folder(hf, "Decoys")
+	for _, d in (H.decoys or {}) do
+		local p = part(dc, "Decoy", turnCF(d[2], d[3], d[4], d[5], O), V3(0.4, 0.4, 0.4))
+		p:SetAttribute("Prop", d[1])
+	end
+	table.insert(out, ("%d decoy spots"):format(#(H.decoys or {})))
 	table.insert(out, ("%d swings"):format(swings(H, O, tf, pf)))
 	local tables = folder(hf, "Tables")
 	for _, t in H.tables do

@@ -311,14 +311,66 @@ local function propList(): { Model }
 	end
 	return out
 end
-local function wearProp(p: Player, root: BasePart, hum: Humanoid, src: Model, yaw: number)
+-- (3 Dec, the owner: the disguise "snaps to the floor and faces a sensible way like the real copies ... and never spawns
+-- inside furniture") where a prop of this size goes from where you stand: on the floor under you; its back to the
+-- nearest wall within 4 studs (you step to it, the way every decoy stands: HuntDecoys, hunt_decoys.py), else turned to
+-- the house's grid nearest your look; nil if anything solid (furniture, another prop) is in its place
+local function propSpot(p: Player, root: BasePart, src: Model, yaw: number): CFrame?
+	local ex: { Instance } = {}
+	for _, pl in Players:GetPlayers() do if pl.Character then table.insert(ex, pl.Character) end end
+	local q = RaycastParams.new(); q.FilterType = Enum.RaycastFilterType.Exclude; q.FilterDescendantsInstances = ex
+	local down = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), q)
+	if not down then return nil end
+	local floorY = down.Position.Y
+	local _, e = src:GetBoundingBox()
+	local depth, width = e.Z, e.X
+	local pos = Vector3.new(root.Position.X, floorY, root.Position.Z)
+	local face: Vector3? = nil
+	local best = 4.0
+	for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+		local hit = workspace:Raycast(pos + Vector3.new(0, 1.5, 0), dir * 4.0, q)
+		if hit and hit.Distance < best and math.abs(hit.Normal.Y) < 0.3 then
+			local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
+			if n.Magnitude > 0.5 then
+				best = hit.Distance
+				face = n.Unit
+				pos = Vector3.new(hit.Position.X, floorY, hit.Position.Z) + face * (depth / 2 + 0.15)
+				-- (the other axis stays where you stood)
+				if math.abs(face.X) > 0.5 then pos = Vector3.new(pos.X, floorY, root.Position.Z) else pos = Vector3.new(root.Position.X, floorY, pos.Z) end
+			end
+		end
+	end
+	local turn: number
+	if face then
+		turn = math.atan2(face.X, face.Z)                     -- (the prop's front, +z, out of the wall)
+	else
+		turn = math.floor((yaw + math.pi / 4) / (math.pi / 2)) * (math.pi / 2)
+	end
+	local cf = CFrame.new(pos) * CFrame.Angles(0, turn, 0)
+	-- nothing solid where it stands (from just over the floor to its top), bodies aside
+	local o = OverlapParams.new(); o.FilterType = Enum.RaycastFilterType.Exclude; o.FilterDescendantsInstances = ex
+	local size = Vector3.new(math.max(0.4, width - 0.3), math.max(0.4, e.Y - 0.5), math.max(0.4, depth - 0.3))
+	for _, b in workspace:GetPartBoundsInBox(cf * CFrame.new(0, 0.35 + size.Y / 2, 0), size, o) do
+		if b.CanCollide then return nil end -- (furniture's own invisible hit boxes count: they're the furniture)
+	end
+	return cf
+end
+local function wearProp(p: Player, root: BasePart, hum: Humanoid, src: Model, yaw: number): boolean
+	local spot = propSpot(p, root, src, yaw)
+	if not spot then return false end
 	HuntItems.unprop(p)
+	-- (you step to the spot: the prop stands where the decoys would, your body inside it)
+	local ch = p.Character :: Model
+	local lift = hum.HipHeight + root.Size.Y / 2
+	if (Vector3.new(spot.X, 0, spot.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude > 0.05 then
+		p:SetAttribute("TeleportT", os.clock())
+		ch:PivotTo(CFrame.new(spot.Position + Vector3.new(0, lift, 0)) * (root.CFrame - root.CFrame.Position))
+	end
 	local m = src:Clone()
 	m.Name = "HuntDisguise"
 	m:SetAttribute("From", src.Name)
-	local feet = root.Position.Y - (hum.HipHeight + root.Size.Y / 2)
-	-- (kit space: each piece stands on y 0 round its own origin) its feet on yours, turned the way you look
-	local at = CFrame.new(root.Position.X, feet, root.Position.Z) * CFrame.Angles(0, yaw, 0)
+	-- (kit space: each piece stands on y 0 round its own origin) on the floor at the spot, turned like the decoys
+	local at = spot
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CFrame = at * d.CFrame
@@ -334,6 +386,7 @@ local function wearProp(p: Player, root: BasePart, hum: Humanoid, src: Model, ya
 	Remote:FireAllClients("fx", "prop", root.Position)
 	sfx("hunt_pop", root, 1)
 	publish(p)
+	return true
 end
 USE.propgun = function(p, root, look, T)
 	local ch = p.Character
@@ -348,8 +401,12 @@ USE.propgun = function(p, root, look, T)
 		if #pool == 0 then pool = list end
 		local flat = Vector3.new(look.X, 0, look.Z)
 		local yaw = if flat.Magnitude > 0.01 then math.atan2(-flat.X, -flat.Z) else 0
-		wearProp(p, root, hum, pool[math.random(#pool)], yaw)
-		return true
+		-- (a random one that fits where you stand: the next if it doesn't, nothing if none does)
+		for i = #pool, 2, -1 do local j = math.random(i); pool[i], pool[j] = pool[j], pool[i] end
+		for _, src in pool do
+			if wearProp(p, root, hum, src, yaw) then return true end
+		end
+		return false
 	end
 	local eye = root.Position + Vector3.new(0, 1.6, 0)
 	local params = RaycastParams.new()
