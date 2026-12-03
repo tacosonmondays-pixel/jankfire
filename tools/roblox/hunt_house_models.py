@@ -938,6 +938,12 @@ def hunt_luau():
     o.append('		hides = { %s },' % ', '.join('{ %s, %s, %s, %s, %s, %s, %s }' % (q(h[0]), ', '.join(fmt(v) for v in h[1:7]), q(h[7]), q(h[8]), fmt(h[9]), fmt(h[10]), fmt(h[11])) for h in L.HIDES))
     o.append('		-- (3 Dec) the decoys: their pool: the prop-gun props as real decor, a random part of it every round (HuntDecoys): model, x, y, z, turn')
     o.append('		decoys = { %s },' % ', '.join('{ %s, %s, %d }' % (q(d[1]), ', '.join(fmt(v) for v in (d[2], d[3], d[4])), d[5]) for d in L.decoys()))
+    # (3 Dec) the lobby's training dummies (server/HuntDummies; a round's copy strips Hunt/Dummies): where each stands,
+    # the way it faces, its platform's height and width (0: the lawn), the move its key cap shows, the cap's centre
+    fx, fz = L.DUMMY_FACE
+    o.append('		-- (3 Dec) the training dummies: x, y, z, face x, face z, platform height, platform width, move, cap x, cap z')
+    o.append('		dummies = { %s },' % ', '.join('{ %s, %s, %s, %s }' % (', '.join(fmt(v) for v in (x, L.GROUND, z, fx, fz, plat, L.DUMMY_PLATFORM)), q(mv),
+             fmt(x + fx * L.DUMMY_CAP), fmt(z + fz * L.DUMMY_CAP)) for (x, z, plat, mv) in L.DUMMIES))
     tvs = [(cx, y, cz, t) for (k, cx, y, cz, t) in L.FURN if k == 'tvwall']
     o.append('\t\t-- the TVs (their screen faces the turn\'s front): x, y, z, turn')
     o.append('\t\ttvs = { %s },' % ', '.join('{ %s, %d }' % (', '.join(fmt(v) for v in (cx, y, cz)), t) for (cx, y, cz, t) in tvs))

@@ -943,6 +943,23 @@ function B.build(): string
 		p:SetAttribute("Prop", d[1])
 	end
 	table.insert(out, ("%d decoy spots"):format(#(H.decoys or {})))
+	-- (3 Dec, main for the owner: "a training dummies corner in the back yard") the lobby's dummies: a Spot where each
+	-- stands (its LookVector the way it faces; attributes Platform = the low platform's height, PlatformW its width) and
+	-- a Mark for its key cap on the lawn (attribute Move; HuntDummyMarks.client draws it). server/HuntDummies makes the
+	-- bodies and the platform at run time; the house's map def strips Hunt/Dummies from a round's copy. Lobby only
+	if B.NAME == "HuntHouse" then
+		local dmf = folder(hf, "Dummies")
+		for i, d in (H.dummies or {}) do
+			local at = O + V3(d[1], d[2], d[3])
+			local s = part(dmf, "Spot", CFrame.lookAt(at, at + V3(d[4], 0, d[5])), V3(1, 0.2, 1))
+			s:SetAttribute("Platform", d[6]); s:SetAttribute("PlatformW", d[7]); s:SetAttribute("Move", d[8]); s:SetAttribute("Index", i)
+			-- (the cap reads from in front of the dummy: its top edge toward the dummy)
+			local c = O + V3(d[9], d[2] + 0.06, d[10])
+			local m = part(dmf, "Mark", CFrame.lookAt(c, c - V3(d[4], 0, d[5])), V3(3.6, 0.1, 3.6))
+			m:SetAttribute("Move", d[8]); m:SetAttribute("Index", i)
+		end
+		table.insert(out, ("%d training dummies"):format(#(H.dummies or {})))
+	end
 	table.insert(out, ("%d swings"):format(swings(H, O, tf, pf)))
 	local tables = folder(hf, "Tables")
 	for _, t in (H.tables or {}) do

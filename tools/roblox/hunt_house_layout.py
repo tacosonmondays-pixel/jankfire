@@ -466,6 +466,16 @@ F('tree', -8.0, -149.0, y=GROUND)                                # (judges round
 for hx in (-40, 40, 60):                         # hedges along the back fence, between the flower beds
     F('hedge', hx, -149.5, y=GROUND)
 F('flowerbed', 40, -128, y=GROUND, turn=0); F('flowerbed', 40, -136, y=GROUND, turn=0)
+# (3 Dec, main for the owner: "a training dummies corner in the back yard") the lobby's dummies (server/HuntDummies; a
+# round's copy strips Hunt/Dummies): the open east lawn between the item tables and the shed, facing the house so you
+# walk up from the patio; the fourth on a low platform. A key cap on the lawn in front of each (HuntDummyMarks.client)
+# shows the move it's there for (every move lands on every dummy). Nothing here is SOLID: HuntDummies makes the
+# platform at run time, so a round's copy has none of it. dummies_check() keeps the corner clear
+DUMMIES = [   # x, z, platform height (0 = the lawn), the move its cap shows
+    (62.0, -100.0, 0.0, 'punch'), (71.0, -100.0, 0.0, 'push'), (80.0, -100.0, 0.0, 'super'), (89.0, -100.0, 1.5, 'lie')]
+DUMMY_FACE = (0.0, 1.0)   # they face +z, the house
+DUMMY_CAP = 4.5           # a cap's centre this far in front of its dummy (where you stand to try it), its size 3.6
+DUMMY_PLATFORM = 7.0      # the platform's width and depth
 # ---------------------------------------------------------------- the front
 F('tree', -72.0, 20.0, y=GROUND); F('tree', -44.0, 64.0, y=GROUND); F('hedge42', -29, 77.5, y=GROUND)   # (judge round 4: one piece, no seam)
 F('tree', 46.0, 62.0, y=GROUND)                                 # (judge round 2: a second front tree to balance the first)
@@ -819,6 +829,51 @@ def spawn_clear():
         if f is None or hit: bad.append((kind, x, y, z, 'no floor' if f is None else 'floor %.2f' % f, hit[6] if hit else ''))
     return bad, len(pts)
 
+def dummies_check():
+    """(3 Dec) the dummies' corner: a lawn under each dummy and cap, nothing solid round a dummy (its platform's edge
+    or 1.6 studs, plus 2) or its cap (1.6) from ankle height to 7 up, a 14-stud run-out behind each (a super push needs
+    room), and well clear of the trampoline, the item tables, the play bay, the seating and tables, the spawns and the
+    decoys"""
+    bad = []
+    lawn = ('grass', 'invis')
+    def solid_in(x0, z0, x1, z1, y0, y1):
+        for b in SOLID:
+            if b[6] in lawn: continue
+            if b[0] < x1 and b[3] > x0 and b[2] < z1 and b[5] > z0 and b[1] < y1 and b[4] > y0: return b[6]
+        return None
+    def rect_gap(x, z, r):
+        dx = max(r[0] - x, 0.0, x - r[2]); dz = max(r[1] - z, 0.0, z - r[3])
+        return math.hypot(dx, dz)
+    fx, fz = DUMMY_FACE
+    seats = [(cx, cz) for (k, cx, y, cz, t) in FURN if k in ('sofa3', 'sofa2', 'armchair', 'chair', 'stool', 'bench', 'patiochair',
+             'lounger', 'treebench', 'beanbag', 'patiotable', 'picnic')]
+    dec = [(d[2], d[4]) for d in decoys()]
+    for (x, z, plat, move) in DUMMIES:
+        half = (DUMMY_PLATFORM / 2 if plat > 0 else 1.6) + 2.0
+        if floor_at(x, z, GROUND, tol=1.0) is None: bad.append((move, 'no lawn'))
+        w = solid_in(x - half, z - half, x + half, z + half, GROUND + 0.45, GROUND + plat + 7.0)
+        if w: bad.append((move, 'body', w))
+        cx, cz = x + fx * DUMMY_CAP, z + fz * DUMMY_CAP
+        if floor_at(cx, cz, GROUND, tol=1.0) is None: bad.append((move, 'cap: no lawn'))
+        w = solid_in(cx - 1.6, cz - 1.6, cx + 1.6, cz + 1.6, GROUND + 0.45, GROUND + 7.0)
+        if w: bad.append((move, 'cap', w))
+        # the run-out: 14 studs behind it, 4 wide
+        bx0, bx1 = (x - 2.0, x + 2.0) if fx == 0 else sorted((x - fx * 1.0, x - fx * 15.0))
+        bz0, bz1 = (z - 2.0, z + 2.0) if fz == 0 else sorted((z - fz * 1.0, z - fz * 15.0))
+        w = solid_in(bx0, bz0, bx1, bz1, GROUND + 0.45, GROUND + 7.0)
+        if w: bad.append((move, 'run-out', w))
+        if math.hypot(x - TRAMP['x'], z - TRAMP['z']) < TRAMP['r'] + 10: bad.append((move, 'trampoline'))
+        it = ITEM_TABLES
+        if rect_gap(x, z, (it['x'] - it['w'] / 2, it['z'] - it['d'] / 2, it['x'] + it['w'] / 2, it['z'] + it['d'] / 2)) < 8 + half: bad.append((move, 'item tables'))
+        if rect_gap(x, z, (PLAYBAY['x0'], PLAYBAY['z0'], PLAYBAY['x1'], PLAYBAY['z1'])) < 8: bad.append((move, 'play bay'))
+        for (sx, sz) in seats:
+            if math.hypot(x - sx, z - sz) < 8 + half: bad.append((move, 'seating', sx, sz))
+        for (sx, sy, sz, *_r) in SPAWNS:
+            if math.hypot(x - sx, z - sz) < 15: bad.append((move, 'spawn', sx, sz))
+        for (dx, dz) in dec:
+            if math.hypot(x - dx, z - dz) < 6 + half: bad.append((move, 'decoy', dx, dz))
+    return bad
+
 # ================================================================ the decoys (3 Dec, the owner: "Make sure those props can be
 # found on the map so it's not so obvious"): every prop-gun disguise also stands round the house as real decor, a random
 # part of each pool every round (server/HuntDecoys). The pools: hunt_decoys.spots, per room, the props that belong there
@@ -891,6 +946,7 @@ if __name__ == '__main__':
     print('DECOY SPOTS %d %s' % (len(_dc), dict(_C(d[0] for d in _dc))))
     print('DECOY CHECK', len(DC.check(_dc, SOLID, DOORS, _wins, _furn, _avoid, OPENS)), DC.check(_dc, SOLID, DOORS, _wins, _furn, _avoid, OPENS)[:4])
     print('DECOY SEEDS (8 rounds)', len(DC.seeds(_dc, SOLID, DOORS, _wins, _furn, _avoid, opens=OPENS)))
+    print('DUMMIES', len(DUMMIES), dummies_check())
     _sc, _n = spawn_clear()
     print('SPAWN CLEAR (%d spawns)' % _n, len(_sc), _sc)
     print('DOOR SWINGS BLOCKED', door_clear())

@@ -181,7 +181,7 @@ H.MAPS = {
 		-- (3 Dec, for hiding inside things: the round's copy keeps the house's doors, lids, fridges and props, wired like the
 		-- lobby's: wire = HuntProps.wire on the copy; only the lobby's own pieces go)
 		id = "house", source = "HuntHouse", title = "THE HOUSE", wire = true,
-		strip = { "Hunt/Tables", "Hunt/Exit", "Hunt/Board", "Hunt/Zone", "Hunt/LobbyPicks", "Hunt/Spawns" },
+		strip = { "Hunt/Tables", "Hunt/Exit", "Hunt/Board", "Hunt/Zone", "Hunt/LobbyPicks", "Hunt/Spawns", "Hunt/Dummies" }, -- (3 Dec: the lobby's training dummies)
 		outside = { 0, -1.5, 70, 0, -1 }, -- (the gunman's intro ends here: the front walk, facing the front door)
 		-- (3 Dec, the owner: "the prop gun turns you into a random pre selected prop from the given map!") what a prop gun
 		-- can make you here: models in the items kit (ReplicatedStorage[INTRO.kit]) at their own size; a name the kit
