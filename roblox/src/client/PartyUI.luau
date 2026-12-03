@@ -60,7 +60,17 @@ local function box(o: GuiObject, color: string)
 end
 local function panelStyle(o: GuiObject, alpha: number?)
 	local K = kit()
-	if K then K.panel(o, if alpha then { alpha = alpha } else nil) else o.BackgroundColor3 = Color3.fromRGB(26, 27, 36); o.BackgroundTransparency = alpha or 0.32 end
+	if K then K.panel(o, if alpha then { alpha = alpha } else nil) else o.BackgroundColor3 = Color3.fromRGB(26, 27, 36); o.BackgroundTransparency = alpha or 0.42 end
+end
+-- (3 Dec 2026, the owner: "Can the black or like dark gray parts be more transparent": KitStyle.PANEL_T 0.42, and its
+-- shadow on light words so they read over the clearer panels. dark words on a gold or white box go without)
+local plainText = text
+text = function(...: any): TextLabel
+	local t = plainText(...)
+	local K = kit()
+	local c = t.TextColor3
+	if K and type(K.shadow) == "function" and (c.R + c.G + c.B) / 3 > 0.5 then pcall(K.shadow, t) end
+	return t
 end
 
 -- a platform glyph drawn from frames (no picture to upload): pc, pad, phone (console = pad, vr = pc)
@@ -113,7 +123,7 @@ local function button(parent: Instance, name: string, label: string, kind: strin
 	local b = new("TextButton", { Name = name, AutoButtonColor = false, BorderSizePixel = 0, Size = UDim2.fromOffset(w, h), Text = "",
 		BackgroundColor3 = INK }, parent)
 	T.corner(b, 5)
-	if kind == "dark" then panelStyle(b, 0.18) else box(b, kind) end
+	if kind == "dark" then panelStyle(b) else box(b, kind) end
 	local t = text(b, "Label", label, size or 11, if kind == "gold" or kind == "light" then INK else WHITE, F_NAME, Enum.TextXAlignment.Center)
 	t.Size = UDim2.fromScale(1, 1); t.ZIndex = b.ZIndex + 2
 	return b
@@ -160,7 +170,7 @@ local function slot(parent: Instance, y: number, w: number, h: number, m: any?, 
 	local f = new("Frame", { Name = if m then "Member" .. tostring(m.id) else "Open", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y),
 		Size = UDim2.fromOffset(w, h), BackgroundColor3 = INK }, parent)
 	T.corner(f, 8)
-	panelStyle(f, if m then nil else 0.62)
+	panelStyle(f, if m then nil else 0.7) -- (an open slot: clearer than a card)
 	if not m then
 		local ring = new("Frame", { Name = "Plus", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, (h - 40) // 2), Size = UDim2.fromOffset(40, 40) }, f)
 		T.corner(ring, 99)
@@ -363,7 +373,7 @@ function PartyUI.refresh()
 	local searchW = math.max(120, RW - tabsW - 36 - 2 * 12)
 	local sb = new("Frame", { Name = "Search", BorderSizePixel = 0, Position = UDim2.fromOffset(RX, RY), Size = UDim2.fromOffset(searchW, 36), BackgroundColor3 = INK }, root)
 	T.corner(sb, 6)
-	panelStyle(sb, 0.18)
+	panelStyle(sb)
 	local lens = new("Frame", { Name = "Lens", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(12, 12) }, sb)
 	T.corner(lens, 99)
 	new("UIStroke", { Color = MUTED, Thickness = 2 }, lens)
@@ -382,7 +392,7 @@ function PartyUI.refresh()
 		local on = S.tab == t[1]
 		local b = new("TextButton", { Name = "Tab" .. t[2], AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(tx, RY), Size = UDim2.fromOffset(tw[i], 36), BackgroundColor3 = INK }, root)
 		T.corner(b, 6)
-		if on then box(b, "purple") else panelStyle(b, 0.18) end
+		if on then box(b, "purple") else panelStyle(b) end
 		local w = text(b, "Word", t[2], 14, if on then WHITE else Color3.fromRGB(210, 210, 222), F_NAME, Enum.TextXAlignment.Right)
 		w.Size = UDim2.new(0.5, 6, 1, 0); w.ZIndex = 3
 		local c = text(b, "Count", tostring(t[3]), 11, if on then Color3.fromRGB(232, 222, 255) else MUTED, F_NAME); c.Position = UDim2.new(0.5, 10, 0, 1); c.Size = UDim2.new(0.5, -10, 1, 0); c.ZIndex = 3
