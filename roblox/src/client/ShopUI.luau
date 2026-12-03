@@ -21,7 +21,7 @@ local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 local GunHats = require(Shared:WaitForChild("GunHats"))
 -- (27 Nov 2026, the owner's pick from the ui-mocks sheet: the shop is A PLATE, light on the game: bone panels and cards,
 -- ink words, ink for the one button that does something, near-square corners. this T is Theme with A's colours)
-local T = require(script.Parent:WaitForChild("UiKit")).themeA()
+local T = (function() local ok, V3 = pcall(require, script.Parent:WaitForChild("ShopV3", 5)); return if ok and type(V3) == "table" then V3.theme() else require(script.Parent:WaitForChild("UiKit")).themeA() end)() -- (3 Dec: V3, ShopV3.luau)
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
@@ -3120,6 +3120,7 @@ function ShopUI.layout()
 			if S.tab == "weapons" then ShopUI.fillWeapons() elseif S.tab == "coins" then ShopUI.fillCoins() elseif S.tab == "bundles" then ShopUI.fillBundles() end
 		end)
 	end
+	if Xs and Xs.v3layout then Xs.v3layout(topL, topY, side) end
 end
 function ShopUI.wallet()
 	UI.walletTxt.Text = if Shop.free() then string.format('%s  <font color="%s">FREE FOR NOW</font>', ROBUX, T.hex(T.ACCENT))
@@ -3129,6 +3130,7 @@ end
 
 -- ======================================================================== tabs, refills, open / close
 function ShopUI.tab(t: string)
+	local Xv = ShopUI.ext(); if Xv and Xv.v3alias then t = Xv.v3alias(t) end -- (V3's tabs: ShopV3)
 	if not UI.pages[t] or t == "weapons" then t = "featured" end -- (no WEAPONS tab since 19 Nov: a prompt for it opens FEATURED) -- (a tab this shop doesn't have: a prompt made for a newer one)
 	if S.tab ~= t then play("click"); ShopUI.shutOverlays() end -- (a new tab: whatever panel was up goes)
 	S.tab = t
@@ -3141,6 +3143,7 @@ function ShopUI.tab(t: string)
 		pgT.Position = UDim2.fromOffset(0, 10)
 		T.tween(pgT, 0.2, { Position = UDim2.fromOffset(0, 0) })
 	end
+	if Xv and Xv.v3fill and Xv.v3fill(t) then return end
 	if t == "featured" then ShopUI.fillFeatured()
 	elseif t == "bundles" then ShopUI.fillBundles()
 	elseif t == "containers" then ShopUI.fillContainers()

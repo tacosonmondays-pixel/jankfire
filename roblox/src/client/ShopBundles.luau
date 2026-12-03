@@ -604,7 +604,7 @@ return function(C: any): any
 		-- (29 Nov: HOUSE HUNT's unlocks, X.huntCard: three to a row, two on a phone)
 		for _, hnd in X.huntMounts do pcall(hnd.destroy) end
 		table.clear(X.huntMounts)
-		if type(Shop.hunt) == "table" and #Shop.hunt > 0 then
+		if type(Shop.hunt) == "table" and #Shop.hunt > 0 and not X.v3fill then -- (V3: HOUSE HUNT is its own tab)
 			head("HOUSE HUNT")
 			local per = if k then 2 else 3
 			local hw = (W - (per - 1) * gap) / per
@@ -666,7 +666,9 @@ return function(C: any): any
 		if need then
 			local n = txt(parent, need, 11, Color3.fromRGB(150, 84, 40), T.FONT_BOLD, Enum.TextXAlignment.Center)
 			n.AnchorPoint = Vector2.new(1, 0); n.Position = UDim2.new(x.Scale, x.Offset, 0.5, 13); n.Size = UDim2.fromOffset(w, 14); n.ZIndex = 4
+			if X.v3paint then n.TextColor3 = Color3.fromRGB(235, 185, 76) end
 		end
+		if X.v3paint then pcall(X.v3paint, b, l, icon, ok) end -- (3 Dec: V3's glossy look, ShopV3)
 		return b
 	end
 	function X.sideFill()
@@ -840,10 +842,20 @@ return function(C: any): any
 		if X.huntOwned(o.id) then
 			local l = txt(bar, "OWNED", 15, T.MUTED, T.FONT_HEAVY, Enum.TextXAlignment.Right)
 			l.AnchorPoint = Vector2.new(1, 0.5); l.Position = UDim2.new(1, -16, 0.5, -2); l.Size = UDim2.fromOffset(120, 32)
-		elseif m.coins then
+		else
+			-- (3 Dec: the Robux price at the right, and beside it the coins to own it, where it has both)
+			local rx = 14
+			if (o.robux or 0) > 0 then
+				local okR = sell and Shop.productFor(o) ~= nil
+				priceBtn(bar, nil, ROBUX .. " " .. commas(o.robux or 0), okR, nil, UDim.new(1, -14), 112).MouseButton1Click:Connect(function()
+					if okR then ShopUI.prompt(o) end
+				end)
+				rx = 14 + 112 + 8
+			end
+			if not m.coins then return c end
 			local have = Purse.of("brass")
 			local okB = have >= m.coins
-			priceBtn(bar, "brass", commas(m.coins), okB, if okB or have <= 0 then nil else "Need " .. commas(m.coins - have) .. " more", UDim.new(1, -14), 96).MouseButton1Click:Connect(function()
+			priceBtn(bar, "brass", commas(m.coins), okB, if okB or have <= 0 then nil else "Need " .. commas(m.coins - have) .. " more", UDim.new(1, -rx), 110).MouseButton1Click:Connect(function()
 				if not okB then ShopUI.tab("coins"); return end
 				local f = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
 				local r = f and f:FindFirstChild("Purchases")
@@ -856,11 +868,6 @@ return function(C: any): any
 						callout(string.upper(tostring(if ok and type(res) == "table" then res.why or "couldn't buy it" else "couldn't buy it")))
 					end
 				end)
-			end)
-		else
-			local okR = sell and Shop.productFor(o) ~= nil
-			priceBtn(bar, nil, ROBUX .. " " .. commas(o.robux or 0), okR, nil, UDim.new(1, -14), 112).MouseButton1Click:Connect(function()
-				if okR then ShopUI.prompt(o) end
 			end)
 		end
 		return c
@@ -905,6 +912,7 @@ return function(C: any): any
 	-- (owned changes the cards and INVENTORY's group; the moving previews stop when the shop shuts)
 	me:GetAttributeChangedSignal("HuntOwn"):Connect(function()
 		if S.open and S.tab == "containers" then pcall(X.boxes) end
+		if S.open and S.tab == "hunt" and X.v3fill then pcall(X.v3fill, "hunt") end
 		if S.open and S.tab == "inventory" then pcall(ShopUI.fillInventory) end
 	end)
 	me:GetAttributeChangedSignal("ShopOpen"):Connect(function()
@@ -975,5 +983,16 @@ return function(C: any): any
 		return v
 	end
 
+	-- (3 Dec 2026: the shop's V3 structure, ShopV3.luau: its tab row, wallet and pages, on these helpers)
+	do
+		local m = script.Parent:FindFirstChild("ShopV3")
+		if m and m:IsA("ModuleScript") then
+			local ok, V3 = pcall(require, m)
+			if ok and type(V3) == "table" and type(V3.build) == "function" then
+				local ok2, err = pcall(V3.build, C, X)
+				if not ok2 then warn("[jankfire] shop v3: " .. tostring(err)) end
+			end
+		end
+	end
 	return X
 end

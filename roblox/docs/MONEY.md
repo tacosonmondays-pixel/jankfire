@@ -40,7 +40,7 @@ the receipts follow it.
 permanently with robux and the upgraded versions are only robux push you can get with coins super push and punch are
 robux". In HOUSE HUNT only, `Shop.robuxFor` also lets Robux buy these unlocks (`Shop.MONEY.hunt`), each owned for good.
 See "HOUSE HUNT unlocks" below for the details.
-- MEDKIT, TASER, PROP GUN: coins each round, or Robux once to own.
+- MEDKIT, TASER, PROP GUN: coins each round, or own them with coins (a lot) or Robux (cheap; the prop gun high).
 - MEDKIT+, TASER+, PROP GUN+: Robux only.
 - PUSH: coins, once.
 - SUPER PUSH, PUNCH: Robux only.
@@ -442,12 +442,19 @@ still claim VIP from the shop (unchanged). With Robux on, GET VIP shows the pass
 
 The owner's one exception to THE ROBUX RULE (top of this file). The ids and prices are `Shop.MONEY.hunt`. The owner
 approved this table on 29 Nov ("Approve the table"); SUPER PUSH and PUNCH are the owner's own prices.
+On 3 Dec the owner approved new prices ("Approve the prices"), after "increase the price of the items to make sense, prop gun
+should be quite a lot of robux, the rest can be fairly cheap in terms of robux a lot in coins". The base items can now
+be owned with coins too (`coins`, bought through `Purchases.huntBuyCoins`). This deliberately breaks the "direct Robux
+≈ coins / 12" rule: 4,000 coins is about 333 Robux of coins, against 99 direct. All six products were re-priced on 3 Dec and
+read back.
 
 | Id | Item | How you get it | Price |
 |---|---|---|---|
-| `hunt_medkit`, `hunt_taser`, `hunt_propgun` | MEDKIT, TASER, PROP GUN | coins each round, or Robux once to own | **15 coins a round, or 59 Robux** |
-| `hunt_medkit_plus`, `hunt_taser_plus`, `hunt_propgun_plus` | the + versions (each includes its base) | Robux only | **159 each** |
-| `hunt_push` | PUSH | coins, once | **50 coins** |
+| `hunt_medkit`, `hunt_taser` | MEDKIT, TASER | coins each round, or own them with coins or Robux | **25 coins a round; own: 4,000 coins or 99 Robux** |
+| `hunt_propgun` | PROP GUN | coins each round, or own it with coins or Robux | **75 coins a round; own: 12,000 coins or 799 Robux** |
+| `hunt_medkit_plus`, `hunt_taser_plus` | MEDKIT+, TASER+ (each includes its base) | Robux only | **199** |
+| `hunt_propgun_plus` | PROP GUN+ (includes the prop gun) | Robux only | **1,299** |
+| `hunt_push` | PUSH | coins, once | **250 coins** |
 | `hunt_superpush` | SUPER PUSH | Robux only | **1,999** (the owner's price) |
 | `hunt_punch` | PUNCH | Robux only | **2,400** (the owner's price, not rounded to a 9) |
 
@@ -785,12 +792,12 @@ against `GetProductInfo`: 113 of the 115 match the code; the two weapon bundles 
 | `deal:epic:35` | Deal: Epic Skin, 35% Off | 99 | 3733204068 |
 | `deal:legendary:35` | Deal: Legendary Skin, 35% Off | 259 | 3733204169 |
 | `deal:legendary:40` | Deal: Legendary Skin, 40% Off | 239 | 3733204190 |
-| `hunt_medkit` | House Hunt: Medkit | 59 | 3737602949 |
-| `hunt_taser` | House Hunt: Taser | 59 | 3737602961 |
-| `hunt_propgun` | House Hunt: Prop Gun | 59 | 3737602973 |
-| `hunt_medkit_plus` | House Hunt: Medkit+ | 159 | 3737603034 |
-| `hunt_taser_plus` | House Hunt: Taser+ | 159 | 3737603043 |
-| `hunt_propgun_plus` | House Hunt: Prop Gun+ | 159 | 3737603055 |
+| `hunt_medkit` | House Hunt: Medkit | 99 | 3737602949 |
+| `hunt_taser` | House Hunt: Taser | 99 | 3737602961 |
+| `hunt_propgun` | House Hunt: Prop Gun | 799 | 3737602973 |
+| `hunt_medkit_plus` | House Hunt: Medkit+ | 199 | 3737603034 |
+| `hunt_taser_plus` | House Hunt: Taser+ | 199 | 3737603043 |
+| `hunt_propgun_plus` | House Hunt: Prop Gun+ | 1,299 | 3737603055 |
 | `hunt_superpush` | House Hunt: Super Push | 1,999 | 3737603063 |
 | `hunt_punch` | House Hunt: Punch | 2,400 | 3737603077 |
 | `weapon:minigun` | Minigun | 249 | 3733204206 |

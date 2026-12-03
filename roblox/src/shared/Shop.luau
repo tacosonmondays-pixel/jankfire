@@ -1165,15 +1165,17 @@ Shop.byId.vipgift = Shop.vipGift
 -- HuntOwn), and the Robux ones are giftable like a skin. per row: robux = its developer product's price (Shop.PRODUCTS
 -- [id]), coins = a one-time coin unlock, perRound = the coins a round HOUSE HUNT takes to use it without owning it (the
 -- hunt-mode session's side), base = the item a "+" one includes. a price still nil waits for the owner's yes: not sold.
--- (the owner approved this table, 29 Nov: "Approve the table")
+-- (the owner approved this table, 29 Nov: "Approve the table"; then 3 Dec, "Approve the prices": the owner's "increase the
+-- price of the items to make sense, prop gun should be quite a lot of robux, the rest can be fairly cheap in terms of
+-- robux a lot in coins": the base items own-for-good for coins too, a lot of them)
 Shop.MONEY.hunt = {
-	hunt_medkit = { name = "MEDKIT", perRound = 15, robux = 59 },
-	hunt_taser = { name = "TASER", perRound = 15, robux = 59 },
-	hunt_propgun = { name = "PROP GUN", perRound = 15, robux = 59 },
-	hunt_medkit_plus = { name = "MEDKIT+", base = "hunt_medkit", robux = 159 },
-	hunt_taser_plus = { name = "TASER+", base = "hunt_taser", robux = 159 },
-	hunt_propgun_plus = { name = "PROP GUN+", base = "hunt_propgun", robux = 159 },
-	hunt_push = { name = "PUSH", coins = 50 },
+	hunt_medkit = { name = "MEDKIT", perRound = 25, robux = 99, coins = 4000 },
+	hunt_taser = { name = "TASER", perRound = 25, robux = 99, coins = 4000 },
+	hunt_propgun = { name = "PROP GUN", perRound = 75, robux = 799, coins = 12000 },
+	hunt_medkit_plus = { name = "MEDKIT+", base = "hunt_medkit", robux = 199 },
+	hunt_taser_plus = { name = "TASER+", base = "hunt_taser", robux = 199 },
+	hunt_propgun_plus = { name = "PROP GUN+", base = "hunt_propgun", robux = 1299 },
+	hunt_push = { name = "PUSH", coins = 250 },
 	hunt_superpush = { name = "SUPER PUSH", robux = 1999 }, -- (the owner's price)
 	hunt_punch = { name = "PUNCH", robux = 2400 }, -- (the owner's price, not rounded to a 9)
 } :: { [string]: any }
