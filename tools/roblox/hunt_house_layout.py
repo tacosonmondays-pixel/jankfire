@@ -131,7 +131,7 @@ door('coats', 'int', 'z', 4, -9, -3, 'G', 'a1', 1, rooms=('passage', 'coats'))
 # ---------------------------------------------------------------- upper floor, outside
 W_('x', 40, 42, X0, X1, 'U', 13, [WIN(-52, -42), WIN(-30, -20), WIN(-4, 4), WIN(22, 32), WIN(40, 50)], 'siding', ext=True)
 W_('x', -42, -40, X0, X1, 'U', 13, [WIN(-52, -42), WIN(-30, -20), WIN(-4, 4, 'frost', 5.5), D(26, 32, 'balc', DOOR_H), WIN(40, 50)], 'siding', ext=True)
-W_('z', -60, -58, Z0 + 2, Z1 - 2, 'U', 13, [WIN(33, 38), WIN(-2, 4, 'frost', 5.5), WIN(-38, -30)], 'siding', ext=True)
+W_('z', -60, -58, Z0 + 2, Z1 - 2, 'U', 13, [WIN(33, 38), WIN(5.2, 8.4, 'frost', 5.5), WIN(-38, -30)], 'siding', ext=True)   # (3 Dec: the ensuite's frosted window north of the vanity's mirror, which clipped it)
 W_('z', 58, 60, Z0 + 2, Z1 - 2, 'U', 13, [WIN(34, 39), WIN(0, 6), WIN(-30, -22)], 'siding', ext=True)
 door('balcony', 'back', 'x', -41, 26, 32, 'U', 'a1', -1)   # (28 Nov: a1, swung in it met the sofa's end)
 
@@ -184,6 +184,10 @@ for k in range(3, 14):
 # (29 Nov, the owner: "can you fill the wall where the staircase is?") the stair's back end closed: a plaster wall
 # under the top step, floor to the landing, so the treads' undersides don't show from the hall
 W_('x', STAIR_TOP - 0.5, STAIR_TOP, 4.0, 12.0, 'G', 12, [], 'plaster')
+# (3 Dec, the owner: "fix fix fix": the open space under the landing beside the stair, x 4..12 z 4..11.3, was a bare
+# nook off the hall) a closet now: a wall in line with the stair's side wall (x 3.5..4.0) and a door, a hiding spot
+W_('z', 3.5, 4.0, 4.0, STAIR_TOP - 0.5, 'G', 12, [D(4.6, 10.4)], 'plaster')
+door('understair', 'int', 'z', 3.75, 4.6, 10.4, 'G', 'a0', -1, rooms=('entry', 'understair'))
 # the stair's balustrade (solid, 3.4 over the step line) and the gallery's round the hole
 for k in range(1, 14, 2):
     z_hi, z_lo = STAIR_BOTTOM - 1.4 * (k - 1), max(STAIR_TOP, STAIR_BOTTOM - 1.4 * (k + 1))
@@ -428,7 +432,7 @@ F('plant', -16, -3)
 # ---------------------------------------------------------------- the hall (x -12..12, z 4..40) and the middle
 F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 35.5, y=1.5, turn=1)   # (28 Nov: off the moved dining arch's way)
 F('rugsmall', -2, 24, turn=1)
-F('toilet', -9.5, -10.8, turn=1); F('basin', -10.5, 1, turn=1)
+F('toilet', -9.5, -10.3, turn=1); F('basin', -10.5, 1, turn=1)   # (3 Dec: props3's bigger toilet, 3.2 wide, clear of the south wall)
 F('coatrack', 11.2, -3, y=1.5, turn=3)
 # ---------------------------------------------------------------- the back hall (x -12..12, z -40..-13)
 F('bench', -10.5, -30, turn=1); F('coatrack', -11.4, -36, y=1.5, turn=1)
@@ -475,9 +479,10 @@ F('dresser', -35, 38.2, y=U0, turn=2)
 F('armchair', -31, 30, y=U0, turn=3)   # (29 Nov, facing: at the bed's foot, 6 studs off, not 17 across the room)
 F('rug', -38, 24, y=U0, turn=1)
 # the main bedroom's bathroom (x -58..-36, z -8..9)
-F('bathtub', -47, -4.5, y=U0, turn=1); F('vanity', -56, 3, y=U0, turn=1); F('toilet', -38.5, 5.5, y=U0, turn=2)
+F('bathtub', -46.4, -4.5, y=U0, turn=1); F('vanity', -56, 1.4, y=U0, turn=1); F('toilet', -38.5, 5.5, y=U0, turn=2)   # (3 Dec, the owner: the vanity "super wide and against" things, its mirror in the window: props3's 7-wide vanity south of the moved window, the tub 0.6 east to clear it)
 # the walk-in closet (x -35..-13, z -8..9)
 F('shoeisland', -24, -1.0, y=U0, turn=1); F('rail', -24, -7, y=U0, turn=0); F('rail', -34, 0.5, y=U0, turn=1)
+F('dresser', -14.75, 2.0, y=U0, turn=3)   # (3 Dec: "super empty": a dresser on the east wall, clear of the door's swing)
 # the kids' room (x -58..-13, z -40..-9)
 F('bunk', -53.9, -17, y=U0, turn=0)
 F('desk', -36, -37, y=U0, turn=0); F('officechair', -36, -32.5, y=U0, turn=2)   # (29 Nov, facing: the chair to its desk)
@@ -486,6 +491,10 @@ F('bookcase', -15.4, -32, y=U0, turn=3)
 F('rugsmall', -38, -22, y=U0); F('beanbag', -28, -14, y=U0, turn=2)   # (29 Nov, facing: into the room, not the wall)
 # the landing (x -12..12, z -23..40 round the stairwell)
 F('bookcase', -10.7, 34, y=U0, turn=1); F('armchair', -3.5, 34, y=U0, turn=3)   # (29 Nov, facing: the reading chair faces the bookcase, 2.5 off its front); F('plant', 9.5, 31.0, y=U0)   # (27 Nov: out of the guest room door's way)
+# (3 Dec, the owner: "some rooms are super empty") the landing's long walls: a sideboard under its picture, a plant, a
+# rug by the bathroom, a bench between the study's and the playroom's doors
+F('sideboard', -10.5, 6, y=U0, turn=1); F('plant', -10.0, -12, y=U0); F('rugsmall', -2, -6, y=U0)
+F('bench', 10.5, -10, y=U0, turn=3)
 # the guest room (x 13..58, z 12..40)
 F('beddouble', 49.5, 26, y=U0, turn=3)                  # its head on the east wall
 F('nightstand', 56.4, 18.5, y=U0, turn=3); F('nightstand', 56.4, 33.5, y=U0, turn=3)
@@ -709,7 +718,7 @@ def facing():
             continue
         if kind in FRONT_OPEN:
             hit = None
-            for out in (0.6, 1.2, 2.0):
+            for out in ((0.6, 1.2) if kind == 'toilet' else (0.6, 1.2, 2.0)):   # (3 Dec: a toilet needs knee room, the WC is 7.5 across)
                 for k in (-0.3, 0.0, 0.3):
                     x, z = ex + dx * out + px * sx * k, ez + dz * out + pz * sx * k
                     for b in boxes_at(x, y, z, 0.25, 0.4, 4.0):

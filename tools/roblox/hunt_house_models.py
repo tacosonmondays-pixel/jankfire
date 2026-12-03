@@ -455,7 +455,7 @@ def wall_art():
         (-13.0, 6.6, -32.0, 'x', -1, 6.0, 4.0, ('b7a58a', '7c8a86')),               # family room, the hall wall
         (-12.0, 6.8, 36.0, 'x', +1, 3.6, 4.6, ('9aa3a6', 'c2b39a', '8a7d6f')),       # hall, over the bench
         (-12.0, 19.6, 6.0, 'x', +1, 5.0, 3.6, ('a8b0a2', 'c6b8a2')),                 # the landing
-        (-58.0, 23.2, 24.0, 'x', +1, 9.0, 2.2, ('9aa3a6', 'b9ad9a', '8a8f96')),      # over the main bed
+        (-58.0, 21.4, 24.0, 'x', +1, 9.0, 2.2, ('9aa3a6', 'b9ad9a', '8a8f96')),      # over the main bed (3 Dec, the owner: it clipped the ceiling: its top under the cornice at 24)
         (13.0, 20.0, 7.0, 'x', +1, 5.0, 3.4, ('8a9a8c', 'b7a58a')),                 # the study, by its door
     ]
     for (x, y, z, ax, s, w, h, bands) in ART:
@@ -468,8 +468,8 @@ def wall_art():
         for i, c in enumerate(bands):
             bx(c, -w / 2, y - h / 2 + i * bh, 0.3, w / 2, y - h / 2 + (i + 1) * bh, 0.38, 0.02)
     # the dining room's mirror over the sideboard (the east wall, facing west)
-    K.B('hh_trim', WALNUT, 57.6, 6.6, 17.0, 58.0, 11.4, 27.0, bev=0.15)
-    K.B('hh_trim', 'c9d2d6', 57.45, 7.0, 17.4, 57.65, 11.0, 26.6, bev=0.04)
+    K.B('hh_trim', WALNUT, 57.6, 5.8, 17.0, 58.0, 10.6, 27.0, bev=0.15)               # (3 Dec: under the cornice at 11)
+    K.B('hh_trim', 'c9d2d6', 57.45, 6.2, 17.4, 57.65, 10.2, 26.6, bev=0.04)
 
 def door_frames():
     for (x0, y0, z0, x1, y1, z1, kind) in L.OPENS:
@@ -527,8 +527,10 @@ def stair():
     M = Tr(4.0, 0, 0) @ Ry(-math.pi / 2)
     K.plate('hh_stair', PLASTER, [(u, v) for (u, v) in tri], 0.5, M, bev=0.06)
     def yn(z): return (SB - z) / run
-    panel = [(SB - 0.8, yn(SB - 0.8) + 0.3), (ST, 13.3), (ST, 16.3), (SB - 0.8, yn(SB - 0.8) + 3.3)]
-    K.plate('hh_stair', TRIM, panel, 0.45, Tr(3.98, 0, 0) @ Ry(-math.pi / 2), bev=0.08)
+    # (3 Dec, the owner: "the railings under the stairs aren't flush and it looks messy") the balustrade panel in the
+    # same plane as the wall under the stair (x 3.5..4.0), its bottom on the step line where that wall's top is
+    panel = [(SB - 0.8, yn(SB - 0.8)), (ST, 13.0), (ST, 16.3), (SB - 0.8, yn(SB - 0.8) + 3.3)]
+    K.plate('hh_stair', TRIM, panel, 0.5, Tr(4.0, 0, 0) @ Ry(-math.pi / 2), bev=0.04)
     rail = [(SB - 0.4, yn(SB - 0.4) + 3.2), (ST, 16.2), (ST, 16.85), (SB - 0.4, yn(SB - 0.4) + 3.85)]
     K.plate('hh_stair', WALNUT, rail, 0.8, Tr(4.15, 0, 0) @ Ry(-math.pi / 2), bev=0.15)
     # the newels: at the foot, at the top, and the gallery's corners
