@@ -116,18 +116,30 @@ local function build(focus: string?)
 	x.MouseButton1Click:Connect(HuntLoadout.close)
 
 	-- ITEM
-	-- (3 Dec, the owner: "select MULTIPLE items to bring") up to HuntConfig.PICKS.most; a tap toggles one in or out
-	local most = (HC.PICKS and HC.PICKS.most) or 2
-	text(panel, ("ITEMS  %d"):format(most), 14, SOFT, FONT_B, { Position = UDim2.fromOffset(0, 48) })
+	-- (3 Dec, the owner: "you can bring in as many of the items that you purchased") owned ones are all in (a tap leaves
+	-- one out: HuntSkip), the FREE picks keep HuntConfig.PICKS.freeMost, rented ones as many as you can pay for; the
+	-- server (HuntItems.setLoadout) keeps it, this only shows it at once
+	local freeMost = (HC.PICKS and (HC.PICKS.freeMost or HC.PICKS.most)) or 2
+	text(panel, ("ITEMS  ·  FREE %d"):format(freeMost), 14, SOFT, FONT_B, { Position = UDim2.fromOffset(0, 48) })
+	local function isFree(id: string): boolean return not (SH.items and SH.items[id]) end
+	local function ownsItem(id: string): boolean
+		local own = SH.items and SH.items[id]
+		return own ~= nil and shopOn == true and HC.ownsAttr(me, own, true)
+	end
+	local function listOf(attr: string): { string }
+		local out = {}
+		for x in string.gmatch(tostring(me:GetAttribute(attr) or ""), "[^,]+") do table.insert(out, x) end
+		return out
+	end
 	local grid = new("Frame", { Name = "Items", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, 0, 0, 208) }, panel)
 	new("UIGridLayout", { CellSize = UDim2.fromOffset(182, 96), CellPadding = UDim2.fromOffset(10, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 	local tiles: { [string]: { stroke: UIStroke, tick: GuiObject } } = {}
 	local function mark()
-		local cur = tostring(me:GetAttribute("HuntChoice") or "")
-		local set = {}
-		for id in string.gmatch(cur, "[^,]+") do set[id] = true end
+		local set, out = {}, {}
+		for _, id in listOf("HuntChoice") do set[id] = true end
+		for _, id in listOf("HuntSkip") do out[id] = true end
 		for id, t in tiles do
-			local on = set[id] == true
+			local on = if ownsItem(id) then not out[id] else set[id] == true
 			t.stroke.Color = if on then ACCENT else Color3.fromRGB(56, 56, 70)
 			t.stroke.Thickness = if on then 2.5 else 1
 			t.tick.Visible = on
@@ -170,20 +182,34 @@ local function build(focus: string?)
 		local id = it.id
 		t.MouseButton1Click:Connect(function()
 			-- (at once here, the same way the server does it; the server keeps it)
-			local list = {}
-			for x in string.gmatch(tostring(me:GetAttribute("HuntChoice") or ""), "[^,]+") do table.insert(list, x) end
-			local at = table.find(list, id)
-			if at then table.remove(list, at) else
-				table.insert(list, id)
-				while #list > most do table.remove(list, 1) end
+			if ownsItem(id) then
+				local sk = listOf("HuntSkip")
+				local at = table.find(sk, id)
+				if at then table.remove(sk, at) else table.insert(sk, id) end
+				table.sort(sk)
+				me:SetAttribute("HuntSkip", if #sk > 0 then table.concat(sk, ",") else nil)
+			else
+				local list = listOf("HuntChoice")
+				local at = table.find(list, id)
+				if at then table.remove(list, at) else
+					table.insert(list, id)
+					if isFree(id) then
+						local frees = 0
+						for _, x in list do if isFree(x) then frees += 1 end end
+						while frees > freeMost do
+							for i, x in list do if isFree(x) then table.remove(list, i); frees -= 1; break end end
+						end
+					end
+				end
+				me:SetAttribute("HuntChoice", if #list > 0 then table.concat(list, ",") else nil)
 			end
-			me:SetAttribute("HuntChoice", if #list > 0 then table.concat(list, ",") else nil)
 			Remote:FireServer("loadout", id)
 			mark()
 		end)
 	end
 	mark()
 	table.insert(conns, me:GetAttributeChangedSignal("HuntChoice"):Connect(mark))
+	table.insert(conns, me:GetAttributeChangedSignal("HuntSkip"):Connect(mark))
 
 	-- MOVES
 	text(panel, "MOVES", 14, SOFT, FONT_B, { Position = UDim2.fromOffset(0, 296) })

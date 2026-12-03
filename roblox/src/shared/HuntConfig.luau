@@ -284,6 +284,9 @@ H.PICKS = {
 	-- is chosen in the lobby's HOUSE HUNT loadout (client/HuntLoadout) and given when the round starts; no tables in a round
 	preMatch = true,
 	most = 2, -- (3 Dec, the owner: "select MULTIPLE items to bring": this many, the survivor's two slots)
+	-- (3 Dec, the owner: "you can bring in as many of the items that you purchased": owned ones all come along; the FREE
+	-- picks keep this cap; rented ones (coins a round) as many as you can pay for)
+	freeMost = 2,
 	-- (main on v1545: big things you can tell apart, on short tables) the kit table at tableScale, two items a table at
 	-- itemScale (an item's own scale / yaw on top), gap studs between tables
 	tableScale = 0.7, itemScale = 1.6, gap = 2.6,

@@ -949,22 +949,63 @@ end
 -- stops before its hunt); nothing chosen, bandages
 -- (3 Dec, the owner: "select MULTIPLE items to bring") up to HuntConfig.PICKS.most of them: a pick toggles in or out
 -- (the oldest goes when it's full); the player's attribute HuntChoice lists them, "id,id"
+-- (3 Dec, the owner: "you can bring in as many of the items that you purchased into house hunt!") every item you own
+-- for good comes along each round (a tap in the loadout leaves one out: HuntSkip); the FREE picks (bandages, the bat,
+-- the spray, the bear trap) keep a cap, HuntConfig.PICKS.freeMost; a paid one you don't own is rented for the round
+-- (its coins at the start), as many as you can pay for. HuntChoice lists the free and rented picks, "id,id"
 local choice: { [Player]: { string } } = {}
+local skip: { [Player]: { [string]: boolean } } = {}
+local function isFree(id: string): boolean return not (SH.items and SH.items[id]) end
+local function ownsItem(p: Player, id: string): boolean
+	local own = SH.items and SH.items[id]
+	return own ~= nil and HC.shopOn() and HuntItems.owns(p, own)
+end
+local function publishChoice(p: Player)
+	local list = choice[p] or {}
+	p:SetAttribute("HuntChoice", if #list > 0 then table.concat(list, ",") else nil)
+	local sk = {}
+	for id, v in (skip[p] or {}) do if v then table.insert(sk, id) end end
+	table.sort(sk)
+	p:SetAttribute("HuntSkip", if #sk > 0 then table.concat(sk, ",") else nil)
+end
 function HuntItems.setLoadout(p: Player, id: any): boolean
 	if type(id) ~= "string" or not PICK[id] then return false end
+	if ownsItem(p, id) then
+		-- (owned: in by default; a tap leaves it out, another brings it back)
+		skip[p] = skip[p] or {}
+		skip[p][id] = not skip[p][id] or nil
+		publishChoice(p)
+		return true
+	end
 	local list = choice[p] or {}
 	local at = table.find(list, id)
 	if at then
 		table.remove(list, at)
 	else
 		table.insert(list, id)
-		while #list > (HC.PICKS.most or 2) do table.remove(list, 1) end
+		if isFree(id) then
+			-- (the free cap: the oldest free pick goes)
+			local frees = 0
+			for _, x in list do if isFree(x) then frees += 1 end end
+			while frees > (HC.PICKS.freeMost or 2) do
+				for i, x in list do if isFree(x) then table.remove(list, i); frees -= 1; break end end
+			end
+		end
 	end
 	choice[p] = list
-	p:SetAttribute("HuntChoice", if #list > 0 then table.concat(list, ",") else nil)
+	publishChoice(p)
 	return true
 end
-Players.PlayerRemoving:Connect(function(p: Player) choice[p] = nil end)
+-- the round's kit for p: every owned item not left out, then the free and rented picks
+local function kitOf(p: Player): { string }
+	local out = {}
+	for _, it in (HC.PICKS and HC.PICKS.items or {}) do
+		if ownsItem(p, it.id) and not (skip[p] and skip[p][it.id]) then table.insert(out, it.id) end
+	end
+	for _, id in (choice[p] or {}) do if not table.find(out, id) then table.insert(out, id) end end
+	return out
+end
+Players.PlayerRemoving:Connect(function(p: Player) choice[p] = nil; skip[p] = nil end)
 -- (Studio tests) forget p's pick this round, so a test can take every one in one hide
 function HuntItems.testRepick(p: Player): string
 	local s = st[p]
@@ -1037,7 +1078,7 @@ function HuntItems.onStart(g: any)
 		-- (29 Nov) each survivor gets the item they chose in the lobby (bandages if none, or if its coins aren't there)
 		for _, m in g.members do
 			if m.p and m.role == "hider" then
-				local list = choice[m.p] or {}
+				local list = kitOf(m.p)
 				local got = 0
 				for _, want in list do
 					local s = st[m.p]
