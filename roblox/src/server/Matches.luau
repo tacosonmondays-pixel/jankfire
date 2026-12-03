@@ -536,7 +536,7 @@ local function spawnSpot(m: Match, p: Player, team: number, root: BasePart?, hum
 	return if look.Magnitude > 1e-3 then CFrame.lookAt(pos, pos + look.Unit) else CFrame.new(pos)
 end
 local function holdSpawns(m: Match, round: number)
-	local held: { [BasePart]: boolean } = {}
+	local held: { [BasePart]: Player } = {}
 	local function live(): boolean return m.on and m.round == round and m.phase == "ready" end
 	each(m, function(p) p:SetAttribute("SpawnHold", true) end)
 	while live() do
@@ -555,12 +555,18 @@ local function holdSpawns(m: Match, round: number)
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
 			root.Anchored = true
-			held[root] = true
+			held[root] = p
 		end)
 		RunService.Heartbeat:Wait()
 	end
-	for root in held do
-		if root.Parent then root.AssemblyLinearVelocity = Vector3.zero; root.Anchored = false end
+	for root, who in held do
+		if root.Parent then
+			root.AssemblyLinearVelocity = Vector3.zero; root.Anchored = false
+			-- (3 Dec 2026, rubberbanding at GO: an anchored body has no network owner, and Roblox's own hand-back after the
+			-- let-go came late, so for a moment the server moved the body without Move's steering, which is on the client,
+			-- and snapped the first steps back. it goes straight back to its player)
+			if who.Parent then pcall(function() root:SetNetworkOwner(who) end) end
+		end
 	end
 	each(m, function(p) p:SetAttribute("SpawnHold", nil) end)
 end

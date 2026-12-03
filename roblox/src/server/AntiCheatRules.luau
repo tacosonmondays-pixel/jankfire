@@ -19,6 +19,13 @@ R.C = {
 	-- friend in the private preview was kicked for lag. off = every catch is still put back and written down, a full
 	-- ladder writes "would kick" and starts counting again. the owner's panel KICK button doesn't read this
 	KICK_MOVE = false,
+	-- the checks whose catch moves the body back while KICK_MOVE is off (3 Dec 2026, the owner: "sometimes the game
+	-- rubberbands your movement in standard gameplay when going too fast or colliding with something"). a put back IS a
+	-- rubberband, and the live log of 17-29 Nov had 209 of them on 8 preview players playing fair by every look: fly
+	-- 100 (climbs a few studs over their budget, falls slowed by a roof or a wall), stall 55 (one player 16 times in a
+	-- row), inside 28, teleport 11, speed 10, noclip 5. the others are written down as a flag with their numbers (the
+	-- panel shows them), to tune their thresholds on. KICK_MOVE on = every check puts back again
+	PUT_BACK = { teleport = true, noclip = true } :: { [string]: boolean },
 	-- ------------------------------------------------------------------ movement
 	SAMPLE = 0.1, -- s between the server's looks at each body
 	GRAV = 26 * S, -- Workspace.Gravity (Config.grav)

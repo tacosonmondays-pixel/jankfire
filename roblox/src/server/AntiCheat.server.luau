@@ -438,6 +438,9 @@ end
 -- a catch: put back (to `to`), points, maybe a kick. soft = only written down (the server isn't sure)
 local function caught(p: Player, s: St, kind: string, info: string, to: Vector3?, soft: boolean?)
 	info ..= netInfo(p, s)
+	-- (3 Dec 2026, rubberbanding: while movement kicks are off only C.PUT_BACK's checks move a body back; the rest are
+	-- flags. AntiCheatRules has the live log's numbers)
+	if not soft and not C.KICK_MOVE and not C.PUT_BACK[kind] then soft = true end
 	if soft then
 		verdict(s, kind, info, "flag")
 		if now() - (s.flagT[kind] or -math.huge) > 20 then
