@@ -37,6 +37,8 @@ local MUTED = Color3.fromRGB(160, 160, 178)
 local DIM = Color3.fromRGB(112, 112, 130)
 local INK = Color3.fromRGB(26, 27, 36)
 local LAV = Color3.fromRGB(181, 138, 255)
+-- one row height and one gap for the party column, the grid and the header (3 Dec 2026, the critic: the columns drifted)
+local ROW, GAP = 80, 10
 local function bs(w: Enum.FontWeight): Font return Font.new("rbxasset://fonts/families/BuilderSans.json", w) end
 local F_NAME = bs(Enum.FontWeight.ExtraBold)
 local F_BOLD = bs(Enum.FontWeight.Bold)
@@ -77,25 +79,32 @@ end
 local function glyph(parent: Instance, kind: string?, x: number, y: number, s: number): Frame?
 	if kind ~= "pc" and kind ~= "pad" and kind ~= "phone" and kind ~= "console" and kind ~= "vr" then return nil end
 	local g = new("Frame", { Name = "Glyph", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(s * 1.2, s) }, parent)
+	-- (3 Dec 2026, the panel's critic: thin outlines read as a stock icon set, and the old pad read as a battery. all
+	-- three are solid silhouettes now, like the game's other small icons)
 	local c = Color3.fromRGB(206, 206, 220)
+	local function bar(px: number, py: number, w: number, h: number, col: Color3, r: number?): Frame
+		local f = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = col, Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(w, h) }, g)
+		if r then T.corner(f, r) end
+		return f
+	end
 	if kind == "pad" or kind == "console" then
-		local b = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, Position = UDim2.fromOffset(0, s * 0.2), Size = UDim2.fromOffset(s * 1.2, s * 0.62) }, g)
-		T.corner(b, math.floor(s * 0.3))
-		for _, dx in { 0.22, 0.78 } do
-			local d = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = INK, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(dx, 0.48), Size = UDim2.fromOffset(s * 0.2, s * 0.2) }, b)
-			T.corner(d, 99)
-		end
+		-- a controller: the body, two grips hanging below it, a dark cross on the left and two dark buttons on the right
+		bar(0, s * 0.16, s * 1.2, s * 0.52, c, math.floor(s * 0.24))
+		bar(s * 0.02, s * 0.4, s * 0.44, s * 0.5, c, 99)
+		bar(s * 0.74, s * 0.4, s * 0.44, s * 0.5, c, 99)
+		bar(s * 0.17, s * 0.38, s * 0.3, math.max(1, s * 0.09), INK)
+		bar(s * 0.275, s * 0.275, math.max(1, s * 0.09), s * 0.3, INK)
+		bar(s * 0.8, s * 0.3, s * 0.12, s * 0.12, INK, 99)
+		bar(s * 0.92, s * 0.44, s * 0.12, s * 0.12, INK, 99)
 	elseif kind == "phone" then
-		local b = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(s * 0.32, 0), Size = UDim2.fromOffset(s * 0.56, s) }, g)
-		T.corner(b, math.floor(s * 0.12))
-		new("UIStroke", { Color = c, Thickness = math.max(1, s * 0.11) }, b)
-		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(s * 0.18, math.max(1, s * 0.08)) }, b)
+		-- a phone: a solid slab with a dark speaker slot near the top
+		bar(s * 0.32, 0, s * 0.56, s, c, math.floor(s * 0.14))
+		bar(s * 0.5, s * 0.1, s * 0.2, math.max(1, s * 0.08), INK, 2)
 	else
-		local scr = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(s * 1.2, s * 0.7) }, g)
-		T.corner(scr, math.floor(s * 0.08))
-		new("UIStroke", { Color = c, Thickness = math.max(1, s * 0.11) }, scr)
-		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, s * 0.7), Size = UDim2.fromOffset(s * 0.16, s * 0.16) }, g)
-		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, s * 0.86), Size = UDim2.fromOffset(s * 0.6, math.max(1, s * 0.1)) }, g)
+		-- a PC: a solid screen on a neck and a foot
+		bar(0, 0, s * 1.2, s * 0.68, c, math.floor(s * 0.1))
+		bar(s * 0.52, s * 0.66, s * 0.16, s * 0.2, c)
+		bar(s * 0.3, s * 0.84, s * 0.6, math.max(1, s * 0.12), c, 2)
 	end
 	return g
 end
@@ -140,7 +149,9 @@ local gui = new("ScreenGui", { Name = "JankParty", ResetOnSpawn = false, IgnoreG
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false }, pg)
 local scaled = T.scaled(gui)
 local shade = new("TextButton", { Name = "Shade", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(10, 10, 16),
-	BackgroundTransparency = 0.38, Size = UDim2.fromScale(1, 1), Modal = true }, scaled) -- (Modal: the mouse is free in first person)
+	BackgroundTransparency = 0.26, Size = UDim2.fromScale(1, 1), Modal = true }, scaled) -- (Modal: the mouse is free in first person)
+-- (3 Dec 2026, the critics: signs and bodies behind the see-through cards fought the words. the cards stay as clear as
+-- the owner asked; the world behind them is dimmed more instead, 0.38 -> 0.26)
 local root = new("Frame", { Name = "Panel", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(980, 600) }, scaled)
 shade.MouseButton1Click:Connect(function() PartyUI.close() end)
@@ -170,13 +181,20 @@ local function slot(parent: Instance, y: number, w: number, h: number, m: any?, 
 	local f = new("Frame", { Name = if m then "Member" .. tostring(m.id) else "Open", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y),
 		Size = UDim2.fromOffset(w, h), BackgroundColor3 = INK }, parent)
 	T.corner(f, 8)
-	panelStyle(f, if m then nil else 0.7) -- (an open slot: clearer than a card)
+	panelStyle(f, if m then nil else 0.55) -- (an open slot: a little clearer than a card)
 	if not m then
 		local ring = new("Frame", { Name = "Plus", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, (h - 40) // 2), Size = UDim2.fromOffset(40, 40) }, f)
 		T.corner(ring, 99)
-		new("UIStroke", { Color = DIM, Thickness = 1.5 }, ring)
-		local p = text(ring, "Mark", "+", 20, DIM, F_NAME, Enum.TextXAlignment.Center); p.Size = UDim2.fromScale(1, 1)
-		local t = text(f, "Word", "Open slot", 13, DIM, F_BOLD); t.Position = UDim2.fromOffset(66, 0); t.Size = UDim2.new(1, -70, 1, 0)
+		new("UIStroke", { Color = MUTED, Thickness = 1.5 }, ring)
+		local p = text(ring, "Mark", "+", 20, MUTED, F_NAME, Enum.TextXAlignment.Center); p.Size = UDim2.fromScale(1, 1)
+		local t = text(f, "Word", "Open slot", 13, MUTED, F_BOLD); t.Position = UDim2.fromOffset(66, 0); t.Size = UDim2.new(1, -70, 1, 0)
+		-- (the + looks pressable, so it is: it goes to THIS SERVER and puts you in the search box)
+		local add = new("TextButton", { Name = "Add", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, f)
+		add.MouseButton1Click:Connect(function()
+			if S.tab ~= "all" then S.tab = "all"; PartyUI.refresh() end
+			local box = S.searchBox
+			if box and box.Parent then box:CaptureFocus() end
+		end)
 		return
 	end
 	local mine = m.id == me.UserId
@@ -186,8 +204,7 @@ local function slot(parent: Instance, y: number, w: number, h: number, m: any?, 
 		local nm2 = text(f, "Name", m.display or m.name or "?", 13, WHITE, F_NAME); nm2.Position = UDim2.fromOffset(50, 0); nm2.Size = UDim2.new(1, -56, 1, 0)
 		nm2.TextTruncate = Enum.TextTruncate.AtEnd
 		if m.leader then
-			local d = new("Frame", { Name = "Leader", BorderSizePixel = 0, Position = UDim2.fromOffset(36, 8), Size = UDim2.fromOffset(9, 9), Rotation = 45 }, f)
-			box(d, "purple")
+			local d = new("Frame", { Name = "Leader", BorderSizePixel = 0, BackgroundColor3 = LAV, Position = UDim2.fromOffset(36, 8), Size = UDim2.fromOffset(9, 9), Rotation = 45 }, f)
 		end
 		if not mine then
 			local hit = new("TextButton", { Name = "View", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, f)
@@ -196,23 +213,42 @@ local function slot(parent: Instance, y: number, w: number, h: number, m: any?, 
 		return
 	end
 	headshot(f, m.id, 44, 12, (h - 44) // 2, mine)
-	local nm = text(f, "Name", m.display or m.name or "?", 15, WHITE, F_NAME); nm.Position = UDim2.fromOffset(66, h // 2 - 19); nm.Size = UDim2.new(1, -150, 0, 18)
+	-- (the leader's own LEADER is a flat mark, not a button; the leader's MAKE LEADER and KICK on the others are buttons, so
+	-- the name leaves room for the wider one)
+	local nameW = if lead and not mine and not m.leader then -170 else -150
+	local nm = text(f, "Name", m.display or m.name or "?", 15, WHITE, F_NAME); nm.Position = UDim2.fromOffset(66, h // 2 - 19); nm.Size = UDim2.new(1, nameW, 0, 18)
 	nm.TextTruncate = Enum.TextTruncate.AtEnd
-	local hd = text(f, "Handle", "@" .. tostring(m.name or "?"), 11, MUTED, F_MED); hd.Position = UDim2.fromOffset(66, h // 2 + 1); hd.Size = UDim2.new(1, -150, 0, 14)
+	local hd = text(f, "Handle", "@" .. tostring(m.name or "?"), 11, MUTED, F_MED); hd.Position = UDim2.fromOffset(66, h // 2 + 1); hd.Size = UDim2.new(1, nameW, 0, 14)
 	hd.TextTruncate = Enum.TextTruncate.AtEnd
 	if m.leader then
-		local chip = new("Frame", { Name = "Leader", BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.fromOffset(60, 18) }, f)
+		local chip = new("Frame", { Name = "Leader", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.fromOffset(62, 18) }, f)
 		T.corner(chip, 4)
-		box(chip, "purple")
-		local t = text(chip, "Word", "LEADER", 10, WHITE, F_NAME, Enum.TextXAlignment.Center); t.Size = UDim2.fromScale(1, 1); t.ZIndex = 3
+		new("UIStroke", { Color = LAV, Thickness = 1, Transparency = 0.25 }, chip)
+		local t = text(chip, "Word", "LEADER", 10, LAV, F_NAME, Enum.TextXAlignment.Center); t.Size = UDim2.fromScale(1, 1); t.ZIndex = 3
 	elseif lead and not mine then
-		local l = button(f, "Lead", "LEAD", "dark", 52, 22, 10); l.AnchorPoint = Vector2.new(1, 0); l.Position = UDim2.new(1, -10, 0, 9)
+		local l = button(f, "Lead", "MAKE LEADER", "dark", 86, 24, 10); l.AnchorPoint = Vector2.new(1, 0); l.Position = UDim2.new(1, -10, 0, 9)
 		l.MouseButton1Click:Connect(function() task.spawn(ask, "promote", m.id) end)
-		local k = button(f, "Kick", "KICK", "dark", 52, 22, 10); k.AnchorPoint = Vector2.new(1, 1); k.Position = UDim2.new(1, -10, 1, -9)
-		k.MouseButton1Click:Connect(function() task.spawn(ask, "kick", m.id) end)
+		-- KICK is red and asks once more: the first tap turns it to SURE?, a second within 3 s kicks
+		local k = button(f, "Kick", "KICK", "dark", 86, 24, 10); k.AnchorPoint = Vector2.new(1, 1); k.Position = UDim2.new(1, -10, 1, -9)
+		local kl = k:FindFirstChild("Label") :: TextLabel?
+		local ks = k:FindFirstChild("KitEdge") :: UIStroke?
+		local RED = Color3.fromRGB(240, 110, 110)
+		if kl then kl.TextColor3 = RED end
+		if ks then ks.Color = RED; ks.Transparency = 0.45 end
+		local armed = 0
+		k.MouseButton1Click:Connect(function()
+			if os.clock() - armed > 3 then
+				armed = os.clock()
+				if kl then kl.Text = "SURE?" end
+				task.delay(3, function() if kl and kl.Parent and os.clock() - armed >= 3 then kl.Text = "KICK" end end)
+				return
+			end
+			armed = 0
+			task.spawn(ask, "kick", m.id)
+		end)
 	end
 	if not mine then
-		local hit = new("TextButton", { Name = "View", Text = "", BackgroundTransparency = 1, Size = UDim2.new(1, -72, 1, 0), ZIndex = 1 }, f)
+		local hit = new("TextButton", { Name = "View", Text = "", BackgroundTransparency = 1, Size = UDim2.new(1, -106, 1, 0), ZIndex = 1 }, f)
 		hit.MouseButton1Click:Connect(function() viewCard(m.id) end)
 	end
 end
@@ -228,10 +264,10 @@ local function card(parent: Instance, x: number, y: number, w: number, h: number
 	headshot(f, o.id, 46, 12, 10, false)
 	local nm = text(f, "Name", o.display or o.name or "?", 15, WHITE, F_NAME); nm.Position = UDim2.fromOffset(68, 9); nm.Size = UDim2.new(1, -100, 0, 18)
 	nm.TextTruncate = Enum.TextTruncate.AtEnd
-	glyph(f, o.device, w - 26, 12, 13) -- (their platform, top right)
+	glyph(f, o.device, w - 28, 12, 14) -- (their platform, top right)
 	local hd = text(f, "Handle", "@" .. tostring(o.name or "?"), 11, MUTED, F_MED); hd.Position = UDim2.fromOffset(68, 28); hd.Size = UDim2.new(1, -76, 0, 14)
 	hd.TextTruncate = Enum.TextTruncate.AtEnd
-	local by = h - 30
+	local by = h - 32
 	local function status(word: string, dot: Color3?)
 		local x0 = 68
 		if dot then
@@ -243,13 +279,15 @@ local function card(parent: Instance, x: number, y: number, w: number, h: number
 	end
 	if o.mine then status("In your party"); return end
 	if o.inMatch then status("In a match", Color3.fromRGB(232, 150, 70)); return end
-	local bw = math.min(66, (w - 80) // 2)
+	-- (3 Dec 2026, the critic: the buttons hung off their own edge. the pair now starts under the name and runs to the
+	-- card's right edge)
+	local bw = (w - 68 - 10 - 6) // 2
 	if o.far then
 		status("Other server")
 		if o.invited then
-			local s = button(f, "Sent", "SENT", "light", bw, 22, 10); s.AnchorPoint = Vector2.new(1, 0); s.Position = UDim2.new(1, -8, 0, by); s.BackgroundTransparency = 0.45
+			local s = button(f, "Sent", "SENT", "light", bw, 24, 11); s.AnchorPoint = Vector2.new(1, 0); s.Position = UDim2.new(1, -10, 0, by); s.BackgroundTransparency = 0.45
 		else
-			local iv = button(f, "Invite", "INVITE", "purple", bw, 22, 11); iv.AnchorPoint = Vector2.new(1, 0); iv.Position = UDim2.new(1, -8, 0, by)
+			local iv = button(f, "Invite", "INVITE", "purple", bw, 24, 12); iv.AnchorPoint = Vector2.new(1, 0); iv.Position = UDim2.new(1, -10, 0, by)
 			iv.MouseButton1Click:Connect(function()
 				task.spawn(function()
 					local r = ask("invitefar", o.id)
@@ -261,11 +299,11 @@ local function card(parent: Instance, x: number, y: number, w: number, h: number
 		return
 	end
 	-- 1V1 and INVITE (an invite out: SENT and its clock, a 1V1 sent: that button says so)
-	local duelB = button(f, "Duel", if o.invited and o.duel then "SENT" else "1V1", if o.invited and o.duel then "light" else "gold", bw, 22, 11)
-	duelB.AnchorPoint = Vector2.new(1, 0); duelB.Position = UDim2.new(1, -8 - bw - 6, 0, by)
+	local duelB = button(f, "Duel", if o.invited and o.duel then "SENT" else "1V1", if o.invited and o.duel then "light" else "gold", bw, 24, 12)
+	duelB.Position = UDim2.fromOffset(68, by)
 	local invB = button(f, "Invite", if o.invited and not o.duel then "SENT " .. clock(sent(o)) else "INVITE",
-		if o.invited and not o.duel then "light" else "purple", bw, 22, if o.invited and not o.duel then 10 else 11)
-	invB.AnchorPoint = Vector2.new(1, 0); invB.Position = UDim2.new(1, -8, 0, by)
+		if o.invited and not o.duel then "light" else "purple", bw, 24, if o.invited and not o.duel then 11 else 12)
+	invB.Position = UDim2.fromOffset(68 + bw + 6, by)
 	if o.invited then
 		duelB.BackgroundTransparency = if o.duel then 0.45 else duelB.BackgroundTransparency
 		invB.BackgroundTransparency = if o.duel then invB.BackgroundTransparency else 0.45
@@ -348,9 +386,9 @@ function PartyUI.refresh()
 		end
 		slotsY = 70
 	else
-		local sh = 74
-		for i = 1, PlayConfig.PARTY_MAX do slot(col, (i - 1) * (sh + 9), LW, sh, members[i], lead) end
-		slotsY = PlayConfig.PARTY_MAX * (sh + 9)
+		-- (the slots share the grid's row height and gap, ROW and GAP, so the two columns' rows line up)
+		for i = 1, PlayConfig.PARTY_MAX do slot(col, (i - 1) * (ROW + GAP), LW, ROW, members[i], lead) end
+		slotsY = PlayConfig.PARTY_MAX * (ROW + GAP)
 		if pt and #pt.members > 1 then
 			local lv = button(col, "LeaveParty", "LEAVE PARTY", "dark", LW, 38, 12); lv.Position = UDim2.fromOffset(0, slotsY + 4)
 			lv.MouseButton1Click:Connect(function() task.spawn(ask, "leaveparty") end)
@@ -367,39 +405,51 @@ function PartyUI.refresh()
 			Size = UDim2.fromOffset(16, 2), Rotation = r, ZIndex = closeB.ZIndex + 2 }, closeB)
 	end
 	closeB.MouseButton1Click:Connect(function() PartyUI.close() end)
-	local tabs = { { "all", "All", #here }, { "friends", "Friends", #friends }, { "hub", "This hub", #hub } }
-	local tw = { 84, 104, 104 }
-	local tabsW = tw[1] + tw[2] + tw[3] + 2 * 6
-	local searchW = math.max(120, RW - tabsW - 36 - 2 * 12)
+	-- (3 Dec 2026, the critics: ALL left out a friend in another server, so it's THIS SERVER now. the tabs are one width
+	-- with one gap, the header's gaps all GAP, the count sits on the word's own line, and the tab you're on is a lighter
+	-- panel with a lavender underline, not the purple of the INVITE buttons)
+	local tabs = { { "all", if narrow then "Server" else "This server", #here }, { "friends", "Friends", #friends },
+		{ "hub", if narrow then "Hub" else "This hub", #hub } }
+	local TW = math.clamp((RW - 36 - 4 * GAP - 140) // 3, 64, 116)
+	local tabsW = 3 * TW + 2 * GAP
+	local searchW = math.max(120, RW - tabsW - 36 - 2 * GAP)
 	local sb = new("Frame", { Name = "Search", BorderSizePixel = 0, Position = UDim2.fromOffset(RX, RY), Size = UDim2.fromOffset(searchW, 36), BackgroundColor3 = INK }, root)
 	T.corner(sb, 6)
 	panelStyle(sb)
-	local lens = new("Frame", { Name = "Lens", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(12, 12) }, sb)
+	local lens = new("Frame", { Name = "Lens", BackgroundTransparency = 1, Position = UDim2.fromOffset(13, 11), Size = UDim2.fromOffset(10, 10) }, sb)
 	T.corner(lens, 99)
-	new("UIStroke", { Color = MUTED, Thickness = 2 }, lens)
-	new("Frame", { Name = "Handle", BorderSizePixel = 0, BackgroundColor3 = MUTED, Position = UDim2.fromOffset(22, 22), Size = UDim2.fromOffset(6, 2), Rotation = 45 }, sb)
-	local tb = new("TextBox", { Name = "Box", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -44, 1, 0), Text = S.query,
+	new("UIStroke", { Color = DIM, Thickness = 1.5 }, lens)
+	new("Frame", { Name = "Handle", BorderSizePixel = 0, BackgroundColor3 = DIM, Position = UDim2.fromOffset(21, 21), Size = UDim2.fromOffset(5, 2), Rotation = 45 }, sb)
+	local tb = new("TextBox", { Name = "Box", BackgroundTransparency = 1, Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -42, 1, 0), Text = S.query,
 		PlaceholderText = "Search players", PlaceholderColor3 = DIM, TextColor3 = WHITE, FontFace = F_MED, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 		ClearTextOnFocus = false }, sb)
+	S.searchBox = tb
 	-- (typing redraws the grid only: the box keeps its focus)
 	tb:GetPropertyChangedSignal("Text"):Connect(function()
 		if tb.Text == S.query then return end
 		S.query = tb.Text
 		PartyUI.drawGrid()
 	end)
-	local tx = RX + searchW + 12
-	for i, t in tabs do
+	local tx = RX + searchW + GAP
+	for _, t in tabs do
 		local on = S.tab == t[1]
-		local b = new("TextButton", { Name = "Tab" .. t[2], AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(tx, RY), Size = UDim2.fromOffset(tw[i], 36), BackgroundColor3 = INK }, root)
+		-- (named by the tab's key: TabAll / TabFriends / TabHub, whatever its word)
+		local b = new("TextButton", { Name = "Tab" .. string.upper(string.sub(t[1], 1, 1)) .. string.sub(t[1], 2), AutoButtonColor = false, Text = "",
+			BorderSizePixel = 0, Position = UDim2.fromOffset(tx, RY), Size = UDim2.fromOffset(TW, 36), BackgroundColor3 = INK }, root)
 		T.corner(b, 6)
-		if on then box(b, "purple") else panelStyle(b) end
-		local w = text(b, "Word", t[2], 14, if on then WHITE else Color3.fromRGB(210, 210, 222), F_NAME, Enum.TextXAlignment.Right)
-		w.Size = UDim2.new(0.5, 6, 1, 0); w.ZIndex = 3
-		local c = text(b, "Count", tostring(t[3]), 11, if on then Color3.fromRGB(232, 222, 255) else MUTED, F_NAME); c.Position = UDim2.new(0.5, 10, 0, 1); c.Size = UDim2.new(0.5, -10, 1, 0); c.ZIndex = 3
+		panelStyle(b, if on then 0.12 else nil)
+		if on then
+			new("Frame", { Name = "Under", BorderSizePixel = 0, BackgroundColor3 = LAV, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3),
+				Size = UDim2.new(1, -24, 0, 2), ZIndex = 3 }, b)
+		end
+		local countHex = if on then "#E8DEFF" else "#A0A0B2"
+		local w = text(b, "Word", ("%s  <font color=\"%s\">%d</font>"):format(t[2], countHex, t[3]), 14, if on then WHITE else Color3.fromRGB(210, 210, 222),
+			F_NAME, Enum.TextXAlignment.Center)
+		w.RichText = true; w.Size = UDim2.fromScale(1, 1); w.ZIndex = 3
 		b.MouseButton1Click:Connect(function() S.tab = t[1]; PartyUI.refresh(); if t[1] == "friends" then task.spawn(PartyUI.fetchFriends) end end)
-		tx += tw[i] + 6
+		tx += TW + GAP
 	end
-	S.layout = { RX = RX, GY = RY + 48, RW = RW, H = H }
+	S.layout = { RX = RX, GY = RY + 46, RW = RW, H = H }
 	PartyUI.drawGrid()
 end
 
@@ -421,9 +471,9 @@ function PartyUI.drawGrid()
 	end
 	local RX, GY, RW, H = L.RX, L.GY, L.RW, L.H
 	local cols = if RW >= 640 then 3 elseif RW >= 420 then 2 else 1
-	local gap = 10
-	local cw = (RW - 8 - (cols - 1) * gap) // cols
-	local ch = 80
+	local gap = GAP
+	local cw = (RW - (cols - 1) * gap) // cols -- (the grid's right edge meets the close button's)
+	local ch = ROW
 	local rows = math.ceil(#shown / cols)
 	local sc = new("ScrollingFrame", { Name = "Grid", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(RX, GY),
 		Size = UDim2.fromOffset(RW, H - GY), CanvasSize = UDim2.fromOffset(0, rows * (ch + gap)), ScrollBarThickness = 3,

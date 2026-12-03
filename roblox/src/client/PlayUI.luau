@@ -71,6 +71,23 @@ local gui = new("ScreenGui", { Name = "JankPlay", ResetOnSpawn = false, IgnoreGu
 local scaled = T.scaled(gui)
 -- (a fake screen size for phone layout tests: the screen is laid out in a box that size, centred)
 local stage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, scaled)
+-- (3 Dec 2026, the party panel's critics: a "1V1 SENT" notice drew under the party panel (JankParty is 22, this screen
+-- 20). the notices and the invite pop-up live in a layer of their own above every menu now, JankPlayTop (24), laid out
+-- like the stage (fit). PadNav and QuickJoinUI look for the pop-up there first)
+local topGui = new("ScreenGui", { Name = "JankPlayTop", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 24,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = true }, pg)
+local topStage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, T.scaled(topGui))
+-- KitStyle (ui-mocks' shared look: see-through dark panels, glossy boxes) for the pop-up and the notices, as on the
+-- party panel; without it, the old plates
+local kitMod: any = false
+local function kit(): any
+	if kitMod == false then
+		kitMod = nil
+		local m = script.Parent:FindFirstChild("KitStyle")
+		if m and m:IsA("ModuleScript") then local ok, r = pcall(require, m); if ok then kitMod = r end end
+	end
+	return kitMod
+end
 
 local lobby = new("Frame", { Name = "Lobby", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, stage)
 -- soft dark edges so the panels read over the room, the middle left clear for the lineup
@@ -107,10 +124,19 @@ local bottom = new("Frame", { Name = "Bottom", BackgroundTransparency = 1, Ancho
 	Size = UDim2.fromOffset(480, 150) }, lobby)
 
 -- notices: a small plate under the top edge, gone after a moment
-local noteBox = T.plate(stage, "Notice", UDim2.new(0.5, 0, 0, 108), UDim2.fromOffset(360, 34))
+local noteBox = T.plate(topStage, "Notice", UDim2.new(0.5, 0, 0, 108), UDim2.fromOffset(360, 34))
 noteBox.AnchorPoint = Vector2.new(0.5, 0); noteBox.Visible = false; noteBox.ZIndex = 30
 local noteText = text(noteBox, "Text", "", 13, T.TEXT, T.FONT_BOLD, Enum.TextXAlignment.Center)
 noteText.Size = UDim2.fromScale(1, 1); noteText.ZIndex = 31
+do
+	local K = kit()
+	if K then
+		for _, c in noteBox:GetChildren() do if c:IsA("UIStroke") then c:Destroy() end end
+		K.panel(noteBox, { alpha = 0.18 })
+		noteText.TextColor3 = Color3.fromRGB(244, 244, 250)
+		if type(K.shadow) == "function" then K.shadow(noteText) end
+	end
+end
 local noteTok = 0
 notice = function(s: string)
 	noteTok += 1
@@ -143,6 +169,7 @@ local function fit()
 	else
 		stage.AnchorPoint = Vector2.zero; stage.Position = UDim2.new(); stage.Size = UDim2.fromScale(1, 1); stage.ClipsDescendants = false
 	end
+	topStage.AnchorPoint, topStage.Position, topStage.Size = stage.AnchorPoint, stage.Position, stage.Size -- (the notices' layer)
 	local c = L.compact
 	local pad = if c then 14 else 32
 	L.pad = pad
@@ -885,19 +912,75 @@ leaveB.MouseButton1Click:Connect(function()
 end)
 
 -- ------------------------------------------------------------------ the invite toast (anywhere but a match)
-local toastF = T.plate(stage, "Invite", UDim2.new(0.5, 0, 0, 24), UDim2.fromOffset(440, 78))
+-- (3 Dec 2026, the party panel's critics: the old light pop-up blended into the cream hub and didn't match the party
+-- screen. in KitStyle now: a dark see-through panel with a clear lavender rim, the sender's head on the left, the yes
+-- button glossy (gold for a 1V1, like the panel's 1V1; purple for an invite), NO / DECLINE a dark panel)
+local toastK = kit()
+local toastF = T.plate(topStage, "Invite", UDim2.new(0.5, 0, 0, 24), UDim2.fromOffset(if toastK then 480 else 440, 78))
 toastF.AnchorPoint = Vector2.new(0.5, 0); toastF.Visible = false; toastF.ZIndex = 40
-stroke(toastF, T.ACCENT, 0.5)
-local tHead = text(toastF, "Head", "", 15, T.TEXT, T.FONT_HEAVY); tHead.ZIndex = 41
-tHead.Position = UDim2.fromOffset(16, 10); tHead.Size = UDim2.new(1, -190, 0, 20); tHead.TextTruncate = Enum.TextTruncate.AtEnd
-local tSub = text(toastF, "Sub", "", 12, T.MUTED, T.FONT_BOLD); tSub.ZIndex = 41
-tSub.Position = UDim2.fromOffset(16, 34); tSub.Size = UDim2.new(1, -190, 0, 16)
-local tJoin = button(toastF, "Join", "JOIN", true, UDim2.fromOffset(78, 34), UDim2.new(1, -172, 0, 14)); tJoin.ZIndex = 41
-local tNo = button(toastF, "Decline", "DECLINE", false, UDim2.fromOffset(78, 34), UDim2.new(1, -88, 0, 14)); tNo.ZIndex = 41
-local tTrack = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = T.TRACK, Position = UDim2.new(0, 16, 1, -12), Size = UDim2.new(1, -32, 0, 3), ZIndex = 41 }, toastF)
+local TX = if toastK then 74 else 16
+if toastK then
+	for _, c in toastF:GetChildren() do if c:IsA("UIStroke") then c:Destroy() end end
+	toastK.panel(toastF, { alpha = 0.1 })
+	local e = toastF:FindFirstChild("KitEdge") :: UIStroke?
+	if e then e.Transparency = 0.3 end
+else
+	stroke(toastF, T.ACCENT, 0.5)
+end
+local tFrom = new("Frame", { Name = "From", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(70, 66, 96), Position = UDim2.fromOffset(14, 14),
+	Size = UDim2.fromOffset(46, 46), ZIndex = 41, Visible = toastK ~= nil }, toastF)
+T.corner(tFrom, 99)
+local tFace = new("ImageLabel", { Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 42, Image = "" }, tFrom)
+T.corner(tFace, 99)
+local tHead = text(toastF, "Head", "", 15, if toastK then Color3.fromRGB(244, 244, 250) else T.TEXT, T.FONT_HEAVY); tHead.ZIndex = 41
+tHead.Position = UDim2.fromOffset(TX, 13); tHead.Size = UDim2.new(1, -TX - 196, 0, 20); tHead.TextTruncate = Enum.TextTruncate.AtEnd
+local tSub = text(toastF, "Sub", "", 12, if toastK then Color3.fromRGB(176, 176, 194) else T.MUTED, T.FONT_BOLD); tSub.ZIndex = 41
+tSub.Position = UDim2.fromOffset(TX, 37); tSub.Size = UDim2.new(1, -TX - 196, 0, 16)
+local tJoin: TextButton, tNo: TextButton
+local tJoinL: any, tNoL: any
+if toastK then
+	-- (the label is a child, over the box's gloss band)
+	local function kb(name: string, label: string, x: number): (TextButton, TextLabel)
+		local b = new("TextButton", { Name = name, AutoButtonColor = false, BorderSizePixel = 0, Text = "", Size = UDim2.fromOffset(84, 36),
+			Position = UDim2.new(1, x, 0, 14), ZIndex = 41 }, toastF)
+		T.corner(b, 6)
+		local l = text(b, "Label", label, 13, Color3.fromRGB(244, 244, 250), T.FONT_HEAVY, Enum.TextXAlignment.Center)
+		l.Size = UDim2.fromScale(1, 1); l.ZIndex = 44
+		return b, l
+	end
+	tJoin, tJoinL = kb("Join", "JOIN", -186)
+	tNo, tNoL = kb("Decline", "DECLINE", -96)
+	toastK.box(tJoin, "purple")
+	toastK.panel(tNo, { alpha = 0.3 })
+	if type(toastK.shadow) == "function" then toastK.shadow(tHead); toastK.shadow(tNoL) end
+else
+	tJoin = button(toastF, "Join", "JOIN", true, UDim2.fromOffset(78, 34), UDim2.new(1, -172, 0, 14)); tJoin.ZIndex = 41
+	tNo = button(toastF, "Decline", "DECLINE", false, UDim2.fromOffset(78, 34), UDim2.new(1, -88, 0, 14)); tNo.ZIndex = 41
+	tJoinL, tNoL = tJoin, tNo
+end
+local tTrack = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = if toastK then Color3.fromRGB(58, 56, 76) else T.TRACK,
+	Position = UDim2.new(0, TX, 1, -10), Size = UDim2.new(1, -TX - 16, 0, 3), ZIndex = 41 }, toastF)
 T.corner(tTrack, 2)
-local tFill = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = T.ACCENT, Size = UDim2.fromScale(1, 1), ZIndex = 42 }, tTrack)
+local tFill = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = if toastK then Color3.fromRGB(181, 138, 255) else T.ACCENT, Size = UDim2.fromScale(1, 1), ZIndex = 42 }, tTrack)
 T.corner(tFill, 2)
+-- the yes button's colour and the sender's face follow the invite shown
+local tShown: any = nil
+local faces: { [number]: string } = {}
+local function toastFor(iv: any)
+	if tShown == iv then return end
+	tShown = iv
+	if not toastK then return end
+	toastK.box(tJoin, if iv.duel then "gold" else "purple")
+	tJoinL.TextColor3 = if iv.duel then Color3.fromRGB(26, 27, 36) else Color3.fromRGB(244, 244, 250)
+	local id = tonumber(iv.fromId) or 0
+	tFace.Image = faces[id] or ""
+	if id > 0 and not faces[id] then
+		task.spawn(function()
+			local ok, url = pcall(function() return Players:GetUserThumbnailAsync(id, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
+			if ok and type(url) == "string" then faces[id] = url; if tShown == iv then tFace.Image = url end end
+		end)
+	end
+end
 local function topInvite(): any
 	local best = nil
 	for _, iv in S.invites do if not best or iv.expires < best.expires then best = iv end end
@@ -1036,14 +1119,15 @@ RunService.Heartbeat:Connect(function(dt)
 			tSub.Text = "A PRIVATE 1V1  ·  THEIR MAP PICK"
 		elseif iv.far then
 			tHead.Text = string.upper(iv.fromName or "?") .. " INVITED YOU"
-			tSub.Text = "ANOTHER SERVER  ·  JOIN TAKES YOU THERE"
+			tSub.Text = "PLAYING IN ANOTHER SERVER"
 		else
 			tHead.Text = string.upper(iv.fromName or "?") .. " INVITED YOU"
 			tSub.Text = ("%s %s  ·  PARTY OF %d"):format(if iv.ranked then "RANKED" else "CASUAL", modeName(iv.mode), iv.size or 1)
 		end
+		toastFor(iv)
 		local yes, no = if iv.duel then "ACCEPT" else "JOIN", if iv.duel then "NO" else "DECLINE"
-		if tJoin.Text ~= yes then tJoin.Text = yes end
-		if tNo.Text ~= no then tNo.Text = no end
+		if tJoinL.Text ~= yes then tJoinL.Text = yes end
+		if tNoL.Text ~= no then tNoL.Text = no end
 		tFill.Size = UDim2.fromScale(math.clamp((iv.expires - now) / PlayConfig.INVITE_TTL, 0, 1), 1)
 	end
 	acc += dt

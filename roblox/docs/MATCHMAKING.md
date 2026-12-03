@@ -992,6 +992,27 @@ soft gradient. That style lives in ui-mocks' shared `client/KitStyle.luau` (pane
   - Not run: `fararrive` (it needs a second real player), the narrow phone layout, and the real far invite and teleport
     (live only).
   - Photos are in the notes folder (`party_studio_*_03dec.jpg`).
+- **Critics, round 1 (3 Dec 2026, on those photos):**
+  - AI-look critic: party screen 6/10, pop-ups 3/10. Kid critic: 6/10 and 5/10.
+  - Fixed after that round, in code, not yet in Studio:
+    - The notices and the invite pop-up now sit in their own layer, `JankPlayTop` (DisplayOrder 24), above the
+      party panel (22). A "1V1 SENT" notice had drawn under the panel. PadNav and QuickJoinUI look there first.
+    - The pop-up and the notices use KitStyle: a dark see-through panel with a clear lavender rim and the
+      sender's head. The yes button is gold for a 1V1 and purple for an invite. The other-server line reads
+      PLAYING IN ANOTHER SERVER.
+    - LEAD is now MAKE LEADER. KICK is red and needs a second tap (SURE?). The leader's own LEADER is a flat
+      outlined mark, not a button.
+    - One row height and one gap (`ROW` 80, `GAP` 10) for the party column, the grid and the header. The grid's
+      top and right edge meet the column and the close button. The 1V1 / INVITE pair starts under the name.
+      Button words are 12.
+    - The tabs are THIS SERVER (it was ALL, which left out a friend in another server), FRIENDS and THIS HUB.
+      They're all one width, with the count on the word's own line. The tab you're on is a lighter panel with a
+      lavender underline, not the INVITE purple.
+    - The platform glyphs are solid silhouettes. The old pad glyph read as a battery.
+    - The world behind the panel is dimmed more (shade 0.26). The cards stay as see-through as the owner asked.
+      Open slots have a little more fill, and their + now works: it goes to THIS SERVER and puts you in the search
+      box.
+  - Not changed: ACCEPT / NO on the 1V1 pop-up (main's words), and KitStyle's gloss strength (ui-mocks').
 
 ## 5. How it is built
 

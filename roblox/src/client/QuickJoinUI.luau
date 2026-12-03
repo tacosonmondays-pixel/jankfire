@@ -135,7 +135,7 @@ RunService.Heartbeat:Connect(function()
 	if left <= 0 or not allowed() then hide(); return end
 	fill.Size = UDim2.fromScale(math.clamp(left / c.show, 0, 1), 1)
 	if not inviteF or not inviteF.Parent then
-		local play = pg:FindFirstChild("JankPlay")
+		local play = pg:FindFirstChild("JankPlayTop") or pg:FindFirstChild("JankPlay") -- (the invite pop-up's layer since 3 Dec 2026)
 		local f = play and play:FindFirstChild("Invite", true)
 		inviteF = if f and f:IsA("GuiObject") then f else nil
 	end

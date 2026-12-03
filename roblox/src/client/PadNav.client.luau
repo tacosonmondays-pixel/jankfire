@@ -344,8 +344,9 @@ local function barTargets(): ({ GuiObject }, string, string)
 		addShown(out, strip, { "Slot1", "Slot2", "Slot3", "Slot4", "Ready" })
 		if #out > 0 then return out, "row", "strip" end
 	end
-	local jp = pg:FindFirstChild("JankPlay")
-	local st = jp and jp:FindFirstChild("Scaled") and jp.Scaled:FindFirstChild("Stage")
+	-- (3 Dec 2026: the invite pop-up moved to PlayUI's top layer, JankPlayTop, above the party panel)
+	local jp = pg:FindFirstChild("JankPlayTop") or pg:FindFirstChild("JankPlay")
+	local st = jp and jp:FindFirstChild("Scaled") and (jp :: any).Scaled:FindFirstChild("Stage")
 	local inv = st and st:FindFirstChild("Invite")
 	if inv and inv:IsA("GuiObject") and not inv:IsA("GuiButton") and shown(inv, jp :: Instance) then
 		addShown(out, inv, { "Join", "Decline" })
