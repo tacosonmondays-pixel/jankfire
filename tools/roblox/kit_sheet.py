@@ -41,7 +41,8 @@ for o in bpy.data.objects:
 sc.render.engine = 'BLENDER_WORKBENCH'
 sh = sc.display.shading
 sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_shadows = True; sh.shadow_intensity = 0.45
-sh.show_cavity = True; sh.cavity_type = 'BOTH'; sh.show_specular_highlight = True
+sh.show_cavity = '--plain' not in argv; sh.cavity_type = 'BOTH'; sh.show_specular_highlight = True
+if '--plain' in argv: sh.show_shadows = False      # (--plain: no shadows or cavity, to tell a model fault from a render one)
 sc.display.shadow_shift = 0.1
 sc.render.resolution_x, sc.render.resolution_y = 640, 480
 sc.render.film_transparent = False

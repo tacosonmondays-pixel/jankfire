@@ -60,6 +60,10 @@ def bevel(bm, amount, segs=2, sharp=0.9):
                         affect='EDGES', clamp_overlap=True)
 
 def put(model, kind, col, bm, M=I4):
+    # (3 Dec 2026: a model name must not end in a digit. Every importer splits piece names "<model><n>__..." with
+    # "^(.-)%d+__", so hx_doorback6's pieces were read as hx_doorback and merged into another template in THE HOUSE)
+    if model and model[-1].isdigit():
+        raise ValueError('kit model name %r ends in a digit: the importers would merge it into %r' % (model, model.rstrip('0123456789')))
     PIECES.setdefault((model, kind + '_' + col), []).append((bm, M))
 
 def B(model, col, x0, y0, z0, x1, y1, z1, bev=0.3, kind='plastic', segs=2, flat=False, M=None):

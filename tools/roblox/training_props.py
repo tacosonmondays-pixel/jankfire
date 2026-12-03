@@ -105,7 +105,7 @@ def crown():
 def desk():
     """the tutorial console's desk, 8.4 x 3 x 3.05: one slate body, its top a flush pale slab of the same footprint, a
     dark kick band, the panel let into its front"""
-    F.fuse('plastic', SLATE, [F.box(-4.1, -1.4, 0.45, 4.1, 1.4, 2.95)], cuts=[F.box(-2.8, -2.0, 0.95, 2.8, -1.28, 2.2)], bevel=0.16, segs=3)   # (its top inside the slab, critic r2)
+    F.fuse('plastic', SLATE, [F.box(-4.1, -1.4, 0.45, 4.1, 1.4, 2.8)], cuts=[F.box(-2.8, -2.0, 0.95, 2.8, -1.28, 2.2)], bevel=0.16, segs=3)   # (its top inside the slab, under the slab's rounded edge: critic r3)
     F.fuse('plastic', DEEP, [F.box(-4.0, -1.3, 0.0, 4.0, 1.3, 0.5)], bevel=0.1, segs=2)
     F.fuse('plastic', PIER2, [F.box(-4.2, -1.5, 2.62, 4.2, 1.5, 3.05)], bevel=0.14, segs=3)
     F.emit_all('plastic', PIER, [F.box(-2.78, -1.32, 0.97, 2.78, -1.2, 2.18, bevel=0.04, segs=2)])
@@ -157,7 +157,9 @@ def hoop():
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         x, y = R * math.cos(a), R * math.sin(a)
-        lugs.append(F.box(-0.7, -0.35, -1.0, 0.7, 0.35, -0.2, M=Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a + math.pi / 2, 4, 'Z')))   # a chunky strap (critic r2)
+        Ms = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z')                   # (local x: outward, local y: along the ring)
+        lugs.append(F.box(-0.32, -0.45, -0.85, 0.32, 0.45, -0.2, M=Ms))                     # a strap down from the plate...
+        lugs.append(F.box(-0.66, -0.45, -1.62, 0.66, 0.45, -0.85, M=Ms, bevel=0.18, segs=3))   # ...ending in a clamp round the tube (critic r3)
     F.fuse('plastic', V_SLATE2, [F.box(-2.9, -2.9, -0.4, 2.9, 2.9, 0.0)] + lugs, bevel=0.12, segs=3)
     bm = bmesh.new()
     n, m = 40, 12
