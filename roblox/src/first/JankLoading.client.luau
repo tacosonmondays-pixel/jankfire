@@ -10,18 +10,21 @@
 --     built here from plain values, because ReplicatedFirst runs before ReplicatedStorage (and UiKit) arrive.
 --   * Steps: 1 the world arrives (the bar follows the instances received against the server's count, the attribute
 --     Expect that JoinLoad.server writes on this script); 2 your body is placed in a hub (the player's Hub attribute);
---     3 the textures and meshes round your spawn are fetched (at most HubWait s, default 4); then it fades.
---   * Another place can use it as it is (THE HOUSE): with no Map.Hub, step 3 takes whatever is round your spawn; set
+--     3 every mesh and picture within HubRadius (700) of your spawn is fetched, the camera is on your body and a few
+--     frames are drawn; then it fades. Roblox's own top bar is hidden meanwhile.
+--   * Another place can use it as it is (THE HOUSE): with no Map, step 3 takes whatever is round your spawn; set
 --     this script's attribute PlacedAttr to the player attribute that means "placed" there ("" = your body is enough),
 --     and copy JoinLoad.server for the bar's count (without it the bar creeps on time).
---   * Caps: never more than BodyWait s (12) for step 2 after the world is in; if anything here errors the screen goes.
+--   * Caps: BodyWait s (12) for step 2 after the world is in; steps 2-3 end MaxWait s (45) after the start at the latest
+--     (attribute TimedOut); if anything here errors the screen goes.
 --   * In Studio it leaves the moment your body is placed (no step 3), so other sessions' Play tests and photos aren't
 --     held; workspace attribute LoadScreenStudio = true gives the full screen there, for testing it (a number: the full
 --     screen, held at least that many seconds from the start, for a clip).
 --   * Measuring (Studio or a live client, from the Client datamodel): this script's attributes, seconds after it
 --     started: Loaded (game.Loaded), Body (placed in a hub), Ready (the screen began to go); Got / Expect (instances
 --     received / the server's count; ExpectAtLoaded = its count at Loaded), KB (data received, Stats.DataReceiveKbps
---     summed), Assets (step 3's asset ids), Fetched (how many came in) and HubWaited (s). shared.JankJoin has the times.
+--     summed), Assets (step 3's asset ids), Fetched (how many came in), HubWaited (s) and TimedOut. shared.JankJoin has
+--     the times.
 --   * Others can wait for it: the player's attribute JankLoaded (os.clock() when the screen began to go).
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local Players = game:GetService("Players")
@@ -136,6 +139,21 @@ local c2 = RS.DescendantAdded:Connect(function() got += 1 end)
 got += #workspace:GetDescendants() + #RS:GetDescendants()
 
 local done = false
+-- (3 Dec: Roblox's own top bar, the menu and chat buttons, drew over the screen; hidden until it goes. SetCore can
+-- refuse until Roblox's scripts are up, so it is retried; the last word is always "shown again")
+task.spawn(function()
+	local StarterGui = game:GetService("StarterGui")
+	local hidden = false
+	for _ = 1, 1200 do -- (2 min at most)
+		if done then
+			if pcall(function() StarterGui:SetCore("TopbarEnabled", true) end) then return end
+		elseif not hidden then
+			hidden = pcall(function() StarterGui:SetCore("TopbarEnabled", false) end)
+		end
+		task.wait(0.1)
+	end
+	pcall(function() StarterGui:SetCore("TopbarEnabled", true) end)
+end)
 local last = os.clock()
 local beat = RunService.RenderStepped:Connect(function(dt)
 	-- (dt here is the frame's; the receive rate is per second)
@@ -210,21 +228,18 @@ local ok, err = pcall(function()
 	local lss = workspace:GetAttribute("LoadScreenStudio")
 	if studio and lss ~= true and type(lss) ~= "number" then return end
 
-	-- step 3: the pictures and meshes round your spawn --------------------------------
-	local hubId = me:GetAttribute("Hub")
-	local map = workspace:FindFirstChild("Map")
-	local hubRoot = map and map:FindFirstChild("Hub")
-	local hub: Instance? = nil
-	if hubRoot and type(hubId) == "string" then
-		for _, c in hubRoot:GetChildren() do
-			if c:GetAttribute("Hub") == hubId then hub = c; break end
-		end
-		if not hub and hubId == "ring" then hub = hubRoot end
-	end
+	-- step 3: the world round your spawn, really there ----------------------------------
+	-- (3 Dec, the owner: "can the loading screen load until it's sure everything is loaded": with a 4 s cap the screen
+	-- had gone while the hub's meshes were still on their way, an empty sky behind the menu. Now it waits for every mesh
+	-- and picture within HubRadius of the spawn, then for the camera on your body and a few frames drawn; MaxWait s
+	-- from the start at most, so nobody is held for good)
 	if not root then return end
-	local area: Instance = hub or workspace -- (a place without hubs, THE HOUSE's own: whatever is round you)
+	local maxWait = tonumber(script:GetAttribute("MaxWait")) or 45
+	local function timeLeft(): number return maxWait - (os.clock() - t0) end
+	RunService.RenderStepped:Wait(); RunService.RenderStepped:Wait() -- (ZoneCull brings the pieces round you back first)
+	local area: Instance = workspace:FindFirstChild("Map") or workspace -- (a place without a Map, THE HOUSE's own: all of it)
 	local at = (root :: BasePart).Position
-	local R = tonumber(script:GetAttribute("HubRadius")) or 220
+	local R = tonumber(script:GetAttribute("HubRadius")) or 700
 	-- (one instance per new asset id; PreloadAsync's callback then comes once per id)
 	local want, ids = {}, {}
 	local nIds = 0
@@ -257,7 +272,6 @@ local ok, err = pcall(function()
 	end
 	script:SetAttribute("Assets", nIds)
 	local fetched, over = 0, false
-	local hubWait = tonumber(script:GetAttribute("HubWait")) or 4
 	local tH = os.clock()
 	task.spawn(function()
 		pcall(function()
@@ -265,11 +279,19 @@ local ok, err = pcall(function()
 		end)
 		over = true
 	end)
-	while os.clock() - tH < hubWait and not over do
-		setGoal(0.93 + 0.07 * (if nIds > 0 then math.min(fetched / nIds, 1) else 1))
+	while not over and timeLeft() > 0 do
+		setGoal(0.93 + 0.06 * (if nIds > 0 then math.min(fetched / nIds, 1) else 1))
 		task.wait(0.05)
 	end
+	-- the camera on your body (not still where the client started it), then a few frames drawn with it there
+	while timeLeft() > 0 do
+		local cam = workspace.CurrentCamera
+		if cam and (cam.CFrame.Position - (root :: BasePart).Position).Magnitude < 80 then break end
+		task.wait(0.05)
+	end
+	for _ = 1, 6 do RunService.RenderStepped:Wait() end
 	script:SetAttribute("Fetched", fetched)
+	script:SetAttribute("TimedOut", timeLeft() <= 0)
 	script:SetAttribute("HubWaited", math.floor((os.clock() - tH) * 100 + 0.5) / 100)
 end)
 if not ok then warn("[JankLoading] " .. tostring(err)) end

@@ -223,9 +223,36 @@ wait is that download.
   SuburbV2 had none): every MeshPart under it with CanCollide, CanQuery and CanTouch all false back to
   `CollisionFidelity.Default` (no builder in the repo sets fidelity, so Default is what they were).
 
-**Still on the table (measure first):** arenas off the client until a match claims them (every match in a fresh copy
-from storage; audit in side-session-notes .../join-load-28nov.md: HuntRound clones two arenas directly; each match
-start then sends its copy to every client), travel hubs on demand, training behind the gate, the background preloads
+**Phase 2a, 3 Dec 2026 (place version 1711): the arenas off the join, and a join screen that waits for the hub.**
+- `server/ArenaStore.luau`: when a server starts, the 14 arenas in ArenaPool (24,425 instances) move to
+  `ServerStorage.ArenaStore`; an empty stub with the same name, attributes and pivot stays in Map (the default arena's
+  stub keeps a copy of its Spawns). `Matches.claimSite` then plays every match in a copy of the stored arena, the path a
+  match always took when its arena was busy. Edit mode is untouched. Switch: Map attribute `ArenaStore = false`.
+  Anything that clones an arena by name must clone `ArenaStore.template(name)` (HuntRound's copyMap, test rounds only).
+- The owner, 3 Dec, "can the loading screen load until it's sure everything is loaded" (after the 4 s cap they saw an
+  empty sky behind the menu: the hub's meshes still downloading): the screen now waits for every mesh and picture within
+  700 studs of the spawn, the camera on your body and 6 drawn frames, 45 s from the start at most (`TimedOut`), and hides
+  Roblox's own top bar until it goes.
+- JoinWeight's Box pass also skips HOUSE HUNT's kit templates (`JankfireMeshes.hh_*`, `hp_*`, `hx_*`): 409 of them were
+  put back to Default on 3 Dec (the house is built from them; hunt-mode's checks want real shapes).
+
+| Studio Play | instances the server sends | game.Loaded | body in the hub | join screen gone | client loading finished |
+|---|---|---|---|---|---|
+| phase 1 (v1688, 29 Nov) | 69,305 | 2.64 s | 7.96 s | 8.65 s | 6.97 s |
+| phase 2a (v1711, 3 Dec) | 44,002 (-36%) | 1.23 s | 4.30 s | 5.51 s | 4.09 s (today's two runs before it: 4.67 / 5.85 s) |
+
+Checked in Play on v1711: ghost matches on RooftopV3 (pool water in the copy, none left where the stored one was),
+Gut (walled, own sky), Crate (web arena) and DesertV2 (storm): each copy the same instance count as its stored arena,
+KillY / SkyY / CentreX, Victory spot, TeamSpawns. Me in a Forest copy: Forest's look (HubLook), ZoneCull keeps the copy,
+ForestLife's flashlight and blinkers. Me in a Gut copy: GutSky, GutLife's heart beating, then a won match: the victory
+scene from the copy's map spot ("scene, winner 1, 1 on stage, map spot"). A ranked queue match (startQueued, the path of
+cross-server and private duels) took a fresh Gut copy. Every match start path (pads, map rooms, QUICK JOIN, classic
+modes, ranked, cross-server, private duels) goes through claimSite.
+- Cost moved, not removed: each match start now sends its copy (141 to 4,620 instances) to every client, a hitch in the
+  hub, as a second match in an arena always did.
+
+**Still on the table (measure first):** travel hubs on demand (their Scenery holds the spots NPCs, mini-games and the
+armory are built from; audit in side-session-notes .../join-load-28nov.md), training behind the gate, the background preloads
 (Arsenal, GunHats, Fx, KillFx) waiting for `JankLoaded`. StreamingEnabled stays off: about 100 client paths find map
 parts by path, films park objects far off-map, and server teleports would need RequestStreamAroundAsync.
 

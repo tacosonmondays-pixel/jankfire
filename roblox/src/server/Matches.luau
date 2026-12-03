@@ -21,6 +21,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 -- the arenas (the Rooftop v1, v2 or v3), the rotation (workspace.Map's ArenaPool) and where copies go
 local Arena = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Arena"))
+-- (3 Dec 2026, join-load phase 2: the arenas wait in ServerStorage while the server runs, a stub in Map; every match in a
+-- stored arena plays in a copy of it, claimSite below. ArenaStore.luau)
+local ArenaStore = require(script.Parent:WaitForChild("ArenaStore"))
 local TeamColors = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("TeamColors")) :: any -- (the teams' names and colours: shared/TeamColors.luau, 20 Nov 2026)
 local MapCards = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("MapCards")) -- (the pads' map vote)
 local RankedDraft = require(script.Parent:WaitForChild("RankedDraft")) -- (ranked: the draft's bans, the loadout switches)
@@ -283,19 +286,22 @@ local function claimSite(name: string): Site?
 	local map = workspace:FindFirstChild("Map")
 	local arena = map and map:FindFirstChild(name)
 	if not arena or not arena:IsA("Model") then return nil end
-	if not busy[arena] then
+	-- (a stored arena, ArenaStore: Map holds an empty stub, so every match in it plays in a copy of the stored original)
+	local src = if ArenaStore.isStored(name) then ArenaStore.template(name) else nil
+	if not src and not busy[arena] then
 		busy[arena] = true
 		return { name = name, model = arena, copy = false, slot = 0 }
 	end
 	if Arena.NO_COPY[name] then return nil end
+	local from = (src or arena) :: Model
 	local slots = copySlots[name] or {}
 	copySlots[name] = slots
 	local k = 1
 	while slots[k] do k += 1 end
-	local c = arena:Clone()
+	local c = from:Clone()
 	local off = Arena.copyOffset(k)
-	c:PivotTo(arena:GetPivot() + off) -- (before it is parented: JankWater fills the pool where the copy lands)
-	local cx = arena:GetAttribute("CentreX")
+	c:PivotTo(from:GetPivot() + off) -- (before it is parented: JankWater fills the pool where the copy lands)
+	local cx = from:GetAttribute("CentreX")
 	c:SetAttribute("CentreX", (if type(cx) == "number" then cx else 0) + off.X)
 	c:SetAttribute("CopyOf", name)
 	c.Name = ("%s_copy%d"):format(name, k)

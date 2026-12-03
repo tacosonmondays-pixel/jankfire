@@ -27,7 +27,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local JW = {}
 
-local SKIP_ROOTS = { "Hunt", "ReplicatedStorage.JankfireZmKit", "ReplicatedStorage.ZoneCullHidden", "RBX_ASSISTANT" }
+local SKIP_ROOTS = { "Hunt", "ReplicatedStorage.JankfireZmKit", "ReplicatedStorage.ZoneCullHidden", "RBX_ASSISTANT",
+	"JankfireMeshes.hh_", "JankfireMeshes.hp_", "JankfireMeshes.hx_" } -- (HOUSE HUNT's kit templates: the house is built from them)
 
 local function skipped(full: string, extra: { string }?): boolean
 	for _, s in SKIP_ROOTS do if string.find(full, s, 1, true) then return true end end
