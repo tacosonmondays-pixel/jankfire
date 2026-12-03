@@ -736,7 +736,15 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder, hides: Fold
 		elseif kind == "toilet" then
 			-- the lid opens (onto the hollow bowl and its water); the seat stays down; the lever flushes
 			hingedAt(tf, D.TOILET.seat, piece * CF(D.TOILET.hinge), into, "ToiletSeat", "x", D.TOILET.seat_open, false)
-			hingedAt(tf, D.TOILET.lid, piece * CF(D.TOILET.hinge), into, "ToiletLid", "x", D.TOILET.lid_open, true); n.door += 1
+			local lid = hingedAt(tf, D.TOILET.lid, piece * CF(D.TOILET.hinge), into, "ToiletLid", "x", D.TOILET.lid_open, true); n.door += 1
+			-- (3 Dec, the owner: "make sure you can only sit on toilet when its open") a seat on the ring, facing out of
+			-- the toilet's front (+z), off (SeatOff: no prompt) while the lid is down; HuntProps turns it on as it opens
+			local hv: Vector3 = D.TOILET.hinge
+			local b = D.TOILET.bowl
+			local sp = part(into, "ToiletSeatSpot", piece * CF(0, hv.Y + 0.12, (b[3] + b[6]) / 2) * CFrame.Angles(0, math.pi, 0), V3(1.8, 0.2, 1.8))
+			sp:SetAttribute("SeatOff", true)
+			CollectionService:AddTag(sp, "HubSeat")
+			local link = Instance.new("ObjectValue"); link.Name = "Seat"; link.Value = sp; link.Parent = lid
 			local f = part(into, "Toilet", piece * CF(D.TOILET.lever), V3(0.8, 0.8, 0.8))
 			f:SetAttribute("Kind", "toilet")
 		elseif kind == "sinkunit" then

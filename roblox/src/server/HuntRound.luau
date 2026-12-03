@@ -68,7 +68,9 @@ local function pickMap(want: string?): any
 	return if #ok > 0 then ok[math.random(#ok)] else nil
 end
 local function copyMap(def: any, k: number): Model?
-	local src = workspace.Map:FindFirstChild(def.source)
+	-- (3 Dec, join-load: rotation arenas wait in ServerStorage.ArenaStore in a running server; Map keeps an empty stub)
+	local okAS, AS = pcall(require, script.Parent:WaitForChild("ArenaStore", 5))
+	local src = (okAS and AS and (AS :: any).template and (AS :: any).template(def.source)) or workspace.Map:FindFirstChild(def.source)
 	if not src then return nil end
 	local m = src:Clone() :: Model
 	m.Name = "HuntGame_" .. def.id
@@ -361,6 +363,47 @@ function HuntRound.stop(): string
 	return "stopped"
 end
 
+-- ------------------------------------------------------------------ never the void
+-- (3 Dec, the owner: "it sent you under the floor which killed you") a floor under a frame? (a ray down from just above
+-- it, bodies ignored); a player with none under them goes to their own spawn if that has one, else to a lobby spawn
+local function floorUnder(cf: CFrame): boolean
+	local q = RaycastParams.new()
+	q.FilterType = Enum.RaycastFilterType.Exclude
+	local ex = {}
+	for _, pl in Players:GetPlayers() do if pl.Character then table.insert(ex, pl.Character) end end
+	q.FilterDescendantsInstances = ex
+	return workspace:Raycast(cf.Position + Vector3.new(0, 3, 0), Vector3.new(0, -14, 0), q) ~= nil
+end
+local function lobbySpawn(): CFrame?
+	local map = workspace:FindFirstChild("Map")
+	local house = map and map:FindFirstChild(HC.HOUSE or "HuntHouse")
+	local sf = house and house:FindFirstChild("Hunt") and house.Hunt:FindFirstChild("Spawns")
+	local list = if sf then sf:GetChildren() else {}
+	if #list == 0 then return nil end
+	local sp = list[math.random(#list)] :: BasePart
+	return sp.CFrame
+end
+local function rescue(m: any, why: string)
+	local p = m.p :: Player?
+	local ch = p and p.Character
+	local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (p and ch and r) or r.Anchored then return end
+	local to: CFrame? = if typeof(m.spawn) == "CFrame" and floorUnder(m.spawn) then m.spawn else lobbySpawn()
+	if not to then return end
+	p:SetAttribute("TeleportT", os.clock())
+	r.AssemblyLinearVelocity = Vector3.zero
+	ch:PivotTo(to + Vector3.new(0, 3, 0))
+	warn(("[HuntRound] %s had no floor under them (%s): moved to %s"):format(p.Name, why, if to == m.spawn then "their spawn" else "a lobby spawn"))
+end
+local function voidCheck(g: any)
+	for _, m in g.members do
+		local p = m.p
+		local ch = p and p.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and m.alive and r.Position.Y < g.origin.Position.Y - 40 then rescue(m, "fell") end
+	end
+end
+
 -- ------------------------------------------------------------------ the tick
 local function letOut(g: any)
 	local m = g.gunman
@@ -380,6 +423,7 @@ function HuntRound.tick()
 	local g = G
 	if not g then return end
 	local t = now()
+	voidCheck(g)
 	-- leavers
 	for _, m in g.members do
 		if m.p and not m.p.Parent then m.alive = false end
@@ -541,6 +585,14 @@ Fight.onSpawn(function(f: Fighter)
 	if not m then return end
 	local hum = Fight.hum(f)
 	if hum then hum.BreakJointsOnDeath = false end -- (the client breaks the body into cubes: no limbs fall off)
+	-- (3 Dec) a body placed with no floor under it is moved before it falls
+	if m.p then
+		task.delay(0.4, function()
+			local ch = m.p and m.p.Character
+			local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r and not r.Anchored and G and member(f) == m and not floorUnder(r.CFrame) then rescue(m, "spawned") end
+		end)
+	end
 end)
 Players.PlayerRemoving:Connect(function(p)
 	HuntRound.returning[p] = nil

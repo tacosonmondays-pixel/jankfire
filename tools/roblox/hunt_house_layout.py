@@ -340,7 +340,7 @@ KINDS = {
     'bench':      ((8, 3, 2.5), [(-4, 0, -1.25, 4, 3, 1.25)]),
     'coatrack':   ((6, 9, 1.5), None),
     # the garage
-    'car':        ((9, 7, 20), [(-4.5, 0.8, -10, 4.5, 4.4, 10), (-4, 4.4, -5, 4, 7, 4)]),
+    'car':        ((9, 7.97, 19.5), [(-4.5, 0.91, -9.75, 4.5, 5.01, 9.75), (-4, 5.01, -4.88, 4, 7.97, 3.9)]),   # (3 Dec: vehicle_port.HUNT_CAR_BOXES, the car scaled 1.6185 on every axis)
     'workbench':  ((14, 5.4, 4), [(-7, 0, -2, 7, 5.4, 2)]),
     'shelving':   ((12, 11, 3), [(-6, 0, -1.5, 6, 11, 1.5)]),
     'freezer':    ((8, 5, 4.5), [(-4, 0, -2.25, 4, 5, 2.25)]),
@@ -389,12 +389,13 @@ KINDS.update(KINDS2)
 from hunt_house_props3_data import KINDS3, NO_SQUASH
 KINDS.update(KINDS3)
 FURN = []         # (kind, cx, y, cz, turn) turn: quarter turns (0 faces +z, 1 faces +x, 2 -z, 3 -x)
-# (owner, 28 Nov: "a lot of furniture is super tall") the tall pieces brought down against the avatar (about 5.3 studs): the
-# house is built 1.5x, so 12-stud bookcases and fridges stood over twice a player's height. Each kind's model and hit
-# boxes scale by this in y (hunt_house_props.draw; the fridge's moving door in HuntBuild by FRIDGE_SY)
-SQUASH = {'bookcase': 8.0 / 12, 'fridge': 8.5 / 12, 'pantry': 8.5 / 12, 'tallcab': 8.5 / 12, 'wardrobe': 8.0 / 11,
-          'shelving': 8.0 / 11, 'shelfwide': 7.0 / 9, 'lamp': 6.5 / 9, 'coatrack': 6.5 / 9, 'rail': 7.0 / 9}   # (the piano: hunt_house_props2's own)
-for _k in NO_SQUASH: SQUASH.pop(_k, None)                      # (props3 draws them at their real heights)
+# (3 Dec, the owner: "if I ask for something to be made smaller, I just mean the legs are too big or the entire thing has
+# to be scaled down, not like squash it") NO piece is scaled on one axis any more: a too-tall piece gets shorter legs in
+# its model (the vehicles session's props3) or a uniform scale. SQUASH stays as an empty table (its readers: F, the
+# checks, hunt_house_props.draw) and must stay empty; props3 draws every once-squashed kind at its real height (NO_SQUASH)
+SQUASH = {}
+assert not SQUASH, 'the owner: never squash a piece on one axis'
+_ = NO_SQUASH
 FRIDGE_SY = SQUASH.get('fridge', 1.0)
 def F(kind, cx, cz, y=0.0, turn=0, solid=True):
     FURN.append((kind, float(cx), float(y), float(cz), turn))
@@ -430,12 +431,12 @@ F('pingpong', -24, -30, turn=1)
 F('toychest', -55.5, -36, turn=1)
 F('plant', -16, -3)
 # ---------------------------------------------------------------- the hall (x -12..12, z 4..40) and the middle
-F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 35.5, y=1.5, turn=1)   # (28 Nov: off the moved dining arch's way)
+F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 35.5, turn=1)   # (28 Nov: off the moved dining arch's way; 3 Dec: props3's wall board, hooks at 4.6 off the floor)
 F('rugsmall', -2, 24, turn=1)
 F('toilet', -9.5, -10.3, turn=1); F('basin', -10.5, 1, turn=1)   # (3 Dec: props3's bigger toilet, 3.2 wide, clear of the south wall)
-F('coatrack', 11.2, -3, y=1.5, turn=3)
+F('coatrack', 11.2, -3, turn=3)
 # ---------------------------------------------------------------- the back hall (x -12..12, z -40..-13)
-F('bench', -10.5, -30, turn=1); F('coatrack', -11.4, -36, y=1.5, turn=1)
+F('bench', -10.5, -30, turn=1); F('coatrack', -11.4, -36, turn=1)
 F('washer', 9.3, -37, turn=3); F('dryer', 9.3, -31.5, turn=3)    # (29 Nov: both face into the hall; the second is props3's dryer)
 F('plant', 9.5, -16)
 # ---------------------------------------------------------------- the dining room (x 13..58, z 4.5..40)
@@ -886,6 +887,37 @@ def spawn_check():
         if f is None or blocked_pt(x, y, z, 1.4): bad.append((x, y, z, f, blocked_pt(x, y, z, 1.4)))
     return bad
 
+def round_spawns():
+    """(3 Dec) the round's spawns from HuntConfig's house map: the survivors' (hiders), the hunter's release (gunman) and his
+    intro's end (outside), as (kind, x, y, z)"""
+    import re
+    cfg = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'roblox', 'src', 'shared', 'HuntConfig.luau'), encoding='utf-8').read()
+    at = cfg.index('id = "house"')
+    blk = cfg[at:]
+    out = []
+    h = re.search(r'hiders = \{(.*?)\n\t\t\}', blk, re.S)
+    for m in re.finditer(r'\{\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\}', h.group(1)):
+        out.append(('survivor', float(m.group(1)), float(m.group(2)), float(m.group(3))))
+    for key in ('gunman', 'outside'):
+        m = re.search(key + r' = \{\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)', blk)
+        if m: out.append((key, float(m.group(1)), float(m.group(2)), float(m.group(3))))
+    return out
+
+def spawn_clear():
+    """(3 Dec, the owner: "it spawned you in the hedges which made you unable to move") every spawn, the lobby's and the
+    round's: a floor under it, nothing solid (invisible blockers too, hedges, furniture, walls) within 1.6 studs from
+    ankle height to 6.5 up, so a body stands and walks off"""
+    bad = []
+    pts = [('lobby', x, y, z) for (x, y, z, *_r) in SPAWNS] + round_spawns()
+    for (kind, x, y, z) in pts:
+        f = floor_at(x, z, y, tol=1.6)
+        hit = None
+        for b in SOLID:
+            if b[0] < x + 1.6 and b[3] > x - 1.6 and b[2] < z + 1.6 and b[5] > z - 1.6 and b[1] < y + 6.5 and b[4] > (f if f is not None else y) + 0.45:
+                hit = b; break
+        if f is None or hit: bad.append((kind, x, y, z, 'no floor' if f is None else 'floor %.2f' % f, hit[6] if hit else ''))
+    return bad, len(pts)
+
 def walk_check():
     """per floor: 1-stud cells with a floor near the storey's height and nothing from 0.6 to 5 up; a flood from the hall
     (ground) and from the stair's top (upper). every room should be mostly reached"""
@@ -924,6 +956,8 @@ if __name__ == '__main__':
     print('solid %d, turned %d, tilted %d, doors %d, windows %d, furniture %d, spawns %d, lights %d' % (
         len(SOLID), len(ROT), len(TILT), len(DOORS), len(WINDOWS), len(FURN), len(SPAWNS), len(LIGHTS)))
     print('SPAWN PROBLEMS', spawn_check())
+    _sc, _n = spawn_clear()
+    print('SPAWN CLEAR (%d spawns)' % _n, len(_sc), _sc)
     print('DOOR SWINGS BLOCKED', door_clear())
     print('DOORWAYS BLOCKED', door_approach())
     _f = facing()

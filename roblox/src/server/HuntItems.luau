@@ -287,10 +287,70 @@ function HuntItems.unprop(p: Player)
 	if root then Remote:FireAllClients("fx", "unprop", root.Position) end
 	publish(p)
 end
+local function hideBody(p: Player, ch: Model, keep: Instance): { [Instance]: number }
+	local saved: { [Instance]: number } = {}
+	for _, d in ch:GetDescendants() do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and not d:IsDescendantOf(keep) then
+			saved[d] = (d :: any).Transparency; (d :: any).Transparency = 1
+		end
+	end
+	return saved
+end
+-- (3 Dec, the owner: "the prop gun turns you into a random pre selected prop from the given map!") each map's own
+-- list (HuntConfig map def `props`: model names in the items kit, ReplicatedStorage[HC.INTRO.kit]); a use turns you into
+-- a random one of them (never the one you already are), at its own size (never squashed), standing on your feet and
+-- turned the way you look. No aiming. The old aim-and-copy below stays for a map with no list
+local function propList(): { Model }
+	local kit = ReplicatedStorage:FindFirstChild(HC.INTRO and HC.INTRO.kit or "")
+	local names = G and G.def and G.def.props
+	local out = {}
+	if not (kit and names) then return out end
+	for _, n in names do
+		local m = kit:FindFirstChild(n)
+		if m and m:IsA("Model") then table.insert(out, m) end
+	end
+	return out
+end
+local function wearProp(p: Player, root: BasePart, hum: Humanoid, src: Model, yaw: number)
+	HuntItems.unprop(p)
+	local m = src:Clone()
+	m.Name = "HuntDisguise"
+	m:SetAttribute("From", src.Name)
+	local feet = root.Position.Y - (hum.HipHeight + root.Size.Y / 2)
+	-- (kit space: each piece stands on y 0 round its own origin) its feet on yours, turned the way you look
+	local at = CFrame.new(root.Position.X, feet, root.Position.Z) * CFrame.Angles(0, yaw, 0)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = at * d.CFrame
+			d.Anchored = false; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.Massless = true
+			local w = Instance.new("WeldConstraint"); w.Part0 = root; w.Part1 = d; w.Parent = d
+		end
+	end
+	m.Parent = p.Character
+	local s = st[p]
+	local saved = hideBody(p, p.Character :: Model, m)
+	if s then s.disguise = { part = m :: any, saved = saved, dist = hum.DisplayDistanceType } end
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	Remote:FireAllClients("fx", "prop", root.Position)
+	sfx("hunt_pop", root, 1)
+	publish(p)
+end
 USE.propgun = function(p, root, look, T)
 	local ch = p.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not ch or not hum or not G then return false end
+	local list = propList()
+	if #list > 0 then
+		local s = st[p]
+		local was = s and s.disguise and s.disguise.part and s.disguise.part:GetAttribute("From")
+		local pool = {}
+		for _, m in list do if m.Name ~= was then table.insert(pool, m) end end
+		if #pool == 0 then pool = list end
+		local flat = Vector3.new(look.X, 0, look.Z)
+		local yaw = if flat.Magnitude > 0.01 then math.atan2(-flat.X, -flat.Z) else 0
+		wearProp(p, root, hum, pool[math.random(#pool)], yaw)
+		return true
+	end
 	local eye = root.Position + Vector3.new(0, 1.6, 0)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -344,15 +404,6 @@ USE.propgun = function(p, root, look, T)
 end
 -- the house kit's furniture a hit box can become: the nearest by its sorted sizes, scaled to the box's height
 local PROP_KIT = { "hiW_chair", "hiW_lamp", "hiW_armchair", "hiB_couch", "hiT_table", "hiW_cushion", "hiT_medkit" }
-local function hideBody(p: Player, ch: Model, keep: Instance): { [Instance]: number }
-	local saved: { [Instance]: number } = {}
-	for _, d in ch:GetDescendants() do
-		if (d:IsA("BasePart") or d:IsA("Decal")) and not d:IsDescendantOf(keep) then
-			saved[d] = (d :: any).Transparency; (d :: any).Transparency = 1
-		end
-	end
-	return saved
-end
 function HuntItems.propFromBox(p: Player, root: BasePart, hum: Humanoid, box: BasePart): boolean
 	local sz = box.Size
 	local big = math.max(sz.X, sz.Y, sz.Z)
@@ -879,7 +930,8 @@ function HuntItems.pick(p: Player, id: string): string
 			local cost = row and tonumber(row.perRound)
 			if not cost or cost <= 0 then return "not for sale" end
 			g.key = g.key or (game.JobId .. ":" .. tostring(os.clock()))
-			local ok, why = spendCoins(p, cost, "hunt pick " .. id, ("huntpick:%s:%d"):format(g.key, p.UserId))
+			-- (3 Dec: one charge per item: with two picks a shared key made the second one "already" paid)
+			local ok, why = spendCoins(p, cost, "hunt pick " .. id, ("huntpick:%s:%d:%s"):format(g.key, p.UserId, id))
 			if not ok then return if why == "already" then "taken" else "coins" end
 			s.spent = (s.spent or 0) + cost
 		end

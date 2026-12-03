@@ -671,6 +671,19 @@ its own session.
   - (join-load, place v1677) the round maps Backrooms and SuburbV2 are already boxed. To check their real shapes, set
     every MeshPart under them with CanCollide, CanQuery and CanTouch all false back to CollisionFidelity Default.
 
+## 17. The owner's 3 Dec notes (hunt-mode)
+- **Hiding inside things** (server/HuntHide, client/HuntHide.client, HuntBuild's Hunt.Hides; v1717): HIDE (R, pad Y) in the
+  fridge, chest freezer, toy chests, dryer drum, oven and the under-stair and coat closets. You're scaled to fit, the
+  look-out sits at the piece's front, you can still be shot through it, and a seeker opening its door finds you. The new,
+  bigger house (side-session-notes holdout/new-house-plan-03dec.md) takes this to about 45 spots.
+- **The prop gun** turns you into a RANDOM prop from the map's own list (HuntConfig map def `props`), at its own size.
+- **Never the void:** a round moves anyone with no floor under them to their spawn, or to a lobby spawn
+  (HuntRound.rescue). Every spawn passes the layout's spawn_clear gate.
+- **Toilets:** you can sit on one only with its lid up (HubSeats' SeatOff).
+- **A future map idea** (the owner): "we could have a backrooms map as one of the maps redesigned to fit house hunt": the
+  Backrooms port rebuilt for HOUSE HUNT (hiding spots, spawns, its own prop list). Not started; rounds stay on THE HOUSE
+  (HuntConfig.MAP_ONLY).
+
 ## Built so far (26 Nov 2026, hunt-mode session)
 
 ### The house's kit and layout (stage 1)

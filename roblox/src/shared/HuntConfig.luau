@@ -180,6 +180,10 @@ H.MAPS = {
 		id = "house", source = "HuntHouse", title = "THE HOUSE", wire = true,
 		strip = { "Hunt/Tables", "Hunt/Exit", "Hunt/Board", "Hunt/Zone", "Hunt/LobbyPicks", "Hunt/Spawns" },
 		outside = { 0, -1.5, 70, 0, -1 }, -- (the gunman's intro ends here: the front walk, facing the front door)
+		-- (3 Dec, the owner: "the prop gun turns you into a random pre selected prop from the given map!") what a prop gun
+		-- can make you here: models in the items kit (ReplicatedStorage[INTRO.kit]) at their own size; a name the kit
+		-- doesn't have yet is skipped (the hpg_ set: the vehicles session's prop gun pieces)
+		props = { "hiW_chair", "hiW_lamp", "hiW_armchair", "hpg_box", "hpg_plant", "hpg_bin", "hpg_stool", "hpg_basket", "hpg_floorlamp" },
 		-- the win films (27 Nov): his walk in from the front door, looking into the living room, toward the dining room, then
 		-- on to the fireplace (eye height 5.6); the survivors' regroup in the hall (x, y, z, facing yaw degrees)
 		outroWalk = { path = { { -4, 5.6, 37 }, { -5, 5.6, 29 }, { -10, 5.6, 24 }, { -18, 5.6, 25 } },  -- (owner: "walk forward more")

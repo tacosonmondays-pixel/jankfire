@@ -7,7 +7,9 @@
 -- prompt does). while someone sits there the tagged part's attribute SeatTaken is true and its prompt is hidden, so the
 -- hub's regulars (HubNPCs) can pass a taken seat by and wait for a free one. a regular's own place can carry the tag
 -- too: while its attribute NpcHere is true (HubNPCs sets it when its regular is on it) it counts as taken.
--- not while you're in a mini-game (MiniGame), dead, or already sitting
+-- not while you're in a mini-game (MiniGame), dead, or already sitting. (3 Dec, hunt-mode) a seat whose tagged part has
+-- the attribute SeatOff (a toilet with its lid down) has no prompt and seats nobody; whoever sits there when it goes off
+-- stands up
 -- test hook (Studio): ServerStorage.JankSeatTest (BindableFunction): ("sit", player, taggedPart) seats them through the
 -- same checks as the prompt; ("list") the tagged seats and who is on them
 local CollectionService = game:GetService("CollectionService")
@@ -47,9 +49,10 @@ local function setup(p: Instance)
 	local function refresh()
 		local taken = seat.Occupant ~= nil or p:GetAttribute("NpcHere") == true
 		if p:GetAttribute("SeatTaken") ~= taken then p:SetAttribute("SeatTaken", taken) end
-		pr.Enabled = not taken
+		pr.Enabled = not taken and p:GetAttribute("SeatOff") ~= true
 	end
 	local function trySit(plr: Player): string
+		if p:GetAttribute("SeatOff") == true then return "closed" end
 		if seat.Occupant or p:GetAttribute("NpcHere") == true then return "taken" end
 		if plr:GetAttribute("MiniGame") ~= nil then return "in a game" end
 		local ch = plr.Character
@@ -70,6 +73,16 @@ local function setup(p: Instance)
 		refresh()
 	end)
 	p:GetAttributeChangedSignal("NpcHere"):Connect(refresh)
+	p:GetAttributeChangedSignal("SeatOff"):Connect(function()
+		local hum = seat.Occupant
+		if p:GetAttribute("SeatOff") == true and hum then
+			local w = seat:FindFirstChild("SeatWeld")
+			if w then w:Destroy() end
+			hum.Sit = false
+			hum.Jump = true
+		end
+		refresh()
+	end)
 	refresh()
 end
 

@@ -294,6 +294,9 @@ local function props(pf: Instance, zone: BasePart?)
 				if pr then pr.ActionText = if v then "CLOSE" else "OPEN" end
 				if fridge then sfx("hunt_fridge", leaf, 0.45) else sfx(if v then "hunt_door_open" else "hunt_door_shut", leaf, 0.3) end
 				if m:GetAttribute("Open") ~= v then m:SetAttribute("Open", v) end
+				-- (3 Dec) a toilet's seat only with its lid up (HubSeats: SeatOff)
+				local sv = m:FindFirstChild("Seat") :: ObjectValue?
+				if sv and sv.Value then sv.Value:SetAttribute("SeatOff", not v) end
 			end
 			if not m:GetAttribute("NoPrompt") then
 				local q = prompt(leaf, "OPEN", 7)
