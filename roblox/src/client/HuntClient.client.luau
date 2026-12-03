@@ -243,7 +243,9 @@ local function update()
 	local inMode = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
 	-- (29 Nov: the move bar stays up in the house, the lobby and a round; the loadout menu and a seat at the piano hide it)
 	-- (ui-mocks, v1705: a phone has its own PUNCH / PUSH / SUPER PUSH buttons, so the keyboard's strip stays off there)
-	strip.Enabled = inMode and me:GetAttribute("LoadoutOpen") == nil and pg:FindFirstChild("HuntPianoKeys") == nil and not touchNow()
+	-- (3 Dec, the owner: "remove the punch push etc tool tip": the hotbar's move caps carry the keys, HuntHotbar.client)
+	strip.Enabled = false
+	_ = inMode
 	if strip.Enabled then
 		overDock()
 		local now = os.clock()
@@ -473,7 +475,7 @@ local ptsCap = label(inv, "CASH", 11, T.MUTED, T.FONT_BOLD) -- (the owner: the r
 ptsCap.Position = UDim2.fromOffset(12, 12); ptsCap.Size = UDim2.fromOffset(80, 16)
 local slotL = {}
 for i = 1, 2 do
-	local s = new("Frame", { BackgroundColor3 = T.CARD, BorderSizePixel = 0, Position = UDim2.new(0, 12 + (i - 1) * 116, 0, 44), Size = UDim2.fromOffset(110, 42) }, inv)
+	local s = new("Frame", { BackgroundColor3 = T.CARD, BorderSizePixel = 0, Position = UDim2.new(0, 12 + (i - 1) * 116, 0, 44), Size = UDim2.fromOffset(110, 42), Visible = false }, inv) -- (3 Dec: the hotbar shows the items now)
 	new("UICorner", { CornerRadius = UDim.new(0, 4) }, s)
 	local k = label(s, tostring(i), 11, T.MUTED, T.FONT_BOLD); k.Position = UDim2.fromOffset(8, 4); k.Size = UDim2.fromOffset(20, 14)
 	local n = label(s, "", 13, T.TEXT, T.FONT_BOLD); n.Position = UDim2.fromOffset(8, 18); n.Size = UDim2.new(1, -14, 0, 18); n.TextTruncate = Enum.TextTruncate.AtEnd
@@ -512,6 +514,7 @@ RunService.RenderStepped:Connect(function()
 	local on = hiderInRound()
 	inv.Visible = on
 	if not on then menu.Visible = false end
+	if not menu.Visible and me:GetAttribute("HuntTrapMenu") then me:SetAttribute("HuntTrapMenu", nil) end
 	found.Visible = os.clock() < foundUntil
 	-- the tables' prompts: live in the hide, gone for you once you've taken one
 	if os.clock() >= nextPickSync then
@@ -544,14 +547,28 @@ RunService.RenderStepped:Connect(function()
 end)
 UIS.InputBegan:Connect(function(io: InputObject, gp: boolean)
 	if gp or not hiderInRound() then return end
-	if Binds.is("item", io) then menu.Visible = inHunt() and not menu.Visible; return end -- (the trap menu: the hunt only)
+	if Binds.is("item", io) then
+		-- (3 Dec: on a pad LB is the hotbar's too: a tap picks its next slot, a hold of 0.35 s opens this menu)
+		if io.KeyCode == Enum.KeyCode.ButtonL1 then
+			local t0 = os.clock()
+			task.delay(0.35, function()
+				if UIS:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL1) and os.clock() - t0 >= 0.34 then
+					menu.Visible = inHunt() and not menu.Visible
+					me:SetAttribute("HuntTrapMenu", if menu.Visible then true else nil)
+				end
+			end)
+			return
+		end
+		menu.Visible = inHunt() and not menu.Visible
+		me:SetAttribute("HuntTrapMenu", if menu.Visible then true else nil)
+		return
+	end -- (the trap menu: the hunt only)
 	if menu.Visible then
 		local k = io.KeyCode.Value - Enum.KeyCode.One.Value + 1
 		if io.UserInputType == Enum.UserInputType.Keyboard and k >= 1 and k <= #TRAPS then Remote:FireServer("buy", TRAPS[k].id) end
 		return
 	end
-	if Binds.is("slot1", io) then Remote:FireServer("use", 1, workspace.CurrentCamera.CFrame.LookVector)
-	elseif Binds.is("slot2", io) then Remote:FireServer("use", 2, workspace.CurrentCamera.CFrame.LookVector) end
+	-- (3 Dec: the number keys use items through the hotbar now, HuntHotbar.client: 1-9)
 end)
 
 Remote.OnClientEvent:Connect(function(op: string, a: any)
