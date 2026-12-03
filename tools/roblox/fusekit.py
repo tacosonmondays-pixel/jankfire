@@ -44,7 +44,7 @@ def box(x0, y0, z0, x1, y1, z1, M=I4, bevel=0.0, segs=3):
 def cyl(r, z0, z1, x=0.0, y=0.0, r2=None, segs=24, M=I4, bevel=0.0, axis='z'):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r if r2 is None else r2, depth=z1 - z0)
-    rot = I4 if axis == 'z' else (Matrix.Rotation(math.pi / 2, 4, 'X') if axis == 'y' else Matrix.Rotation(math.pi / 2, 4, 'Y'))
+    rot = I4 if axis == 'z' else (Matrix.Rotation(-math.pi / 2, 4, 'X') if axis == 'y' else Matrix.Rotation(math.pi / 2, 4, 'Y'))   # (z0..z1 run along +y / +x)
     return _obj(bm, M @ Matrix.Translation((x, y, 0)) @ rot @ Matrix.Translation((0, 0, (z0 + z1) / 2)), bevel, min(segs, 3))
 
 def lathe_solid(prof, segs=24, M=I4):
