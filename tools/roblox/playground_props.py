@@ -25,7 +25,7 @@ def _extrude_z(pts, z0, z1, round_v=0.0):
     """a closed outline [(x, y), ...] (counter-clockwise from above) extruded up from z0 to z1; thin end rings keep the
     long sides' shading clean, and round_v rounds only the vertical edges (the ends stay sharp: shafts stack)"""
     bm = bmesh.new()
-    zs = [z0, z0 + 0.04, z1 - 0.04, z1]
+    zs = [z0, z0 + 0.15, z1 - 0.15, z1]                      # (0.15: thinner end bands showed as a sliver on top, where players stand)
     rings = [[bm.verts.new((x, y, z)) for (x, y) in pts] for z in zs]
     bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
     n = len(pts)
@@ -51,9 +51,14 @@ def _shaft_section(w, d):
             u, v = r - r * math.sin(a), -(r - r * math.cos(a))
             pts.append(P(u, v) if k else P(0.0, -r))
         f0 = 2.2                                               # the fins: 2.4 wide, 0.5 out, 2.2 in from the side's ends
-        for (u, v) in [(f0, 0.0), (f0, 0.5), (f0 + 2.4, 0.5), (f0 + 2.4, 0.0), (f0 + 3.0, 0.0), (f0 + 3.0, -0.3),
-                       (L - f0 - 3.0, -0.3), (L - f0 - 3.0, 0.0), (L - f0 - 2.4, 0.0), (L - f0 - 2.4, 0.5), (L - f0, 0.5), (L - f0, 0.0)]:
-            pts.append(P(u, v))
+        fins = [f0] + ([L / 2 - 1.2] if L > 20 else []) + [L - f0 - 2.4]   # (a long side gets a middle fin: two panels, critic r4)
+        for i, fx in enumerate(fins):
+            for (u, v) in [(fx, 0.0), (fx, 0.5), (fx + 2.4, 0.5), (fx + 2.4, 0.0)]:
+                pts.append(P(u, v))
+            if i + 1 < len(fins):                              # the rib groove to the next fin
+                g0, g1 = fx + 3.0, fins[i + 1] - 0.6
+                for (u, v) in [(g0, 0.0), (g0, -0.3), (g1, -0.3), (g1, 0.0)]:
+                    pts.append(P(u, v))
     return pts
 
 def shaft(w=16.0, d=16.0):
@@ -82,8 +87,8 @@ def pod():
     rings = []
     for a in range(4):
         M = Matrix.Rotation(a * math.pi / 2, 4, 'Z')
-        for zz in (-2.98, 2.98):                              # a porthole in each half, centred between the band and the flat edge
-            rings.append(F.lathe_solid([(0.0, 0.0), (1.95, 0.0), (1.95, 0.35), (1.4, 0.35), (1.3, 0.12), (0.0, 0.12)], segs=28,
+        for zz in (-3.45, 3.45):                              # a porthole in each half, centred by eye between the band and the
+            rings.append(F.lathe_solid([(0.0, 0.0), (1.8, 0.0), (1.8, 0.35), (1.3, 0.35), (1.2, 0.12), (0.0, 0.12)], segs=28,   # rounded edge (critic r4)
                                        M=M @ Matrix.Translation((0, -7.7, zz)) @ Matrix.Rotation(math.pi / 2, 4, 'X')))
     F.emit_all('plastic', PALE, rings)
     F.emit_all('plastic', PALE, [F.lathe_solid([(0.0, 7.5), (2.7, 7.5), (2.7, 8.6), (1.8, 9.2), (1.5, 10.4), (0.0, 10.4)], segs=24)])  # the clamp
