@@ -94,10 +94,25 @@ local function quiet(s: Spot, on: boolean)
 	end
 end
 
--- the body's size at the scale it has now, in its own frame (width, height, depth: GetBoundingBox follows the root's turn)
+-- the body's size at the scale it has now, in the root's frame (width, height, depth): its own limbs only (the
+-- character's direct parts), not hats, tools or a pet (Studio 3 Dec: with them the freezer squeezed a body to 0.4 and it
+-- still stuck out of the lid)
 local function extents(ch: Model): Vector3
-	local _, size = ch:GetBoundingBox()
-	return size
+	local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then local _, size = ch:GetBoundingBox(); return size end
+	local f = root.CFrame
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, d in ch:GetChildren() do
+		if d:IsA("BasePart") and d ~= root then
+			local h = d.Size / 2
+			for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+				local c = f:PointToObjectSpace(d.CFrame * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z))
+				lo = lo:Min(c); hi = hi:Max(c)
+			end end end
+		end
+	end
+	if lo.X == math.huge then return root.Size end
+	return hi - lo
 end
 
 -- where the body goes: (its frame, the scale) for a spot and pose
@@ -211,16 +226,22 @@ local function enter(s: Spot, p: Player): string
 	pcall(function() ch:ScaleTo(s.scale * k) end)
 	p:SetAttribute("TeleportT", os.clock())
 	ch:PivotTo(at)
-	-- sit it on the spot's floor (the body's lowest point just above it), centred in the box
-	local cf, size = ch:GetBoundingBox()
-	local lowY = math.huge
-	local h = size / 2
-	for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
-		lowY = math.min(lowY, (cf * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)).Y)
-	end end end
+	-- sit it on the spot's floor (the limbs' lowest point just above it), centred in the box
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, d in ch:GetChildren() do
+		if d:IsA("BasePart") and d ~= r then
+			local hh = d.Size / 2
+			for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+				local w = d.CFrame * Vector3.new(sx * hh.X, sy * hh.Y, sz * hh.Z)
+				lo = lo:Min(w); hi = hi:Max(w)
+			end end end
+		end
+	end
+	if lo.X == math.huge then lo, hi = r.Position, r.Position end
+	local mid = (lo + hi) / 2
 	local floorY = s.part.Position.Y - s.part.Size.Y / 2
 	local c = s.part.Position
-	ch:PivotTo(ch:GetPivot() + Vector3.new(c.X - cf.Position.X, floorY + 0.06 - lowY, c.Z - cf.Position.Z))
+	ch:PivotTo(ch:GetPivot() + Vector3.new(c.X - mid.X, floorY + 0.06 - lo.Y, c.Z - mid.Z))
 	quiet(s, true)
 	-- the look out: the piece's front face, two thirds up, facing out (the client turns it a little with the mouse)
 	local front = -s.part.CFrame.LookVector
