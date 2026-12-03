@@ -110,14 +110,18 @@ local function build(focus: string?)
 	x.MouseButton1Click:Connect(HuntLoadout.close)
 
 	-- ITEM
-	text(panel, "ITEM", 14, SOFT, FONT_B, { Position = UDim2.fromOffset(0, 48) })
+	-- (3 Dec, the owner: "select MULTIPLE items to bring") up to HuntConfig.PICKS.most; a tap toggles one in or out
+	local most = (HC.PICKS and HC.PICKS.most) or 2
+	text(panel, ("ITEMS  %d"):format(most), 14, SOFT, FONT_B, { Position = UDim2.fromOffset(0, 48) })
 	local grid = new("Frame", { Name = "Items", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, 0, 0, 208) }, panel)
 	new("UIGridLayout", { CellSize = UDim2.fromOffset(182, 96), CellPadding = UDim2.fromOffset(10, 12), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 	local tiles: { [string]: { stroke: UIStroke, tick: GuiObject } } = {}
 	local function mark()
-		local cur = me:GetAttribute("HuntChoice") or "bandage"
+		local cur = tostring(me:GetAttribute("HuntChoice") or "")
+		local set = {}
+		for id in string.gmatch(cur, "[^,]+") do set[id] = true end
 		for id, t in tiles do
-			local on = id == cur
+			local on = set[id] == true
 			t.stroke.Color = if on then ACCENT else Color3.fromRGB(56, 56, 70)
 			t.stroke.Thickness = if on then 2.5 else 1
 			t.tick.Visible = on
@@ -159,7 +163,15 @@ local function build(focus: string?)
 		tiles[it.id] = { stroke = st, tick = tick }
 		local id = it.id
 		t.MouseButton1Click:Connect(function()
-			me:SetAttribute("HuntChoice", id) -- (at once here; the server keeps it)
+			-- (at once here, the same way the server does it; the server keeps it)
+			local list = {}
+			for x in string.gmatch(tostring(me:GetAttribute("HuntChoice") or ""), "[^,]+") do table.insert(list, x) end
+			local at = table.find(list, id)
+			if at then table.remove(list, at) else
+				table.insert(list, id)
+				while #list > most do table.remove(list, 1) end
+			end
+			me:SetAttribute("HuntChoice", if #list > 0 then table.concat(list, ",") else nil)
 			Remote:FireServer("loadout", id)
 			mark()
 		end)

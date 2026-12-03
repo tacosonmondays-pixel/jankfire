@@ -198,13 +198,35 @@ Keys.began(function(io: any, gp: boolean)
 		punchDown, punchT = true, os.clock()
 		Remote:FireServer("wind")
 		if not lying then windPose(hum) end
-	elseif Binds.is("grapple", io) then
-		if not has(HC.SHOP.moves.push) and not has(HC.SHOP.moves.super) then
-			me:SetAttribute("HuntLockedTap", os.clock()); return
-		end
-		if pushDown then return end
-		pushDown, pushT = true, os.clock()
+	elseif Binds.is("superpush", io) then
+		-- (3 Dec, the owner: "PUSH and SUPER PUSH get separate buttons (not hold-to-super)") its own key: the wind-up
+		-- (the server times it, "hold"), then the shove on its own once it's wound
+		if not has(HC.SHOP.moves.super) then me:SetAttribute("HuntLockedTap", os.clock()); return end
+		if pushDown or os.clock() < nextSuper or os.clock() < nextAny then return end
+		pushDown = true
 		Remote:FireServer("hold")
+		task.delay(MV.super.hold + 0.03, function()
+			pushDown = false
+			local _, h2 = body()
+			if not h2 or not inMode() or ragOn then return end
+			if not lying then local sv = HuntAnims.track(h2, "shove"); if sv then sv:Play(0.05, 1, 0.85) end end
+			Remote:FireServer("super", look())
+			nextPush = os.clock() + MV.push.cd
+			nextSuper = os.clock() + MV.super.cd
+			nextAny = os.clock() + MV.lock
+			pub("push", nextPush, MV.push.cd); pub("super", nextSuper, MV.super.cd)
+			Sfx.play("hunt_shove", nil, 1)
+		end)
+	elseif Binds.is("grapple", io) then
+		-- (3 Dec) E: the push, at once on the press
+		if not has(HC.SHOP.moves.push) then me:SetAttribute("HuntLockedTap", os.clock()); return end
+		if pushDown or os.clock() < nextAny or os.clock() < nextPush then return end
+		if not lying then local sv = HuntAnims.track(hum, "shove"); if sv then sv:Play(0.05, 1, 1.1) end end
+		Remote:FireServer("push", look())
+		nextPush = os.clock() + MV.push.cd
+		nextAny = os.clock() + MV.lock
+		pub("push", nextPush, MV.push.cd)
+		Sfx.play("hunt_shove", nil, 0.6)
 	elseif Binds.is("reel", io) then
 		if lying then standUp() else lieDown() end
 	end
@@ -232,24 +254,6 @@ Keys.ended(function(io: any)
 			pub("punch", nextPunch, nextPunch - os.clock())
 			Sfx.play("swing", nil, 0.8)
 		end
-	elseif Binds.is("grapple", io) and pushDown then
-		pushDown = false
-		if not hum or not inMode() then return end
-		local held = os.clock() - pushT
-		local super = held >= MV.super.hold and os.clock() >= nextSuper
-		-- (owned or not: a super push you don't own is a push if you own that; a push you don't own is nothing)
-		if super and not has(HC.SHOP.moves.super) then super = false end
-		if not super and not has(HC.SHOP.moves.push) then me:SetAttribute("HuntLockedTap", os.clock()); return end
-		if os.clock() < nextAny or ragOn then return end
-		if not super and os.clock() < nextPush then return end
-		if not lying then local s = HuntAnims.track(hum, "shove"); if s then s:Play(0.05, 1, if super then 0.85 else 1.1) end end
-		Remote:FireServer(if super then "super" else "push", look())
-		nextPush = os.clock() + MV.push.cd
-		nextAny = os.clock() + MV.lock
-		if super then nextSuper = os.clock() + MV.super.cd end
-		pub("push", nextPush, MV.push.cd)
-		if super then pub("super", nextSuper, MV.super.cd) end
-		Sfx.play("hunt_shove", nil, if super then 1 else 0.6)
 	end
 end)
 

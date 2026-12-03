@@ -833,11 +833,21 @@ end
 -- (29 Nov, the HOUSE HUNT loadout) each player's item for the next round, chosen in the lobby (client/HuntLoadout):
 -- kept for the next ones too; given when a round starts, a paid one you don't own charged then (refunded if the round
 -- stops before its hunt); nothing chosen, bandages
-local choice: { [Player]: string } = {}
+-- (3 Dec, the owner: "select MULTIPLE items to bring") up to HuntConfig.PICKS.most of them: a pick toggles in or out
+-- (the oldest goes when it's full); the player's attribute HuntChoice lists them, "id,id"
+local choice: { [Player]: { string } } = {}
 function HuntItems.setLoadout(p: Player, id: any): boolean
 	if type(id) ~= "string" or not PICK[id] then return false end
-	choice[p] = id
-	p:SetAttribute("HuntChoice", id)
+	local list = choice[p] or {}
+	local at = table.find(list, id)
+	if at then
+		table.remove(list, at)
+	else
+		table.insert(list, id)
+		while #list > (HC.PICKS.most or 2) do table.remove(list, 1) end
+	end
+	choice[p] = list
+	p:SetAttribute("HuntChoice", if #list > 0 then table.concat(list, ",") else nil)
 	return true
 end
 Players.PlayerRemoving:Connect(function(p: Player) choice[p] = nil end)
@@ -871,7 +881,7 @@ function HuntItems.pick(p: Player, id: string): string
 			g.key = g.key or (game.JobId .. ":" .. tostring(os.clock()))
 			local ok, why = spendCoins(p, cost, "hunt pick " .. id, ("huntpick:%s:%d"):format(g.key, p.UserId))
 			if not ok then return if why == "already" then "taken" else "coins" end
-			s.spent = cost
+			s.spent = (s.spent or 0) + cost
 		end
 	else
 		if s.points < (it.price or 0) then return "cash" end
@@ -912,9 +922,18 @@ function HuntItems.onStart(g: any)
 		-- (29 Nov) each survivor gets the item they chose in the lobby (bandages if none, or if its coins aren't there)
 		for _, m in g.members do
 			if m.p and m.role == "hider" then
-				local want = choice[m.p] or "bandage"
-				local r = HuntItems.pick(m.p, want)
-				if r ~= "ok" and want ~= "bandage" then HuntItems.pick(m.p, "bandage") end
+				local list = choice[m.p] or {}
+				local got = 0
+				for _, want in list do
+					local s = st[m.p]
+					if s then s.picked = nil end -- (one pick a round for the tables; the loadout gives each chosen one)
+					if HuntItems.pick(m.p, want) == "ok" then got += 1 end
+				end
+				if got == 0 then
+					local s = st[m.p]
+					if s then s.picked = nil end
+					HuntItems.pick(m.p, "bandage")
+				end
 			end
 		end
 	else

@@ -260,6 +260,7 @@ H.PICKS = {
 	-- (29 Nov, the owner: "med kit bear trap etc should all be purchasable from before the match not after!") the item
 	-- is chosen in the lobby's HOUSE HUNT loadout (client/HuntLoadout) and given when the round starts; no tables in a round
 	preMatch = true,
+	most = 2, -- (3 Dec, the owner: "select MULTIPLE items to bring": this many, the survivor's two slots)
 	-- (main on v1545: big things you can tell apart, on short tables) the kit table at tableScale, two items a table at
 	-- itemScale (an item's own scale / yaw on top), gap studs between tables
 	tableScale = 0.7, itemScale = 1.6, gap = 2.6,
