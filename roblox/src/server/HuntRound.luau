@@ -72,11 +72,19 @@ local function copyMap(def: any, k: number): Model?
 	if not src then return nil end
 	local m = src:Clone() :: Model
 	m.Name = "HuntGame_" .. def.id
-	for _, s in (def.strip or {}) do local x = m:FindFirstChild(s); if x then x:Destroy() end end
+	for _, s in (def.strip or {}) do
+		local x: Instance? = m
+		for part in string.gmatch(s, "[^/]+") do x = if x then x:FindFirstChild(part) else nil end -- ("Hunt/Exit": a child's child)
+		if x and x ~= m then x:Destroy() end
+	end
 	for _, a in { "Enabled", "ZombiesMap" } do m:SetAttribute(a, nil) end
 	m:SetAttribute("HuntCopy", true)
 	m:PivotTo(CFrame.new(RD.site + Vector3.new(RD.gap * k, 0, 0)))
 	m.Parent = workspace
+	if def.wire then
+		local ok, r = pcall(function() return require(script.Parent:WaitForChild("HuntProps")).wire(m) end)
+		if not ok then warn("[hunt] wiring the round's copy: " .. tostring(r)) end
+	end
 	return m
 end
 local function pen(at: Vector3, into: Instance): CFrame

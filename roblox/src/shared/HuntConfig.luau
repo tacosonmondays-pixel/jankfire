@@ -167,7 +167,10 @@ H.MAPS = {
 	-- tools/roblox/hunt_spots.py from each map's own layout (the house: --y=-2,13.5, its floors only); the house's
 	-- weapons placed by hand where they belong (the kitchen's knives and pan, the garage's club, the toy chest's bat)
 	{
-		id = "house", source = "HuntHouse", title = "THE HOUSE", strip = { "Hunt" }, -- (the copy: no doors, exit, tables)
+		-- (3 Dec, for hiding inside things: the round's copy keeps the house's doors, lids, fridges and props, wired like the
+		-- lobby's: wire = HuntProps.wire on the copy; only the lobby's own pieces go)
+		id = "house", source = "HuntHouse", title = "THE HOUSE", wire = true,
+		strip = { "Hunt/Tables", "Hunt/Exit", "Hunt/Board", "Hunt/Zone", "Hunt/LobbyPicks", "Hunt/Spawns" },
 		outside = { 0, -1.5, 70, 0, -1 }, -- (the gunman's intro ends here: the front walk, facing the front door)
 		-- the win films (27 Nov): his walk in from the front door, looking into the living room, toward the dining room, then
 		-- on to the fireplace (eye height 5.6); the survivors' regroup in the hall (x, y, z, facing yaw degrees)

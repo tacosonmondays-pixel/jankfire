@@ -420,6 +420,9 @@ end
 local wired: { [Instance]: boolean } = {}
 local doorList: { Door } = {}
 function HuntProps.wire(model: Instance): string
+	-- (3 Dec: rounds' copies are wired too, and destroyed after: their doors leave the list)
+	for i = #doorList, 1, -1 do if not doorList[i].m:IsDescendantOf(workspace) then table.remove(doorList, i) end end
+	for f in wired do if not f:IsDescendantOf(workspace) then wired[f] = nil end end
 	local hf = model:FindFirstChild("Hunt")
 	if not hf or wired[hf] then return "nothing to wire" end
 	wired[hf] = true
