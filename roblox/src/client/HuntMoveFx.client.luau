@@ -76,37 +76,97 @@ local function puff(at: Vector3, col: Color3, n: number, size: number, rise: num
 	task.delay(l + 0.3, function() p:Destroy() end)
 end
 
--- an air ring off the palms: particles born on a disc's rim (its normal along the move) flying outward
--- (placeholder shapes from our own puff/glow until the VFX session's painted ring sheets land)
-local function ring(at: Vector3, look: Vector3, size: number, speed: number, n: number, col: Color3, own: boolean)
-	local fwd = if look.Magnitude > 1e-3 then look.Unit else Vector3.zAxis
-	local right = fwd:Cross(Vector3.yAxis)
-	if right.Magnitude < 1e-3 then right = Vector3.xAxis end
-	right = right.Unit
-	local up = right:Cross(fwd)
-	-- (the disc lies in the part's XZ plane: its Y is the move's direction)
-	local cf = CFrame.fromMatrix(at, right, fwd, -up)
-	local p = holder(cf, Vector3.new(size * 0.35, 0.1, size * 0.35))
-	for i, tex in { DOT, PUFF } do
-		local e = Instance.new("ParticleEmitter")
-		e.Texture = tex; e.Color = ColorSequence.new(col)
-		e.Shape = Enum.ParticleEmitterShape.Disc; e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-		e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
-		e.Speed = NumberRange.new(speed * 0.8, speed); e.Drag = 6
-		e.Lifetime = NumberRange.new(0.22, 0.32)
-		e.Size = if i == 1 then NS(0, size * 0.18, 1, size * 0.32) else NS(0, size * 0.22, 1, size * 0.45)
-		e.Transparency = if i == 1 then NS(0, if own then 0.55 else 0.35, 1, 1) else NS(0, if own then 0.6 else 0.45, 1, 1)
-		e.LightEmission = if i == 1 then 0.35 else 0; e.LightInfluence = if i == 1 then 0 else 1
-		e.Rate = 0; e.ZOffset = 0.2
-		if i == 2 then
-			pcall(function() (e :: any).FlipbookBlendFrames = false end)
-			e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-			e.FlipbookFramerate = NumberRange.new(16 / 0.3)
-		end
-		e.Parent = p
-		e:Emit(if i == 1 then n else math.ceil(n * 0.6))
+-- (3 Dec, the vfx-pipeline session: painted textures from the owner's VFX Designer pack, white, tinted here; every
+-- emitter LightInfluence 0, Brightness 1, off, then Emit(n); a flat ring is one Attachment looking along the push, the
+-- texture's up the attachment's up)
+local TEX = {
+	ring = "rbxassetid://76896935657259",      -- the push's ripple ring
+	shock = "rbxassetid://132440673960374",    -- the super push's spiky shockwave
+	streak = "rbxassetid://105765754126014",   -- speed streaks, a 2x2 sheet of 4 variants, drawn upright
+	dust = "rbxassetid://140326618775163",     -- dust kicked up, a 4x4 one-shot (rises, then thins)
+}
+local function emitter(at: Attachment, o: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.LightInfluence = 0; e.Brightness = 1; e.Enabled = false; e.Rate = 0
+	for k, v in o do (e :: any)[k] = v end
+	e.Parent = at
+	return e
+end
+local function spot(cf: CFrame, life: number): Attachment
+	local p = holder(cf)
+	local a = Instance.new("Attachment"); a.Parent = p
+	task.delay(life, function() p:Destroy() end)
+	return a
+end
+local function fade(own: boolean, a0: number): number return if own then math.min(0.9, a0 + 0.3) else a0 end
+
+-- the push's ripple ring off the palms (big: the super push's shockwave, then the ring inside it)
+local function pushRing(at: Vector3, dir: Vector3, big: boolean, own: boolean)
+	local a = spot(CFrame.lookAt(at, at + dir), 1.0)
+	local ringO = {
+		Texture = TEX.ring, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Front,
+		Speed = NumberRange.new(16), Drag = 6, SpreadAngle = Vector2.zero, Lifetime = NumberRange.new(0.28),
+		Size = NS(0, 1.2, 0.35, 3.2, 1, 4.2), Transparency = NS(0, fade(own, 0.15), 0.6, fade(own, 0.35), 1, 1),
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40), Color = ColorSequence.new(Color3.fromRGB(220, 236, 255)),
+		LightEmission = 0.35, ZOffset = 0.5,
+	}
+	if big then
+		local e = emitter(a, {
+			Texture = TEX.shock, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Front,
+			Speed = NumberRange.new(22), Drag = 5, SpreadAngle = Vector2.zero, Lifetime = NumberRange.new(0.38),
+			Size = NS(0, 1.6, 0.3, 5.5, 1, 8), Transparency = NS(0, fade(own, 0), 0.55, fade(own, 0.25), 1, 1),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40), Color = ColorSequence.new(Color3.fromRGB(255, 244, 225)),
+			LightEmission = 0.45, ZOffset = 0.5,
+		})
+		e:Emit(1)
+		local inner = emitter(a, ringO)
+		task.delay(0.06, function() inner:Emit(1) end)
+	else
+		local e = emitter(a, ringO)
+		e:Emit(1)
+		local o2 = table.clone(ringO)
+		o2.Size = NS(0, 1.2 * 0.7, 0.35, 3.2 * 0.7, 1, 4.2 * 0.7)
+		local e2 = emitter(a, o2)
+		task.delay(0.05, function() e2:Emit(1) end)
 	end
-	task.delay(0.6, function() p:Destroy() end)
+end
+-- the super push's brief white ring on the ground (not a floor mark: gone in half a second)
+local function groundRing(feet: Vector3, own: boolean)
+	local a = spot(CFrame.new(feet + Vector3.new(0, 0.15, 0)), 1.0)
+	emitter(a, {
+		Texture = TEX.shock, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Top,
+		Speed = NumberRange.new(0.01), Lifetime = NumberRange.new(0.45), Size = NS(0, 2, 1, 10),
+		Transparency = NS(0, fade(own, 0.1), 0.6, fade(own, 0.4), 1, 1), Rotation = NumberRange.new(0, 360),
+		Color = ColorSequence.new(Color3.fromRGB(255, 244, 225)), LightEmission = 0.45,
+	}):Emit(1)
+end
+-- speed streaks off a hand along the move
+local function streaks(h: BasePart?, dir: Vector3, n: number, own: boolean)
+	if not h then return end
+	local a = spot(CFrame.lookAt(h.Position, h.Position + dir), 0.6)
+	local e = emitter(a, {
+		Texture = TEX.streak, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookFramerate = NumberRange.new(0),
+		FlipbookStartRandom = true, Orientation = Enum.ParticleOrientation.VelocityParallel, EmissionDirection = Enum.NormalId.Front,
+		SpreadAngle = Vector2.new(8, 8), Speed = NumberRange.new(28, 40), Drag = 8, Lifetime = NumberRange.new(0.12, 0.2),
+		Size = NS(0, 0.9, 1, 0.4), Transparency = NS(0, fade(own, 0.1), 1, 1), Color = ColorSequence.new(Color3.fromRGB(240, 244, 255)),
+		LightEmission = 0.6,
+	})
+	pcall(function() (e :: any).FlipbookBlendFrames = false end)
+	e:Emit(if own then math.max(3, n - 3) else n)
+end
+-- dust kicked up at the feet (a push-off, a body landing)
+local function dust(at: Vector3, n: number, col: Color3?)
+	local a = spot(CFrame.lookAt(at, at + Vector3.yAxis), 1.2)
+	local e = emitter(a, {
+		Texture = TEX.dust, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Lifetime = NumberRange.new(0.6, 0.75), Orientation = Enum.ParticleOrientation.FacingCamera, Speed = NumberRange.new(1.5, 3),
+		EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(60, 60), Size = NS(0, 1.6, 1, 2.6),
+		Rotation = NumberRange.new(-15, 15), Color = ColorSequence.new(col or Color3.fromRGB(214, 204, 188)),
+		Transparency = NS(0, 0.1, 1, 0.3),
+	})
+	e.LightInfluence = 0.6; e.LightEmission = 0
+	pcall(function() (e :: any).FlipbookBlendFrames = true end) -- (soft dust)
+	e:Emit(n)
 end
 
 -- speed streaks off a hand: a short trail while the fist drives
@@ -212,23 +272,24 @@ local function move(p: Player, kind: string, look: Vector3?)
 	if kind == "hold" then return end
 	glowOff(p)
 	local chest = root.Position + Vector3.new(0, 0.9, 0)
+	local feet = root.Position - Vector3.new(0, 2.6, 0)
+	local rh, lh = hand(ch, "Right"), hand(ch, "Left")
 	if kind == "jab" or kind == "hay" then
-		streak(hand(ch, "Right"), if kind == "hay" then 0.28 else 0.18, own)
+		streak(rh, if kind == "hay" then 0.28 else 0.18, own)
+		task.delay(0.06, function() streaks(rh, lk, if kind == "hay" then 9 else 6, own) end)
 		if own then punchIn(if kind == "hay" then 0.9 else 0.45) end
-	elseif kind == "push" then
-		task.delay(0.12, function() ring(chest + flat * 2.6, flat, 4.0, 16, 12, AIR, own) end)
-		streak(hand(ch, "Right"), 0.18, own); streak(hand(ch, "Left"), 0.18, own)
-		if own then punchIn(0.5) end
-	elseif kind == "super" then
+	elseif kind == "push" or kind == "super" then
+		local big = kind == "super"
 		task.delay(0.12, function()
-			ring(chest + flat * 3.0, flat, 8.5, 30, 22, AIR, own)
-			ring(chest + flat * 4.5, flat, 5.5, 22, 12, Color3.fromRGB(255, 250, 240), own)
-			-- (the dust kicked up at the feet)
-			local feet = root.Position - Vector3.new(0, 2.6, 0)
-			puff(feet + flat * 1.5, DUST, if own then 8 else 12, 3.2, 2.5, 0.7)
+			-- (from between the palms, along the push)
+			local at = if rh and lh then (rh.Position + lh.Position) / 2 + flat * 0.6 else chest + flat * 2.0
+			pushRing(at, flat, big, own)
+			streaks(rh, flat, if big then 9 else 6, own); streaks(lh, flat, if big then 9 else 6, own)
+			dust(feet + flat * 0.8, if big then 3 else 2)
+			if big then groundRing(feet, own) end
 		end)
-		streak(hand(ch, "Right"), 0.22, own); streak(hand(ch, "Left"), 0.22, own)
-		if own then punchIn(1.0) end
+		streak(rh, if big then 0.22 else 0.18, own); streak(lh, if big then 0.22 else 0.18, own)
+		if own then punchIn(if big then 1.0 else 0.5) end
 	end
 end
 
@@ -243,7 +304,7 @@ local function hitAt(kind: string, who: Player?, at: Vector3, from: Vector3, dow
 		local q = RaycastParams.new(); q.FilterType = Enum.RaycastFilterType.Exclude; q.FilterDescendantsInstances = { folder }
 		local r = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -9, 0), q)
 		local floor = if r then r.Position else at - Vector3.new(0, 3, 0)
-		puff(floor + Vector3.new(0, 0.3, 0), DUST, 7, 2.6, 2, 0.6)
+		dust(floor + Vector3.new(0, 0.2, 0), 3)
 	end
 end
 
