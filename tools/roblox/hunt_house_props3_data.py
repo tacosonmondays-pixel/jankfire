@@ -42,13 +42,13 @@ TEMPLATES3 = ['hx_toast',
  'hx_toiletseat',
  'hx_toiletlid',
  'hx_freezerlid',
- 'hx_doorback6',
- 'hx_doorback7',
+ 'hx_doorbackSix',
+ 'hx_doorbackSeven',
  'hx_washerdoor',
  'hx_dryerdoor',
  'hx_toychestlid',
  'hx_bball',
- 'hx_swing2']
+ 'hx_swingThin']
 KINDS3 = {'fridge': ((6, 8.5, 5), [(-3, 0, -2.5, 3, 8.5, 2.5)]),
  'shelving': ((12, 8, 3), [(-6, 0, -1.5, 6, 8, 1.5)]),
  'dryer': ((5, 4.0, 5), [(-2.5, 0, -2.5, 2.5, 4.0, 2.5)]),
@@ -118,8 +118,8 @@ SLIDE = {'width': 20.0,
  'meet': 10.0,
  'template': 'hx_slide',
  'fixed': 'hx_slidefixed'}
-DOORS = {'hx_doorback6': {'opening': 6.0, 'leaf': (5.9, 9.45, 0.44), 'x0': 0.05},
- 'hx_doorback7': {'opening': 7.0, 'leaf': (6.9, 9.45, 0.44), 'x0': 0.05},
+DOORS = {'hx_doorbackSix': {'opening': 6.0, 'leaf': (5.9, 9.45, 0.44), 'x0': 0.05},
+ 'hx_doorbackSeven': {'opening': 7.0, 'leaf': (6.9, 9.45, 0.44), 'x0': 0.05},
  'handle_from_free_edge': 0.45,
  'handle_y': 4.55}
 LAUNDRY = {'size': (5, 4.0, 5),
@@ -140,7 +140,7 @@ BALL = {'template': 'hx_bball',
  'surface': {'color': 'rbxassetid://85156596977288', 'normal': 'rbxassetid://132410661421113'}}
 FUNSIZE3 = {'washer': (5, 4.0, 5)}
 SHELVING = {'size': (12, 8, 3), 'shelves': (0.35, 2.85, 5.35, 7.75)}
-SWING = {'template': 'hx_swing2', 'seat': (3.2, 0.7, 1.8), 'seat_y': (-9.7, -9.0), 'ropes_x': (-1.1, 1.1)}
+SWING = {'template': 'hx_swingThin', 'seat': (3.2, 0.7, 1.8), 'seat_y': (-9.7, -9.0), 'ropes_x': (-1.1, 1.1)}
 BEDS = {'top': 3.55, 'clear': 1.8, 'mattress': 1.0, 'bunk_decks': (1.8, 6.0), 'bunk_tops': (3.35, 7.55)}
 BIKES = {'bikes': [-2.2, 2.2], 'wheel_r': 1.4, 'axles_z': (-2.6, 2.6)}
 PIANO = {'press_deg': 4.0,

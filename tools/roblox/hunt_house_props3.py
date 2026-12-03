@@ -11,7 +11,7 @@
 #     fridge (hollow, shelves; drawn at its real 8.5 studs: no SQUASH), piano (the case and the bench; keys apart)
 #   templates3() draws the moving pieces, each SHUT, its origin on its pivot (the way hx_grilllid is):
 #     hx_toast, hx_ovendoor, hx_fridgetop, hx_fridgebot, hx_slide + hx_slidefixed, hx_pkey_w, hx_pkey_b,
-#     hx_toiletseat, hx_toiletlid, hx_freezerlid, hx_doorback6, hx_doorback7, hx_washerdoor, hx_dryerdoor,
+#     hx_toiletseat, hx_toiletlid, hx_freezerlid, hx_doorbackSix, hx_doorbackSeven, hx_washerdoor, hx_dryerdoor,
 #     hx_toychestlid, hx_bball (the basketball, its maps from basketball_tex.py)
 #   later the same day (main, the owner's walk-throughs): toilet, vanity, bathtub, dryer, freezer, workbench, shelving,
 #   bikes, sofa3, sofa2, armchair, sectional
@@ -676,8 +676,8 @@ def bathtub(M):
 # hx_doorback is drawn 5.9 for the 6-wide doors. Two leaves, each drawn to its opening the way all the house's leaves
 # are: from 0.05 to (opening - 0.05) along +x from the hinge, 9.45 tall, 0.44 thick, the edges tucked into the linings.)
 DOORS = {
-    'hx_doorback6': {'opening': 6.0, 'leaf': (5.9, 9.45, 0.44), 'x0': 0.05},
-    'hx_doorback7': {'opening': 7.0, 'leaf': (6.9, 9.45, 0.44), 'x0': 0.05},
+    'hx_doorbackSix': {'opening': 6.0, 'leaf': (5.9, 9.45, 0.44), 'x0': 0.05},
+    'hx_doorbackSeven': {'opening': 7.0, 'leaf': (6.9, 9.45, 0.44), 'x0': 0.05},
     'handle_from_free_edge': 0.45, 'handle_y': 4.55,
 }
 DOOR_COLS = dict(frame='f2efe8', panel='e9e5dc', glass=GLASSC, handle='b9a26f')
@@ -1106,13 +1106,13 @@ def lounger(M):
     rod(F, (1.7, 0.98, -2.2), (1.7, 2.15, -3.85), 0.07, M, segs=8)
     rod(F, (-1.7, 2.15, -3.85), (1.7, 2.15, -3.85), 0.07, M, segs=8)
 
-# ================================================================ 17. the swing, thin ropes (hx_swing2)
+# ================================================================ 17. the swing, thin ropes (hx_swingThin)
 # (the owner, 3 Dec: "the rope is too thick".) hunt-mode's hx_swing on the same frame: its origin on the hinge at the
 # beam, the ropes at x -1.1 / +1.1 down to the plank at y -9.7..-9.0 (HuntBuild's SwingSeat, 3.2 x 0.7 x 1.8, unchanged).
 # Ropes 0.16 thick (were 0.7), a shackle at the top, the rope through the plank's ends; a chamfered plank.
-SWING = {'template': 'hx_swing2', 'seat': (3.2, 0.7, 1.8), 'seat_y': (-9.7, -9.0), 'ropes_x': (-1.1, 1.1)}
+SWING = {'template': 'hx_swingThin', 'seat': (3.2, 0.7, 1.8), 'seat_y': (-9.7, -9.0), 'ropes_x': (-1.1, 1.1)}
 
-def swing2(model='hx_swing2', M=None):
+def swing2(model='hx_swingThin', M=None):
     M = M if M is not None else Matrix.Identity(4)
     rope, wood, steel = 'c8b48e', '6f5c48', '7d8287'
     for dx in SWING['ropes_x']:
@@ -1376,17 +1376,21 @@ def rail(M):
 
 # ================================================================ the templates, the draws, the data
 TEMPLATES3 = ('hx_toast', 'hx_ovendoor', 'hx_fridgetop', 'hx_fridgebot', 'hx_slide', 'hx_slidefixed', 'hx_pkey_w', 'hx_pkey_b',
-              'hx_toiletseat', 'hx_toiletlid', 'hx_freezerlid', 'hx_doorback6', 'hx_doorback7', 'hx_washerdoor', 'hx_dryerdoor',
-              'hx_toychestlid', 'hx_bball', 'hx_swing2')
+              'hx_toiletseat', 'hx_toiletlid', 'hx_freezerlid', 'hx_doorbackSix', 'hx_doorbackSeven', 'hx_washerdoor', 'hx_dryerdoor',
+              'hx_toychestlid', 'hx_bball', 'hx_swingThin')
+# (3 Dec 2026: a template's name must not end in a digit. The importers split piece names with "^(.-)%d+__", so
+# hx_doorback6's pieces (hx_doorback60__...) were read as hx_doorback and merged into hunt-mode's old back door, and
+# hx_swing2 into the old swing: three door leaves and two swings overlapping in THE HOUSE. Renamed Six / Seven / Thin)
+assert not any(n[-1].isdigit() for n in TEMPLATES3), 'a template name ends in a digit'
 
 def templates3():
     """every moving piece, SHUT, at its own origin (its pivot): hunt-mode calls this from hunt_house_models.templates()"""
     toast('hx_toast'); oven_door('hx_ovendoor'); fridge_top('hx_fridgetop'); fridge_bottom('hx_fridgebot')
     slide_leaf('hx_slide'); slide_fixed('hx_slidefixed'); key_white('hx_pkey_w'); key_black('hx_pkey_b')
     toilet_seat('hx_toiletseat'); toilet_lid('hx_toiletlid'); freezer_lid('hx_freezerlid')
-    door_back('hx_doorback6'); door_back('hx_doorback7')
+    door_back('hx_doorbackSix'); door_back('hx_doorbackSeven')
     washer_door('hx_washerdoor'); dryer_door('hx_dryerdoor'); toychest_lid('hx_toychestlid'); basketball('hx_bball')
-    swing2('hx_swing2')
+    swing2('hx_swingThin')
 
 DRAW3 = {'toaster': toaster, 'stove': stove, 'sinkunit': sinkunit, 'basin': basin, 'fridge': fridge, 'piano': piano,
          'toilet': toilet, 'vanity': vanity, 'bathtub': bathtub, 'dryer': dryer, 'freezer': freezer, 'workbench': workbench,

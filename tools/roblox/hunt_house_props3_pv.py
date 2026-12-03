@@ -80,10 +80,10 @@ for (x, op) in ((74.0, False), (81.0, True)):
     P3.toychest(M)
     P3.toychest_lid('hx_toychestlid', M @ Tr(*P3.TOYCHEST['hinge']) @ (Rx(D(P3.TOYCHEST['open_deg'])) if op else I))
 P3.basketball('hx_bball', at(88.0, Z2 + 6, 1.2))
-for (x, name) in ((90.0, 'hx_doorback6'), (102.0, 'hx_doorback7')):
+for (x, name) in ((90.0, 'hx_doorbackSix'), (102.0, 'hx_doorbackSeven')):
     w = P3.DOORS[name]['opening']
     wall_with_opening(x, Z2, w)
-    P3.door_back(name, at(x, Z2) @ (Ry(D(-35)) if name == 'hx_doorback7' else I))
+    P3.door_back(name, at(x, Z2) @ (Ry(D(-35)) if name == 'hx_doorbackSeven' else I))
 
 # ---- row 3 (z 80): the garage
 Z3 = 80.0
