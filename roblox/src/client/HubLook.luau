@@ -13,11 +13,11 @@ local L = {}
 
 -- (filled in after the upload; "" = not uploaded yet)
 L.IMG = {
-	atlas = "rbxassetid://76951700604867", -- (3 Dec 2026: + the counters' disc and + squares, the tuck icons; was 137058210457307)
-	bar = "rbxassetid://82893660756685",
+	atlas = "rbxassetid://133547433258159", -- (3 Dec 2026: the counters' disc and + squares, the tuck icons, KitStyle's gloss and see-through; was 76951700604867)
+	bar = "rbxassetid://92081860580532", -- (3 Dec 2026: the count bars, see-through; was 82893660756685)
 	xp_track = "rbxassetid://136682592897024",
 	xp_fill = "rbxassetid://107402431405829",
-	trap = "rbxassetid://112689760471826", -- (3 Dec 2026: the top bar's soft rounded trapezoid)
+	trap = "rbxassetid://115387970725124", -- (3 Dec 2026: the top bar's soft rounded trapezoid, see-through; was 112689760471826)
 } :: { [string]: string }
 
 -- the atlas map (hub_kit_atlas.py prints it): x, y, w, h. each icon is cut to its own edges, so a box with ScaleType Fit
@@ -46,6 +46,9 @@ L.SLICES = {
 -- the dock's buttons (the mock's dock labels)
 L.DISPLAY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 L.ROUND = Font.fromEnum(Enum.Font.FredokaOne)
+-- the words' edge: one treatment for the dock's labels and the top bar's numbers, a dark charcoal-purple (3 Dec, round 2
+-- critics: the pure black edge was jaggy and outside the palette)
+L.STROKE = Color3.fromRGB(34, 22, 52)
 
 -- each dock button's icon and its word under it
 L.ICON = { Play = "play", Loadout = "loadout", Shop = "shop", Quests = "quests", Party = "party", Hubs = "hubs", Profile = "profile" } :: { [string]: string }

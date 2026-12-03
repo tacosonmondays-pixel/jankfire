@@ -22,16 +22,57 @@ def load(path, size=None):
     im = Image.fromarray(a, "RGBA")
     return im.resize(size, Image.LANCZOS) if size else im
 
+# (3 Dec 2026, the owner's rule for all our UI, client/KitStyle.luau has the same numbers for Frames: "can the gradient go
+# darker to lighter and the lightest being a little lighter to make it shiny, also can you make the back be a little more
+# transparent? Transparent UI also have gradients!")
+# (round 2, both critics: the bottoms went near-black, the see-through let the floor tint the plates; the bottom now
+# keeps about two thirds of the top's light, a crisp white strip along the top edge, the dark pieces cooler and 20%
+# see-through, KitStyle.PANEL_T)
+GLOSS_TOP, GLOSS_BOTTOM, GLOSS_BAND = 1.22, 1.1, 0.36  # a coloured piece: brighter at the top, darker at the bottom, a white strip
+PANEL_ALPHA, PANEL_TOP, PANEL_BOTTOM = 0.8, 14, -4     # a dark piece: see-through, a little lighter at the top
+PANEL_COOL, PANEL_MIX = (28, 25, 36), 0.3              # (and pulled toward a cool charcoal, so it reads one colour over any floor)
+
+def _rows(im):
+    a = np.array(im).astype(np.float32)
+    al = a[..., 3]
+    ys = np.where(al.max(axis=1) > 40)[0]
+    return a, (int(ys.min()) if len(ys) else 0), (int(ys.max()) if len(ys) else im.height - 1)
+
+def style_gloss(im: Image.Image) -> Image.Image:
+    a, y0, y1 = _rows(im)
+    h = max(1, y1 - y0)
+    t = np.clip((np.arange(im.height) - y0) / h, 0, 1)[:, None]     # 0 at the top, 1 at the bottom
+    mul = GLOSS_TOP * (1 - t) + GLOSS_BOTTOM * t
+    for c in range(3): a[..., c] = np.clip(a[..., c] * mul, 0, 255)
+    band = np.where(t < 0.09, GLOSS_BAND, np.clip((0.15 - t) / 0.06, 0, 1) * GLOSS_BAND)   # the crisp strip along the top edge
+    for c in range(3): a[..., c] = a[..., c] * (1 - band) + 255 * band
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+def style_panel(im: Image.Image) -> Image.Image:
+    a, y0, y1 = _rows(im)
+    h = max(1, y1 - y0)
+    t = np.clip((np.arange(im.height) - y0) / h, 0, 1)[:, None]
+    add = PANEL_TOP * (1 - t) + PANEL_BOTTOM * t
+    # (the see-through is for the dark body only: a coloured rim, the backplates' lavender edge, stays solid)
+    mx, mn = a[..., :3].max(axis=2), a[..., :3].min(axis=2)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1), 0)
+    keep = np.clip((sat - 0.22) / 0.2, 0, 1) * np.clip((mx - 90) / 60, 0, 1)
+    for c in range(3):
+        cool = a[..., c] * (1 - PANEL_MIX) + PANEL_COOL[c] * PANEL_MIX
+        a[..., c] = np.clip((a[..., c] * keep + cool * (1 - keep)) + add * (1 - keep), 0, 255)
+    a[..., 3] = a[..., 3] * (PANEL_ALPHA + (1 - PANEL_ALPHA) * keep)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
 def plate_with_glow() -> Image.Image:
-    plate = load(f"{SEP}/Backplates/Backplate_Purple.png")          # 320 x 256
+    plate = style_gloss(load(f"{SEP}/Backplates/Backplate_Purple.png"))          # 320 x 256
     W, H = plate.width + 72, plate.height + 72
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    # the glow: the plate's own shape, purple, blurred
-    shape = Image.new("RGBA", plate.size, (150, 92, 255, 0))
+    # the glow: the plate's own shape, a light lavender, blurred (round 2: the deeper purple read as a dark smudge)
+    shape = Image.new("RGBA", plate.size, (200, 166, 255, 0))
     shape.putalpha(plate.getchannel("A"))
     halo = Image.new("RGBA", (W, H), (0, 0, 0, 0)); halo.alpha_composite(shape, (36, 36))
-    halo = halo.filter(ImageFilter.GaussianBlur(14))
-    out.alpha_composite(halo); out.alpha_composite(halo)            # (twice: a fuller glow)
+    halo = halo.filter(ImageFilter.GaussianBlur(10))
+    out.alpha_composite(halo)
     out.alpha_composite(plate, (36, 36))
     return out
 
@@ -53,8 +94,8 @@ def shine_mask() -> Image.Image:
     return out
 
 cells = [
-    ("plate", load(f"{SEP}/Backplates/Backplate_Dark.png")),
-    ("plate_lit", load(f"{SEP}/Backplates/Backplate_Purple.png")),
+    ("plate", style_panel(load(f"{SEP}/Backplates/Backplate_Dark.png"))),
+    ("plate_lit", style_gloss(load(f"{SEP}/Backplates/Backplate_Purple.png"))),
     ("shine", shine_mask()),
     ("plate_play", plate_with_glow()),
 ]
@@ -74,10 +115,31 @@ def recolor(im: Image.Image, top: tuple, bottom: tuple) -> Image.Image:
         g = top[c] * (1 - t) + bottom[c] * t
         a[..., c] = np.clip(g * (0.75 + 0.5 * lum), 0, 255)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
-sq = load(f"{KIT}/Common/Card_Selected.png", (96, 96))
-cells.append(("disc", load(f"{KIT}/Lobby/Button_Blank.png", (128, 128))))
-cells.append(("sq_purple", sq))
-cells.append(("sq_green", recolor(sq, (128, 224, 150), (34, 150, 82))))
+def rounded_square(top: tuple, bottom: tuple, edge: tuple) -> Image.Image:
+    # (round 2, both critics: the kit card's near-square corners and brighter violet sat apart from the dock; the + is
+    # now the dock plates' purple, their rounder corners and their lavender edge)
+    from PIL import ImageDraw
+    S, Z, R = 4, 96, 22
+    m = Image.new("L", (Z * S, Z * S), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, Z * S - 1, Z * S - 1], radius=R * S, fill=255)
+    inner = m.filter(ImageFilter.MinFilter(13))
+    g = np.zeros((Z * S, Z * S, 4), np.uint8)
+    t = np.linspace(0, 1, Z * S)[:, None]
+    for c in range(3): g[..., c] = (top[c] * (1 - t) + bottom[c] * t).astype(np.uint8)
+    g[..., 3] = 255
+    fill = Image.fromarray(g, "RGBA")
+    out = Image.new("RGBA", (Z * S, Z * S), (0, 0, 0, 0))
+    out.paste(Image.new("RGBA", (Z * S, Z * S), edge + (255,)), (0, 0), m)
+    out.paste(fill, (0, 0), inner)
+    return style_gloss(out.resize((Z, Z), Image.LANCZOS))
+def plate_colors(im: Image.Image) -> tuple:
+    a = np.array(im).astype(np.float32); al = a[..., 3] > 200
+    ys = np.where(al.any(axis=1))[0]; y0, y1 = ys.min() + 12, ys.max() - 12
+    cx = im.width // 2
+    return tuple(int(v) for v in a[y0, cx, :3]), tuple(int(v) for v in a[y1, cx, :3])
+ptop, pbot = plate_colors(load(f"{SEP}/Backplates/Backplate_Purple.png"))
+cells.append(("disc", style_panel(load(f"{KIT}/Lobby/Button_Blank.png", (128, 128)))))
+cells.append(("sq_purple", rounded_square(ptop, pbot, (181, 138, 255))))
+cells.append(("sq_green", rounded_square((92, 214, 128), (26, 128, 66), (150, 240, 172))))
 cells.append(("grid", trimmed(f"{SEP}/Icons/Grid.png")))
 cells.append(("close", trimmed(f"{SEP}/Icons/Close.png")))
 
@@ -110,9 +172,9 @@ def trapezoid() -> Image.Image:
     grad = Image.new("RGBA", (W * S, H * S))
     g = np.zeros((H * S, W * S, 4), np.uint8)
     t = np.linspace(0, 1, H * S)[:, None]
-    for c, (a, b) in enumerate(((44, 26), (45, 27), (58, 36))):
+    for c, (a, b) in enumerate(((52, 22), (54, 23), (70, 31))):   # (KitStyle's panel: lighter at the top)
         g[..., c] = (a * (1 - t) + b * t).astype(np.uint8)
-    g[..., 3] = 240
+    g[..., 3] = int(240 * PANEL_ALPHA)
     grad = Image.fromarray(g, "RGBA")
     edge = Image.new("RGBA", (W * S, H * S), (181, 138, 255, 120))
     out = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
@@ -125,6 +187,7 @@ tz = trapezoid(); tz.save(f"{OUT}/trap.png")
 slices["trap"] = [tz.width, tz.height, 60, 0, tz.width - 60, tz.height]
 for name, rel, inset in (("bar", "Lobby/XP_Pill.png", 50), ("xp_track", "Common/Bar_Track.png", 18), ("xp_fill", "Common/Bar_Fill_XP.png", 18)):
     im = load(f"{KIT}/{rel}")
+    if name == "bar": im = style_panel(im)   # (the count bars: see-through like the panels)
     im.save(f"{OUT}/{name}.png")
     slices[name] = [im.width, im.height, inset, 0, im.width - inset, im.height]
 

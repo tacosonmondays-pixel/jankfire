@@ -167,7 +167,7 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 	if Look.ICON[id] then
 		-- (fitted into 70% of the tile each way: the owner scaled them up to their 29 Nov picture, then "Actually make the icons smaller a bit")
 		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.7, 0.7), ZIndex = z + 1 })
+			Size = UDim2.fromScale(0.66, 0.66), ZIndex = z + 1 }) -- (3 Dec, round 2: inset a step more from the slanted edges)
 	end
 	if isPlay then
 		-- (29 Nov 2026, the owner: "For the play can it have shine go across the button?" a white cut of the plate's own
@@ -203,8 +203,10 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 	local w = Instance.new("TextLabel")
 	w.Name = "Label"; w.BackgroundTransparency = 1; w.FontFace = Look.ROUND; w.Text = Look.DOCKWORD[id] or id
 	w.TextSize = if isPlay then 18 else 14; w.TextColor3 = Color3.new(1, 1, 1)
-	w.AnchorPoint = Vector2.new(0.5, 0); w.Position = UDim2.new(0.5, 0, 1, if isPlay then 2 else 3); w.Size = UDim2.new(1.8, 0, 0, 18); w.ZIndex = z + 1
-	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(20, 20, 26); st.Thickness = 1.6; st.Parent = w
+	-- (round 2: every word on one baseline, PLAY's bigger word too; the kit's charcoal-purple edge)
+	w.AnchorPoint = Vector2.new(0.5, 0); w.Position = UDim2.new(0.5, 0, 1, 1); w.Size = UDim2.new(1.8, 0, 0, 21); w.ZIndex = z + 1
+	w.TextYAlignment = Enum.TextYAlignment.Bottom
+	local st = Instance.new("UIStroke"); st.Color = Look.STROKE; st.Thickness = 1.5; st.Parent = w
 	w.Parent = face
 	if id == "Shop" then
 		-- (29 Nov 2026: a live "!" while the shop has something new: the player attribute ShopNew, set and cleared by

@@ -45,8 +45,7 @@ local phone = Look.dock()
 -- on it two counters, each the currency's icon in the kit's opaque disc over the left end of a dark count bar, then a
 -- rounded "+" square (HubLook.PLUS: the kit's purple, or green). The level is on the profile and the player card.
 local TH = 58 -- (the trapezoid's height; the counters' disc 42, count bar 30, + square 30)
-local D, PH, PW, SQ = 42, 30, 112, 30
-local H = 54 -- (the gear tile's height)
+local D, PH, PW_MIN, SQ = 42, 30, 76, 30
 -- (29 Nov 2026, the owner: "can the level bar and stuff be smaller on the top right by a bit?" the bar and its gear are
 -- drawn as one through a UIScale)
 local K = if phone then 0.8 else 0.83
@@ -67,7 +66,7 @@ if phone then
 	if rs then rs:GetPropertyChangedSignal("Scale"):Connect(place) end
 	place()
 else
-	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, -24 - math.floor(H * 1.25 * K) - 7, 0, 0)
+	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, -18, 0, 0) -- (the gear is inside the bar now, round 2)
 end
 local ts = Look.SLICES.trap
 Look.nine(hold, "trap", { Name = "Skin", Size = UDim2.fromScale(1, 1), SliceScale = TH / ts[2] }) -- (its slanted ends stay put as it widens)
@@ -79,15 +78,23 @@ T.new("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 4
 -- "+" (main, 3 Dec: a + only on what it buys, as in the owner's reference); tickets come from quests and the Crate, so
 -- theirs is the disc and the count alone
 local function counter(name: string, icon: string, order: number, buy: boolean): TextLabel
-	local f = T.new(if buy then "TextButton" else "Frame", { Name = name, BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(D // 2 + PW + (if buy then 6 + SQ else 0), D), LayoutOrder = order, ZIndex = 2 }, row) :: GuiObject
+	local f = T.new(if buy then "TextButton" else "Frame", { Name = name, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, D), LayoutOrder = order, ZIndex = 2 }, row) :: GuiObject
 	if f:IsA("TextButton") then f.Text = ""; f.AutoButtonColor = false end
-	Look.nine(f, "bar", { Name = "Count", Position = UDim2.fromOffset(D // 2, (D - PH) // 2), Size = UDim2.fromOffset(PW, PH), SliceScale = PH / 100, ZIndex = 2 })
+	if buy then T.new("UIPadding", { PaddingRight = UDim.new(0, 6 + SQ) }, f) end -- (room for the +, which hangs off the count bar)
+	-- (round 2, both critics: the count bar fits its number, so a short one doesn't float in an empty bar; never shorter
+	-- than PW_MIN)
+	local pill = Look.nine(f, "bar", { Name = "Count", Position = UDim2.fromOffset(D // 2, (D - PH) // 2), Size = UDim2.fromOffset(0, PH),
+		AutomaticSize = Enum.AutomaticSize.X, SliceScale = PH / 100, ZIndex = 2 })
+	T.new("UISizeConstraint", { MinSize = Vector2.new(PW_MIN, PH) }, pill)
+	T.new("UIPadding", { PaddingLeft = UDim.new(0, D // 2 + 7), PaddingRight = UDim.new(0, 14) }, pill)
 	local disc = Look.cell(f, "disc", { Name = "Disc", Size = UDim2.fromOffset(D, D), ZIndex = 3 })
-	Look.cell(disc, icon, { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), ZIndex = 4 })
-	local t = Look.word(f, "Text", "0", 19, { Position = UDim2.fromOffset(D + 6, 0), Size = UDim2.fromOffset(PW - D // 2 - 10, D), ZIndex = 4 })
+	local isz = if icon == "ticket" then 0.74 else 0.62 -- (the ticket is wide: a bigger box fills its well like the coin)
+	Look.cell(disc, icon, { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(isz, isz), ZIndex = 4 })
+	local t = Look.word(pill, "Text", "0", 19, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, PH), ZIndex = 4 })
+	T.new("UIStroke", { Color = Look.STROKE, Thickness = 1.5 }, t) -- (one text treatment with the dock's words, round 2)
 	if buy then
-		local plus = Look.cell(f, Look.PLUS, { Name = "Plus", Position = UDim2.fromOffset(D // 2 + PW + 6, (D - SQ) // 2), Size = UDim2.fromOffset(SQ, SQ),
+		local plus = Look.cell(pill, Look.PLUS, { Name = "Plus", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 14 + 6, 0.5, 0), Size = UDim2.fromOffset(SQ, SQ),
 			ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
 		-- (the "+" drawn live, two bars, nothing written into a picture)
 		for _, sz in { UDim2.fromOffset(14, 3), UDim2.fromOffset(3, 14) } do
@@ -105,16 +112,17 @@ end
 local coins = counter("Coins", "coin", 1, true)
 local tickets = counter("Tickets", "ticket", 2, false)
 
--- the gear: settings (the settings page listens through Keys, as the touch row's SETTINGS does)
+-- the gear: settings (the settings page listens through Keys, as the touch row's SETTINGS does). on a computer it's the
+-- bar's last piece, centred on the counters (round 2, both critics: on its own it sat low and hung past the bar)
 local gear: GuiButton? = nil
 if not phone then
-	local g = T.new("ImageButton", { Name = "Settings", BackgroundTransparency = 1, AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 8),
-		Size = UDim2.fromOffset(math.floor(H * 1.25), H), Image = "" }, root) :: ImageButton
-	local skin = Look.cell(g, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch })
-	Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 2 })
-	local pop = T.new("UIScale", { Scale = K }, g) :: UIScale -- (the bar's size, a touch bigger under the pointer)
-	g.MouseEnter:Connect(function() pop.Scale = K * 1.06; Look.setCell(skin, "plate_lit") end)
-	g.MouseLeave:Connect(function() pop.Scale = K; Look.setCell(skin, "plate") end)
+	local g = T.new("ImageButton", { Name = "Settings", BackgroundTransparency = 1, AutoButtonColor = false, LayoutOrder = 3,
+		Size = UDim2.fromOffset(52, D), Image = "", ZIndex = 2 }, row) :: ImageButton
+	local skin = Look.cell(g, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch, ZIndex = 2 })
+	Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 3 })
+	local pop = T.new("UIScale", {}, g) :: UIScale -- (a touch bigger under the pointer)
+	g.MouseEnter:Connect(function() pop.Scale = 1.06; Look.setCell(skin, "plate_lit") end)
+	g.MouseLeave:Connect(function() pop.Scale = 1; Look.setCell(skin, "plate") end)
 	g.Activated:Connect(function() Keys.tap(Enum.KeyCode.P) end)
 	gear = g
 end

@@ -17,7 +17,7 @@ local K = {}
 -- the colours: each a top (lighter, glossy) and a bottom (darker). purple is the kit's (#6332C8 to #B58AFF), its top
 -- lifted a step for the shine; gold, green, pink (Exotic) and blue the other kit fills, the same way
 K.COLORS = {
-	purple = { top = Color3.fromRGB(196, 164, 255), bottom = Color3.fromRGB(84, 40, 184) },
+	purple = { top = Color3.fromRGB(196, 164, 255), bottom = Color3.fromRGB(110, 62, 210) }, -- (round 2: the bottom keeps ~2/3 of the top's light)
 	gold = { top = Color3.fromRGB(255, 233, 150), bottom = Color3.fromRGB(206, 140, 34) },
 	green = { top = Color3.fromRGB(150, 240, 172), bottom = Color3.fromRGB(28, 142, 76) },
 	pink = { top = Color3.fromRGB(255, 168, 190), bottom = Color3.fromRGB(196, 46, 92) },
@@ -25,14 +25,14 @@ K.COLORS = {
 	light = { top = Color3.fromRGB(250, 250, 255), bottom = Color3.fromRGB(206, 204, 220) },
 } :: { [string]: { top: Color3, bottom: Color3 } }
 
--- the panels: the kit's charcoal (#1A1B24), a little lighter at the top; see-through 0.32 (was about 0.08: "a little
--- more transparent", the owner)
-K.PANEL_TOP = Color3.fromRGB(48, 50, 66)
-K.PANEL_BOTTOM = Color3.fromRGB(18, 19, 26)
-K.PANEL_T = 0.32
+-- the panels: a cool charcoal (the kit's #1A1B24, a touch cooler), a little lighter at the top; see-through 0.2 (was
+-- about 0.05: "a little more transparent", the owner; round 2 critics: more than that and the floor tints the panel)
+K.PANEL_TOP = Color3.fromRGB(44, 42, 58)
+K.PANEL_BOTTOM = Color3.fromRGB(22, 20, 30)
+K.PANEL_T = 0.2
 K.EDGE = Color3.fromRGB(181, 138, 255) -- (a panel's faint rim: the kit's lavender)
 K.EDGE_T = 0.78
-K.GLOSS_T = 0.55 -- (the top band's see-through at its brightest)
+K.GLOSS_T = 0.62 -- (the top strip's see-through: a crisp strip along the top edge, round 2)
 
 local function clear(o: Instance, name: string)
 	local old = o:FindFirstChild(name)
@@ -49,14 +49,14 @@ function K.gloss(o: GuiObject, strength: number?)
 	g.Name = "KitGloss"
 	g.BackgroundColor3 = Color3.new(1, 1, 1)
 	g.BorderSizePixel = 0
-	g.Size = UDim2.new(1, 0, 0.42, 0)
+	g.Size = UDim2.new(1, 0, 0.16, 0)
 	g.ZIndex = o.ZIndex
 	local c = o:FindFirstChildOfClass("UICorner")
 	if c then (c:Clone()).Parent = g end
 	local gr = Instance.new("UIGradient")
 	gr.Rotation = 90
 	local top = 1 - (1 - K.GLOSS_T) * (strength or 1)
-	gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, top), NumberSequenceKeypoint.new(0.12, math.min(1, top + 0.18)), NumberSequenceKeypoint.new(1, 1) })
+	gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, top), NumberSequenceKeypoint.new(0.6, math.min(1, top + 0.1)), NumberSequenceKeypoint.new(1, 1) })
 	gr.Parent = g
 	g.Parent = o
 end
