@@ -558,6 +558,14 @@ def key_black(model='hx_pkey_b', M=None):
 # (the owner, 29 Nov: "toilet should be able to open and like the sinks, it needs to be hollow so water can be in there,
 # tub is flat and isnt hollow water should be able to fill")
 TOILET_COLS = dict(china=WHITE, seat=OFFWHITE, water='9fc4cf', chrome=CHROME)
+# (the owner, 3 Dec: "the toilet still looks small": scaled to the R15's proportions, about its back on the wall (0, 0,
+# -2.5): 1.28 across and along, 1.15 up: the seat at 1.54 (the chairs' 1.5), the tank's top 3.45, the bowl 3.1 wide and
+# its front at z 3.5. Every number below is the scaled one.)
+TOILET_SCALE = (1.28, 1.15, 1.28)
+def _ts(): return Tr(0, 0, -2.5) @ Matrix.Diagonal((TOILET_SCALE[0], TOILET_SCALE[1], TOILET_SCALE[2], 1.0)) @ Tr(0, 0, 2.5)
+def _tp(p):
+    v = _ts() @ Vector((p[0], p[1], p[2], 1.0))
+    return (round(v[0], 3), round(v[1], 3), round(v[2], 3))
 TOILET = {
     'hinge': (0.0, 1.34, -1.0),           # the seat's and the lid's hinge line (local x), on the rim's back
     'seat_open': -88, 'lid_open': -92,    # open: hinge * CFrame.Angles(math.rad(<deg>), 0, 0) (the front lifts; the lid first)
@@ -566,12 +574,17 @@ TOILET = {
     'bowl': (-0.75, 0.62, -0.55, 0.75, 1.34, 1.85),
     'lever': (-0.95, 2.55, -1.3),         # the flush lever (on the tank's front, left)
 }
+_TB = dict(TOILET)
+TOILET.update(hinge=_tp(_TB['hinge']), water=_tp(_TB['water']), lever=_tp(_TB['lever']),
+              bowl=_tp(_TB['bowl'][:3]) + _tp(_TB['bowl'][3:]), scale=TOILET_SCALE,
+              footprint=((3.2, 3.45, 6.0), 'its back at z -2.5 (the wall), its front at z 3.5'))
 
 def toilet(M):
     """close-coupled, 3 x 5 (as before): a china foot, a hollow bowl with water standing in it, a rounded tank with its
     lid and a flush lever; the seat and the lid are templates on the hinge (TOILET)"""
     c = TOILET_COLS
     zc = 0.55
+    M = M @ _ts()
     loft(c['china'], [ring_xz(1.3, 1.9, 0.55, 0.0, 0, 0.35), ring_xz(1.25, 1.85, 0.55, 0.35, 0, 0.35), ring_xz(1.5, 2.3, 0.7, 0.78, 0, 0.45)], M, bev=0.03)
     rings = [ring_xz(1.6, 2.4, 0.75, 0.7, 0, zc), ring_xz(2.35, 3.2, 1.05, 1.15, 0, zc), ring_xz(2.45, 3.3, 1.1, 1.29, 0, zc),
              ring_xz(2.32, 3.17, 1.05, 1.34, 0, zc), ring_xz(1.72, 2.5, 0.8, 1.34, 0, zc + 0.05), ring_xz(1.52, 2.22, 0.7, 1.2, 0, zc + 0.1),
@@ -588,49 +601,53 @@ def toilet(M):
 
 def toilet_seat(model='hx_toiletseat', M=None):
     """hx_toiletseat: the seat ring lying SHUT on the rim; origin on the hinge (TOILET['hinge']), the seat toward +z"""
-    M = M if M is not None else Matrix.Identity(4)
+    M = (M if M is not None else Matrix.Identity(4)) @ Matrix.Diagonal((TOILET_SCALE[0], TOILET_SCALE[1], TOILET_SCALE[2], 1.0))
     o0, o1 = ring_xz(2.32, 3.1, 1.05, 0.0, 0, 1.6), ring_xz(2.32, 3.1, 1.05, 0.1, 0, 1.6)
     i1, i0 = ring_xz(1.45, 2.1, 0.65, 0.1, 0, 1.6), ring_xz(1.45, 2.1, 0.65, 0.0, 0, 1.6)
     loft(TOILET_COLS['seat'], [o0, o1, i1, i0], M, bev=0.03, closed=True, model=model)
 
 def toilet_lid(model='hx_toiletlid', M=None):
     """hx_toiletlid: the lid lying SHUT on the seat; origin on the same hinge"""
-    M = M if M is not None else Matrix.Identity(4)
+    M = (M if M is not None else Matrix.Identity(4)) @ Matrix.Diagonal((TOILET_SCALE[0], TOILET_SCALE[1], TOILET_SCALE[2], 1.0))
     loft(TOILET_COLS['seat'], [ring_xz(2.36, 3.12, 1.05, 0.1, 0, 1.62), ring_xz(2.36, 3.12, 1.05, 0.18, 0, 1.62),
                                ring_xz(2.24, 3.0, 1.0, 0.24, 0, 1.62)], M, bev=0.0, model=model)
 
 VANITY_COLS = dict(top=WHITE, bowl=WHITE, cab='6e5440', door='8c6f55', kick='4f4a45', drain='4a4e54', tap=CHROME, mirror='c9d2d6', frame=WHITE)
+# (the owner, 3 Dec: "the vanity sink is super wide": 7 wide now (was 10), two smaller bowls)
+VANITY_W = 7.0
 VANITY = {
-    'bowls': [(-2.4, 0.15), (2.4, 0.15)],                    # the bowls' middles (x, z)
-    'spouts': [(-2.4, 3.63, -0.35), (2.4, 3.63, -0.35)],    # the taps' tips: the water starts here, pouring down
-    'bowl_boxes': [(-3.6, 2.55, -0.6, -1.2, 3.2, 0.9), (1.2, 2.55, -0.6, 3.6, 3.2, 0.9)],
-    'full': 3.0, 'drains': [(-2.4, 2.55, 0.15), (2.4, 2.55, 0.15)],
+    'width': VANITY_W,
+    'bowls': [(-1.75, 0.15), (1.75, 0.15)],                  # the bowls' middles (x, z)
+    'spouts': [(-1.75, 3.63, -0.35), (1.75, 3.63, -0.35)],  # the taps' tips: the water starts here, pouring down
+    'bowl_boxes': [(-2.75, 2.55, -0.5, -0.75, 3.2, 0.8), (0.75, 2.55, -0.5, 2.75, 3.2, 0.8)],
+    'full': 3.0, 'drains': [(-1.75, 2.55, 0.15), (1.75, 2.55, 0.15)],
 }
 
 def vanity(M):
-    """the bathroom's double vanity, 10 x 4 (its top at the worktop height, the mirror over it to 7.4): two real bowls dropped
-    in a white top, a deck tap behind each, a walnut cabinet with four doors"""
+    """the bathroom's double vanity, 7 x 4 (its top at the worktop height, the mirror over it to 7.4): two real bowls
+    dropped in a white top, a deck tap behind each, a walnut cabinet with four doors"""
     c = VANITY_COLS
-    B(c['kick'], -4.9, 0, -1.8, 4.9, 0.3, 1.6, M, bev=0.03)
-    B(c['cab'], -5, 0.3, -2, 5, 2.4, 1.8, M, bev=0.05)                                                  # under the bowls
-    for (a, b) in ((-5, -4.0), (-0.6, 0.6), (4.0, 5)): B(c['cab'], a, 2.4, -2, b, 2.85, 1.8, M, bev=0.04)
-    for (z0_, z1_) in ((1.4, 1.8), (-2.0, -1.6)): B(c['cab'], -5, 2.4, z0_, 5, 2.85, z1_, M, bev=0.04)
-    for (a, b) in ((-4.85, -2.55), (-2.35, -0.1), (0.1, 2.35), (2.55, 4.85)):
+    hw = VANITY_W / 2
+    B(c['kick'], -hw + 0.1, 0, -1.8, hw - 0.1, 0.3, 1.6, M, bev=0.03)
+    B(c['cab'], -hw, 0.3, -2, hw, 2.4, 1.8, M, bev=0.05)                                                # under the bowls
+    for (a, b) in ((-hw, -hw + 0.5), (-0.3, 0.3), (hw - 0.5, hw)): B(c['cab'], a, 2.4, -2, b, 2.85, 1.8, M, bev=0.04)
+    for (z0_, z1_) in ((1.4, 1.8), (-2.0, -1.6)): B(c['cab'], -hw, 2.4, z0_, hw, 2.85, z1_, M, bev=0.04)
+    for (a, b) in ((-hw + 0.15, -1.8), (-1.7, -0.1), (0.1, 1.7), (1.8, hw - 0.15)):
         B(c['door'], a, 0.45, 1.8, b, 2.72, 1.94, M, bev=0.05)
-        B(c['cab'], a + 0.25, 0.7, 1.94, b - 0.25, 2.47, 1.99, M, bev=0.04)
-        kx = b - 0.3 if a < 0 else a + 0.3
+        B(c['cab'], a + 0.22, 0.7, 1.94, b - 0.22, 2.47, 1.99, M, bev=0.04)
+        kx = b - 0.25 if a < 0 else a + 0.25
         cyl_z(CHROME, 1.99, 2.12, kx, 2.25, 0.07, M, segs=10)
     for (cx, cz) in VANITY['bowls']:
-        x0, x1 = (-5.0, 0.0) if cx < 0 else (0.0, 5.0)
-        _top_with_hole(c['top'], x0, x1, -2, 2, 2.85, WORKTOP, 1.35, 0.9, cx, cz, 0.75, M, bev=0.0)   # (crisp: the halves meet seamless)
-        _tub(c['bowl'], cx, cz, 2.7, 1.8, 3.1, 2.2, 2.4, 1.5, WORKTOP, WORKTOP + 0.06, 2.45, 2.55, M, r_out=0.8, r_lip=0.95, r_in=0.7, taper=0.5)
-        cyl(c['drain'], cx, 2.55, cz, 0.16, 0.02, M, segs=12, bev=0.0)
+        x0, x1 = (-hw, 0.0) if cx < 0 else (0.0, hw)
+        _top_with_hole(c['top'], x0, x1, -2, 2, 2.85, WORKTOP, 1.15, 0.85, cx, cz, 0.65, M, bev=0.0)   # (crisp: the halves meet seamless)
+        _tub(c['bowl'], cx, cz, 2.3, 1.7, 2.65, 2.05, 2.0, 1.3, WORKTOP, WORKTOP + 0.06, 2.45, 2.55, M, r_out=0.7, r_lip=0.85, r_in=0.6, taper=0.4)
+        cyl(c['drain'], cx, 2.55, cz, 0.14, 0.02, M, segs=12, bev=0.0)
         _gooseneck(c['tap'], (cx, WORKTOP, -1.45), 3.95, 1.1, M, r=0.06)
         rod(c['tap'], (cx + 0.1, 3.75, -1.45), (cx + 0.45, 3.85, -1.42), 0.04, M, segs=8)
     # the mirror in a white frame and the little shelf under it
-    frame_xy(c['frame'], 9.4, 3.3, 0.1, 9.0, 2.9, 0.08, -2.0, -1.88, M, cy=5.85, bev=0.02)
-    B(c['mirror'], -4.55, 4.35, -1.99, 4.55, 7.35, -1.93, M, bev=0.0)
-    B(c['frame'], -4.9, 4.05, -2.0, 4.9, 4.2, -1.55, M, bev=0.04)
+    frame_xy(c['frame'], VANITY_W - 0.4, 3.3, 0.1, VANITY_W - 0.8, 2.9, 0.08, -2.0, -1.88, M, cy=5.85, bev=0.02)
+    B(c['mirror'], -hw + 0.45, 4.35, -1.99, hw - 0.45, 7.35, -1.93, M, bev=0.0)
+    B(c['frame'], -hw + 0.1, 4.05, -2.0, hw - 0.1, 4.2, -1.55, M, bev=0.04)
 
 BATH = {
     'spout': (0.0, 2.43, -6.4), 'spout_dir': (0, -1, 0),
@@ -929,78 +946,179 @@ def bikes(M):
         # the kickstand to the floor on the left
         rod(c['hub'], (x - 0.1, bb[1] - 0.05, bb[2] - 0.4), (x - 0.65, 0.03, bb[2] - 0.9), 0.04, M, segs=6)
 
-# ================================================================ 11. the sofas and the armchair: plump, soft volume
-# (the owner, 29 Nov: "bed is really flat along with couch"; hunt-mode rebuilt the beds this way in props2, 5fa2783)
-# The same footprints, seats and hit boxes as props2's: SOFA3_W 14, SOFA2_W 9.5, ARM_W 5.6, 7 deep with the back on the
-# wall at z -3.5, the seats at 1.5 (props2.seat_xs); the sectional 22 wide plus its chaise.
-from hunt_house_props import SOFA, SOFA2, CUSHION, WALNUT, OAK
+# ================================================================ 11. the sofas and the armchair: crisp, clean upholstery
+# (the owner, 3 Dec, on the soft-volume version: "they look like butt ... I like how they are, but they don't look great,
+# they need to be simpler a bit? I can tell you wanted to do like how malleable they can be but nah". Main: crisp rounded
+# cushions with defined edges, not soft blobs.) The same footprints, seats and hit boxes as props2's: SOFA3_W 14, SOFA2_W
+# 9.5, ARM_W 5.6, 7 deep with the back on the wall at z -3.5, the seats at 1.5; the sectional 22 wide plus its chaise.
+from hunt_house_props import SOFA, SOFA2, CUSHION, WALNUT, OAK, PINE
 SOFA3_W, SOFA2_W, ARM_W = 14.0, 9.5, 5.6
 
 def _seat_xs(w):
     n = int(round(w / 4.6)) or 1; cw = (w - 2.2) / n
     return [-w / 2 + 1.1 + (i + 0.5) * cw for i in range(n)], cw
 
-def _soft(f, lo, hi, col, h, tris, name, M, model=MODEL):
-    import sdf_kit as SD
-    bm = SD.mesh(f, lo, hi, h=h, tris=tris, name=name)
-    for v in bm.verts:
-        x, y, z = v.co
-        v.co = Vector((x, z, -y))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    # (an SDF skin cut by its box can come out open, and recalc may turn it inside out: outward skins enclose a positive
-    # signed volume; 29 Nov, two sofa pieces were inverted)
-    bm.verts.ensure_lookup_table()
-    c = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
-    vol = 0.0
-    for f in bm.faces:
-        vs = [v.co - c for v in f.verts]
-        for i in range(1, len(vs) - 1): vol += vs[0].dot(vs[i].cross(vs[i + 1]))
-    if vol < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
-    K.put(model, 'plastic', col, bm, M)
+def cushion_flat(col, cx, cz, w, d, y0, y1, M, r=0.22, crown=0.12, model=MODEL):
+    """a crisp seat cushion lying flat: a rounded box with a defined welt line round its edge and a slight crown"""
+    loft(col, [ring_xz(w - 0.16, d - 0.16, r * 0.8, y0, cx, cz), ring_xz(w, d, r, y0 + 0.08, cx, cz), ring_xz(w, d, r, y1 - crown - 0.04, cx, cz),
+               ring_xz(w - 0.12, d - 0.12, r * 0.9, y1 - crown + 0.03, cx, cz), ring_xz(w - 0.5, d - 0.5, r * 0.7, y1, cx, cz)], M, bev=0.0, model=model)
 
-def _rb(x0, y0, z0, x1, y1, z1, r):
-    import sdf_kit as SD
-    return SD.slab([(z0, y0), (z1, y0), (z1, y1), (z0, y1)], (x1 - x0) / 2, r, x0=(x0 + x1) / 2)
+def cushion_upright(col, cx, cy, w, h, z0, z1, M, r=0.22, crown=0.1, model=MODEL):
+    """a crisp back cushion standing up (its face toward +z): the same welt and a slight crown on its face"""
+    loft(col, [ring_xy(w - 0.16, h - 0.16, r * 0.8, z0, cx, cy), ring_xy(w, h, r, z0 + 0.08, cx, cy), ring_xy(w, h, r, z1 - crown - 0.04, cx, cy),
+               ring_xy(w - 0.12, h - 0.12, r * 0.9, z1 - crown + 0.03, cx, cy), ring_xy(w - 0.5, h - 0.5, r * 0.7, z1, cx, cy)], M, bev=0.0, model=model)
 
 def sofa(M, w, col=SOFA, cushion=None, name='sofa'):
-    """a plump sofa: short tapered legs, an upholstered base, rolled arms, a soft back, puffed seat cushions and leaning
-    back cushions (each its own soft volume)"""
-    import sdf_kit as SD
+    """a clean upholstered sofa: short tapered legs, a crisp base, a back and two arms with rounded tops, square-ish
+    seat cushions and leaning back cushions with defined welted edges"""
     cushion = cushion or col
     hw = w / 2
-    for (x, z) in ((-hw + 0.7, -3.0), (hw - 0.7, -3.0), (-hw + 0.7, 0.6), (hw - 0.7, 0.6)):
-        lathe(WALNUT, [(0.0, 0.0), (0.16, 0.0), (0.22, 0.32), (0.0, 0.32)], M @ Tr(x, 0, z), segs=10)
-    _soft(_rb(-hw + 0.45, 0.3, -3.3, hw - 0.45, 1.05, 1.0, 0.28), (-hw, 0.1, -3.6), (hw, 1.3, 1.3), col, 0.06, 900, name + '_base', M)
-    back = SD.union(_rb(-hw + 0.1, 0.32, -3.5, hw - 0.1, 3.0, -2.35, 0.42), SD.ellipsoid((0.0, 2.6, -2.75), (hw - 0.6, 0.5, 0.55)), k=0.3)
-    _soft(back, (-hw - 0.1, 0.1, -3.8), (hw + 0.1, 3.4, -1.9), col, 0.07, 1100, name + '_back', M)
-    for sx in (-1, 1):
-        a, b = (hw - 1.1, hw) if sx > 0 else (-hw, -hw + 1.1)
-        arm = SD.union(_rb(a, 0.32, -3.45, b, 1.85, 1.0, 0.3), SD.capsule(((a + b) / 2 + sx * 0.05, 1.95, -3.2), ((a + b) / 2 + sx * 0.05, 1.95, 0.85), 0.5), k=0.25)
-        _soft(arm, (a - 0.4, 0.1, -3.8), (b + 0.4, 2.6, 1.6), col, 0.06, 900, name + '_arm%d' % (sx > 0), M)
+    for (x, z) in ((-hw + 0.6, -3.1), (hw - 0.6, -3.1), (-hw + 0.6, 0.7), (hw - 0.6, 0.7)):
+        lathe(WALNUT, [(0.0, 0.0), (0.13, 0.0), (0.2, 0.34), (0.0, 0.34)], M @ Tr(x, 0, z), segs=10)
+    loft(col, [ring_xz(w - 1.0, 4.3, 0.15, 0.32, 0, -1.15), ring_xz(w - 1.0, 4.3, 0.15, 1.02, 0, -1.15)], M, bev=0.05)       # the base
+    extrude_x(col, [(-3.5, 0.32), (-2.3, 0.32), (-2.3, 2.75), (-2.42, 2.98), (-2.75, 3.08), (-3.2, 3.05), (-3.45, 2.9), (-3.5, 2.7)],
+              -hw + 0.02, hw - 0.02, M, bev=0.06)                                                                       # the back
+    for sx in (-1, 1):                                                                                                  # the arms
+        a, b = (hw - 1.05, hw) if sx > 0 else (-hw, -hw + 1.05)
+        extrude_x(col, [(-3.45, 0.32), (1.05, 0.32), (1.05, 1.88), (0.94, 2.1), (0.7, 2.2), (-3.1, 2.2), (-3.4, 2.05)], a, b, M, bev=0.07)
     xs, cw = _seat_xs(w)
     for i, xc in enumerate(xs):
-        seat = SD.union(_rb(xc - cw / 2 + 0.06, 0.98, -2.35, xc + cw / 2 - 0.06, SEAT - 0.04, 1.05, 0.26),
-                        SD.ellipsoid((xc, SEAT - 0.12, -0.65), (cw / 2 - 0.25, 0.17, 1.45)), k=0.18)
-        _soft(seat, (xc - cw / 2, 0.8, -2.6), (xc + cw / 2, SEAT + 0.2, 1.3), cushion, 0.05, 900, name + '_seat%d' % i, M)
-        bk = SD.union(_rb(xc - cw / 2 + 0.12, SEAT - 0.08, -2.4, xc + cw / 2 - 0.12, 3.2, -1.75, 0.3),
-                      SD.ellipsoid((xc, 2.45, -1.85), (cw / 2 - 0.35, 0.6, 0.22)), k=0.2)
-        Mb = M @ Tr(0, SEAT, -2.1) @ Rx(D(-8)) @ Tr(0, -SEAT, 2.1)
-        _soft(bk, (xc - cw / 2, SEAT - 0.3, -2.7), (xc + cw / 2, 3.5, -1.4), CUSHION if col == SOFA2 else cushion, 0.05, 900, name + '_back%d' % i, Mb)
+        cushion_flat(cushion, xc, -0.62, cw - 0.06, 3.4, 1.02, SEAT, M)
+        Mb = M @ Tr(0, SEAT, -2.3) @ Rx(D(-9)) @ Tr(0, -SEAT, 2.3)
+        cushion_upright(CUSHION if col == SOFA2 else cushion, xc, (SEAT + 3.15) / 2, cw - 0.12, 3.15 - SEAT, -2.32, -1.72, Mb)
 
 def sofa3(M): sofa(M, SOFA3_W, name='sofa3')
 def sofa2(M): sofa(M, SOFA2_W, SOFA2, name='sofa2')
 def armchair(M): sofa(M, ARM_W, SOFA2, name='armchair')
 
 def sectional(M):
-    import sdf_kit as SD
     sofa(M @ Tr(0, 0, -4.5), 22.0, name='sectional')
-    _soft(_rb(4.0, 0.3, -3.6, 9.9, 1.05, 7.8, 0.28), (3.7, 0.1, -3.9), (10.2, 1.3, 8.1), SOFA, 0.07, 1000, 'sect_chaise', M)
-    ch = SD.union(_rb(4.08, 0.98, -3.6, 9.85, SEAT - 0.04, 7.9, 0.26), SD.ellipsoid((6.95, SEAT - 0.12, 2.1), (2.6, 0.17, 5.4)), k=0.18)
-    _soft(ch, (3.8, 0.8, -3.9), (10.1, SEAT + 0.2, 8.2), SOFA, 0.06, 1300, 'sect_chaise_seat', M)
-    arm = SD.union(_rb(9.9, 0.32, -8.0, 11.0, 1.85, 8.0, 0.3), SD.capsule((10.5, 1.95, -7.7), (10.5, 1.95, 7.7), 0.5), k=0.25)
-    _soft(arm, (9.5, 0.1, -8.3), (11.4, 2.6, 8.3), SOFA, 0.07, 1400, 'sect_arm', M)
-    for (x, z) in ((10.45, 7.5), (4.4, 7.5)): lathe(WALNUT, [(0.0, 0.0), (0.16, 0.0), (0.22, 0.32), (0.0, 0.32)], M @ Tr(x, 0, z), segs=10)
+    loft(SOFA, [ring_xz(5.8, 11.4, 0.15, 0.32, 6.95, 2.1), ring_xz(5.8, 11.4, 0.15, 1.02, 6.95, 2.1)], M, bev=0.05)   # the chaise's base
+    cushion_flat(SOFA, 6.95, 2.15, 5.7, 11.3, 1.02, SEAT, M)
+    extrude_x(SOFA, [(-8.0, 0.32), (8.0, 0.32), (8.0, 1.88), (7.89, 2.1), (7.65, 2.2), (-7.7, 2.2), (-7.95, 2.05)], 9.9, 11.0, M, bev=0.07)
+    for (x, z) in ((10.45, 7.6), (4.4, 7.6)): lathe(WALNUT, [(0.0, 0.0), (0.13, 0.0), (0.2, 0.34), (0.0, 0.34)], M @ Tr(x, 0, z), segs=10)
 
+# ================================================================ 15. the beds, remodelled: crisp bedding on a solid frame
+# (the owner, 3 Dec: the bed "needs a complete remodel"; the soft duvet read as a floppy cloth.) Clean, crafted pieces:
+# chunky legs and side rails (the 2.7 clear under the frame kept: you hide under it), a rounded mattress, a tailored duvet
+# (a flat top with rounded shoulders and straight drops) with the sheet turned down over it at the head, two crisp
+# welted pillows leaning on a framed headboard with channel tufting, a folded throw across the foot. The duvet's top at
+# BED_TOP (3.85) and the hit boxes as before.
+BED_TOP, CLEAR = 3.85, 2.7
+BED_COLS = dict(sheet='ece8de', duvet='d8d1c3', pillow='f0ece4', throw='8c7a62', tuft='8a8580', frame=WALNUT)
+
+def _u_ring(hw, yd, yt, z, t_top=0.26, t_side=0.13, sh=0.22):
+    """the duvet's section at z: an upside-down U (its top flat, rounded shoulders, straight drops to yd)"""
+    o = [(-hw, yd), (-hw, yt - sh), (-hw + sh * 0.55, yt - sh * 0.25), (-hw + sh, yt), (hw - sh, yt), (hw - sh * 0.55, yt - sh * 0.25), (hw, yt - sh), (hw, yd)]
+    hi = hw - t_side
+    i = [(hi, yd), (hi, yt - t_top - sh * 0.6), (hi - sh * 0.5, yt - t_top), (-hi + sh * 0.5, yt - t_top), (-hi, yt - t_top - sh * 0.6), (-hi, yd)]
+    return [(x, y, z) for (x, y) in o + i]
+
+def _bedding(M, hw, hl, y0, duvet, pillows=2, drape=0.75, fold=3.0, sheet=None, throw=True, model=MODEL):
+    """the bedding on a frame whose top is y0 (the mattress's underside): hw, hl the frame's half width and length"""
+    c = BED_COLS
+    sheet = sheet or c['sheet']
+    yt = y0 + 0.85                                                                   # the duvet's top
+    loft(sheet, [ring_xz(2 * hw - 0.25, 2 * hl - 0.25, 0.28, y0), ring_xz(2 * hw - 0.25, 2 * hl - 0.25, 0.28, y0 + 0.5),
+                 ring_xz(2 * hw - 0.45, 2 * hl - 0.45, 0.2, y0 + 0.58)], M, bev=0.0, model=model)             # the mattress
+    zh = -hl + fold
+    yd = y0 + 0.58 - drape
+    loft(duvet, [_u_ring(hw + 0.08, yd, yt, zh), _u_ring(hw + 0.08, yd, yt, hl + 0.06)], M, bev=0.03, model=model)
+    B(duvet, -hw - 0.08, yd, hl + 0.04, hw + 0.08, yt - 0.2, hl + 0.2, M, bev=0.06, model=model)                # the foot's drop
+    stitch = ''.join('%02x' % max(0, int(int(duvet[i:i + 2], 16) * 0.88)) for i in (0, 2, 4))
+    for k in range(1, 4):                                                                            # quilting lines across the top
+        z = zh + 1.0 + k * (hl - zh - 1.0) / 4
+        B(stitch, -hw + 0.25, yt - 0.01, z - 0.03, hw - 0.25, yt + 0.012, z + 0.03, M, bev=0.0, model=model)
+    # the sheet turned down over the duvet's head: a crisp band, a hair wider and higher
+    loft(sheet, [_u_ring(hw + 0.12, yd + 0.25, yt + 0.06, zh - 0.06, 0.3, 0.17), _u_ring(hw + 0.12, yd + 0.25, yt + 0.06, zh + 0.95, 0.3, 0.17)], M, bev=0.03, model=model)
+    # pillows: welted, leaning a little on the headboard
+    n = max(1, pillows); pw = (2 * hw - 0.9) / n
+    for k in range(n):
+        xc = -hw + 0.45 + pw * (k + 0.5)
+        Mp = M @ Tr(xc, y0 + 0.55, -hl + 1.25) @ Rx(D(-14))
+        loft(c['pillow'], [ring_xz(pw - 0.5, 1.6, 0.35, 0.0), ring_xz(pw - 0.18, 1.95, 0.45, 0.2), ring_xz(pw - 0.6, 1.5, 0.3, 0.45)], Mp, bev=0.0, model=model)
+    if throw:                                                                        # a folded throw across the foot
+        tz0, tz1 = hl - 3.2, hl - 1.5
+        loft(c['throw'], [_u_ring(hw + 0.16, yd + 0.15, yt + 0.09, tz0, 0.1, 0.06, 0.18), _u_ring(hw + 0.16, yd + 0.15, yt + 0.09, tz1, 0.1, 0.06, 0.18)], M, bev=0.02, model=model)
+
+def bed(M, w, l, head=6.0, frame=WALNUT, duvet=None, name='bed'):
+    c = BED_COLS
+    duvet = duvet or c['duvet']
+    hw, hl = w / 2, l / 2
+    y0 = BED_TOP - 0.85                                                              # the frame's top (3.0)
+    for (x, z) in ((-hw + 0.5, -hl + 0.5), (hw - 0.5, -hl + 0.5), (-hw + 0.5, hl - 0.5), (hw - 0.5, hl - 0.5)):
+        B(frame, x - 0.45, 0, z - 0.45, x + 0.45, y0, z + 0.45, M, bev=0.1)          # chunky legs
+    B(frame, -hw, CLEAR, -hl, hw, y0, hl, M, bev=0.12)                                # the frame (2.7 clear under it)
+    B(frame, -hw - 0.05, CLEAR + 0.05, hl - 0.05, hw + 0.05, y0 - 0.05, hl + 0.15, M, bev=0.05)   # the footboard's lip
+    _bedding(M, hw - 0.1, hl - 0.1, y0, duvet, pillows=2 if w > 9 else 1)
+    # the headboard: a framed panel with channel-tufted upholstery
+    B(frame, -hw - 0.3, 0, -hl - 0.6, hw + 0.3, head, -hl - 0.1, M, bev=0.18)
+    B(frame, -hw - 0.4, head - 0.3, -hl - 0.7, hw + 0.4, head, -hl - 0.05, M, bev=0.1)
+    nch = 6 if w > 12 else 5
+    chw = (w - 0.6) / nch
+    for k in range(nch):
+        xc = -hw + 0.3 + chw * (k + 0.5)
+        loft(c['tuft'], [ring_xy(chw - 0.06, head - 0.8 - (y0 + 0.3), 0.2, -hl - 0.1, xc, (head - 0.8 + y0 + 0.3) / 2),
+                         ring_xy(chw - 0.12, head - 0.86 - (y0 + 0.3), 0.24, -hl + 0.12, xc, (head - 0.8 + y0 + 0.3) / 2),
+                         ring_xy(chw - 0.4, head - 1.2 - (y0 + 0.3), 0.2, -hl + 0.2, xc, (head - 0.8 + y0 + 0.3) / 2)], M, bev=0.0)
+
+def bedking(M): bed(M, 14, 17, 6.0)
+def beddouble(M): bed(M, 11, 15, 5.6, OAK, 'cfc8b8')
+
+BUNK_TOPS = (3.9, 7.8)
+def bunk(M):
+    """the bunk (8 x 15, 9.4 tall): pine posts, two decks, rails and a ladder (as before), crisp bedding on each deck"""
+    for (x, z) in ((-3.6, -7.1), (3.6, -7.1), (-3.6, 7.1), (3.6, 7.1)): B(PINE, x - 0.4, 0, z - 0.4, x + 0.4, 9.4, z + 0.4, M, bev=0.12)
+    for (yd, duv, t) in ((CLEAR, '8aa0a8', BUNK_TOPS[0]), (6.6, 'b9a07e', BUNK_TOPS[1])):
+        B(PINE, -3.96, yd, -7.46, 3.96, t - 0.85, 7.46, M, bev=0.15)                     # the deck (inside the posts' faces)
+        _bedding(M, 3.65, 7.1, t - 0.85, duv, pillows=1, drape=0.5 if yd < 5 else 0.4, fold=2.6, throw=False)
+    B(PINE, -3.96, 8.2, -7.42, 3.96, 8.8, -7.04, M, bev=0.08); B(PINE, -3.96, 8.2, 7.04, 3.96, 8.8, 7.42, M, bev=0.08)
+    B(PINE, 3.62, 8.2, -7.1, 3.94, 8.8, 2.0, M, bev=0.08)                               # the top bunk's rail
+    for y in (1.3, 2.6, 3.9, 5.2, 6.5): B(PINE, 3.7, y, 3.4, 4.2, y + 0.3, 6.8, M, bev=0.06)   # the ladder's rungs
+    for z in (3.4, 6.8): B(PINE, 3.7, 0, z - 0.15, 4.2, 7.0, z + 0.15, M, bev=0.05)           # its stiles
+
+# ================================================================ 16. the patio lounger, legs on its frame
+# (the owner, 3 Dec: "the lounger has detached legs": props2's back legs stood behind the frame's end.) A chaise of 4 x 10
+# (its sitter faces +z): two side rails and end rails as one frame, four legs UNDER the frame's corners, the backrest
+# hinged at the frame's back end with a strut down to the frame, crisp cushions; the seat as before (1.4 at z -1.6).
+def lounger(M):
+    F = WHITE
+    for sx in (-1, 1): B(F, sx * 1.95 - 0.13, 0.82, -3.3, sx * 1.95 + 0.13, 1.08, 4.9, M, bev=0.05)       # the side rails
+    for z in (-3.3, 4.75): B(F, -1.95, 0.82, z, 1.95, 1.08, z + 0.15, M, bev=0.05)                      # the end rails
+    for z in (-1.0, 1.4, 3.4): B(F, -1.85, 0.86, z - 0.08, 1.85, 1.0, z + 0.08, M, bev=0.02)            # cross slats
+    for (x, z) in ((-1.85, -3.1), (1.85, -3.1), (-1.85, 4.7), (1.85, 4.7)):
+        B(F, x - 0.16, 0, z - 0.16, x + 0.16, 0.86, z + 0.16, M, bev=0.05)                              # legs under the corners
+    cushion_flat(CUSHION, 0, 0.75, 3.6, 7.9, 1.06, 1.4, M, r=0.18, crown=0.06)                         # the seat and leg cushion
+    Mb = M @ Tr(0, 1.08, -3.2) @ Rx(D(40))                                                              # the backrest, hinged at -3.2
+    for sx in (-1, 1): B(F, sx * 1.95 - 0.13, -0.24, -2.75, sx * 1.95 + 0.13, 0.0, 0.0, Mb, bev=0.05)
+    B(F, -1.95, -0.24, -2.8, 1.95, 0.0, -2.62, Mb, bev=0.05)
+    cushion_flat(CUSHION, 0, -1.35, 3.6, 2.7, 0.0, 0.3, Mb, r=0.18, crown=0.05)
+    rod(F, (-1.7, 0.98, -2.2), (-1.7, 2.15, -3.85), 0.07, M, segs=8)                                   # the strut, back to the frame
+    rod(F, (1.7, 0.98, -2.2), (1.7, 2.15, -3.85), 0.07, M, segs=8)
+    rod(F, (-1.7, 2.15, -3.85), (1.7, 2.15, -3.85), 0.07, M, segs=8)
+
+# ================================================================ 17. the swing, thin ropes (hx_swing2)
+# (the owner, 3 Dec: "the rope is too thick".) hunt-mode's hx_swing on the same frame: its origin on the hinge at the
+# beam, the ropes at x -1.1 / +1.1 down to the plank at y -9.7..-9.0 (HuntBuild's SwingSeat, 3.2 x 0.7 x 1.8, unchanged).
+# Ropes 0.16 thick (were 0.7), a shackle at the top, the rope through the plank's ends; a chamfered plank.
+SWING = {'template': 'hx_swing2', 'seat': (3.2, 0.7, 1.8), 'seat_y': (-9.7, -9.0), 'ropes_x': (-1.1, 1.1)}
+
+def swing2(model='hx_swing2', M=None):
+    M = M if M is not None else Matrix.Identity(4)
+    rope, wood, steel = 'c8b48e', '6f5c48', '7d8287'
+    for dx in SWING['ropes_x']:
+        rod(rope, (dx, -0.35, 0.0), (dx, -9.05, 0.0), 0.08, M, segs=8, model=model)
+        bm = bmesh.new()                                                                                # the shackle round the hinge rod
+        seg, rseg, R_, r_ = 14, 5, 0.2, 0.05
+        rs = [[bm.verts.new((dx + r_ * math.sin(2 * math.pi * j / rseg), -0.2 + (R_ + r_ * math.cos(2 * math.pi * j / rseg)) * math.cos(2 * math.pi * i / seg),
+                             (R_ + r_ * math.cos(2 * math.pi * j / rseg)) * math.sin(2 * math.pi * i / seg))) for j in range(rseg)] for i in range(seg)]
+        for i in range(seg):
+            A_, B_ = rs[i], rs[(i + 1) % seg]
+            for j in range(rseg): bm.faces.new((A_[j], A_[(j + 1) % rseg], B_[(j + 1) % rseg], B_[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        K.put(model, 'plastic', steel, bm, M)
+        cyl(rope, dx, -9.15, 0.0, 0.13, 0.15, M, segs=10, bev=0.03, model=model)                       # the knot under the plank
+    loft(wood, [ring_xz(3.1, 1.7, 0.2, -9.7), ring_xz(3.2, 1.8, 0.22, -9.62), ring_xz(3.2, 1.8, 0.22, -9.08), ring_xz(3.1, 1.7, 0.2, -9.0)], M, bev=0.0, model=model)
 
 # ================================================================ 12. the laundry, hollow: a real drum behind each round door
 # (the owner, 29 Nov: "for the washing machine, can it be hollow so it doesn't look so cramped? I think a lot of props are
@@ -1139,7 +1257,7 @@ def basketball(model='hx_bball', M=None):
 # ================================================================ the templates, the draws, the data
 TEMPLATES3 = ('hx_toast', 'hx_ovendoor', 'hx_fridgetop', 'hx_fridgebot', 'hx_slide', 'hx_slidefixed', 'hx_pkey_w', 'hx_pkey_b',
               'hx_toiletseat', 'hx_toiletlid', 'hx_freezerlid', 'hx_doorback6', 'hx_doorback7', 'hx_washerdoor', 'hx_dryerdoor',
-              'hx_toychestlid', 'hx_bball')
+              'hx_toychestlid', 'hx_bball', 'hx_swing2')
 
 def templates3():
     """every moving piece, SHUT, at its own origin (its pivot): hunt-mode calls this from hunt_house_models.templates()"""
@@ -1148,15 +1266,18 @@ def templates3():
     toilet_seat('hx_toiletseat'); toilet_lid('hx_toiletlid'); freezer_lid('hx_freezerlid')
     door_back('hx_doorback6'); door_back('hx_doorback7')
     washer_door('hx_washerdoor'); dryer_door('hx_dryerdoor'); toychest_lid('hx_toychestlid'); basketball('hx_bball')
+    swing2('hx_swing2')
 
 DRAW3 = {'toaster': toaster, 'stove': stove, 'sinkunit': sinkunit, 'basin': basin, 'fridge': fridge, 'piano': piano,
          'toilet': toilet, 'vanity': vanity, 'bathtub': bathtub, 'dryer': dryer, 'freezer': freezer, 'workbench': workbench,
          'shelving': shelving, 'bikes': bikes, 'sofa3': sofa3, 'sofa2': sofa2, 'armchair': armchair, 'sectional': sectional,
-         'washer': washer, 'toychest': toychest}
+         'washer': washer, 'toychest': toychest, 'bedking': bedking, 'beddouble': beddouble, 'bunk': bunk, 'lounger': lounger}
 
 # the footprints that change (the others keep props2's KINDS2): (size x, y, z), hit boxes
 KINDS3 = {'fridge': ((6, 8.5, 5), [(-3, 0, -2.5, 3, 8.5, 2.5)]), 'shelving': ((12, 8, 3), [(-6, 0, -1.5, 6, 8, 1.5)]),
           'dryer': ((5, LAUNDRY_H, 5), [(-2.5, 0, -2.5, 2.5, LAUNDRY_H, 2.5)]), 'washer': ((5, LAUNDRY_H, 5), [(-2.5, 0, -2.5, 2.5, LAUNDRY_H, 2.5)])}
+KINDS3['toilet'] = ((3.2, 3.45, 6.0), [(-1.6, 0, -2.5, 1.6, 1.67, 3.5), (-1.6, 0, -2.5, 1.6, 3.45, -0.96)])   # (3 Dec: bigger; back on the wall)
+KINDS3['vanity'] = ((VANITY_W, 7.4, 4), [(-VANITY_W / 2, 0, -2, VANITY_W / 2, WORKTOP, 2)])                       # (3 Dec: 7 wide)
 FUNSIZE3 = {'washer': (5, LAUNDRY_H, 5)}   # (the washer's fun anchor grows with it)
 NO_SQUASH = ('fridge', 'shelving')          # (drawn at their real heights: the layout's SQUASH must not shrink them again)
 
@@ -1167,6 +1288,7 @@ def data():
     return dict(DRAW3_KINDS=sorted(DRAW3), TEMPLATES3=list(TEMPLATES3), KINDS3=KINDS3, NO_SQUASH=list(NO_SQUASH),
                 TOASTER=TOASTER, OVEN=OVEN, SINK=SINK, BASIN=BASIN, VANITY=VANITY, BATH=BATH, TOILET=TOILET, FRIDGE=FRIDGE,
                 FREEZER=FREEZER, SLIDE=SLIDE, DOORS=DOORS, LAUNDRY=LAUNDRY, TOYCHEST=TOYCHEST, BALL=BALL, FUNSIZE3=FUNSIZE3, SHELVING=SHELVING,
+                SWING=SWING, BEDS={'top': BED_TOP, 'clear': CLEAR, 'bunk_tops': BUNK_TOPS},
                 BIKES={'bikes': [b[0] for b in BIKES['bikes']], 'wheel_r': BIKES['wheel_r'], 'axles_z': BIKES['axles_z']},
                 PIANO=dict(press_deg=PIANO['press_deg'], white=PIANO['white'], black=PIANO['black'], samples=PIANO['samples'], keys=keys))
 
