@@ -21,7 +21,7 @@ local Settings = {}
 Settings.DEFAULTS = {
 	-- controls (the web game's sens / adsSens: aiming turns 1/zoom as fast, times the multiplier)
 	["look.sens"] = 1, ["look.ySpeed"] = 1, ["look.ads"] = 1, ["look.sniper"] = 1, ["look.dmr"] = 1, ["look.invert"] = false, ["look.pad"] = 1,
-	["fov"] = 80, ["fov.kick"] = true, ["cam.roll"] = true, -- (cam.roll: Move.client tilts the view a little into a rope swing) ["aim.toggle"] = false, ["crouch.toggle"] = false, ["sprint.toggle"] = false,
+	["fov"] = 80, ["fov.kick"] = true, ["cam.roll"] = true, ["aim.toggle"] = false, ["crouch.toggle"] = false, ["sprint.toggle"] = false, -- (cam.roll: Move.client tilts the view a little into a rope swing)
 	-- crosshair (the defaults draw the crosshair the game always had: four white bars, 8 x 2, 5 px from the middle)
 	["xh.style"] = "cross", ["xh.color"] = "ffffff", ["xh.size"] = 8, ["xh.thick"] = 2, ["xh.gap"] = 5, ["xh.outline"] = 1,
 	["xh.dot"] = 0, ["xh.alpha"] = 1, ["xh.spread"] = false, ["xh.hideAim"] = true, ["xh.weapon"] = true,
