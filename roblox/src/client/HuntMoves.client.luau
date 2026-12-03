@@ -180,6 +180,8 @@ local function punchReady(): boolean
 	local cd = tonumber(me:GetAttribute("HuntCd_punch")) or 0
 	return os.clock() >= nextPunch and serverNow() >= cd
 end
+-- (3 Dec) your own move, told at once to HuntMoveFx (the first-person arms, the camera's kick, the effects)
+local function told(kind: string) me:SetAttribute("HuntMv", kind .. "@" .. string.format("%.3f", os.clock())) end
 local function windPose(hum: Humanoid)
 	local t = HuntAnims.track(hum, "haymaker")
 	if t then t:Play(0.08, 1, 1) end
@@ -197,6 +199,7 @@ Keys.began(function(io: any, gp: boolean)
 		if not punchReady() or os.clock() < nextAny or punchDown then return end
 		punchDown, punchT = true, os.clock()
 		Remote:FireServer("wind")
+		told("wind")
 		if not lying then windPose(hum) end
 	elseif Binds.is("superpush", io) then
 		-- (3 Dec, the owner: "PUSH and SUPER PUSH get separate buttons (not hold-to-super)") its own key: the wind-up
@@ -205,12 +208,14 @@ Keys.began(function(io: any, gp: boolean)
 		if pushDown or os.clock() < nextSuper or os.clock() < nextAny then return end
 		pushDown = true
 		Remote:FireServer("hold")
+		told("hold")
 		task.delay(MV.super.hold + 0.03, function()
 			pushDown = false
 			local _, h2 = body()
 			if not h2 or not inMode() or ragOn then return end
 			if not lying then local sv = HuntAnims.track(h2, "shove"); if sv then sv:Play(0.05, 1, 0.85) end end
 			Remote:FireServer("super", look())
+			told("super")
 			nextPush = os.clock() + MV.push.cd
 			nextSuper = os.clock() + MV.super.cd
 			nextAny = os.clock() + MV.lock
@@ -223,6 +228,7 @@ Keys.began(function(io: any, gp: boolean)
 		if pushDown or os.clock() < nextAny or os.clock() < nextPush then return end
 		if not lying then local sv = HuntAnims.track(hum, "shove"); if sv then sv:Play(0.05, 1, 1.1) end end
 		Remote:FireServer("push", look())
+		told("push")
 		nextPush = os.clock() + MV.push.cd
 		nextAny = os.clock() + MV.lock
 		pub("push", nextPush, MV.push.cd)
@@ -242,6 +248,7 @@ Keys.ended(function(io: any)
 			if hay and hay.IsPlaying then hay:Stop(0.08) end
 			if not lying then local j = HuntAnims.track(hum, "jab"); if j then j:Play(0.05, 1, 1.2) end end
 			Remote:FireServer("jab", look())
+			told("jab")
 			nextPunch = os.clock() + (if me:GetAttribute("HuntWeapon") then MV.jab.cd else MV.punch.whiff)
 			nextAny = os.clock() + MV.lock
 			pub("punch", nextPunch, nextPunch - os.clock())
@@ -249,6 +256,7 @@ Keys.ended(function(io: any)
 		else
 			if hay then hay:AdjustSpeed(1.25) end
 			Remote:FireServer("hay", look())
+			told("hay")
 			nextPunch = os.clock() + (if me:GetAttribute("HuntWeapon") then MV.hay.cd else MV.punch.whiff)
 			nextAny = os.clock() + MV.lock
 			pub("punch", nextPunch, nextPunch - os.clock())

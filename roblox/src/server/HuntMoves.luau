@@ -20,6 +20,16 @@ local MV = HC.MOVES
 local function fOf(p: any): any return if type(p) == "table" then p.f else Fight.byPlayer[p] end
 
 local HuntMoves = {}
+
+-- (3 Dec, the owner: "add first person animation for punches pushes etc ... can you add some vfx for it too?") every
+-- client draws a move's effects (client/HuntMoveFx): ("mv", kind, who, from, look) as it's thrown ("wind", "jab", "hay",
+-- "push", "super", "unwind" when a wind-up stops) and ("mvhit", kind, who, at, from, downed) per body it reaches
+local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
+local function tell(...: any)
+	local r = Remotes:FindFirstChild("Hunt") :: RemoteEvent?
+	if r then r:FireAllClients(...) end
+end
+HuntMoves.tell = tell
 -- (stage 2 sets these: may `a` shove `b` at all; may a punch from `a` hurt `b`)
 HuntMoves.canShove = function(a: Player, b: Player): boolean
 	return a:GetAttribute("Hunt") ~= nil and b:GetAttribute("Hunt") ~= nil
@@ -178,6 +188,11 @@ local function hit(p: Player, root: BasePart, look: Vector3, m: any, wid: string
 			end
 			local r = if q then body(q) else Fight.root(f)
 			if r then sfx(if wid == "push" or wid == "superpush" then "hunt_shove" else "hunt_punch_hit", r, if wid == "superpush" then 1.4 else 1) end
+			if r then
+				-- (the contact: on the target, toward the mover, chest high)
+				local at = r.Position + (root.Position - r.Position) * Vector3.new(1, 0, 1) * (0.9 / math.max(1, ((root.Position - r.Position) * Vector3.new(1, 0, 1)).Magnitude)) + Vector3.new(0, 0.6, 0)
+				tell("mvhit", wid, p, at, root.Position, HuntRagdoll.isDown(f))
+			end
 			n += 1
 		end
 		if onlyFirst then break end
@@ -231,8 +246,8 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 		p:SetAttribute("HuntLie", if s.lie then true else nil)
 		return
 	end
-	if op == "wind" then s.windT = os.clock(); return end
-	if op == "hold" then s.holdT = os.clock(); return end
+	if op == "wind" then s.windT = os.clock(); tell("mv", "wind", p, root.Position, look); return end
+	if op == "hold" then s.holdT = os.clock(); tell("mv", "hold", p, root.Position, look); return end
 	local wpn = HuntMoves.weaponOf(p) -- (a FIGHT BACK weapon swings instead of the fist)
 	local function landedCd(key: string, cd: number) -- (a punch that lands costs its full cooldown: the client reads it)
 		s.cd[key] = os.clock() + cd * 0.9
@@ -242,21 +257,24 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 		local m = wpn or MV.jab
 		if not ready(s, "punch", if wpn then m.cd else MV.punch.whiff) then return end
 		s.lock = os.clock() + MV.lock * 0.9
+		tell("mv", "jab", p, root.Position, look)
 		local _, downs = hit(p, root, look, m, if wpn then "melee" else "punch", m.dmg, true, false)
 		if downs > 0 and not wpn then landedCd("punch", MV.punch.cd) end -- (a punch that downs nobody, an immune one too, costs only the miss)
 	elseif op == "hay" then
 		local held = if s.windT then os.clock() - s.windT else 0
 		s.windT = nil
-		if held < MV.hay.wind * 0.75 then return end -- (not wound up: the client sends a jab for a tap)
+		if held < MV.hay.wind * 0.75 then tell("mv", "unwind", p, root.Position, look); return end -- (not wound up: the client sends a jab for a tap)
 		local m = wpn or MV.hay
-		if not ready(s, "punch", if wpn then m.cd else MV.punch.whiff) then return end
+		if not ready(s, "punch", if wpn then m.cd else MV.punch.whiff) then tell("mv", "unwind", p, root.Position, look); return end
 		s.lock = os.clock() + MV.lock * 0.9
+		tell("mv", "hay", p, root.Position, look)
 		local _, downs = hit(p, root, look, m, if wpn then "melee" else "punch", if wpn then math.floor(m.dmg * 1.3) else m.dmg, true, false)
 		if downs > 0 and not wpn then landedCd("punch", MV.punch.cd) end
 	elseif op == "push" then
 		s.holdT = nil
 		if not ready(s, "push", MV.push.cd) then return end
 		s.lock = os.clock() + MV.lock * 0.9
+		tell("mv", "push", p, root.Position, look)
 		hit(p, root, look, MV.push, "push", 0, false, s.lie)
 	elseif op == "super" then
 		local held = if s.holdT then os.clock() - s.holdT else 0
@@ -265,6 +283,7 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 		if not ready(s, "super", MV.super.cd) then return end
 		s.lock = os.clock() + MV.lock * 0.9
 		s.cd.push = os.clock() + MV.push.cd * 0.9
+		tell("mv", "super", p, root.Position, look)
 		hit(p, root, look, MV.super, "superpush", 0, false, s.lie)
 	end
 end
