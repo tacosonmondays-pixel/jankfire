@@ -83,7 +83,7 @@ for name in names:
     views = [('', Vector((0.62, -1.0, 0.55 * up)))] + ([('_back', Vector((-0.62, 1.0, 0.5 * up)))] if BACK else [])
     for suf, d in views:
         d = d.normalized()
-        dist = r / math.tan(math.radians(17)) * 1.05
+        dist = r / math.tan(math.radians(14.5)) * 1.05      # (14.5: inside the 4:3 frame's vertical half-angle, so tall pieces are not cropped)
         cam.location = c + d * dist
         cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
         cam.data.clip_end = dist * 4

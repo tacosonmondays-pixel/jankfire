@@ -133,3 +133,19 @@ def emit_all(kind, hexc, solids):
         d = o.data; bpy.data.objects.remove(o, do_unlink=True)
         if d.users == 0: bpy.data.meshes.remove(d)
         _emit(kind + '_' + hexc, bm, I4)
+
+def carve(kind, hexc, solids, cuts, bevel=0.2, segs=3, cut_bevel=0.05, cuts1=()):
+    """one body rounded all over FIRST (union, one bevel), THEN shallow recesses cut into it with their own small bevel:
+    the big bevel is never clamped to a recess's depth (fuse 'after' would) and the joins still flow. Keep the cutters
+    apart: two cutters that overlap or share a face can break the exact boolean (the desk, 3 Dec)"""
+    bm = fuse(kind, hexc, solids, cuts=cuts1, bevel=bevel, segs=segs, emit=False)   # (cuts1: big openings, rounded with the body)
+    body = bm_solid(bm)
+    return fuse(kind, hexc, [body], cuts=cuts, bevel=cut_bevel, segs=2, angle=60, clamp=True)
+
+def sq_lathe(prof, M=I4):
+    """a square-section turned solid: prof [(half width, z)] bottom to top, its faces square to x and y"""
+    return lathe_solid([(h * math.sqrt(2), z) for (h, z) in prof], segs=4, M=M @ Matrix.Rotation(math.pi / 4, 4, 'Z'))
+
+def prism_x(pts, x0, x1, M=I4, bevel=0.0, segs=3):
+    """a section [(y, z)] pushed along x from x0 to x1 (prism_solid turned a quarter about z)"""
+    return prism_solid(pts, -x1, -x0, M=M @ Matrix.Rotation(math.pi / 2, 4, 'Z'), bevel=bevel, segs=segs)

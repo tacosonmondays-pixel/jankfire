@@ -44,52 +44,17 @@ WARM, BASIN = 'ffe2b8', '8f9a98'
 reset()
 
 # ------------------------------------------------------------------ structure
-def pier():
-    bx('plastic', CREAM, 3.4, 3.4, 1.0, 0, 0, 0.5, bevel=0.25)
-    bx('plastic', CREAM, 2.6, 2.6, 11.0, 0, 0, 6.5, bevel=0.3)
-    bx('plastic', CREAM2, 3.0, 3.0, 0.5, 0, 0, 12.25, bevel=0.15)
-    bx('plastic', CREAM, 3.4, 3.4, 0.55, 0, 0, 12.775, bevel=0.15)
-pier(); keep('ht_pier')
-
-def pilaster(H):
-    bx('plastic', CREAM, 3.6, 1.6, 1.2, 0, -0.7, 0.6, bevel=0.22)            # base: y -1.5..0.1
-    bx('plastic', CREAM, 2.8, 1.1, H - 2.8, 0, -0.45, 1.2 + (H - 2.8) / 2, bevel=0.25)  # shaft: y -1.0..0.1
-    bx('plastic', CREAM2, 3.2, 1.4, 0.6, 0, -0.6, H - 1.3, bevel=0.15)       # the capital's lower step
-    bx('plastic', CREAM, 3.6, 1.7, 1.0, 0, -0.75, H - 0.5, bevel=0.2)        # its top
-pilaster(26); keep('ht_pilaster')
-pilaster(18); keep('ht_pilasterMid')
-pilaster(14); keep('ht_pilasterLow')
-
-def cornice():
-    bx('plastic', CREAM2, 8.0, 0.7, 1.5, 0, -0.3, -1.75, bevel=0.15)         # the band
-    bx('plastic', CREAM, 8.0, 1.2, 0.5, 0, -0.55, -0.85, bevel=0.15)         # a step
-    bx('plastic', CREAM, 8.0, 1.75, 0.6, 0, -0.8, -0.3, bevel=0.18)          # the drip at the top
-cornice(); keep('ht_cornice')
-
-def door_surround(W, H):
-    for s in (-1, 1):
-        x = s * (W / 2 + 0.7)
-        bx('plastic', CREAM, 1.4, 1.2, H, x, -0.5, H / 2, bevel=0.25)          # jamb: y -1.1..0.1
-        bx('plastic', CREAM2, 1.8, 1.5, 1.0, x, -0.65, 0.5, bevel=0.2)         # plinth block
-        # the inner corner under the head, cut on the slant
-        prism('plastic', CREAM, [(0, 0), (s * -1.1, 0), (0, -1.1)], 1.0, M=T(s * W / 2, -0.5, H) , bevel=0.08)
-    bx('plastic', CREAM, W + 2.8, 1.2, 1.6, 0, -0.5, H + 0.8, bevel=0.25)      # the head
-    bx('plastic', CREAM2, W + 3.6, 1.7, 0.55, 0, -0.75, H + 1.875, bevel=0.18) # its cap
-door_surround(8, 10); keep('ht_doorS')
-door_surround(16, 14); keep('ht_doorL')
-
-def balustrade():
-    # (round 2) a solid parapet: a plinth, a frame with a recessed field on both faces, a rounded cap
-    bx('plastic', CREAM2, 8.0, 1.5, 0.8, 0, 0, 0.4, bevel=0.2)                # plinth: z 0..0.8
-    for zz in (1.0, 2.6):
-        bx('plastic', CREAM, 8.0, 1.1, 0.4, 0, 0, zz, bevel=0.12)               # the frame's rails
-    for sx in (-1, 1):
-        bx('plastic', CREAM, 0.7, 1.1, 2.0, sx * 3.65, 0, 1.8, bevel=0.12)      # its ends
-    bx('plastic', CREAM2, 6.6, 0.8, 1.2, 0, 0, 1.8, bevel=0.08)               # the recessed field
-    soft('plastic', CREAM, 8.0, 1.6, 0.6, 0, 0, 3.1, 0.25, pick='x')          # the cap: z 2.8..3.4, rounded along its length
-balustrade(); keep('ht_baluster')
-# (3 Dec 2026, the prop audit: the newel, coffer, chandelier, palm, table, fountain, sconce and wall panel are the
-# one-piece models of hotel_props.py; the old stacked versions are in git history, 7d2f4f9)
+# (3 Dec 2026, the prop audit batch 3: the pier, pilasters, cornice, door surrounds, balustrade, double doors, lift, vault
+# rib, desk and the trophy's plinth are hotel_trims.py's one-piece models; the old stacked blocks are in git history)
+import hotel_trims
+hotel_trims.pier(); keep('ht_pier')
+hotel_trims.pilaster(26); keep('ht_pilaster')
+hotel_trims.pilaster(18); keep('ht_pilasterMid')
+hotel_trims.pilaster(14); keep('ht_pilasterLow')
+hotel_trims.cornice(); keep('ht_cornice')
+hotel_trims.door_surround(8, 10); keep('ht_doorS')
+hotel_trims.door_surround(16, 14); keep('ht_doorL')
+hotel_trims.balustrade(); keep('ht_baluster')
 import hotel_props
 hotel_props.newel(); keep('ht_newel')
 
@@ -108,16 +73,7 @@ hotel_seats.seat(3.6, 1); keep('ht_armchair')
 
 hotel_props.table(); keep('ht_table')
 
-def desk():
-    L = 15.0
-    bx('wood', WOOD, L, 1.6, 3.4, 0, 0.1, 1.7, bevel=0.2)                     # the front block
-    for i in range(5):
-        x = -L / 2 + 1.5 + i * 3.0
-        bx('wood', WOOD2, 2.4, 0.3, 2.2, x, -0.75, 1.8, bevel=0.1)              # raised panels
-    bx('plastic', STONE, L + 0.6, 2.2, 0.35, 0, 0.0, 3.575, bevel=0.12)        # the stone top
-    bx('plastic', DARK, L, 0.5, 0.4, 0, -0.65, 0.2, bevel=0.08)               # kick
-    bx('wood', WOOD2, L - 0.4, 1.2, 2.8, 0, 1.6, 1.4, bevel=0.15)             # the staff's side: a low counter
-desk(); keep('ht_desk')
+hotel_trims.desk(); keep('ht_desk')
 
 hotel_props.fountain(); keep('ht_fountain')
 
@@ -130,26 +86,11 @@ def dado():
     bx('wood', WOOD, 8.0, 0.6, 0.4, 0, -0.25, 4.4, bevel=0.12)               # the rail
 dado(); keep('ht_dado')
 
-def doors():
-    for s in (-1, 1):
-        bx('plastic', CREAM, 0.9, 0.9, 9.6, s * 3.05, -0.35, 4.8, bevel=0.2)
-    bx('plastic', CREAM, 7.0, 0.9, 0.9, 0, -0.35, 9.15, bevel=0.2)
-    for s in (-1, 1):
-        bx('wood', WOOD, 2.55, 0.4, 8.6, s * 1.32, -0.2, 4.35, bevel=0.1)
-        for z in (2.3, 6.2):
-            bx('wood', WOOD2, 1.7, 0.2, 2.8, s * 1.32, -0.45, z, bevel=0.08)
-        bx('plastic', BRASS, 0.2, 0.3, 1.2, s * 0.35, -0.55, 4.3, bevel=0.06)
-doors(); keep('ht_doors')
+hotel_trims.doors(); keep('ht_doors')
 
 hotel_props.sconce(); keep('ht_sconce')
 
-def lift():
-    door_surround(8, 10)
-    for s in (-1, 1):
-        bx('plastic', BRASS, 3.95, 0.4, 10.0, s * 2.02, -0.15, 5.0, bevel=0.08)
-    bx('plastic', DARK, 3.0, 0.3, 0.9, 0, -1.2, 10.8, bevel=0.08)            # the floor indicator's plate, on the head
-    bx('neon', WARM, 2.2, 0.1, 0.4, 0, -1.38, 10.8, bevel=0.0)
-lift(); keep('ht_lift')
+hotel_trims.lift(); keep('ht_lift')
 
 hotel_props.wallpanel(); keep('ht_wallpanel')
 
@@ -161,16 +102,11 @@ def arc(r, n=18):
 shell = arc(R) + arc(R + 0.7)[::-1]
 prism('plastic', VAULT, shell, 17.0, bevel=0.0)
 keep('ht_vault')
-rib = arc(R - 1.8) + arc(R + 0.05)[::-1]                                       # (round 3: 2.4 wide, 1.8 deep)
-prism('plastic', CREAM2, rib, 2.4, bevel=0.3)
-for s in (-1, 1):
-    bx('plastic', CREAM, 2.8, 2.8, 2.6, s * 24.8, 0, 17.0, bevel=0.3)          # springers on the wall tops
-keep('ht_vaultrib')
+hotel_trims.vault_rib(R, ZC); keep('ht_vaultrib')
 
 # ------------------------------------------------------------------ the ballroom's end piece (round 3: ONE big thing on axis)
 GOLD, GOLD2 = 'c9a254', 'b08c45'
-bx('plastic', STONE2, 8.0, 8.0, 1.6, 0, 0, 0.8, bevel=0.35)                    # plinth: z 0..1.6
-bx('plastic', STONE, 6.4, 6.4, 1.2, 0, 0, 2.2, bevel=0.3)                      # z 1.6..2.8
+hotel_trims.trophy_plinth()                                                      # (one stepped body, an inlaid top)
 lathe('plastic', GOLD, [(0.0, 2.8), (2.5, 2.8), (2.5, 3.5), (1.7, 4.1), (0.85, 4.9), (0.7, 6.9), (1.15, 7.4), (1.25, 7.9),
                        (1.6, 8.2), (3.3, 9.0), (4.5, 10.5), (5.0, 12.4), (5.1, 13.9), (5.45, 14.3), (5.45, 14.8),
                        (4.7, 14.8), (4.5, 14.3), (0.0, 13.8)], segs=40)
