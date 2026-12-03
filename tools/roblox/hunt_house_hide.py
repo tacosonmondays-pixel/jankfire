@@ -259,14 +259,14 @@ def trunk_lid(model='hx_trunkLid', M=None):
     """the domed lid SHUT, its origin on the back hinge; the straps carry over the dome from the box's straps"""
     M = M if M is not None else Matrix.Identity(4)
     arch = []
-    for k in range(9):                                                                                       # a smooth arch (9 rings)
-        a = math.radians(90 * k / 8)
+    for k in range(17):                                                                                      # a smooth arch (17 rings: critic r2)
+        a = math.radians(90 * k / 16)
         arch.append(ring_xz(5.0, max(0.2, 2.6 * math.cos(a)), min(0.12 + 0.3 * math.sin(a), 0.09 + 1.3 * math.cos(a) * 0.5), 0.75 * math.sin(a), 0, 1.3))
     loft(WOODD, arch, M, bev=0.0, model=model)
     for sx in (-1, 1):
         strap = []
-        for k in range(9):
-            a = math.radians(90 * k / 8)
+        for k in range(17):
+            a = math.radians(90 * k / 16)
             strap.append(ring_xz(0.36, max(0.24, 2.7 * math.cos(a)), 0.05, 0.77 * math.sin(a) + 0.02, sx * 1.4, 1.3))
         loft(STEEL, strap, M, bev=0.0, model=model)
 _lidded('trunk', 5.0, 2.2, 2.6, trunk, 'hx_trunkLid', trunk_lid, 'curl', 0.6, (-2.2, 0.17, -1.1, 2.2, 2.15, 1.1), (0.0, 2.25, 1.32))
@@ -288,9 +288,9 @@ def wicker(M):
     basket weave pressed into its faces (alternating short raised strips, inside the silhouette)"""
     loft(WICKER, [ring_xz(4.6, 2.2, 0.3, 0.0, n=5), ring_xz(4.6, 2.2, 0.3, 2.1, n=5), ring_xz(4.3, 1.9, 0.22, 2.1, n=5), ring_xz(4.3, 1.9, 0.22, 0.14, n=5)], M, bev=0.02)
     for y in (0.12, 1.92): _band(WICKER2, 4.6, 2.2, 0.3, 4.6, 2.2, 0.3, 0.0, 2.1, y, th=0.16, M=M, n=5)
-    for sx in range(-7, 8):                                                                                 # the stakes (fine, vertical)
-        x = sx * 0.28
-        for sz in (-1, 1): B(WICKER2, x - 0.03, 0.3, sz * 1.1 - 0.02, x + 0.03, 1.9, sz * 1.1 + 0.02, M, bev=0.0)
+    for sx in range(-7, 7):                                                                                 # the stakes: thin, darker, over the
+        x = -1.82 + (sx + 7) * 0.28                                                                         # weave (critic r2: read as wicker)
+        for sz in (-1, 1): B(WICKER2, x - 0.03, 0.3, sz * 1.1 - 0.05, x + 0.03, 1.9, sz * 1.1 + 0.05, M, bev=0.0)
     for row in range(12):                                                                                   # the weavers: fine strands,
         y = 0.34 + row * 0.13                                                                               # over and under the stakes
         for k in range(15):
