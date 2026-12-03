@@ -937,6 +937,62 @@ victory-scene session's; what the buttons do is `server/PlayAgain.luau`.
   - Not run: a member's pick and a member's LEAVE (they need a second real player), two pad players re-queuing at once,
     and the real teleport home (live only: §6 item 9).
 
+### The party panel, rebuilt (3 Dec 2026)
+
+The owner liked a reference party screen ("Their party system is more streamlined"). We took its structure only,
+in our own V3 kit and words. The mock the owner passed is `side-session-notes/.../party_ui_mock_03dec.png`.
+The owner's style note on it: buttons go darker at the bottom and glossy at the top; panels are see-through with a
+soft gradient. That style lives in ui-mocks' shared `client/KitStyle.luau` (panels at `PANEL_T` 0.42, and its
+`shadow` on light words). Without KitStyle the panel falls back to flat colours.
+
+- **Left: PARTY n / 4.**
+  - Your card comes first (LEADER on the leader), then the members. The leader sees LEAD and KICK on each.
+  - Then the open slots, then LEAVE PARTY (in a party of two or more).
+  - On a narrow screen this becomes a strip of four small slots on top.
+- **Right:**
+  - A search box (name or @handle). Typing redraws only the grid, so the box keeps its focus.
+  - The tabs, each with its count:
+    - **All:** everyone in this server.
+    - **Friends:** online in any JANKFIRE server (`Player:GetFriendsOnline`, at most every 20 s).
+    - **This hub:** players whose `Hub` is yours.
+  - The close button.
+- **A card per player:** head shot, display name, platform glyph and @handle.
+  - The platform glyph (PC, controller, phone) comes from the `Device` attribute, which the player's own client
+    reports through the Play remote's `device` op; the server keeps only known values.
+  - Buttons: **1V1** (gold) and **INVITE** (purple).
+  - States: In a match (no buttons); SENT with the invite's clock; In your party; Other server (a friend elsewhere:
+    INVITE only).
+  - A click on a card opens their player card, which has REPORT. TRADE goes on the player card once trading opens.
+- **The 1V1 challenge** (`Party` challenge, the Play remote's `("challenge", userId)`):
+  - It's an invite marked `duel`. The pop-up reads "X CHALLENGES YOU", with ACCEPT / NO.
+  - Accepted, the two of you are one party (the challenger's), and a private 1V1 starts at once through the
+    private-duel path (`find`: two players fill a 1V1 by themselves; casual, never ranked; the map is the challenger's
+    MAP pick or RANDOM).
+  - A challenger already in a party with others is told to leave it first. A stand-in accepts after a second
+    (Studio).
+- **A friend in another server** (`("invitefar", userId)`): friends only (`IsFriendsWith`).
+  - The invite goes there through `CrossServer.invite` (MessagingService `jf_invite`), and the inviter's server
+    keeps it for INVITE_TTL.
+  - There, it pops up like any invite. JOIN (`("answer", -id, true)`) teleports them to the inviter's server
+    (`CrossServer.joinServer`, teleport data `joinParty`).
+  - On arrival, `Party.farArrive` puts them in that party if the invite is still open.
+- **Studio:**
+  - The LocalPlayer attribute `PartySample = true` fills the grid with sample players for photos.
+  - `JankPlayTest` `("farin", player, { from, fromName, job })` is a far invite arriving.
+  - `("farout", player, userId)` keeps an invite from that player, and `("fararrive", player, fromId)` is the
+    arrival.
+  - Real teleports can't run in Studio.
+- **Tested in Studio (3 Dec 2026, one solo Play):**
+  - The panel with sample players: All, Friends (a friend here and one in another server) and the SENT clock.
+  - The 1V1 against a stand-in: it joined the party, then a casual 1v1 started on Platform (Zone match, not ranked).
+    This test found a bug: `duelGo` called `find` before it was defined. `find` is now declared above `duelGo`.
+  - Both pop-ups: "X CHALLENGES YOU" with ACCEPT / NO, and the other-server invite with JOIN / DECLINE. JOIN in
+    Studio answers "Studio has no teleports", as it should.
+  - The `Device` attribute arrives as `pc`.
+  - Not run: `fararrive` (it needs a second real player), the narrow phone layout, and the real far invite and teleport
+    (live only).
+  - Photos are in the notes folder (`party_studio_*_03dec.jpg`).
+
 ## 5. How it is built
 
 | file | what |

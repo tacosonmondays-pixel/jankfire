@@ -294,6 +294,39 @@ Found here, then fixed by the session working on that file (it had uncommitted c
 
 Results of the 17 Nov tests: see "Test results" below.
 
+## Rubberbanding (3 Dec 2026)
+
+The owner: "sometimes the game rubberbands your movement in standard gameplay when going too fast or colliding with
+something". Three causes were found.
+
+- **A put-back is a rubberband.** The live log (`JankAntiCheat_v1`, key `log`, 17-29 Nov) held 209 put-backs on 8
+  preview players, all of them fair by every look.
+  - **fly: 100.** Mostly "climbed 52 studs with nothing under it (its take-off allows 51)", from +1 to +13 studs over
+    the budget; and "hovering: fell at 17-34 studs/s²" against a floor of 35, which is a fall slowed by a roof or a
+    wall.
+  - **stall: 55.** Once 16 times in a row for one player.
+  - **inside: 28; teleport: 11; speed: 10; noclip: 5.**
+  - The switch: `AntiCheatRules.C.PUT_BACK` lists the checks that move a body back while KICK_MOVE is off. A check
+    left out is written down as a flag with its numbers.
+  - **It lists every check for now (as before).** The proposal is teleport and noclip only, with the other thresholds
+    tuned from their flags. It waits for main's and the owner's yes.
+- **The round start** (fixed, v1713). `Matches.holdSpawns` anchors every body while a round counts in. Anchored
+  bodies have no network owner, and Roblox's own hand-back after the let-go came late: 34 ms on the server in Studio,
+  a network round trip live. Meanwhile the server moved the body without Move's client-side steering and snapped the
+  first steps back. Now each body goes straight back to its player (`SetNetworkOwner`): the player's from the first
+  frame, measured.
+- **Players bumping players** (fixed, v1713). On your screen another player is a copy a ping behind that your body
+  can't push. HubVip now sets JFPlayers, VipGuest and JFShredded not to collide with each other (the map is
+  unchanged).
+  - Hits are rays and overlaps, and knocks are the server's (`Fight.knock`: HOUSE HUNT's push and punch too), so
+    nothing needs two bodies to touch.
+  - In HOUSE HUNT a hunter now walks through a hider.
+- **Ruled out:**
+  - the server taking bodies over (only dummies, zombies and bots);
+  - StreamingEnabled (off);
+  - ZoneCull (a piece comes back before physics within 250 studs);
+  - Move's fling guard (it clamps velocity, never moves you).
+
 ## Test results
 
 ### The lag fix (18 Nov 2026, place version 751)

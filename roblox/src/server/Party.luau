@@ -623,6 +623,7 @@ end
 -- invite marked duel; accepted, the two of you are one party (the challenger's) and a private 1V1 starts at once through
 -- the private-duel path (find: two fill a 1V1 by themselves, casual, never ranked; the map is the challenger's MAP pick
 -- or RANDOM). a challenger already in a party with others is told to leave it first
+local find: (Player) -> (boolean, string?) -- (the PLAY search, defined further down)
 local function duelGo(pt: PartyT, by: Player)
 	if not parties[pt.id] or #pt.members ~= 2 or pt.leader.player ~= by or pt.match or pt.entry or pt.found then return end
 	pt.mode, pt.ranked, pt.fill = "1v1", false, nil
@@ -803,7 +804,7 @@ local function partyPicked(pt: PartyT): boolean
 end
 
 local onFormed: (string, { { Queue.Entry } }) -> ()
-local function find(p: Player): (boolean, string?)
+function find(p: Player): (boolean, string?) -- (the local declared above duelGo)
 	local pt = byPlayer[p]
 	if not pt then return false, "press PLAY first" end
 	if pt.leader.player ~= p then return false, "only the leader starts the search" end
