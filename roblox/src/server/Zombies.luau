@@ -1396,6 +1396,7 @@ function Zombies.stop(_why: string?)
 			p:SetAttribute("ZmOn", nil); p:SetAttribute("ZmC", nil); p:SetAttribute("ZmDown", nil); p:SetAttribute("ZmOut", nil)
 			p:SetAttribute("ZmArena", nil)
 			p:SetAttribute("Arena", nil)
+			p:SetAttribute("ZmXOut", nil)
 			for wid in m.res do p:SetAttribute("ZmRes_" .. wid, nil) end
 			p:SetAttribute("TeleportT", os.clock())
 			f.alive = false
@@ -1409,6 +1410,34 @@ function Zombies.stop(_why: string?)
 	for _, p in g.players do if p.Parent then table.insert(home, p) end end
 	local cb = Zombies.onEnd
 	if cb then task.spawn(cb, g.id, home) end
+end
+
+-- (3 Dec 2026: the helicopter takes some and the rest play on, ZombieExtract) one member out of a running game: out of
+-- the squad now (the zombies, the bots, the rounds and the squad list forget them; the modules' "released" hook); with
+-- `home`, back to the hub as Zombies.stop sends everyone
+function Zombies.release(m: Member, home: boolean)
+	local g = G
+	if g then
+		local i = table.find(g.members, m)
+		if i then
+			table.remove(g.members, i)
+			g.byF[m.f] = nil
+			pcall(call, "released", g, m)
+		end
+	end
+	if not home then return end
+	local f, p = m.f, m.p
+	if m.prompt then m.prompt:Destroy() end
+	f.forced = nil
+	local r = Fight.root(f)
+	if r then r.Anchored = false end
+	if p and p.Parent then
+		for _, a in { "ZmOn", "ZmC", "ZmDown", "ZmOut", "ZmArena", "Arena", "ZmXOut", "ZmHudOff" } do p:SetAttribute(a, nil) end
+		for wid in m.res do p:SetAttribute("ZmRes_" .. wid, nil) end
+		p:SetAttribute("TeleportT", os.clock())
+		f.alive = false
+		task.spawn(function() Fight.spawn(f) end)
+	end
 end
 
 -- someone left mid-game

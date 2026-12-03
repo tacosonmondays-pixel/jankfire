@@ -796,9 +796,8 @@ F('desk_big', 72, -52, 'U', 9.0, 2.6, 3.6, face='s')
 #      z 72..80 by the east window). The tiers step 1 stud at a time (the nav takes 1.6)
 UL = LV['U']
 F('board', 64.7, 67, 'U', 0.4, 6.0, 10.0, y=UL + 3.5, solid=False, face='e')
-F('teacherdesk', 70.5, 72, 'U', 3.6, 2.6, 7.0, face='e')
+F('teacherdesk', 70.5, 67.5, 'U', 3.6, 2.6, 7.0, face='e')
 F('lockers', 75, 95.2, 'U', 18.0, 6.5, 1.6, face='n')
-F('shelf', 158.8, 88, 'U', 2.4, 8.0, 12.0)
 F('cubbies', 138, 57.2, 'U', 10.0, 4.0, 1.6, face='s')
 F('podium', 112, 62, 'U', 3.4, 0.9, 3.4, face='s')
 for (cx, cz, sx, h, sz, face) in ((112, 80, 40.0, 1.0, 4.0, 'n'), (112, 84, 48.0, 2.0, 4.0, 'n'), (112, 88, 40.0, 3.0, 4.0, 'n'),
@@ -809,32 +808,36 @@ for (cx, cz, sx, h, sz, face) in ((112, 80, 40.0, 1.0, 4.0, 'n'), (112, 84, 48.0
 for (h, z, xs) in ((1.0, 80.4, (100, 106, 112, 118, 124)), (2.0, 84.8, (94, 101, 108, 116, 123, 130)), (3.0, 88.6, (97, 104, 112, 120, 127))):
     for x in xs:
         F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', y=UL + h, face='n')
-        F('mstand', x, z - 1.8, 'U', 1.6, 4.0, 1.0, y=UL + h, solid=False, face='n')
-for (h, x, zs, face, sgn) in ((1.0, 93.6, (69.0, 74.5), 'e', 1), (2.0, 89.6, (70.0, 77.0), 'e', 1), (3.0, 85.6, (70.0, 78.0), 'e', 1),
-                              (1.0, 130.4, (69.0, 74.5), 'w', -1), (2.0, 134.4, (70.0, 77.0), 'w', -1), (3.0, 138.4, (70.0, 78.0), 'w', -1)):
+        F('mstand', x, z - 1.8, 'U', 1.6, 4.0, 1.0, y=UL + h, solid=False, face='s') # (its desk toward its chair)
+# (the wings' chairs face the podium at the U's open end too, not across the U: the critics, 3 Dec)
+for (h, x, zs) in ((1.0, 94.0, (70.0, 75.6)), (2.0, 90.0, (70.0, 76.6)), (3.0, 86.0, (70.0, 77.6)),
+                   (1.0, 130.0, (70.0, 75.6)), (2.0, 134.0, (70.0, 76.6)), (3.0, 138.0, (70.0, 77.6))):
     for z in zs:
-        F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', y=UL + h, face=face)
-        F('mstand', x + 1.8 * sgn, z, 'U', 1.0, 4.0, 1.6, y=UL + h, solid=False, face=face)
-F('grandpiano', 148, 70, 'U', 8.0, 3.4, 5.5, face='w')
-F('riser', 72, 85, 'U', 12.0, 1.0, 12.0, face='e')                                   # the drum platform
-F('drums', 72, 85, 'U', 6.0, 3.6, 7.0, y=UL + 1.0, face='e')
+        F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', y=UL + h, face='n')
+        F('mstand', x, z - 1.8, 'U', 1.6, 4.0, 1.0, y=UL + h, solid=False, face='s')
+F('grandpiano', 149, 68, 'U', 8.0, 3.4, 5.5, face='w')
+F('riser', 72, 84, 'U', 12.0, 1.0, 12.0, face='e')                                   # the drum platform
+F('drums', 72, 84, 'U', 6.0, 3.6, 7.0, y=UL + 1.0, face='e')
 F('icase', 82, 57.4, 'U', 2.4, 7.2, 1.6, face='s', case='bass')
 F('icase', 85.4, 57.4, 'U', 2.4, 7.2, 1.6, face='s', case='bass')
 F('icase', 89.8, 57.8, 'U', 3.6, 4.4, 2.4, face='s', case='tuba')
-for x in (100, 112, 124, 150):
-    F('apanel', x, 56.75, 'U', 5.0, 9.0, 0.5, y=UL + 2.5, face='s')
-for x in (100, 112, 124, 148):
-    F('apanel', x, 95.25, 'U', 5.0, 9.0, 0.5, y=UL + 2.5, face='n')
-F('cage', 155, 60.5, 'U', 8.0, 7.5, 7.0, face='w')
-F('wboard', 101, 60.5, 'U', 8.0, 7.4, 1.6, face='s')
+# (panels between the windows: the south wall's glass is at x 66-72, 96-102, 106-112, 116-122, 144-150 and the zombies'
+#  at 85-91 and 133-139; the north wall has none. the critics, 3 Dec: the first set covered windows)
+for (x, w, up) in ((112, 5.0, 2.5), (124, 5.0, 2.5), (138, 5.0, 4.5)):
+    F('apanel', x, 56.75, 'U', w, 9.0, 0.5, y=UL + up, face='s')
+for (x, w) in ((93.5, 3.6), (104, 3.6), (114, 3.6), (127.5, 5.0), (141.5, 4.0), (154, 5.0)):
+    F('apanel', x, 95.25, 'U', w, 9.0, 0.5, y=UL + 2.5, face='n')
+F('cage', 97, 60.5, 'U', 8.0, 7.5, 7.0, face='s')                                    # (off the east wall's windows)
+F('wboard', 127, 60.5, 'U', 8.0, 7.4, 1.6, face='s')                                 # (clear of the podium)
 # ---- the book room (3 Dec 2026: it was empty): two rows of shelves down the middle, a wall of shelving, boxes of books,
 #      a cart and a cabinet by the doorway (z -48, x 47..57); 5-stud aisles
-F('bookshelf', 47, -70, 'U', 2.2, 7.0, 22.0)
-F('bookshelf', 55, -70, 'U', 2.2, 7.0, 22.0)
+F('bookshelf', 48, -70, 'U', 2.2, 7.0, 22.0)
+F('bookshelf', 56, -70, 'U', 2.2, 7.0, 22.0)
+F('shelf', 41.4, -70, 'U', 2.4, 8.0, 16.0)                                            # (the west wall too: the critics found it bare)
 F('shelf', 62.6, -72, 'U', 2.4, 8.0, 20.0)
 for (x, z, up) in ((42.6, -85.6, 0), (46.4, -85.6, 0), (42.6, -85.6, 1), (42.6, -81.8, 0)):
     F('crate', x, z, 'U', 3.6, 3.6, 3.6, y=LV['U'] + 3.6 * up)
-F('cart', 60, -52.5, 'U', 3.0, 3.6, 5.0)
+F('cart', 45.2, -55, 'U', 3.0, 3.6, 5.0)
 F('filing', 41.4, -55, 'U', 2.6, 4.5, 6.0)
 # ---- the roof: HVAC units, the greenhouse, the water tower, solar panels, skylights
 for (x, z) in ((-80, -60), (-20, -60), (20, -44), (60, -60), (100, -44), (128, -70)):

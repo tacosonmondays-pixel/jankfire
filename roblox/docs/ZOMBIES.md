@@ -937,3 +937,58 @@ The owner's 3 Dec list via main (plan: side-session-notes/<main>/zombies-plan-3d
   The new props are in school_props.py (m_podium, m_grandpiano, m_drums, m_mstand, m_icase, m_apanel, m_cage, m_wboard).
   Patch kit r2 is 76132705733201 (W.PATCHES), with W.solid for the hit boxes. Layout checks: PROBLEMS 0, every room
   reached, PROP PROBLEMS 0; the gym doorway and the window lanes stay clear.
+
+### 4.24 Stage 4, part B: orders at the terminal, the helicopter at 20 then every 15, the reward ladder and titles (3 Dec; place version 1748)
+The owner's 3 Dec list via main, part B as planned, plus the extraction schedule and the reward ladder main approved.
+- **Orders** (server/ZombieOrders.luau + client/ZombieOrders.client.luau, new; ZM.ORDERS): hold Q at the lobby terminal
+  (ORDER / SUPPLIES) for the panel. MEDS 750, ANTIBODIES 1000, AMMO 1250, FLASHLIGHT+ 500 credits (ZM.ORDER_MAX 4 in an
+  order, max 2/2/1/1 of each). Paid now; a crate with your name lands beside the terminal when the next round starts
+  (ZM.ORDER_SPOTS, map-local 7/-7/10.5/-10.5, 0, 55). Hold Q on your crate: MEDS and ANTIBODIES go into your SUPPLY
+  (3 of each at most), AMMO fills every gun, FLASHLIGHT+ makes your light wider, longer and brighter for 3 rounds
+  (ZmLightPlus: 58 deg, 80, 3.2 against 40, 56, 2.6).
+- **Supply** on E (the grapple's key, off in a game), pad R1, the phone's button: ANTIBODIES at 30% infection or more
+  (a cure), else MEDS when hurt or infected (a full heal, infection down), else ANTIBODIES on any infection. Bots at
+  30% buy antibodies at a round's start if they have the credits. Published: ZmOrder, ZmMeds, ZmAnti, ZmLightPlus.
+- **The helicopter's schedule** (the owner: "after 20 rounds the helicopter shows up… keeps coming back every 15
+  rounds"): ZM.X first 20, every 15 (ZM.xOffered). It's called at the start of round 20, 35, 50… with no vote; the HUD
+  shows a helicopter icon, the pad and its timer. Each player on the pad when it leaves goes home with their rewards
+  (Zombies.release: out of the game, its camera, their HUD); the rest keep playing, and the game ends only when no human
+  is left. The outro film plays only for those who left (ZmXOut). The old vote, the heavy round and the bots' run to the
+  pad are gone.
+- **The ladder** (ZM.XR.bands, by the round you extract at; each roll on its own, 1 = always):
+
+  | from | coins | XP | spray | duffel | crate | zombies wrap | zombies skin |
+  |---|---|---|---|---|---|---|---|
+  | 20 | 150 | 700 | 35% | - | - | 10% | - |
+  | 35 | 300 | 1200 | 100% | 30% | - | 20% | 3% |
+  | 50 | 500 | 1800 | 100% | 100% | 20% | 30% | 8% |
+  | 65+ | 800 (+100 each 15 deeper) | 2500 | 100% | 100% | 100% | 40% | 15% |
+
+  Wraps: Boarded Up from 20, Locker Rot from 35, Ooze from 50; the rarer ones gain weight deeper (grow). There's no
+  zombies skin yet (ZM.XR.skins empty), so no skin row shows and none rolls. Rolls at 0% don't show on the screen.
+  Extraction coins go through Quests.grant with `capless` (the 300-a-day quest cap would have eaten them).
+- **Titles** (CardStyles' secret titles, given once through Loot "egg:title:<id>"): an extraction at 20 / 35 / 50 / 65
+  gives EXTRACTED / EVAC VETERAN / EVAC ELITE / LAST CHOPPER OUT (and the ones under it); reaching round 30 / 50 / 100 in
+  a game gives SURVIVOR / UNDYING / JANKFIELD LEGEND. Both pass the anti-farm checks (ZM.XR.gate).
+- **Trap:** Zombies' "round" hook runs BEFORE g.n moves on, so the round starting is g.n + 1. The first build called
+  the helicopter one round late and gave the reach titles one round late. Fixed and re-tested at 20 and 35.
+- **Tested in Studio (solo):**
+  - an order of meds + antibodies took 2250 of 6000 credits;
+  - the crate came at round start; taking it gave 1 meds, 1 antibodies and 3 FLASHLIGHT+ rounds;
+  - supply at 50% infection used the antibodies; supply while hurt used the meds (HP 100, infection 0);
+  - at round 20 the helicopter came with its icon, the pad marker and "HELICOPTER 0:59";
+  - on the pad when it left, the player left the game (game over, as the only human);
+  - the round-35 reward screen showed the spray, +300 coins, +1200 XP, duffel 30%, wrap 20%, and both titles.
+  Studio's rewards are a dry run (ZR.REAL off), so nothing was granted. Not tested: partial extraction (it needs two
+  humans) and the title in the picker (it needs a real grant).
+- **Test ops** (JankZombies): "order" <name> "meds:1,anti:1,ammo:1,light:1", "deliver", "take" <name>, "supply" <name>,
+  "sup" <name>, "credits" <Player> <n>, "round" <n>, "xcall", "xend", "xelig" (no argument: reward checks off; false: on).
+- **The music room, the critics' round** (kit r4 133229900401472): two independent critics went over Play photos
+  room by room and failed the refit. Fixed from their lists:
+  - the acoustic panels sat over the windows (now between them);
+  - the grand piano's keys were at a riser's edge (moved to the floor);
+  - the chair cage and whiteboard stood in front of windows and against the podium (moved);
+  - the side wings' chairs faced across the U (now they face the podium, with their stands);
+  - the drum platform was against the lockers, and the teacher's desk was squeezed against it (both moved);
+  - the Book Room's walls were bare (a west wall of shelves and a cart).
+  A re-run on fresh photos of r4 is next.

@@ -1310,12 +1310,14 @@ local function watch()
 	local function check()
 		if watched ~= m then return end
 		if m:GetAttribute("XSt") == "hold" then xwarm(m) end
-		if m:GetAttribute("XSt") == "out" then outro(m)
+		if m:GetAttribute("XSt") == "out" then
+			if me:GetAttribute("ZmXOut") == true then outro(m) end -- (3 Dec 2026: the ones who got out; the rest play on)
 		elseif m:GetAttribute("IntroT0") and not film then intro(m) end
 	end
 	table.insert(conns, m:GetAttributeChangedSignal("IntroT0"):Connect(check))
 	table.insert(conns, m:GetAttributeChangedSignal("XSt"):Connect(check))
 	table.insert(conns, m:GetAttributeChangedSignal("XLift"):Connect(check))
+	table.insert(conns, me:GetAttributeChangedSignal("ZmXOut"):Connect(check))
 	check()
 end
 me:GetAttributeChangedSignal("ZmArena"):Connect(function() task.spawn(watch) end)

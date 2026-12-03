@@ -247,7 +247,9 @@ Quests.bump = function(p: Player, stat: string, n: number) bump(st[p], stat, n) 
 -- true, "already"). false, "loading" = the save isn't loaded yet: try again later. what it pays counts as earned that
 -- day, so a cheat restore takes it back too
 Quests.GRANT_DAY = 300
-function Quests.grant(p: Player, amount: number, reason: string, id: string?): (boolean, string?)
+-- (3 Dec 2026, zombies-fix: capless = true for a zombies extraction's Coins, 150 to 800+ and receipted once a game:
+--  past the cap, and not counted in it)
+function Quests.grant(p: Player, amount: number, reason: string, id: string?, capless: boolean?): (boolean, string?)
 	local s = st[p]
 	if not s or not s.ready or not s.prof then return false, "loading" end
 	if type(amount) ~= "number" or amount ~= amount or amount < 1 or amount == math.huge then return false, "bad amount" end
@@ -259,11 +261,11 @@ function Quests.grant(p: Player, amount: number, reason: string, id: string?): (
 	local n = math.floor(amount)
 	local today = QD.day(now())
 	if d.gday ~= today then d.gday, d.gsum = today, 0 end
-	if num(d.gsum) + n > Quests.GRANT_DAY then return false, "over today's cap" end
+	if not capless and num(d.gsum) + n > Quests.GRANT_DAY then return false, "over today's cap" end
 	-- (true only once it's written: a failed save takes it all back, and the caller tries again later with the same id)
 	local before = { brass = num(d.brass), owed = num(d.owed.b), gsum = num(d.gsum), tb = num(d.total.brass),
 		day = tostring(today), e = if type(d.earned[tostring(today)]) == "table" then table.clone(d.earned[tostring(today)]) else nil }
-	d.gsum = num(d.gsum) + n
+	if not capless then d.gsum = num(d.gsum) + n end
 	credit(d, n, 0, true)
 	table.insert(d.grants, 1, { t = now(), b = n, why = string.sub(reason, 1, 40), id = id })
 	while #d.grants > 50 do table.remove(d.grants) end

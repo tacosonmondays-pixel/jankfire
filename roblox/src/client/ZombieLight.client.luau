@@ -116,7 +116,8 @@ local function myLight(on: boolean)
 		p.Size = Vector3.new(0.2, 0.2, 0.2)
 		local s = Instance.new("SpotLight")
 		s.Face = Enum.NormalId.Front
-		s.Angle, s.Range, s.Brightness = 40, 56, 2.6
+		local plus = (tonumber(me:GetAttribute("ZmLightPlus")) or 0) > 0 -- (3 Dec 2026: FLASHLIGHT+, the terminal's orders)
+		s.Angle, s.Range, s.Brightness = if plus then 58 else 40, if plus then 80 else 56, if plus then 3.2 else 2.6
 		s.Color = WARM
 		s.Shadows = true
 		s.Parent = p
@@ -127,6 +128,9 @@ local function myLight(on: boolean)
 		myPart = nil
 	end
 end
+me:GetAttributeChangedSignal("ZmLightPlus"):Connect(function() -- (FLASHLIGHT+ on or off: the light again)
+	if myPart then myLight(false); myLight(true) end
+end)
 Keys.began(function(io: any, gp: boolean)
 	if gp or not inGame() or not Binds.is("light", io) then return end
 	if me:GetAttribute("OnRope") == true or me:GetAttribute("ZmFilm") == true then return end

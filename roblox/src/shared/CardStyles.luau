@@ -118,6 +118,11 @@ local TITLES = {
 	{ "lore_gary", "REGIONAL MANAGER", "secret" }, { "lore_dale", "OUT OF ORDER", "secret" }, { "lore_janitor", "HAS SEEN THINGS", "secret" },
 	{ "lore_smiles", "MANDATORY FUN", "secret" }, { "lore_todd", "INTERN", "secret" }, { "lore_hr", "HAD A QUICK CHAT", "secret" },
 	{ "lore_all", "OVERDUE", "secret" }, { "lore_cats", "BOARD MEMBER", "secret" }, -- (BOARD MEMBER: all five hidden cats)
+	-- (ZOMBIES, 3 Dec 2026, the owner: "reaching certain milestones give you custom titles": ZM.XR.titles, given by
+	-- ZombieRewards.title: an extraction at round 20 / 35 / 50 / 65+, reaching round 30 / 50 / 100)
+	{ "zm_x20", "EXTRACTED", "secret" }, { "zm_x35", "EVAC VETERAN", "secret" }, { "zm_x50", "EVAC ELITE", "secret" },
+	{ "zm_x65", "LAST CHOPPER OUT", "secret" }, { "zm_r30", "SURVIVOR", "secret" }, { "zm_r50", "UNDYING", "secret" },
+	{ "zm_r100", "JANKFIELD LEGEND", "secret" },
 }
 
 C.ORDER = { border = {}, banner = {}, title = {} } :: { [string]: { string } }

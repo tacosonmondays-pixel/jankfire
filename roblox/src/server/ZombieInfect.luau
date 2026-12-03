@@ -85,6 +85,13 @@ function ZombieInfect.install(zombies: any)
 		return nil
 	end)
 
+	-- one out of the game while it runs (the helicopter): their infection and the game's switches go
+	chain("released", function(_r: any, _g: any, m: any)
+		INF[m] = nil
+		local p = m.p
+		if p and p.Parent then p:SetAttribute("ZmInf", nil); p:SetAttribute("NoGrapple", nil) end
+		return nil
+	end)
 	-- a claw hit: infection
 	chain("clawHit", function(_r: any, _g: any, t: any, z: any)
 		if not t or not t.f or not t.f.alive then return nil end

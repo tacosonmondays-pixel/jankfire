@@ -63,6 +63,14 @@ local function rid(g: any, m: any, what: string): string
 	return "zmx:" .. tostring(g.guid) .. ":" .. tostring(m.p and m.p.UserId or 0) .. ":" .. what
 end
 
+-- a zombies title (ZM.XR.titles), once ever per player: Loot's "egg:title:<id>" with a receipt of its own. true =
+-- theirs now (or already). Studio without ZR.REAL: nothing granted, false
+function ZR.title(m: any, id: string): boolean
+	mods()
+	if not ZR.REAL or not L or not m.p then return false end
+	return L.grant(m.p, "egg:title:" .. id, "zmt:" .. tostring(m.p.UserId) .. ":" .. id) == true
+end
+
 -- one extracted player's rewards. result: { n, band, ok (eligible), why, brass, xp, rolls = { { k, p, hit, got, wrap? } },
 -- dry, notes }
 function ZR.extract(g: any, m: any): any
@@ -75,9 +83,13 @@ function ZR.extract(g: any, m: any): any
 	local ok, why = ZR.eligible(g, m)
 	res.ok, res.why = ok, why
 	local wraps = ZM.xWraps(n)
+	local skins = {}
+	for _, sk in ZM.XR.skins do if n >= sk.from then table.insert(skins, sk) end end
 	local p = m.p :: Player
+	res.titles = {}
 	for _, k in ZM.XR.rolls do
 		if k == "wrap" and #wraps == 0 then continue end
+		if k == "skin" and #skins == 0 then continue end -- (the slot, empty till a zombies skin exists)
 		local r: any = { k = k, p = b[k] or 0, hit = false, got = false }
 		table.insert(res.rolls, r)
 		if not ok then continue end
@@ -86,6 +98,8 @@ function ZR.extract(g: any, m: any): any
 			-- which one: by weight among the wraps open at this round that the player hasn't got (on every gun)
 			local pool, total = {}, 0
 			for _, w in wraps do
+				-- (deeper, the rarer gain: + grow each 15 rounds past where it opens)
+				w = table.clone(w); w.w = (w.w or 1) + (w.grow or 0) * math.floor(math.max(0, n - w.from) / 15)
 				if not (L and type(L.owns) == "function" and L.owns(p, "wrap", w.id)) then table.insert(pool, w); total += (w.w or 1) end
 			end
 			if #pool == 0 then r.owned = true; r.hit = false
@@ -98,11 +112,15 @@ function ZR.extract(g: any, m: any): any
 		end
 	end
 	if not ok then return res end
-	res.brass, res.xp = b.brass, b.xp
+	res.brass, res.xp = b.brass + (b.brassStep or 0) * math.floor(math.max(0, n - b.from) / 15), b.xp
+	for _, t in ZM.XR.titles.extract do
+		if n >= t.at then table.insert(res.titles, { id = t.id, name = t.name, got = ZR.title(m, t.id) }) end
+	end
 	if not ZR.REAL then return res end
 	-- Brass (the 300-a-day cap across every caller stands: over it, it says so)
 	if Q and type(Q.grant) == "function" then
-		local okB, whyB = Q.grant(p, b.brass, "zombies extraction", rid(g, m, "brass"))
+		-- (out of the daily cap: an extraction is an hour's play and comes once a game, receipted; Quests.grant's capless)
+		local okB, whyB = Q.grant(p, res.brass, "zombies extraction", rid(g, m, "brass"), true)
 		if not okB then res.brass = 0; table.insert(res.notes, "brass " .. tostring(whyB)) end
 	end
 	if St and type(St.gift) == "function" then
@@ -111,7 +129,9 @@ function ZR.extract(g: any, m: any): any
 	end
 	for _, r in res.rolls do
 		if not r.hit or not L then continue end
-		if r.k == "wrap" then
+		if r.k == "skin" then
+			r.got = false -- (no zombies skin yet: the slot's roll never runs)
+		elseif r.k == "wrap" then
 			r.got = r.wrap ~= nil and L.grant(p, "zmwrap:" .. r.wrap, rid(g, m, "wrap")) == true
 		else
 			r.got = L.grant(p, r.k, rid(g, m, r.k)) == true

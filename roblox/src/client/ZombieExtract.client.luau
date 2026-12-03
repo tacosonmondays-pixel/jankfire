@@ -107,6 +107,15 @@ local hTitle = T.text(hold, "Title", "EXTRACTION", 16, T.ACCENT, T.FONT_HEAVY)
 hTitle.Position = UDim2.fromOffset(14, 6); hTitle.Size = UDim2.new(1, -28, 0, 20)
 local hTime = T.text(hold, "Time", "", 14, T.TEXT, T.FONT_BOLD)
 hTime.Position = UDim2.fromOffset(14, 29); hTime.Size = UDim2.new(1, -28, 0, 20)
+-- (3 Dec 2026, main: "a clear HUD cue when it arrives and a countdown while the window is open, as icon and timer") a
+-- helicopter mark at the plate's left, the labels beside it
+local hIcon = T.new("Frame", { Name = "Icon", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(36, 36) }, hold)
+for _, b in { { 2, 6, 32, 3, 2 }, { 16, 8, 3, 5, 0 }, { 8, 13, 18, 12, 6 }, { 24, 17, 12, 3, 2 }, { 33, 13, 3, 8, 1 }, { 9, 28, 18, 2, 1 } } do
+	local f = T.new("Frame", { BackgroundColor3 = T.ACCENT, BorderSizePixel = 0, Position = UDim2.fromOffset(b[1], b[2]), Size = UDim2.fromOffset(b[3], b[4]) }, hIcon)
+	if b[5] > 0 then T.corner(f, b[5]) end
+end
+hTitle.Position = UDim2.fromOffset(54, 6); hTitle.Size = UDim2.new(1, -66, 0, 20)
+hTime.Position = UDim2.fromOffset(54, 29); hTime.Size = UDim2.new(1, -66, 0, 20)
 local mark = T.new("Frame", { Name = "Pad", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Size = UDim2.fromOffset(80, 44), Visible = false }, gui)
 local dia = T.new("Frame", { Name = "Dia", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = T.ACCENT, BorderSizePixel = 0,
 	Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(12, 12), Rotation = 45 }, mark)
@@ -321,7 +330,7 @@ local function showReward(res: any)
 	-- 3. Brass and XP, hero numbers
 	if res.ok then
 		local heroes = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 74), LayoutOrder = 4 }, card)
-		for i, it in { { "+" .. tostring(res.brass), "BRASS" }, { "+" .. tostring(res.xp), "XP" } } do
+		for i, it in { { "+" .. tostring(res.brass), "COINS" }, { "+" .. tostring(res.xp), "XP" } } do
 			local col = K.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale((i - 1) * 0.5, 0), Size = UDim2.new(0.5, 0, 1, 0) }, heroes)
 			local _, _, set = K.hero(col, "N", 52, K.SANS_HEAVY, A.INK, false, true)
 			set(it[1])
@@ -333,10 +342,16 @@ local function showReward(res: any)
 	K.new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, odds)
 	local o = 0
 	for _, r in (res.rolls or {}) :: { any } do
+		if (r.p or 0) <= 0 then continue end -- (3 Dec 2026: a roll this band doesn't have, not shown)
 		o += 1
 		local hit = r.hit == true
 		local said = if hit and r.wrap then wrapName(r.wrap) elseif hit then "DROPPED" elseif r.owned then "ALL OWNED" else "—"
 		line(odds, o, XR.names[r.k] or string.upper(r.k), pct(r.p or 0), said, if hit then A.INK else A.INK2)
+	end
+	-- the titles it gave (3 Dec 2026, ZM.XR.titles)
+	for _, t in (res.titles or {}) :: { any } do
+		o += 1
+		line(odds, o, "TITLE", "", tostring(t.name), if t.got then A.INK else A.INK2)
 	end
 	-- 5. what's said
 	local foot = if res.dry then "A Studio test: nothing was granted" elseif res.ok then ("The odds for rounds " .. tostring(res.band or res.n) .. " and up") else ""
@@ -385,6 +400,9 @@ zr.OnClientEvent:Connect(function(x: any)
 		local at = if type(lift) == "number" then lift - XC.board + XC.outro else srv()
 		pendingRes = x.res
 		task.delay(math.max(0, at - srv()), function() if pendingRes == x.res then pendingRes = nil; showReward(x.res) end end)
+	elseif x.k == "ztitle" then -- (a round title: a line under the round)
+		xpToast.Text = "NEW TITLE  ·  " .. tostring(x.name)
+		task.delay(6, function() if xpToast.Text == "NEW TITLE  ·  " .. tostring(x.name) then xpToast.Text = "" end end)
 	elseif x.k == "xover" then
 		local res = x.res
 		if type(res) ~= "table" then return end

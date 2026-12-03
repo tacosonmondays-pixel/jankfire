@@ -70,6 +70,21 @@ function ZM.infSlow(pct: number): number return 1 - ZM.INF.slow * ZM.infK(pct) e
 -- THE LAST FEW (3 Dec 2026, the owner: "last few zombies if they can't be found are highlighted"): with nothing left to
 -- spawn and at most `n` alive, one not hurt for `quiet` s gets an outline everyone sees through walls
 ZM.LAST = { n = 3, quiet = 20, color = Color3.fromHex("ff9a3c") }
+-- ORDERS (3 Dec 2026, the owner: "At the console pc you can order meds and other resources for the following round?!
+-- Flashlights antibodies etc!!"): at the lobby terminal in a round, paid in credits, in a crate by it when the next round
+-- starts (server/ZombieOrders.luau). max: of each in an order (with what's still waiting); ORDER_MAX of all together.
+-- ORDER_SPOTS: the crates' spots, map-local (beside the school's terminal desk at 0, 0, 55)
+ZM.ORDERS = {
+	meds = { name = "MEDS", price = 750, max = 2 },
+	anti = { name = "ANTIBODIES", price = 1000, max = 2 },
+	ammo = { name = "AMMO", price = 1250, max = 1 },
+	light = { name = "FLASHLIGHT+", price = 500, max = 1, rounds = 3 },
+} :: { [string]: any }
+ZM.ORDER_LIST = { "meds", "anti", "ammo", "light" }
+ZM.ORDER_MAX = 4
+ZM.ORDER_SPOTS = { Vector3.new(7, 0, 55), Vector3.new(-7, 0, 55), Vector3.new(10.5, 0, 55), Vector3.new(-10.5, 0, 55) }
+-- SUPPLY: at most `carry` of each; E uses antibodies from `antiAt` % infection, else meds
+ZM.SUPPLY = { carry = 3, antiAt = 30 }
 
 -- claw damage: 15 in round 1, +1 a round, 34 at most
 function ZM.claw(r: number): number
@@ -322,8 +337,10 @@ end
 -- heavier hold-out while a helicopter comes to the zone; whoever stands in the zone when it lifts off is out.
 -- times in s from the call (the server sends the call's server time; every client draws the helicopter from it)
 ZM.X = {
-	first = 10, every = 5, -- offered at the break after round 10, 15, 20...
-	voteS = 20, -- that break lasts this long (a plain break is R.rest)
+	-- (3 Dec 2026, the owner: "after 20 rounds the helicopter shows up for zombies and you can extract or keep going and then
+	-- keeps coming back every 15 rounds") it comes at the start of round 20, 35, 50... (ZM.xOffered), no vote
+	first = 20, every = 15,
+	voteS = 20, -- (the old vote's break: no vote since 3 Dec)
 	hold = 90, -- the call to the lift-off: who's in the zone then is out
 	arrive = 55, over = 62, land = 66, -- the helicopter: in sight, over the pad, down
 	board = 4.2, -- s from the end of the hold-out to the lift-off (the film's first-person boarding plays in it)
@@ -413,25 +430,37 @@ end
 -- through Quests.grant (its 300-a-day cap stands), XP through Stats.gift, the rest through Loot.grant. The odds are on
 -- the offer and the reward screen (ZombieExtract.client)
 ZM.XR = {
+	-- (3 Dec 2026, the owner, approved as main proposed: "it starts with coins then some spray cans then duffel bags and
+	-- then at most crates? with also the custom zombies rewards which were skins and wraps"): by the round you extract
+	-- at, now that the helicopter comes at 20, 35, 50, 65... (ZM.X). chances 0..1 (1 = always); brass is Coins (one
+	-- currency since 18 Nov); brassStep: that many more Coins each 15 rounds past the band's from (the top band)
 	bands = {
-		{ from = 10, brass = 25, xp = 300, spray = 0.02, bag = 0.01, crate = 0.005, wrap = 0.03 },
-		{ from = 15, brass = 35, xp = 450, spray = 0.04, bag = 0.02, crate = 0.01, wrap = 0.06 },
-		{ from = 20, brass = 50, xp = 650, spray = 0.08, bag = 0.04, crate = 0.02, wrap = 0.10 },
-		{ from = 25, brass = 65, xp = 850, spray = 0.13, bag = 0.07, crate = 0.04, wrap = 0.17 },
-		{ from = 30, brass = 80, xp = 1100, spray = 0.20, bag = 0.10, crate = 0.06, wrap = 0.25 },
+		{ from = 20, brass = 150, xp = 700, spray = 0.35, bag = 0, crate = 0, wrap = 0.10, skin = 0 },
+		{ from = 35, brass = 300, xp = 1200, spray = 1, bag = 0.30, crate = 0, wrap = 0.20, skin = 0.03 },
+		{ from = 50, brass = 500, xp = 1800, spray = 1, bag = 1, crate = 0.20, wrap = 0.30, skin = 0.08 },
+		{ from = 65, brass = 800, xp = 2500, spray = 1, bag = 1, crate = 1, wrap = 0.40, skin = 0.15, brassStep = 100 },
 	},
-	-- the rolls, in the screen's order: what Loot.grant gets (a container id; "wrap": the zombies-only wraps below)
-	rolls = { "spray", "bag", "crate", "wrap" },
-	names = { spray = "SPRAY CAN", bag = "DUFFEL BAG", crate = "CRATE", wrap = "ZOMBIES WRAP" },
-	-- the zombies-only wraps (the wraps session's three, 27 Nov; Roster.EARNED.zombies, w.earned = "zombies"): { id =
-	-- <Roster wrap id>, from = <round>, w = <weight> }. A wrap roll picks among the ones open at the extraction round by
-	-- weight, leaving out ones the player has; it goes on every gun (Loot's "zmwrap:<wrap>"). Empty: no wrap roll.
-	-- (later: { kind = "skin", id = ..., from = ..., w = ... } for a zombies-only skin)
+	-- the rolls, in the screen's order: what Loot.grant gets (a container id; "wrap": the zombies-only wraps below;
+	-- "skin": the zombies-only skins below, a slot with none in it yet: no row, no roll)
+	rolls = { "spray", "bag", "crate", "wrap", "skin" },
+	names = { spray = "SPRAY CAN", bag = "DUFFEL BAG", crate = "CRATE", wrap = "ZOMBIES WRAP", skin = "ZOMBIES SKIN" },
+	-- the zombies-only wraps (Roster.EARNED.zombies): open from `from`, weight w there and + grow each 15 rounds deeper
+	-- (the rarer ones gain, so the deepest extractions lean to them). A wrap roll picks among the open ones the player
+	-- hasn't got, by weight; it goes on every gun (Loot's "zmwrap:<wrap>")
 	wraps = {
-		{ id = "zboards", from = 10, w = 5 }, -- Boarded Up (Epic): the early one
-		{ id = "zpeel", from = 20, w = 3 }, -- Locker Rot (Legendary): the middle one
-		{ id = "zooze", from = 30, w = 2 }, -- Ooze (Exotic, living): the deepest
-	} :: { { id: string, from: number, w: number, kind: string? } },
+		{ id = "zboards", from = 20, w = 5, grow = 0 }, -- Boarded Up (Epic)
+		{ id = "zpeel", from = 35, w = 3, grow = 2 }, -- Locker Rot (Legendary)
+		{ id = "zooze", from = 50, w = 2, grow = 3 }, -- Ooze (Exotic, living)
+	} :: { { id: string, from: number, w: number, grow: number? } },
+	skins = {} :: { { id: string, from: number, w: number, grow: number? } },
+	-- the titles (CardStyles' secret titles, each given once through Loot "egg:title:<id>"): an extraction at `at` or
+	-- deeper gives that one and the ones under it; reaching a round in a game gives its own (ZombieExtract's round hook)
+	titles = {
+		extract = { { at = 20, id = "zm_x20", name = "EXTRACTED" }, { at = 35, id = "zm_x35", name = "EVAC VETERAN" },
+			{ at = 50, id = "zm_x50", name = "EVAC ELITE" }, { at = 65, id = "zm_x65", name = "LAST CHOPPER OUT" } },
+		reach = { { at = 30, id = "zm_r30", name = "SURVIVOR" }, { at = 50, id = "zm_r50", name = "UNDYING" },
+			{ at = 100, id = "zm_r100", name = "JANKFIELD LEGEND" } },
+	},
 	overXp = 10, overXpMax = 250, -- a game over (or left behind): 10 XP a round reached, 250 at most
 	gate = { share = 0.15, up = 0.5, active = 0.5 }, -- 15% of the squad's damage or kills, up half the game, active half
 }
