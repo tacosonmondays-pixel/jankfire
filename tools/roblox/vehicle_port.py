@@ -328,7 +328,9 @@ def box(x0, y0, z0, x1, y1, z1, look, inward=False, skip=()):
 
 def fit(tris, box, yaw=0.0, keep_aspect=False, pad=(0, 0, 0), y0=None):
     """the matrix that puts the vehicle's footprint on box (x0, y0, z0, x1, y1, z1, Roblox studs, map frame) turned by
-       yaw about +Y (yaw 0: front +Z; pi/2: front +X): scaled to fill the box (or uniformly, keep_aspect) less pad"""
+       yaw about +Y (yaw 0: front +Z; pi/2: front +X): scaled to fill the box (or uniformly, keep_aspect: True = the
+       smallest of the three, 'xz' = the smallest across and along, the height following) less pad. (The owner, 3 Dec:
+       never squash or stretch one axis; a whole piece scales uniformly. Filling the box is for boxes, not vehicles.)"""
     lo, hi = bounds(tris)
     L = (hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2])
     x0, y0_, z0, x1, y1, z1 = box
@@ -336,7 +338,8 @@ def fit(tris, box, yaw=0.0, keep_aspect=False, pad=(0, 0, 0), y0=None):
     turned = abs(math.sin(yaw)) > 0.5
     w, l = (bz, bx) if turned else (bx, bz)
     sx, sy, sz = (w - 2 * pad[0]) / L[0], (by - pad[1]) / L[1], (l - 2 * pad[2]) / L[2]
-    if keep_aspect: sx = sy = sz = min(sx, sy, sz)
+    if keep_aspect == 'xz': sx = sy = sz = min(sx, sz)
+    elif keep_aspect: sx = sy = sz = min(sx, sy, sz)
     base = y0_ if y0 is None else y0
     return (Matrix.Translation(((x0 + x1) / 2, base, (z0 + z1) / 2)) @ Matrix.Rotation(yaw, 4, 'Y')
             @ Matrix.Diagonal((sx, sy, sz, 1)))
@@ -386,7 +389,14 @@ def hunt_car(model, M, body='7c8790'):
     hunt_house_props passes it to every prop. One call in place of hunt_house_props.car(M):
         import vehicle_port as VP; VP.hunt_car(M_, M)"""
     tris = port('p_car_hatch', CAR_RULES(body=body))
-    return place(model, tris, M @ fit(tris, (-4.5, 0.0, -10.0, 4.5, 7.0, 10.0)))
+    return place(model, tris, M @ fit(tris, (-4.5, 0.0, -10.0, 4.5, 7.0, 10.0), keep_aspect='xz'))
+
+# (3 Dec 2026, the owner's no-squash rule: the garage car was fitted 1.62 across, 1.42 up, 1.66 along, so it came out
+# flattened. It now scales 1.6185 on every axis (the web hatch is 5.561 x 4.923 x 12.05): 9.0 wide, 7.97 tall, 19.5 long,
+# still on the old footprint. Its hit boxes, scaled the same way (front +Z, the prop's own frame):)
+HUNT_CAR_SIZE = (9.0, 7.97, 19.5)
+HUNT_CAR_BOXES = [(-4.5, 0.91, -9.75, 4.5, 5.01, 9.75),       # the body (was -4.5, 0.8, -10 .. 4.5, 4.4, 10)
+                  (-4.0, 5.01, -4.88, 4.0, 7.97, 3.9)]        # the cabin (was -4, 4.4, -5 .. 4, 7, 4)
 
 
 def highnoon_wagon(x, z, wm='8c6a47', wd='5c4532', iron='4f4a45', cargo='b38f5c', model='wagon'):
