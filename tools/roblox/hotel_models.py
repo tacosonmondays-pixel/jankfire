@@ -17,8 +17,8 @@
 #   ht_coffer      a coffer cell, 14 x 16, beams 1.4 wide and 2.0 deep, a recessed lamp housing in the middle (ceiling)
 #   ht_chandelier  (round 3) a ceiling ring light, 10 across and 1.8 deep: one thick brass ring, a glowing ring inside
 #   ht_palm        a palm in a big pot, about 8 high
-#   ht_sofa        a sofa, 7.4 x 3.3 x 2.9 (upholstery in the hotel's one accent)
-#   ht_armchair    an armchair, 3.6 x 3.3 x 2.9
+#   ht_sofa        a sofa, 7.4 x 3.3 x 3.05 (hotel_seats.py: one shell in the hotel's accent, cushions a shade lighter)
+#   ht_armchair    an armchair, 3.6 x 3.3 x 3.05 (hotel_seats.py)
 #   ht_table       a low table, 4.4 x 2.6 x 1.3
 #   ht_desk        the reception desk, 15 x 3.4 x 3.9: a panelled front, a stone top, a back shelf
 #   ht_fountain    the fountain, the lobby's centre object: a basin 18 across (a 2-wide rim, 1.8 high), two tiers to 10
@@ -136,17 +136,11 @@ def palm():
     ball('plastic', LEAF2, 0.65, top[0], top[1], top[2] + 0.1)
 palm(); keep('ht_palm')
 
-def seat(L):
-    soft('fabric', FAB, L, 3.3, 1.0, 0, 0, 0.5, 0.3, pick='top')              # base
-    soft('fabric', ACC, L - 1.8, 2.5, 0.6, 0, -0.25, 1.3, 0.28)               # seat cushion
-    soft('fabric', ACC, L - 1.0, 0.9, 1.9, 0, 1.15, 1.95, 0.35)               # back
-    for s in (-1, 1):
-        soft('fabric', ACC2, 0.9, 3.3, 1.5, s * (L / 2 - 0.45), 0, 1.45, 0.4)   # arms
-    for s in (-1, 1):
-        for t in (-1, 1):
-            cy('wood', WOOD2, 0.16, 0.25, s * (L / 2 - 0.5), t * 1.3, -0.12, bevel=0.03)
-seat(7.4); keep('ht_sofa')
-seat(3.6); keep('ht_armchair')
+# the sofa and armchair: since 3 Dec 2026 the fused seats of hotel_seats.py (one carved shell, cushions one shade
+# lighter, wooden feet; the owner: "can they be one piece?"). The old stack of four soft boxes is in git history (499c78e)
+import hotel_seats
+hotel_seats.seat(7.4, 3); keep('ht_sofa')
+hotel_seats.seat(3.6, 1); keep('ht_armchair')
 
 bx('wood', WOOD, 4.4, 2.6, 0.3, 0, 0, 1.15, bevel=0.12)
 bx('plastic', STONE2, 3.6, 1.8, 1.0, 0, 0, 0.5, bevel=0.15)
