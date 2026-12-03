@@ -684,6 +684,39 @@ its own session.
   Backrooms port rebuilt for HOUSE HUNT (hiding spots, spawns, its own prop list). Not started; rounds stay on THE HOUSE
   (HuntConfig.MAP_ONLY).
 
+## 18. The maps (the owner, 3 Dec)
+**The rule:** "Maps must have multiple rooms with props to hide in and multiple floors". The one exception is the
+Backrooms, which earns it by its size and its twists and turns. Every new map gets the same gates as THE BIG HOUSE
+(hunt_house2_layout.py), plus a map-rule gate: at least two walkable floors (the Backrooms excepted), and every room with
+at least one hide piece or hide spot.
+
+**The owner's list:**
+1. **The Backrooms**, redesigned for HOUSE HUNT.
+2. **The bigger house** (THE BIG HOUSE, building now).
+3. **A mall.**
+4. **A grocery store:** a large stock area in the back; a deli with its kitchen; the store floor; men's and women's
+   bathrooms; upstairs, a break room, the manager's room and a CCTV room whose cameras actually work (monitors showing
+   live feeds).
+5. **A scary forest** in a horror-game mood: our own layout, nothing copied.
+
+**Ideas offered back** (each with floors and hide pieces):
+- a hotel;
+- a theatre or multiplex;
+- a museum (its security office could share the grocery store's working cameras);
+- a cruise ship;
+- an apartment block;
+- an old manor (secret passages);
+- a theme park after hours (a funhouse, maintenance tunnels);
+- an office tower;
+- a ski lodge.
+
+**Shared systems** every map reuses:
+- the hide pieces (HuntHide, the vehicles session's hollow pieces);
+- the decoys (a per-map props list and spot pools);
+- spawn_clear and the void guard;
+- the room critics.
+- The working CCTV room is a shared piece too: one build, used by every map that has one.
+
 ## Built so far (26 Nov 2026, hunt-mode session)
 
 ### The house's kit and layout (stage 1)
