@@ -637,13 +637,11 @@ local function shakeFrom(at: Vector3, k: number)
 end
 
 -- ---------------------------------------------------------------- the frag's blast
+-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") the maps a thrown item meets
+-- here are the server's (Shared.Solid: every game's map, what players collide with, a surface already touched)
+local Solid = require(Shared:WaitForChild("Solid"))
 local function floorBelow(at: Vector3, depth: number): Vector3?
-	local map = workspace:FindFirstChild("Map")
-	if not map then return nil end
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Include
-	rp.FilterDescendantsInstances = { map }
-	local r = workspace:Raycast(at + Vector3.new(0, 0.5, 0), Vector3.new(0, -depth, 0), rp)
+	local r = Solid.ray(at + Vector3.new(0, 0.5, 0), Vector3.new(0, -depth, 0))
 	return r and r.Position
 end
 local function boom(at: Vector3, R: number)
@@ -659,14 +657,9 @@ end
 type Vis = { id: number, k: string, p: Vector3, v: Vector3, r: number, bounce: number, grav: number, born: number, fuse: number,
 	model: Model, axis: Vector3, ang: number, off: Vector3, mine: boolean, lamp: BasePart?, target: Instance? }
 local flying: { [number]: Vis } = {}
-local mapRp = RaycastParams.new()
-mapRp.FilterType = Enum.RaycastFilterType.Include
 local function cast(o: Vector3, r: number, move: Vector3): (number?, Vector3?)
-	local map = workspace:FindFirstChild("Map")
-	if not map then return nil, nil end
-	mapRp.FilterDescendantsInstances = { map }
-	local res = workspace:Spherecast(o, r, move, mapRp)
-	if res then return res.Distance, res.Normal end
+	local h = Solid.sphere(o, r, move)
+	if h then return h.Distance, h.Normal end
 	return nil, nil
 end
 local function addFlying(m: any)
@@ -715,6 +708,8 @@ local function flyStep(dt: number)
 			if c and v.v.Magnitude > Items.DUCK.minSpeed then v.v = Items.steer(v.v, c - v.p, Items.DUCK.turn * dt) end
 		end
 		Items.step(v, dt, cast)
+		local q, n = Solid.lift(v.p, v.r) -- (3 Dec 2026: sunk into a floor's seam: back on top, as on the server)
+		if n then v.p = q; local vn = v.v:Dot(n); if vn < 0 then v.v -= n * vn end end
 		v.off *= math.exp(-dt / 0.07)
 		local spd = v.v.Magnitude
 		v.ang += dt * math.min(spd, 20 * S) * 0.12

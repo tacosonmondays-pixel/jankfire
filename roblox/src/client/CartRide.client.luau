@@ -103,8 +103,7 @@ Keys.began(function(io: InputObject, gp: boolean)
 	end
 end)
 
-local mapParams = RaycastParams.new()
-mapParams.FilterType = Enum.RaycastFilterType.Include
+local Solid = require(Shared:WaitForChild("Solid")) -- (3 Dec 2026: the floor under the cart on every game's map)
 RunService.RenderStepped:Connect(function(dt: number)
 	local r = riding
 	if not r then return end
@@ -130,11 +129,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 	-- the cart on the floor under you, your feet on its top
 	local map = workspace:FindFirstChild("Map")
 	local groundY = feetOf(root, hum).Y - RIDE.H
-	if map then
-		mapParams.FilterDescendantsInstances = { map }
-		local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), mapParams)
-		if hit and not (hit.Instance:IsDescendantOf(map:FindFirstChild("JankfireCarts") or workspace.Terrain)) then groundY = hit.Position.Y end
-	end
+	local hit = Solid.ray(root.Position, Vector3.new(0, -12, 0))
+	if hit and not (hit.Instance:IsDescendantOf(map and map:FindFirstChild("JankfireCarts") or workspace.Terrain)) then groundY = hit.Position.Y end
 	local base = Vector3.new(root.Position.X, groundY, root.Position.Z)
 	r.floor.CFrame = CFrame.new(base + Vector3.new(0, RIDE.H - 0.1, 0))
 	if r.look and r.look.PrimaryPart then r.look:PivotTo(CFrame.new(base + Vector3.new(0, RIDE.H / 2, 0)) * CFrame.Angles(0, r.yaw, 0)) end

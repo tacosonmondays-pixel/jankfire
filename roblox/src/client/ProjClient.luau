@@ -65,7 +65,7 @@ local LOOK = {
 	arrow = { Color3.fromRGB(120, 90, 60), "Block", Vector3.new(0.12, 0.12, 2.4) },
 	card = { Color3.fromRGB(245, 245, 240), "Block", Vector3.new(0.27, 0.03, 0.39) }, -- (batch E)
 }
-type Live = { part: BasePart, p: Vector3, v: Vector3, g: number, k: string, spin: number, r: number?, t0: number? }
+type Live = { part: BasePart, p: Vector3, v: Vector3, g: number, k: string, spin: number, r: number?, t0: number?, e: number?, mb: number? }
 local live: { [number]: Live } = {}
 -- the kit models for the shots (guns-remodel, v813: JankfireWeapons w_pj_*, built in metres, nose along -Z, origin at
 -- the middle); a kind with none (the tennis ball, the blood cross) stays a simple shape
@@ -89,9 +89,9 @@ local function tint(root: BasePart, tip: string?)
 		for _, d in m:GetDescendants() do if d:IsA("BasePart") and string.sub(d.Name, 1, 4) == "tip_" then d.Color = col end end
 	end
 end
--- (the bowling ball rolls: each client keeps it on the floor itself, the server only sends walls and hits)
-local floorParams = RaycastParams.new()
-floorParams.FilterType = Enum.RaycastFilterType.Include
+-- (the bowling ball rolls: each client keeps it on the floor itself, the server only sends walls and hits. 3 Dec 2026:
+-- the tennis ball's roll too, against Shared.Solid: every game's map, and a floor a ball already pokes into)
+local Solid = require(Shared:WaitForChild("Solid"))
 local function kit(name: string, fitR: number?): Model?
 	local lib = ReplicatedStorage:FindFirstChild("JankfireWeapons")
 	local t = lib and lib:FindFirstChild(name)
@@ -157,8 +157,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local r = Remotes:FindFirstChild("BowDraw")
 		if r and r:IsA("RemoteEvent") then r:FireServer(drawSent) end
 	end
-	local map = workspace:FindFirstChild("Map")
-	if map then floorParams.FilterDescendantsInstances = { map } end
 	-- (owner, 18 Nov 2026: nothing out for ever) a shot the server never ended goes after its longest life (6 s) + 1.5
 	local tnow = os.clock()
 	for id, L in live do
@@ -166,13 +164,31 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 	for _, L in live do
 		L.v -= Vector3.new(0, L.g * S * dt, 0)
-		L.p += L.v * dt
-		if L.k == "bowl" and map and L.r then
-			local hit = workspace:Raycast(L.p + Vector3.new(0, L.r, 0), Vector3.new(0, -2 * L.r, 0), floorParams)
-			if hit and L.p.Y - hit.Position.Y < L.r then
-				L.p = Vector3.new(L.p.X, hit.Position.Y + L.r, L.p.Z)
-				if L.v.Y < 0 then L.v = Vector3.new(L.v.X, 0, L.v.Z) end
+		local move = L.v * dt
+		if (L.k == "bowl" or L.k == "ball") and L.r and move.Magnitude > 1e-5 then
+			-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") the rolling kinds
+			-- keep to the floor here: a floor in the way stops the fall (a fast drop too, which the old ray from the
+			-- ball's top missed once the ball was past it), a real bounce comes off it as on the server, and a ball a
+			-- hair into a floor's seam is lifted back on top
+			local hit = Solid.sphere(L.p, L.r, move)
+			local n: Vector3? = nil
+			if hit and hit.Normal.Y > 0.6 then
+				L.p += move.Unit * math.max(0, hit.Distance - 0.02) + hit.Normal * 0.02
+				n = hit.Normal
+			else
+				L.p += move
 			end
+			local q, ln = Solid.lift(L.p, L.r)
+			if ln then L.p = q; n = ln end
+			if n then
+				local vn = L.v:Dot(n)
+				if vn < 0 then
+					if L.k == "ball" and -vn > (L.mb or 3) * S then L.v = (L.v - n * vn) * 0.94 - n * vn * (L.e or 0)
+					else L.v -= n * vn end
+				end
+			end
+		else
+			L.p += move
 		end
 		L.spin += dt * 18
 		local face = if L.v.Magnitude > 0.1 then CFrame.lookAt(L.p, L.p + L.v) else CFrame.new(L.p)
@@ -195,7 +211,8 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 	if k == "proj" and type(f.id) == "number" and typeof(f.p) == "Vector3" and typeof(f.v) == "Vector3" then
 		local w = W[f.w] :: any
 		local kind = w and w.proj or "ball"
-		live[f.id] = { part = shape(kind, tonumber(f.r)), p = f.p, v = f.v, g = tonumber(f.g) or 0, k = kind, spin = 0, r = tonumber(f.r), t0 = os.clock() }
+		live[f.id] = { part = shape(kind, tonumber(f.r)), p = f.p, v = f.v, g = tonumber(f.g) or 0, k = kind, spin = 0, r = tonumber(f.r), t0 = os.clock(),
+			e = w and tonumber(w.bounce), mb = w and tonumber(w.minBounce) } -- (a ball's own bounce off a floor, as the server's)
 		if kind == "bowl" then loopOn(live[f.id].part, "bowl_roll") end -- (batch D: the ball's roll, wherever it goes)
 		if kind == "blood" then -- (the glowing dart and its trail, in the shooter's palette)
 			local pal = BCFx.palOf(f.by)

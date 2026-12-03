@@ -35,6 +35,7 @@ local Hitbox = require(Shared:WaitForChild("Hitbox"))
 local Rules = require(script.Parent:WaitForChild("Rules"))
 local Fight = require(script.Parent:WaitForChild("Fight"))
 local Dummies = require(script.Parent:WaitForChild("Dummies"))
+local Solid = require(Shared:WaitForChild("Solid"))
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 local FxR = Remotes:WaitForChild("Fx") :: RemoteEvent
 local SlipR = Remotes:WaitForChild("Slip") :: RemoteEvent
@@ -69,13 +70,12 @@ type Proj = { id: number, wid: string, k: string, owner: Fighter, p: Vector3, v:
 
 local projs: { Proj } = {}
 local nextId = 0
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Include
-local function sphere(o: Vector3, r: number, move: Vector3): RaycastResult?
-	local map = workspace:FindFirstChild("Map")
-	if not map or move.Magnitude < 1e-4 then return nil end
-	params.FilterDescendantsInstances = { map }
-	return workspace:Spherecast(o, r, move, params)
+-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") what a shot meets is Shared.Solid's:
+-- every game's map (the ZOMBIES and HOUSE HUNT copies too, which workspace.Map alone missed), what players collide
+-- with, and a surface the ball already pokes into
+local function sphere(o: Vector3, r: number, move: Vector3): Solid.Hit?
+	if move.Magnitude < 1e-4 then return nil end
+	return Solid.sphere(o, r, move)
 end
 local function uid(f: Fighter): number? return if f.kind == "player" then (f.ref :: Player).UserId else nil end
 local function holder(t: Fighter): Instance? return if t.kind == "player" then t.ref :: Player else Fight.model(t) end
@@ -337,13 +337,8 @@ end
 
 -- ------------------------------------------------------------------ the slipper's flight (web room.js slipperTarget)
 local outBy: { [Fighter]: Proj } = setmetatable({}, { __mode = "k" }) :: any
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Include
 local function blocked(o: Vector3, d: Vector3): boolean
-	local map = workspace:FindFirstChild("Map")
-	if not map then return false end
-	rayParams.FilterDescendantsInstances = { map }
-	return workspace:Raycast(o, d, rayParams) ~= nil
+	return Solid.ray(o, d) ~= nil
 end
 -- the nearest enemy ahead it can see (the current lock wins unless another is clearly nearer); never one it already hit
 local function slipperTarget(pr: Proj, w: any): Fighter?
@@ -708,6 +703,17 @@ local function stepOne(pr: Proj, dt: number): boolean -- (false: it's gone)
 		end
 	else
 		pr.p = to
+	end
+	if pr.k == "bowl" or pr.k == "ball" then
+		-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") a ball a hair into a floor (a seam,
+		-- a step, a mesh floor's edge: a sphere cast can't see what it starts inside, so it sank on through) is put back
+		-- on top, rolling on
+		local q, n = Solid.lift(pr.p, w.r)
+		if n then
+			pr.p = q
+			local vn = pr.v:Dot(n)
+			if vn < 0 then pr.v -= n * vn end
+		end
 	end
 	return true
 end

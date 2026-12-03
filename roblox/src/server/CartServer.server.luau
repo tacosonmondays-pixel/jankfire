@@ -108,13 +108,13 @@ local function build(id: number): (Model, BasePart)
 end
 
 -- ------------------------------------------------------------------ moving it
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Include
+-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") what a cart meets is
+-- Shared.Solid's: every game's map (the ZOMBIES and HOUSE HUNT copies too, which workspace.Map alone missed) and what
+-- players collide with
+local Solid = require(Shared:WaitForChild("Solid"))
 local function cast(cf: CFrame, size: Vector3, dir: Vector3): RaycastResult?
-	local map = workspace:FindFirstChild("Map")
-	if not map or dir.Magnitude < 1e-5 then return nil end
-	params.FilterDescendantsInstances = { map }
-	return workspace:Blockcast(cf, size, dir, params)
+	if dir.Magnitude < 1e-5 then return nil end
+	return workspace:Blockcast(cf, size, dir, Solid.params())
 end
 local function boxCF(c: Cart, p: Vector3?): CFrame return CFrame.new((p or c.p) + Vector3.new(0, CART.H / 2, 0)) * CFrame.Angles(0, c.yaw, 0) end
 local SIZE = Vector3.new(CART.W, CART.H, CART.L) * 0.94 -- (a hair inside the box: a cast from touching a wall still moves)
@@ -182,6 +182,16 @@ local function stepFree(c: Cart, dt: number)
 		c.v = Vector3.new(c.v.X, 0, c.v.Z)
 	else
 		c.p += vy
+	end
+	-- (3 Dec 2026) sunk into a floor (a box cast can't see what it starts inside: a seam, a step, a mesh floor's edge):
+	-- back up where it rests on it (the cast box's bottom is 0.03 of the height above c.p), rolling on
+	if not c.ground and c.v.Y <= 0 then
+		local probe = Solid.ray(c.p + Vector3.new(0, CART.H * 0.5, 0), Vector3.new(0, -CART.H * 0.5, 0))
+		if probe and probe.Normal.Y > 0.6 then
+			c.p = Vector3.new(c.p.X, probe.Position.Y - 0.03 * CART.H + 0.02, c.p.Z)
+			c.ground = true
+			c.v = Vector3.new(c.v.X, 0, c.v.Z)
+		end
 	end
 	-- the floor's friction, and it turns to face where it rolls
 	local hv = Vector3.new(c.v.X, 0, c.v.Z)
@@ -299,8 +309,6 @@ RunService.Heartbeat:Connect(function(dt: number)
 end)
 
 -- ------------------------------------------------------------------ the shot, hopping in and out
-local mapParams = RaycastParams.new()
-mapParams.FilterType = Enum.RaycastFilterType.Include
 local function fire(p: Player, eye: Vector3, look: Vector3)
 	local f = Fight.byPlayer[p]
 	local w = Weapons.list.cart :: any
@@ -317,13 +325,9 @@ local function fire(p: Player, eye: Vector3, look: Vector3)
 	while #mine >= CART.perPlayer do remove(table.remove(mine, 1) :: Cart, "gone") end
 	while #carts >= CART.perServer do remove(carts[1], "gone") end
 	-- 1 m out in front of your eye (short of a wall), 0.75 m lower; inside the map: at your feet
-	local map = workspace:FindFirstChild("Map")
 	local out = 1.0 * S
-	if map then
-		mapParams.FilterDescendantsInstances = { map }
-		local hit = workspace:Raycast(eye, look * 1.3 * S, mapParams)
-		if hit then out = math.max(0, hit.Distance - 0.7 * S) end
-	end
+	local wall = Solid.ray(eye, look * 1.3 * S)
+	if wall then out = math.max(0, wall.Distance - 0.7 * S) end
 	local at = eye + look * out - Vector3.new(0, 0.75 * S, 0) - Vector3.new(0, CART.H / 2, 0)
 	local root = Fight.root(f)
 	local inherit = if root then root.AssemblyLinearVelocity * 0.3 else Vector3.zero
@@ -337,11 +341,9 @@ local function fire(p: Player, eye: Vector3, look: Vector3)
 	}
 	-- (inside the map there, a shot down at the floor: lifted clear, or at your feet. a cast can't see what it starts in)
 	local function inside(): boolean
-		local mp = workspace:FindFirstChild("Map")
-		if not mp then return false end
 		local op = OverlapParams.new()
 		op.FilterType = Enum.RaycastFilterType.Include
-		op.FilterDescendantsInstances = { mp }
+		op.FilterDescendantsInstances = Solid.roots()
 		for _, part in workspace:GetPartBoundsInBox(boxCF(c), SIZE, op) do
 			if part:IsA("BasePart") and part.CanCollide and part ~= c.box then return true end
 		end

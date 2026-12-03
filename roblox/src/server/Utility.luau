@@ -140,14 +140,13 @@ local MAX_PROJ, MAX_BUB, MAX_CLOUD = 40, 24, 30 -- (a room's caps: charges keep 
 local function uidOf(f: Fighter?): number? return if f and f.kind == "player" then (f.ref :: Player).UserId else nil end
 local function alive(f: Fighter?): Fighter? return if f and table.find(Fight.all, f) then f else nil end
 
-local mapParams = RaycastParams.new()
-mapParams.FilterType = Enum.RaycastFilterType.Include
+-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") what a thrown item meets is
+-- Shared.Solid's: every game's map (the ZOMBIES and HOUSE HUNT copies too), what players collide with, and a surface
+-- the ball already pokes into. the clients' replay (Utility.client) casts the same
+local Solid = require(Shared:WaitForChild("Solid"))
 local function cast(o: Vector3, r: number, move: Vector3): (number?, Vector3?)
-	local map = workspace:FindFirstChild("Map")
-	if not map then return nil, nil end
-	mapParams.FilterDescendantsInstances = { map }
-	local res = workspace:Spherecast(o, r, move, mapParams)
-	if res then return res.Distance, res.Normal end
+	local h = Solid.sphere(o, r, move)
+	if h then return h.Distance, h.Normal end
 	return nil, nil
 end
 
@@ -1358,6 +1357,9 @@ local function tick(dt: number)
 		if pr.k == "calc" and calcFly(pr, alive(pr.owner)) then continue end
 		if pr.k == "soap" then soapFly(pr, alive(pr.owner)); continue end
 		local hit = Items.step(pr, dt, cast)
+		-- (3 Dec 2026) sunk a hair into a floor's seam or a mesh floor's edge: back on top, rolling on (the clients too)
+		local q, n = Solid.lift(pr.p, pr.r)
+		if n then pr.p = q; local vn = pr.v:Dot(n); if vn < 0 then pr.v -= n * vn end end
 		if hit > 4 and t - pr.syncT > 0.05 then
 			pr.syncT = t
 			ItemFx:FireAllClients({ k = "pb", id = pr.id, p = pr.p, v = pr.v })
