@@ -105,12 +105,12 @@ W_('x', -42, -40, X0, X1, 'G', 13, [D(-50, -30, 'slide', 10.0), WIN(-24, -16), D
                                     WIN(22, 34, 'win', 5.8, 10.0), D(44, 50, 'back', DOOR_H)], 'brick', ext=True)
 W_('z', -60, -58, Z0 + 2, Z1 - 2, 'G', 13, [WIN(35, 39), WIN(3, 7), WIN(-38, -30)], 'brick', ext=True)
 W_('z', 58, 60, Z0 + 2, GZ0, 'G', 13, [WIN(-34, -24, 'win', 5.8, 10.0)], 'brick', ext=True)      # the kitchen's east wall, outside the garage
-W_('z', 58, 60, GZ0, Z1 - 2, 'G', 13, [D(-9, -3)], 'brick', ext=True)            # the wall to the garage (29 Nov, the owner's void strip: down to the lawn line, the garage floor is a step down)
+W_('z', 58, 60, GZ0, Z1 - 2, 'G', 13, [D(-9.6, -3.6)], 'brick', ext=True)            # the wall to the garage (29 Nov, the owner's void strip: down to the lawn line, the garage floor is a step down)
 door('front', 'front', 'x', 41, -3.5, 3.5, 'G', 'a0', -1, h=10.0)
 door('slide', 'slide', 'x', -41, -50, -30, 'G', 'a1', 1, h=10.0)
 door('backhall', 'back', 'x', -41, -3.5, 3.5, 'G', 'a1', -1)
 door('kitchenback', 'back', 'x', -41, 44, 50, 'G', 'a0', -1)
-door('garage', 'int', 'z', 59, -9, -3, 'G', 'a1', 1, rooms=('kitchen', 'garage'))
+door('garage', 'int', 'z', 59, -9.6, -3.6, 'G', 'a1', 1, rooms=('kitchen', 'garage'))   # (3 Dec, the critic: the fridge clipped its casing: 0.6 south)
 
 # ---------------------------------------------------------------- ground floor, inside (1 thick)
 W_('z', -13, -12, -40, 40, 'G', 12, [D(14, 32, 'arch', 10.0), D(-24, -18)], 'plaster')       # centre | west wing
@@ -433,8 +433,8 @@ F('plant', -16, -3)
 # ---------------------------------------------------------------- the hall (x -12..12, z 4..40) and the middle
 F('bench', -10.7, 36, turn=1); F('coatrack', -11.2, 35.5, turn=1)   # (28 Nov: off the moved dining arch's way; 3 Dec: props3's wall board, hooks at 4.6 off the floor)
 F('rugsmall', -2, 24, turn=1)
-F('toilet', -9.5, -10.3, turn=1); F('basin', -10.5, 1, turn=1)   # (3 Dec: props3's bigger toilet, 3.2 wide, clear of the south wall)
-F('coatrack', 11.2, -3, turn=3)
+F('toilet', -9.5, -10.1, turn=1); F('basin', -10.5, 1, turn=1)   # (3 Dec: props3's bigger toilet, 3.2 wide, clear of the south wall)
+F('coatrack', 11.2, -3, turn=3); F('coatrack', 8.25, 2.2, turn=2)   # (3 Dec, the critic: the closet was sparse: a second board on its north wall)
 # ---------------------------------------------------------------- the back hall (x -12..12, z -40..-13)
 F('bench', -10.5, -30, turn=1); F('coatrack', -11.4, -36, turn=1)
 F('washer', 9.3, -37, turn=3); F('dryer', 9.3, -31.5, turn=3)    # (29 Nov: both face into the hall; the second is props3's dryer)
@@ -452,7 +452,7 @@ for zc in (-36, -32, -28, -24, -16, -12):              # the east wall's run of 
     F('counter', 56, zc, turn=3)
 F('stove', 55.5, -20, turn=3)
 F('coffeemaker', 56.2, -32.0, y=WORKTOP, turn=3, solid=False); F('toaster', 56.2, -27.5, y=WORKTOP, turn=3, solid=False)   # (28 Nov: fun props)
-F('fridge', 55.5, 0.5, turn=3)
+F('fridge', 55.5, 0.4, turn=3)
 F('sinkunit', 28, -38, turn=0)                          # under the back window
 for xc in (16, 20, 36, 40):
     F('counter', xc, -38, turn=0)
@@ -470,7 +470,7 @@ for dx in (-5, 0, 5): F('stool', 34 + dx, -12.5)
 F('car', 74, 18, y=PATIO, turn=0)
 F('workbench', 100, 0, y=PATIO, turn=3)
 F('shelving', 100.4, 14, y=PATIO, turn=3); F('shelving', 100.4, 26, y=PATIO, turn=3)
-F('freezer', 92, 36.5, y=PATIO, turn=2)
+F('freezer', 72, -7.6, y=PATIO, turn=0)   # (3 Dec, the critic: it stood inside the roll-up door's span; now on the back wall)
 F('bikes', 63, 32, y=PATIO, turn=1)
 F('golfbag', 80.5, -8.2, y=PATIO)
 # ---------------------------------------------------------------- upstairs: the main bedroom (x -58..-13, z 10..40)
@@ -500,6 +500,10 @@ F('bench', 10.5, -10, y=U0, turn=3)
 F('beddouble', 49.5, 26, y=U0, turn=3)                  # its head on the east wall
 F('nightstand', 56.4, 18.5, y=U0, turn=3); F('nightstand', 56.4, 33.5, y=U0, turn=3)
 F('wardrobe', 15, 18, y=U0, turn=1); F('dresser', 34, 13.9, y=U0, turn=0)
+# (3 Dec, the critic: "reads unfinished") a writing desk on the north wall and its chair, a reading armchair facing the bed,
+# a plant in the north-east corner
+F('desk', 25, 37, y=U0, turn=2); F('officechair', 25, 32.4, y=U0, turn=0)
+F('armchair', 33.5, 24, y=U0, turn=1); F('plant', 55.5, 38.0, y=U0)
 # the study (x 13..58, z -8..11)
 F('desk', 44, 1.5, y=U0, turn=0); F('officechair', 44, 6, y=U0, turn=2)   # (29 Nov, facing: the chair to its desk)
 F('bookcase', 56.6, -4, y=U0, turn=3); F('bookcase', 40, 9.7, y=U0, turn=2)
