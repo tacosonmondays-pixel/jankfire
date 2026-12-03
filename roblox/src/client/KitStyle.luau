@@ -23,13 +23,20 @@ K.COLORS = {
 	pink = { top = Color3.fromRGB(255, 168, 190), bottom = Color3.fromRGB(196, 46, 92) },
 	blue = { top = Color3.fromRGB(168, 210, 255), bottom = Color3.fromRGB(40, 102, 214) },
 	light = { top = Color3.fromRGB(250, 250, 255), bottom = Color3.fromRGB(206, 204, 220) },
+	-- (3 Dec 2026, the pre-round picker's rarity cards; critics: Epic off the accent purple, the commons a darker grey)
+	grey = { top = Color3.fromRGB(154, 160, 173), bottom = Color3.fromRGB(92, 98, 112) },
+	epic = { top = Color3.fromRGB(232, 140, 255), bottom = Color3.fromRGB(124, 30, 166) },
+	dark = { top = Color3.fromRGB(58, 56, 76), bottom = Color3.fromRGB(26, 24, 34) },
 } :: { [string]: { top: Color3, bottom: Color3 } }
+-- a rarity's box colour (the game's rarities, Roster / LootTable)
+K.RARITY = { free = "grey", common = "green", rare = "blue", epic = "epic", legendary = "gold", exotic = "pink" } :: { [string]: string }
 
--- the panels: a cool charcoal (the kit's #1A1B24, a touch cooler), a little lighter at the top; see-through 0.2 (was
--- about 0.05: "a little more transparent", the owner; round 2 critics: more than that and the floor tints the panel)
+-- the panels: a cool charcoal (the kit's #1A1B24, a touch cooler), a little lighter at the top. see-through 0.4 (the
+-- owner, 3 Dec, on the shop: "Can the black or like dark gray parts be more transparent"; it was 0.2, before that about
+-- 0.05). words on a panel this clear get KitStyle.shadow
 K.PANEL_TOP = Color3.fromRGB(44, 42, 58)
 K.PANEL_BOTTOM = Color3.fromRGB(22, 20, 30)
-K.PANEL_T = 0.2
+K.PANEL_T = 0.4 -- (agreed with shop-gui, 3 Dec: the shop's panels and cards are 0.4 too)
 K.EDGE = Color3.fromRGB(181, 138, 255) -- (a panel's faint rim: the kit's lavender)
 K.EDGE_T = 0.78
 K.GLOSS_T = 0.62 -- (the top strip's see-through: a crisp strip along the top edge, round 2)
@@ -49,10 +56,16 @@ function K.gloss(o: GuiObject, strength: number?)
 	g.Name = "KitGloss"
 	g.BackgroundColor3 = Color3.new(1, 1, 1)
 	g.BorderSizePixel = 0
-	g.Size = UDim2.new(1, 0, 0.16, 0)
 	g.ZIndex = o.ZIndex
+	-- (3 Dec 2026, shop-gui's critics: the box's own corner on a band 16% tall gets clamped to half the band's height, so
+	-- its corners came out square and stuck out past the box's round ones, a pale plate behind every button. the band
+	-- now sits inside the box's corners, 2 px down, with a small corner of its own)
 	local c = o:FindFirstChildOfClass("UICorner")
-	if c then (c:Clone()).Parent = g end
+	local rs, ro = 0, 0
+	if c then rs, ro = math.min(0.3, c.CornerRadius.Scale * 0.6), math.ceil(c.CornerRadius.Offset * 0.8) end
+	g.Position = UDim2.new(rs, ro, 0, 2)
+	g.Size = UDim2.new(1 - 2 * rs, -2 * ro, 0.18, 0)
+	local gc = Instance.new("UICorner"); gc.CornerRadius = UDim.new(0, 3); gc.Parent = g
 	local gr = Instance.new("UIGradient")
 	gr.Rotation = 90
 	local top = 1 - (1 - K.GLOSS_T) * (strength or 1)
@@ -74,6 +87,19 @@ function K.box(o: GuiObject, color: string, props: { [string]: any }?)
 	gr.Parent = o
 	apply(o, props)
 	if not (props and props.gloss == false) then K.gloss(o) end
+end
+
+-- a soft shadow round a word (TextLabel / TextButton), so it reads over a see-through panel and the scene behind:
+-- a dark contextual stroke, half see-through. a word that already has its own edge keeps it
+function K.shadow(t: GuiObject, strength: number?)
+	if not (t:IsA("TextLabel") or t:IsA("TextButton") or t:IsA("TextBox")) then return end
+	for _, c in t:GetChildren() do
+		if c:IsA("UIStroke") and c.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then return end
+	end
+	local s = Instance.new("UIStroke")
+	s.Name = "KitShadow"; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Color = Color3.fromRGB(10, 8, 16); s.Thickness = 1.4; s.Transparency = 1 - 0.45 * (strength or 1) -- (the shop's big titles: 1.4, 0.55)
+	s.Parent = t
 end
 
 -- a see-through dark panel or card, a soft gradient, a faint rim
