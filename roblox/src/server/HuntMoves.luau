@@ -253,17 +253,22 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 		s.cd[key] = os.clock() + cd * 0.9
 		p:SetAttribute("HuntCd_" .. key, workspace:GetServerTimeNow() + cd)
 	end
-	if op == "jab" then
+	-- (3 Dec, the owner: a fast click is a fast punch) the jab: its own short cooldown and a light knock (no ragdoll), a
+	-- weapon's swing as before; a haymaker let go before it's wound is a jab too (a click never does nothing)
+	local function jab()
 		local m = wpn or MV.jab
-		if not ready(s, "punch", if wpn then m.cd else MV.punch.whiff) then return end
-		s.lock = os.clock() + MV.lock * 0.9
+		if not ready(s, "jab", m.cd) then return end
+		s.windT = nil
+		s.lock = os.clock() + (if wpn then MV.lock else (MV.jab.lock or MV.lock)) * 0.9
 		tell("mv", "jab", p, root.Position, look)
-		local _, downs = hit(p, root, look, m, if wpn then "melee" else "punch", m.dmg, true, false)
-		if downs > 0 and not wpn then landedCd("punch", MV.punch.cd) end -- (a punch that downs nobody, an immune one too, costs only the miss)
+		hit(p, root, look, m, if wpn then "melee" else "jab", m.dmg, true, false)
+	end
+	if op == "jab" then
+		jab()
 	elseif op == "hay" then
 		local held = if s.windT then os.clock() - s.windT else 0
 		s.windT = nil
-		if held < MV.hay.wind * 0.75 then tell("mv", "unwind", p, root.Position, look); return end -- (not wound up: the client sends a jab for a tap)
+		if held < MV.hay.wind * 0.75 then jab(); return end -- (not wound up here, the wire's lag: a jab, never nothing)
 		local m = wpn or MV.hay
 		if not ready(s, "punch", if wpn then m.cd else MV.punch.whiff) then tell("mv", "unwind", p, root.Position, look); return end
 		s.lock = os.clock() + MV.lock * 0.9

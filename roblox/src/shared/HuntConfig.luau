@@ -51,7 +51,10 @@ H.HOUSE_TITLE = "THE HOUSE"
 -- the get-up button works after `min` s. A punch (jab or haymaker) that lands costs `cd`, a miss `whiff`. After any
 -- move every move waits `lock` s; someone just up can't be downed again for RAGDOLL.immune s
 H.MOVES = {
-	jab = { dmg = 6, reach = 6.5, cone = 50, cd = 0.45, kb = 14, up = 6 },
+	-- (3 Dec, the owner: "if you just click fast it should just be a fast punch with no wind up") a TAP of PUNCH (shorter
+	-- than `tap` s) throws this at once: no wind-up, a light knock, its own short cooldown; a hold past `tap` starts the
+	-- haymaker's wind-up, and letting go before it's wound throws a jab too (a click never does nothing)
+	jab = { dmg = 6, reach = 6.5, cone = 50, cd = 0.45, kb = 14, up = 6, tap = 0.2, lock = 0.35, speed = 1.4 },
 	hay = { dmg = 18, wind = 0.5, maxWind = 2.5, reach = 7.0, cone = 50, cd = 0.9, kb = 35, up = 14 },
 	punch = { cd = 6.0, whiff = 1.2, rag = 3.0, min = 2.5 },
 	push = { reach = 7.0, cone = 55, cd = 3.0, kb = 45, up = 12, rag = 1.0, min = 0.5 },

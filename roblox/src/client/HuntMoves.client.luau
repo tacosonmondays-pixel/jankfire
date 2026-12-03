@@ -198,9 +198,16 @@ Keys.began(function(io: any, gp: boolean)
 		end
 		if not punchReady() or os.clock() < nextAny or punchDown then return end
 		punchDown, punchT = true, os.clock()
-		Remote:FireServer("wind")
-		told("wind")
-		if not lying then windPose(hum) end
+		-- (3 Dec, the owner: "if you just click fast it should just be a fast punch with no wind up") the wind-up only once
+		-- it's a hold (past jab.tap): a tap is a jab, thrown on release with no wind-up
+		local myT = punchT
+		task.delay(MV.jab.tap or 0.2, function()
+			if not punchDown or punchT ~= myT or not inMode() then return end
+			local _, h2 = body()
+			Remote:FireServer("wind")
+			told("wind")
+			if not lying and h2 then windPose(h2) end
+		end)
 	elseif Binds.is("superpush", io) then
 		-- (3 Dec, the owner: "PUSH and SUPER PUSH get separate buttons (not hold-to-super)") its own key: the wind-up
 		-- (the server times it, "hold"), then the shove on its own once it's wound
@@ -245,12 +252,13 @@ Keys.ended(function(io: any)
 		local held = os.clock() - punchT
 		local hay = HuntAnims.track(hum, "haymaker")
 		if held < MV.hay.wind then
-			if hay and hay.IsPlaying then hay:Stop(0.08) end
-			if not lying then local j = HuntAnims.track(hum, "jab"); if j then j:Play(0.05, 1, 1.2) end end
+			-- (a tap, or let go before it's wound: the fast jab, at once; never nothing)
+			if hay and hay.IsPlaying then hay:Stop(0.05) end
+			if not lying then local j = HuntAnims.track(hum, "jab"); if j then j:Play(0.03, 1, MV.jab.speed or 1.4) end end
 			Remote:FireServer("jab", look())
 			told("jab")
-			nextPunch = os.clock() + (if me:GetAttribute("HuntWeapon") then MV.jab.cd else MV.punch.whiff)
-			nextAny = os.clock() + MV.lock
+			nextPunch = os.clock() + MV.jab.cd
+			nextAny = os.clock() + (MV.jab.lock or MV.lock)
 			pub("punch", nextPunch, nextPunch - os.clock())
 			Sfx.play("swing", nil, 0.5)
 		else
