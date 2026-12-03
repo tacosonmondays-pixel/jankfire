@@ -99,10 +99,16 @@ local function build(focus: string?)
 	corner(panel, 14)
 	new("UIStroke", { Color = Color3.fromRGB(64, 62, 84), Thickness = 1.5 }, panel)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22), PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 18) }, panel)
-	-- (a phone: the same panel, smaller)
-	local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	local sc = math.min(1, (vs.X - 24) / 820, (vs.Y - 24) / 500)
-	if sc < 1 then new("UIScale", { Scale = sc }, panel) end
+	-- (a phone: the same panel, smaller, fitted to the screen this gui really has, again whenever it changes; ui-mocks,
+	-- v1710: the camera's viewport read the Studio window, not the phone)
+	local us = new("UIScale", { Scale = 1 }, panel)
+	local function fit()
+		local vs = sg.AbsoluteSize
+		if vs.X < 2 then vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720) end
+		us.Scale = math.min(1, (vs.X - 24) / 820, (vs.Y - 24) / 500)
+	end
+	sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	task.defer(fit)
 	text(panel, "LOADOUT", 24, TEXT, FONT_B, { Position = UDim2.fromOffset(0, 0) })
 	local x = new("TextButton", { Name = "Close", Text = "×", TextSize = 28, TextColor3 = SOFT, FontFace = FONT_B, BackgroundColor3 = CARD,
 		BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -2), Size = UDim2.fromOffset(36, 36) }, panel)

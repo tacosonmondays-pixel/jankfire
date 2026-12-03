@@ -680,11 +680,13 @@ do
 		local y = 12
 		local bar = pg:FindFirstChild("JankTopBar")
 		local b = bar and bar:FindFirstChild("Bar", true) :: GuiObject?
-		if b and b.AbsoluteSize.X > 0 and b.Visible then
+		if b and b.AbsoluteSize.X > 0 and b.Visible and (bar :: ScreenGui).Enabled then
+			-- (in this gui's own frame, which ignores the top inset: the bar's gui may not, ui-mocks v1710 on a phone)
+			local inset = if (bar :: ScreenGui).IgnoreGuiInset then 0 else game:GetService("GuiService"):GetGuiInset().Y
 			local px0 = tg.AbsoluteSize.X / 2 - hold.AbsoluteSize.X / 2
 			local px1 = px0 + hold.AbsoluteSize.X
 			local bx0, bx1 = b.AbsolutePosition.X - 8, b.AbsolutePosition.X + b.AbsoluteSize.X + 8
-			if px1 > bx0 and px0 < bx1 then y = b.AbsolutePosition.Y + b.AbsoluteSize.Y + 8 end
+			if px1 > bx0 and px0 < bx1 then y = b.AbsolutePosition.Y + inset + b.AbsoluteSize.Y + 8 end
 		end
 		if hold.Position.Y.Offset ~= y then hold.Position = UDim2.new(0.5, 0, 0, y) end
 		if not hold.Visible then hold.Visible = true end
