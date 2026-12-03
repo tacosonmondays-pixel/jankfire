@@ -794,6 +794,23 @@ F('riser', 112, 90, 'U', 24.0, 1.0, 8.0)
 for (x, z) in ((98, 72), (104, 70), (110, 69), (116, 69), (122, 70), (128, 72), (100, 80), (108, 78), (116, 78), (124, 80)):
     F('chair', x, z, 'U', 2.2, 2.6, 2.2, flags='q', face='s')
 F('cabinet', 66, 82, 'U', 2.0, 6.0, 12.0)
+# (3 Dec 2026, main and the owner: the walk-through found its west third bare. the doorway from the gym (z 56, x 64..76),
+#  the windows' insides (x 88 and 136 at z 96, z 76 at x 160) and the chairs' arc stay clear)
+F('board', 64.7, 67, 'U', 0.4, 6.0, 10.0, y=LV['U'] + 3.5, solid=False, face='e')
+F('teacherdesk', 70.5, 72, 'U', 3.6, 2.6, 7.0, face='e')
+F('riser', 84, 80, 'U', 12.0, 1.0, 8.0)
+F('lockers', 75, 95.2, 'U', 18.0, 6.5, 1.6, face='n')
+F('shelf', 158.8, 88, 'U', 2.4, 8.0, 12.0)
+F('cubbies', 138, 57.2, 'U', 10.0, 4.0, 1.6, face='s')
+# ---- the book room (3 Dec 2026: it was empty): two rows of shelves down the middle, a wall of shelving, boxes of books,
+#      a cart and a cabinet by the doorway (z -48, x 47..57); 5-stud aisles
+F('bookshelf', 47, -70, 'U', 2.2, 7.0, 22.0)
+F('bookshelf', 55, -70, 'U', 2.2, 7.0, 22.0)
+F('shelf', 62.6, -72, 'U', 2.4, 8.0, 20.0)
+for (x, z, up) in ((42.6, -85.6, 0), (46.4, -85.6, 0), (42.6, -85.6, 1), (42.6, -81.8, 0)):
+    F('crate', x, z, 'U', 3.6, 3.6, 3.6, y=LV['U'] + 3.6 * up)
+F('cart', 60, -52.5, 'U', 3.0, 3.6, 5.0)
+F('filing', 41.4, -55, 'U', 2.6, 4.5, 6.0)
 # ---- the roof: HVAC units, the greenhouse, the water tower, solar panels, skylights
 for (x, z) in ((-80, -60), (-20, -60), (20, -44), (60, -60), (100, -44), (128, -70)):
     F('hvac', x, z, 'R', 12.0, 7.0, 8.0)
