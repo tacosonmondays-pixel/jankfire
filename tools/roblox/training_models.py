@@ -20,24 +20,15 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from structkit import *
 from structkit import _emit
+import training_props       # (3 Dec 2026, the prop audit: tv_cover, tv_target, tv_hoop are training_props.py's one-piece models)
 
 WALL, WALL2, PIER, PIER2, TRIM = 'b9b5ae', 'c4c0b8', '8f9299', '7d8088', 'e2ded5'
 DARK, DEEP, AMBER, WHITE, TAN = '4a4e57', '3d414a', 'f0a53a', 'f4f6f8', 'b49a7a'
 SLATE = '62666f'
 reset()
 
-# ------------------------------------------------------------------ tv_cover
-# (16 Nov, the owner: "some of the props dont look super like rivals ones". rework: a barricade, not a slab: a dark
-# plinth, a body with a pale panel let into each long face, chunky slate end posts standing proud, a rounded cap rail.
-# same box as before: 10 x 2.4 x 4.7)
-soft('plastic', DEEP, 10.0, 2.4, 0.7, 0, 0, 0.35, 0.25, pick='all', segs=2, small=0.0)
-soft('plastic', PIER, 8.8, 2.1, 3.5, 0, 0, 0.7 + 1.75, 0.35, pick='up', segs=3, small=0.12)
-for sy in (-1, 1):
-    soft('plastic', WALL2, 7.2, 0.16, 2.3, 0, sy * 1.05, 2.5, 0.25, pick='y', segs=2, small=0.04)
-for sx in (-1, 1):
-    soft('plastic', SLATE, 1.0, 2.55, 3.7, sx * 4.55, 0, 0.6 + 1.85, 0.35, pick='up', segs=3, small=0.12)
-soft('plastic', TRIM, 10.3, 2.7, 0.55, 0, 0, 4.15 + 0.275, 0.25, pick='all', segs=2, small=0.0)
-keep('tv_cover')
+# ------------------------------------------------------------------ tv_cover (training_props: one body, flush bands)
+training_props.cover(); keep('tv_cover')
 
 # ------------------------------------------------------------------ tv_block
 # (rework, as tv_cover: a cover pillar. a dark plinth, two body blocks either side of a dark band, a pale panel let into
@@ -56,12 +47,8 @@ for sx in (-1, 1):
 soft('plastic', TRIM, 5.3, 5.3, 0.55, 0, 0, 7.05 + 0.275, 0.3, pick='all', segs=2, small=0.0)
 keep('tv_block')
 
-# ------------------------------------------------------------------ tv_target (front -Y, centred)
-# (16 Nov, the flicker list: the rings' backs all lay in one plane. each ring's back is now 0.04 in from the last)
-for k, (r, t, col) in enumerate(((8.0, 1.0, TRIM), (6.5, 1.15, DARK), (5.0, 1.25, TRIM), (3.4, 1.3, DARK), (1.8, 1.35, AMBER))):
-    front, back = -(t - 0.5), 0.5 - 0.04 * k
-    cy('plastic', col, r, back - front, 0, (front + back) / 2, 0, axis='y', segs=40, bevel=0.18)
-keep('tv_target')
+# ------------------------------------------------------------------ tv_target (training_props: one disc, rings inlaid)
+training_props.target(); keep('tv_target')
 
 # ------------------------------------------------------------------ tv_hook (front -Y, centred)
 soft('plastic', DARK, 7.0, 0.8, 7.0, 0, 0.3, 0, 1.2, pick='y', segs=3, small=0.1)
@@ -191,14 +178,8 @@ for a in (0.0, math.pi / 2):
 lathe('plastic', AMBER, ring_prof(2.3, 0.55, 10), segs=32, cap=False, M=T(0, 0, -3.45))
 keep('tv_ring')
 
-# tv_hoop (rework 3: the ring on a stem read as a valve wheel): a flat amber hoop held flush under a beam by a slate
-# boss in its middle. z 0 = the beam's underside; it hangs 1.3
-cy('plastic', SLATE, 1.5, 0.5, 0, 0, -0.25, segs=24, bevel=0.15)
-cy('plastic', PIER, 0.8, 0.9, 0, 0, -0.75, segs=20, bevel=0.15)
-lathe('plastic', AMBER, ring_prof(2.4, 0.55, 10), segs=36, cap=False, M=T(0, 0, -0.75))
-for a in (0.0, math.pi / 3, 2 * math.pi / 3):
-    bx('plastic', SLATE, 4.2, 0.35, 0.3, 0, 0, -0.5, 0.06, rot=RZ(a))  # (tops 0.05 under the stem's: flicker list)
-keep('tv_hoop')
+# tv_hoop (training_props, 3 Dec 2026: a chunky hoop hung on straps from a slate plate; no hub, no spokes)
+training_props.hoop(); keep('tv_hoop')
 
 export_all('training_v2.glb')
 if len(sys.argv) > sys.argv.index('--') + 2:

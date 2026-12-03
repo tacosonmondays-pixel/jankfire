@@ -17,18 +17,14 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from structkit import *
 from structkit import _emit
+import playground_props     # (3 Dec 2026, the prop audit: pg_shaft, pg_pod, pg_gantry are playground_props.py's one-piece models)
 
 CONC, PALE, MIDC, RIB, GRAPH, DARK = '8b8d93', 'a9abaf', '7d8088', '6a6e77', '4d515a', '34363d'
 TOP, AMBERGLOW, AMBER, WARM = '5c6068', 'f0c468', 'd6a738', 'f2dcc0'
 reset()
 
-# ------------------------------------------------------------------ pg_shaft (16 cube, no caps: it is stacked and stretched)
-soft('concrete', CONC, 16.0, 16.0, 16.0, 0, 0, 8.0, 1.6, pick='up', segs=3, small=0.0)
-for a in range(4):
-    M = RZ(a * math.pi / 2)
-    for sx in (-4.6, 4.6): soft('concrete', CONC, 2.4, 1.0, 16.0, sx, -8.0, 8.0, 0.35, pick='up', segs=2, small=0.0, M=M)
-    bx('plastic', RIB, 5.6, 0.3, 16.0, 0, -8.0, 8.0, 0.0, M=M)
-keep('pg_shaft')
+# ------------------------------------------------------------------ pg_shaft (playground_props: one extruded section)
+playground_props.shaft(); keep('pg_shaft')
 
 # ------------------------------------------------------------------ pg_collar / pg_footing
 soft('plastic', PALE, 17.6, 17.6, 2.4, 0, 0, 1.2, 2.0, pick='up', segs=3, small=0.25)
@@ -59,19 +55,8 @@ R = 15.3 / math.sqrt(2)
 lathe('concrete', MIDC, [(R * 0.86, -8.0), (R * 0.92, -6.5), (R, -2.0), (R, 4.7)], RZ(math.pi / 4), segs=4, bevel=0.5)
 keep('pg_stone')
 
-# ------------------------------------------------------------------ pg_pod: the thing you grapple
-soft('plastic', GRAPH, 15.6, 15.6, 15.6, 0, 0, 0, 2.6, pick='all', segs=3, small=0.0)
-soft('neon', AMBERGLOW, 16.0, 16.0, 1.0, 0, 0, 0, 2.7, pick='up', segs=3, small=0.0)
-for a in range(4):
-    M = RZ(a * math.pi / 2)
-    for zz in (-4.3, 4.3):
-        cy('plastic', PALE, 2.6, 0.5, 0, -7.75, zz, axis='y', segs=20, bevel=0.1, M=M)
-        cy('plastic', GRAPH, 1.7, 0.56, 0, -7.76, zz, axis='y', segs=20, bevel=0.04, M=M)
-cy('plastic', PALE, 4.4, 0.5, 0, 0, -7.75, segs=24, bevel=0.1)
-cy('plastic', GRAPH, 3.2, 0.56, 0, 0, -7.76, segs=24, bevel=0.04)
-cy('plastic', PALE, 2.6, 1.4, 0, 0, 8.3, segs=16, bevel=0.2)
-cy('plastic', GRAPH, 1.5, 1.6, 0, 0, 9.6, segs=12, bevel=0.2)
-keep('pg_pod')
+# ------------------------------------------------------------------ pg_pod (playground_props: the band let in, portholes recessed)
+playground_props.pod(); keep('pg_pod')
 
 # ------------------------------------------------------------------ pg_masthead: the floodlight on a mast's top
 soft('plastic', PALE, 17.6, 17.6, 2.4, 0, 0, 1.2, 2.0, pick='up', segs=3, small=0.25)
@@ -99,13 +84,8 @@ bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 _emit('plastic_' + AMBER, bm, I4)
 keep('pg_chevron')
 
-# ------------------------------------------------------------------ pg_gantry: two posts and a lit beam, 26 wide, 15 tall
-for sx in (-12.0, 12.0):
-    soft('plastic', GRAPH, 2.0, 2.0, 13.4, sx, 0, 6.7, 0.5, pick='up', segs=2, small=0.15)
-    soft('plastic', PALE, 2.8, 2.8, 0.8, sx, 0, 0.4, 0.6, pick='up', segs=2, small=0.15)
-soft('plastic', GRAPH, 26.0, 2.4, 1.8, 0, 0, 14.1, 0.5, pick='x', segs=2, small=0.15)
-bx('neon', WARM, 22.0, 1.6, 0.25, 0, 0, 13.15, 0.05)
-keep('pg_gantry')
+# ------------------------------------------------------------------ pg_gantry (playground_props: one frame)
+playground_props.gantry(); keep('pg_gantry')
 
 export_all('playground.glb')
 argv = sys.argv[sys.argv.index('--') + 1:]
