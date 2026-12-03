@@ -140,7 +140,8 @@ def chandelier():
     R = 4.0
     br = [F.lathe_solid([(0.0, -0.3), (0.9, -0.3), (1.2, -0.12), (1.2, 0.0), (0.0, 0.0)], segs=28)]          # the canopy
     br.append(F.cyl(0.2, -0.6, -0.25, segs=14))                                                          # the stem
-    br.append(F.lathe_solid([(0.0, -1.8), (0.14, -1.74), (0.18, -1.6), (0.36, -1.5), (0.52, -1.42), (1.05, -1.3), (1.35, -1.12), (1.25, -0.92), (0.85, -0.74), (0.5, -0.64), (0.55, -0.52), (0.0, -0.5)], segs=36))  # the turned urn and its drop finial (critic r4)
+    br.append(F.lathe_solid([(0.0, -1.3), (0.4, -1.3), (0.82, -1.24), (1.12, -1.08), (1.2, -0.92), (1.08, -0.76), (0.7, -0.64), (0.45, -0.58), (0.5, -0.5), (0.0, -0.48)], segs=36))  # the urn, a rounded bulge (critic r5)
+    br.append(F.lathe_solid([(0.0, -1.8), (0.1, -1.72), (0.3, -1.62), (0.4, -1.5), (0.34, -1.38), (0.2, -1.3), (0.24, -1.26), (0.0, -1.24)], segs=24))   # its drop: a ball and a point (critic r5)
     def bez(a, b, c, d, n=12):
         return [tuple(((1 - s) ** 3) * a[k] + 3 * ((1 - s) ** 2) * s * b[k] + 3 * (1 - s) * s * s * c[k] + s ** 3 * d[k] for k in range(3)) for s in [i / n for i in range(n + 1)]]
     tips = []
@@ -148,7 +149,7 @@ def chandelier():
         a = i * math.pi / 4 + math.pi / 8
         u = (math.cos(a), math.sin(a))
         P = lambda r, z: (r * u[0], r * u[1], z)
-        br.append(_tube(bez(P(1.2, -1.25), P(2.5, -1.62), P(R - 0.1, -1.62), P(R, -1.1)), [0.22] * 13, segs=12))   # the arm: out, down, up to the cup
+        br.append(_tube(bez(P(0.7, -1.05), P(2.3, -1.66), P(R - 0.1, -1.62), P(R, -1.1)), [0.22] * 13, segs=12))   # (rooted inside the urn)   # the arm: out, down, up to the cup
         br.append(F.lathe_solid([(0.0, -1.2), (0.16, -1.2), (0.28, -0.98), (0.26, -0.9), (0.0, -0.9)], segs=12, M=Matrix.Translation(P(R, 0))))  # the cup
         br.append(F.lathe_solid([(0.0, -0.95), (0.42, -0.95), (0.46, -0.88), (0.0, -0.86)], segs=16, M=Matrix.Translation(P(R, 0))))   # its drip pan (critic r4)
         tips.append(P(R, 0))

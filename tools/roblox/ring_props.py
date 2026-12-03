@@ -103,7 +103,7 @@ def punchbag():
     F.fuse('plastic', DARK, [F.lathe_solid([(0.0, 0.0), (1.6, 0.0), (1.6, 0.3), (1.2, 0.62), (0.75, 0.75), (0.62, 1.7), (0.0, 1.7)], segs=40)], bevel=0.06, segs=2, angle=40)
     F.fuse('plastic', BAG, [F.lathe_solid([(0.0, 1.5), (0.75, 1.52), (1.02, 1.75), (1.12, 2.15), (1.12, 6.3), (1.09, 6.52), (1.02, 6.7), (0.9, 6.84), (0.72, 6.94), (0.48, 7.0), (0.24, 7.03), (0.0, 7.04)], segs=40)], bevel=0.0)
     F.emit_all('plastic', BAND, [_ring_solid(1.12, [(-0.02, -0.18), (0.06, -0.18), (0.06, 0.18), (-0.02, 0.18)], segs=40, M=Matrix.Translation((0, 0, z))) for z in (2.6, 5.7)])
-    F.fuse('plastic', IRON, [F.lathe_solid([(0.0, 6.82), (0.62, 6.82), (0.8, 6.92), (0.74, 7.12), (0.5, 7.26), (0.0, 7.3)], segs=36)], bevel=0.04, segs=2)   # a domed padded cap (critic r3)
+    # (critic r4: no cap; the bag's own leather dome is its top, one piece)
 
 def _meta_mesh(elems, res=0.02):
     """a metaball blob (one smooth body: the parts blend into each other) baked to a closed mesh"""
