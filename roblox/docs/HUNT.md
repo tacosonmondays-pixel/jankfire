@@ -694,7 +694,8 @@ at least one hide piece or hide spot.
 1. **The Backrooms**, redesigned for HOUSE HUNT.
 2. **The bigger house** (THE BIG HOUSE, building now).
 3. **A mall.**
-4. **A grocery store:** a large stock area in the back; a deli with its kitchen; the store floor; men's and women's
+4. **A grocery store** (the owner's pick for the NEXT map, after THE BIG HOUSE; spec in section 20): a large stock area
+   in the back; a deli with its kitchen; the store floor; men's and women's
    bathrooms; upstairs, a break room, the manager's room and a CCTV room whose cameras actually work (monitors showing
    live feeds).
 5. **A scary forest** in a horror-game mood: our own layout, nothing copied.
@@ -776,6 +777,50 @@ clear + a 1-stud slab).
   blocked doors and windows, squashed pieces, empty rooms) until nothing real is left.
 - Then send the owner plan images and photos. Commit only your own files
   (`git -c user.name=Claude ... commit -- <paths>`); never publish.
+
+## 20. Next map: the grocery store (the owner's spec, 3 Dec; its own session once THE BIG HOUSE is signed off)
+The owner: "a big stock room in the back, a deli with a kitchen, the store floor, men's and women's bathrooms, and
+upstairs a break room, the manager's room and a CCTV room whose cameras actually work". Build it with section 19's
+playbook: our own design, no real chain's name, branding or layout, no text on signs (pictograms and colour only).
+
+**Size:** a main hall of about 180 x 120 studs on two floors (ground + an upper staff floor along the back), plus a
+loading dock and the parking lot.
+
+**Ground floor:**
+- the entrance vestibule with the cart bay; five checkout lanes (counters, belts, bagging ends); the customer desk;
+- the store floor: 8 aisles of shelving with end caps, produce tables and crates, the frozen aisle (upright freezer cases
+  with glass doors, chest freezers), the dairy wall, a bakery corner;
+- the deli counter (a glass case, the slicer) with its kitchen behind: ovens, prep tables, a walk-in cooler;
+- men's and women's bathrooms (stalls with doors), a janitor's closet;
+- the stock room: pallet racks, pallet stacks, a baler, a forklift, the staff stairs; the loading dock (roll-up doors, a
+  parked trailer); the dumpster yard behind.
+
+**Upper floor:**
+- a staff corridor along a mezzanine, its windows looking over the store floor;
+- the break room (lockers, a table, a fridge, a microwave, vending machines, a couch);
+- the manager's office (a desk, filing cabinets, a safe); the staff locker room;
+- the CCTV room;
+- a storage loft over the stock room. Optionally a roof hatch (a third level for chases).
+
+**Hide spots** (about 40, the vehicles session's hollow-piece contract, section 19 step 3):
+- upright freezer cases behind their doors (stand); chest freezers and the dumpster under their lids (lie);
+- gaps behind shelf stock (crouch); under the checkout counters and the deli counter (curl);
+- the walk-in cooler's shelving; bathroom stalls (stand, behind their doors); staff lockers (stand, 0.85); the janitor's
+  closet;
+- the gaps in the stock room's pallet stacks; inside the trailer; under the manager's desk and the CCTV desk (curl).
+
+**Decoys** (the prop gun's list and the decor pool): boxes, produce crates, shopping baskets, a plain yellow floor sign
+(no text), stacked cans, sacks: the vehicles session models them at their real sizes.
+
+**The working CCTV.** 6-8 cameras round the store, real pieces on the walls with a small red light, each a marker with a
+name. Proposal, cheap on phones and fair to both sides:
+- the CCTV room's monitor wall shows live feeds to anyone inside it, hunter or survivors. Each screen is a ViewportFrame
+  holding a copy of that camera's view (the room's static pieces cloned once) plus simple stand-in bodies that move with
+  the real players at about 10 a second; built only while you're in the room;
+- sitting at the desk takes over your own view: you look through one camera at a time (a real live view, the game's own
+  camera placed at that camera), cycling with the move keys, with a grainy monitor overlay and no text. While you watch,
+  you're a sitting duck in that room.
+- Design for the owner: may the hunter knock a camera out (a shot breaks its feed until the next round)?
 
 ## Built so far (26 Nov 2026, hunt-mode session)
 
