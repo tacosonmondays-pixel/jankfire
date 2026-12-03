@@ -294,6 +294,17 @@ def build_walls():
         rects = _merge(grid, x0, z0)
         WALLRECTS[lv] = []
         b = LVY[lv]
+        if lv == 'A':
+            # (the gable ends run along z under the roof's two slopes: cut into 2-stud pieces, each as high as the roof
+            # over its outer edge, so no wall pokes through the slope)
+            cut = []
+            for r in rects:
+                if (r[3] - r[1]) > (r[2] - r[0]) and (r[3] - r[1]) > 4:
+                    z = r[1]
+                    while z < r[3] - 1e-6:
+                        z2 = min(r[3], z + 2.0); cut.append((r[0], z, r[2], z2)); z = z2
+                else: cut.append(r)
+            rects = cut
         for r in rects:
             out = _outside(lv, r)
             WALLRECTS[lv].append(r + (out,))
@@ -314,7 +325,7 @@ def build_walls():
                 if h1 - h0 > 0.01: holes.append((h0, h1, wi[3], wi[4], wi[5]))
             y0 = (GROUND if (out and lv == 'G') else b)
             y1 = b + CLEAR + (1.0 if lv != 'A' else 0.0)
-            if lv == 'A': y1 = b + _roof_at((r[1] + r[3]) / 2, inner=True)
+            if lv == 'A': y1 = b + _roof_at(max(abs(r[1]), abs(r[3])), inner=True)
             if lv == 'G' and out and _in(r, GARAGE): y1 = 15.0
             if lv == 'G' and out and _in(r, SUN): y1 = 12.5
             under = _stair_under(r, b)
@@ -414,13 +425,21 @@ def chute():
 
 # ================================================================ the lot: the garden's pieces (blockout boxes)
 OUTSIDE = []      # (id, name, x0, z0, x1, z1, height): for the plan and the reach check
+POOL = (-100.0, -170.0, -50.0, -125.0)
+WATER = []        # (x0, y0, z0, x1, y1, z1): the pool's water
 def out(oid, name, r, h):
     OUTSIDE.append((oid, name) + tuple(float(v) for v in r) + (float(h),))
 def lot():
     x0, z0, x1, z1 = LOT
     for (a, b, c, d) in ((x0 - 1, z0, x0, z1), (x1, z0, x1 + 1, z1), (x0, z0 - 1, x1, z0), (x0, z1, x1, z1 + 1)):
         box(a, GROUND, b, c, GROUND + 220, d, 'invis')
-    slab(x0, z0, x1, z1, GROUND - 2, GROUND, 'lawn', holes=[(OX0, OZ0, OX1, OZ1), GARAGE[:2] + GARAGE[2:], SUN])
+    slab(x0, z0, x1, z1, GROUND - 2, GROUND, 'lawn', holes=[(OX0, OZ0, OX1, OZ1), GARAGE[:2] + GARAGE[2:], SUN, POOL])
+    # the pool: a basin 4.5 deep under the lawn, its coping a stud wide round it (the water's top 0.6 under the lawn)
+    px0, pz0, px1, pz1 = POOL
+    box(px0, GROUND - 6.5, pz0, px1, GROUND - 5.5, pz1, 'pooltile')
+    for (a, b, c, d) in ((px0, pz0, px0 + 1, pz1), (px1 - 1, pz0, px1, pz1), (px0, pz0, px1, pz0 + 1), (px0, pz1 - 1, px1, pz1)):
+        box(a, GROUND - 5.5, b, c, GROUND + 0.2, d, 'coping')
+    WATER.append((px0 + 1, GROUND - 5.5, pz0 + 1, px1 - 1, GROUND - 0.6, pz1 - 1))
     out('pool', 'Pool', (-100, -170, -50, -125), -5)
     out('poolhouse', 'Pool House', (-122, -195, -96, -175), 11)
     out('treehouse', 'Treehouse', (70, -175, 90, -155), 20)
@@ -444,6 +463,22 @@ def lot():
             box(a, GROUND + 12, b, c, GROUND + 13, d, 'deck')
             continue
         box(a, GROUND, b, c, GROUND + h, d, 'furn_' + oid)
+
+# ================================================================ lights (a ceiling fitting every ~32 studs of a lit room)
+LIGHTS = []       # (room id, x, y, z, brightness, range, colour)
+def lights():
+    for r in ROOMS:
+        if not r['light'] or r['kind'] in ('crawl', 'stair', 'closet'): continue
+        x0, z0, x1, z1 = r['r']
+        y = LVY[r['lv']] + (CLEAR - 0.6 if r['lv'] != 'A' else 9.0)
+        if r['id'] == 'foyer': y = U0 + CLEAR - 0.6
+        if r['id'] == 'garage': y = 14.2
+        nx, nz = min(3, max(1, int(round((x1 - x0) / 32.0)))), min(3, max(1, int(round((z1 - z0) / 32.0))))   # (about one per 32 studs, at most 9)
+        for i in range(nx):
+            for j in range(nz):
+                LIGHTS.append((r['id'], x0 + (x1 - x0) * (i + 0.5) / nx, y, z0 + (z1 - z0) * (j + 0.5) / nz, 0.9, 26.0, 'ffe6c8'))
+    LIGHTS.append(('porch', 0.0, 11.2, 56.0, 0.8, 18.0, 'ffd9a8'))
+    LIGHTS.append(('terrace', -30.0, 9.8, -54.0, 0.7, 24.0, 'ffd9a8'))
 
 # ================================================================ spawns, hide spots
 SPAWNS = []       # the lobby's: (x, y, z, face x, face z)
@@ -470,7 +505,7 @@ HIDES = [
 ]
 
 # ================================================================ build it
-build_walls(); floors(); stairs(); chute(); lot()
+build_walls(); floors(); stairs(); chute(); lot(); lights()
 # (the chute's voids go in after the floors were cut: cut them now)
 for lv in ('G', 'U'):
     x0, z0, x1, z1 = CHUTE
