@@ -165,3 +165,56 @@ scored: a regression), 5, 6, 6. Sheet: `docs/flair/ember-practice-r1-vs-final.jp
 - **Practice rounds without touching the place:** upload the module as a lab model, load it in Play only (the server
   `LoadAsset`s it into ReplicatedStorage, the client clones it next to its siblings and requires it). Push and save only
   the round you keep.
+
+## From VFX Designer 2.0 (a pack the owner bought, read 3 Dec 2026; paraphrased, cited by its file)
+The pack itself is in the vault (`Assets/bought/vfx-designer-2.0`, vetted in its VET.md), never in git. Its rules came
+from showcase work on fire, ice and a katana kit, and much of it matches what our own critic found. Where it disagrees
+with what we measured, ours wins.
+
+**Shape** (`references/modern-look.md` §2, §5, §8)
+- **Line, not mass:** thin, tapered strokes with dark space between them. Fat solid shapes of one colour read as toys.
+  Clean symmetric layouts (an even ring of crescents, a pinwheel) read as logos, the same as our "too geometric".
+- **Made of the element:** strokes have torn, uneven edges that differ every time, never a clean vector arc. A slash's
+  tail should tear apart, not just narrow.
+- **A ribbon of light:** a hairline hot core with a soft halo, a short bright taper at the head, a long taper at the
+  tail. A trail built from per-frame segments, with kinks and square ends, reads as low effort.
+- **Sprite families:** each role gets several sprites, picked at random per particle. One sprite for every particle
+  reads cheap. This backs a random 2x2 sheet for feathers and petals.
+- **Organic is painted, geometry is drawn:** flame, smoke, petals and feathers should be painted art, which matches the
+  owner's 3 Dec ask for real PNGs. Rings, ticks and star points can be drawn in code.
+- **Light:** only small hot things add light (cores, sparks, glints). Bodies paint their own colour, so overlaps keep
+  their shapes. Our painted layers already do this.
+- **First frame of a hit:** separate crisp blades with dark gaps between them, never a white blob.
+- **Smoke resolution:** a 4x4 flipbook needs frames of about 192 px or more for a puff about 250 px wide on screen.
+
+**Timing** (`modern-look.md` §3, `research/smoothness.md` §0 and §9)
+- **The beat:** a held anticipation, full size within 2-3 frames, then the strokes fly out and cool in colour. Hits come
+  at uneven gaps (fast-fast, a pause, fast-fast), never evenly spaced.
+- **Erode, don't fade:** clear a slash by sweeping its transparency from head to tail. Alternatively, play a flipbook
+  of thresholded noise. Start the erosion about 0.2 into the life.
+  - A trail lasts about 0.12-0.25 s, follows the tip and never lags it. If a slash lingers, cut its life by a third.
+  - This is the swipe tutorial's "fade the tail" and "slash x mask".
+- **Nothing stops at once:** pieces keep turning and scaling while they erode, and a stop settles out exponentially.
+- **Stretched sprites:** they scale with speed. Never emit them toward the camera: they read as paper.
+
+**Hits and the screen** (`references/roblox-kit.md` move recipe and Screen module, `research/smoothness.md` §6-7)
+- **Hit-stop:** the animation runs at about 1 % speed, not 0. The camera shake keeps running through the freeze. The
+  target's stop ends one frame before the attacker's, and the victim shakes more than the attacker.
+- **Shake:** large at first, then decaying, driven by noise (`math.noise`) rather than random jumps, so it stays smooth
+  in slow motion. Its size grows with the hit.
+- **A screen kit for heavy hits:** short FOV punches that stack and then hand the FOV back; speed lines redrawn every
+  other frame; black-and-white "ink" impact frames; a flash; a full-screen wipe. These fill the gaps the anime-hits
+  tutorial showed (`vfx-tutorial-gaps-3dec.md` in main's notes).
+- **Readability:** melee effects are accents and must never hide the body's silhouette.
+
+**Roblox gotchas** (`roblox-kit.md`)
+- BillboardGuis draw after particles and beams, so a big billboard paints over an effect in front of it.
+- Large see-through parts sort over effects; keep big surfaces opaque.
+- Thin-line textures vanish on narrow beams. Make white-hot cores solid, untextured beams tapered by their
+  transparency.
+- **Beam texture direction:** the pack says an uploaded texture's X runs along a beam. Our measurement (27 Nov, flat
+  non-facing beams) found image rows along the length, the left column on the attachments' +Y edge. Test any new beam
+  texture with a marker image first.
+
+**Not for us:** its "half the screen stays dark" tone rule is for a showcase stage on a night baseplate. Our maps are
+lit and our tone rules are the owner's (quiet base, one accent).
