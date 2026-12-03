@@ -246,6 +246,8 @@ local function enter(s: Spot, p: Player): string
 	-- the look out: the piece's front face, two thirds up, facing out (the client turns it a little with the mouse)
 	local front = -s.part.CFrame.LookVector
 	local eye = c + front * (s.part.Size.Z / 2 + 0.35) + Vector3.new(0, s.part.Size.Y * 0.18, 0)
+	local pk = s.part:GetAttribute("Peek") -- (a piece's own gap, from its data: the look-out exactly there)
+	if typeof(pk) == "Vector3" then eye = pk end
 	p:SetAttribute("HuntHide", CFrame.lookAt(eye, eye + front))
 	-- in: the doors open, then shut behind you
 	doors(s, true)

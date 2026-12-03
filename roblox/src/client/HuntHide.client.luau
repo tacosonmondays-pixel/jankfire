@@ -157,7 +157,9 @@ local function start(eye: CFrame)
 		end
 		local e = eyeAt
 		if not e then return end
-		if vertical and free then
+		if typeof(s:GetAttribute("Peek")) == "Vector3" then
+			-- (the piece says where its gap is: the server already put the look-out there)
+		elseif vertical and free then
 			-- along the front to the door's free edge, half a stud in from it
 			local half = s.Size.X / 2 - 0.5
 			local off = math.clamp((free - e.Position):Dot(e.RightVector), -half, half)

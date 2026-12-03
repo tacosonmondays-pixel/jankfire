@@ -686,11 +686,14 @@ end
 -- (3 Dec, the owner: "hiding INSIDE drawers, fridges, closets etc.") a hiding spot: an invisible box the size of a
 -- piece's inside (box = x0, y0, z0, x1, y1, z1 in the piece's frame), its +z the piece's front, an ObjectValue "Door"
 -- for each of the piece's doors and lids; server/HuntHide puts a hider in it
-local function hideAt(into: Instance, name: string, piece: CFrame, box: { number }, doorsOf: { Instance }, pose: string, scale: number?): BasePart
+local function hideAt(into: Instance, name: string, piece: CFrame, box: { number }, doorsOf: { Instance }, pose: string, scale: number?, peek: any?): BasePart
 	local c = piece * CF((box[1] + box[4]) / 2, (box[2] + box[5]) / 2, (box[3] + box[6]) / 2)
 	local p = part(into, "Hide", c, V3(box[4] - box[1], box[5] - box[2], box[6] - box[3]))
 	p:SetAttribute("Kind", "hide"); p:SetAttribute("Piece", name); p:SetAttribute("Pose", pose)
 	if scale then p:SetAttribute("Scale", scale) end
+	-- (3 Dec) the piece's own gap, where an eye would be (the vehicles session's data, in the piece's frame): the look-out
+	if typeof(peek) == "Vector3" then p:SetAttribute("Peek", (piece * CF(peek)).Position)
+	elseif type(peek) == "table" then p:SetAttribute("Peek", (piece * CF(peek[1], peek[2], peek[3])).Position) end
 	for _, m in doorsOf do
 		local v = Instance.new("ObjectValue"); v.Name = "Door"; v.Value = m; v.Parent = p
 	end
