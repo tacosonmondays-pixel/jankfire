@@ -29,8 +29,10 @@ def load(path, size=None):
 # keeps about two thirds of the top's light, a crisp white strip along the top edge, the dark pieces cooler and 20%
 # see-through, KitStyle.PANEL_T)
 GLOSS_TOP, GLOSS_BOTTOM, GLOSS_BAND = 1.22, 1.1, 0.36  # a coloured piece: brighter at the top, darker at the bottom, a white strip
-PANEL_ALPHA, PANEL_TOP, PANEL_BOTTOM = 0.8, 14, -4     # a dark piece: see-through, a little lighter at the top
+PANEL_ALPHA, PANEL_TOP, PANEL_BOTTOM = 0.62, 14, -4    # a dark piece: see-through, a little lighter at the top (3 Dec: the
+                                                       # owner, "Can the black or like dark gray parts be more transparent")
 PANEL_COOL, PANEL_MIX = (28, 25, 36), 0.3              # (and pulled toward a cool charcoal, so it reads one colour over any floor)
+TRAP_ALPHA = 0.7                                       # (the top bar's backing; the owner's more see-through, 3 Dec)
 
 def _rows(im):
     a = np.array(im).astype(np.float32)
@@ -143,6 +145,20 @@ cells.append(("sq_green", rounded_square((92, 214, 128), (26, 128, 66), (150, 24
 cells.append(("grid", trimmed(f"{SEP}/Icons/Grid.png")))
 cells.append(("close", trimmed(f"{SEP}/Icons/Close.png")))
 
+def plate_outline() -> Image.Image:
+    # (live critics, 3 Dec: a pad's selection was Roblox's upright box round a slanted plate) the plate's own shape as a
+    # thin light ring, 4-9 px outside its edge, for the dock's SelectionImageObject; 16 px of room each side
+    plate = load(f"{SEP}/Backplates/Backplate_Dark.png")
+    pad = 16
+    m = Image.new("L", (plate.width + 2 * pad, plate.height + 2 * pad), 0)
+    m.paste(plate.getchannel("A").point(lambda v: 255 if v > 128 else 0), (pad, pad))
+    outer = m.filter(ImageFilter.MaxFilter(19)); inner = m.filter(ImageFilter.MaxFilter(9))
+    ring = np.clip(np.array(outer).astype(np.int16) - np.array(inner).astype(np.int16), 0, 255).astype(np.uint8)
+    ring = Image.fromarray(ring, "L").filter(ImageFilter.GaussianBlur(0.8))
+    out = Image.new("RGBA", m.size, (233, 221, 255, 0)); out.putalpha(ring)
+    return out
+cells.append(("outline", plate_outline()))
+
 AW, x, y, rowh = 1024, 0, 0, 0
 place = {}
 for name, im in cells:
@@ -174,7 +190,7 @@ def trapezoid() -> Image.Image:
     t = np.linspace(0, 1, H * S)[:, None]
     for c, (a, b) in enumerate(((52, 22), (54, 23), (70, 31))):   # (KitStyle's panel: lighter at the top)
         g[..., c] = (a * (1 - t) + b * t).astype(np.uint8)
-    g[..., 3] = int(240 * PANEL_ALPHA)
+    g[..., 3] = int(240 * TRAP_ALPHA)
     grad = Image.fromarray(g, "RGBA")
     edge = Image.new("RGBA", (W * S, H * S), (181, 138, 255, 120))
     out = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))

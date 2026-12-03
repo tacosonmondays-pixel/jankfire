@@ -29,7 +29,7 @@ HubStack.DOCK_ORDER = { "Loadout", "Shop", "Quests", "Play", "Party", "Hubs", "P
 -- a phone's are smaller so the row clears the stick at the left and JUMP / SLIDE / GRAPPLE at the right on 780 points
 local function dims(): (number, number, number, number, number, number)
 	if Look.dock() then return 58, 46, 76, 61, 6, 26 end
-	return 76, 61, 98, 78, 12, 30 -- (29 Nov: a touch bigger, the owner)
+	return 76, 61, 98, 78, 12, 38 -- (29 Nov: a touch bigger, the owner; 3 Dec: 8 higher, the words clear of the screen's edge)
 end
 local function dockSize(id: string): UDim2
 	local tw, th, pw, ph = dims()
@@ -84,18 +84,33 @@ local function tuckButton(me: Player): ScreenGui
 	local w, h = if small then 50 else 62, if small then 40 else 50
 	local b = Instance.new("ImageButton")
 	b.Name = "Tuck"; b.BackgroundTransparency = 1; b.AutoButtonColor = false; b.Image = ""
-	b.AnchorPoint = Vector2.new(0, 1); b.Position = UDim2.new(0, if small then 10 else 24, 1, if small then -10 else -24); b.Size = UDim2.fromOffset(w, h)
+	-- (its centre on the dock plates' centre line: the dock's feet 38 / 26 over the bottom, plates 61 / 46 tall)
+	b.AnchorPoint = Vector2.new(0, 0.5); b.Position = UDim2.new(0, if small then 10 else 24, 1, if small then -(26 + 23) else -(38 + 30)); b.Size = UDim2.fromOffset(w, h)
 	b:SetAttribute("HubLook", "dock") -- (in a pad's VIEW row, PadNav)
 	b.Parent = gui
-	local skin = Look.cell(b, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch })
+	local skin = Look.cell(b, "plate", { Name = "Skin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch })
 	local icon = Look.cell(b, "grid", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.55, 0.55), ZIndex = 2 })
-	local pop = Instance.new("UIScale"); pop.Parent = b
+	-- (3 Dec, live critics: a dark plate like the dock's, its icon saying what it does, and its word under it like theirs;
+	-- PLAY stays the only purple button)
+	local word = Instance.new("TextLabel")
+	word.Name = "Label"; word.BackgroundTransparency = 1; word.FontFace = Look.ROUND; word.TextSize = if small then 12 else 14
+	word.TextColor3 = Color3.new(1, 1, 1); word.AnchorPoint = Vector2.new(0.5, 0); word.Position = UDim2.new(0.5, 0, 1, 1); word.Size = UDim2.new(1.8, 0, 0, 21)
+	word.TextYAlignment = Enum.TextYAlignment.Bottom; word.ZIndex = 2
+	local wst = Instance.new("UIStroke"); wst.Color = Look.STROKE; wst.Thickness = 1.5; wst.Parent = word
+	word.Parent = b
+	local ring = Instance.new("ImageLabel")
+	ring.Name = "SelectRing"; ring.BackgroundTransparency = 1; ring.ScaleType = Enum.ScaleType.Stretch
+	ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.Size = UDim2.fromScale(Look.OUTLINE.X, Look.OUTLINE.Y)
+	Look.setCell(ring, "outline")
+	b.SelectionImageObject = ring
 	local hover = false
 	local function look()
 		local out = me:GetAttribute("HubTuck") == false
-		Look.setCell(skin, if out or hover then "plate_lit" else "plate")
+		Look.setCell(skin, if hover then "plate_lit" else "plate")
 		Look.setCell(icon, if out then "close" else "grid")
-		pop.Scale = if hover then 1.07 else 1
+		word.Text = if out then "Hide" else "Menu"
+		local k = if hover then 1.05 else 1
+		skin.Size = UDim2.fromScale(k, k); icon.Size = UDim2.fromScale(0.55 * k, 0.55 * k)
 	end
 	b.MouseEnter:Connect(function() hover = true; look() end)
 	b.MouseLeave:Connect(function() hover = false; look() end)
@@ -166,8 +181,8 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 		Size = if isPlay then UDim2.fromScale(Look.PLAY_GLOW.X, Look.PLAY_GLOW.Y) else UDim2.fromScale(1, 1) })
 	if Look.ICON[id] then
 		-- (fitted into 70% of the tile each way: the owner scaled them up to their 29 Nov picture, then "Actually make the icons smaller a bit")
-		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.66, 0.66), ZIndex = z + 1 }) -- (3 Dec, round 2: inset a step more from the slanted edges)
+		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if isPlay then 0.53 else 0.5, 0.5),
+			Size = UDim2.fromScale(0.66, 0.66), ZIndex = z + 1 }) -- (3 Dec, round 2: inset a step more from the slanted edges; PLAY's triangle centred by eye)
 	end
 	if isPlay then
 		-- (29 Nov 2026, the owner: "For the play can it have shine go across the button?" a white cut of the plate's own
@@ -217,16 +232,21 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 		me:GetAttributeChangedSignal("ShopNew"):Connect(news)
 		news()
 	end
-	-- lit: the purple plate (PLAY's is purple already: it grows a touch), and a touch bigger
-	local sc = box:FindFirstChild("HubPop") :: UIScale?
-	if not sc then
-		local nu = Instance.new("UIScale"); nu.Name = "HubPop"; nu.Parent = box; sc = nu
-	end
-	local u = sc :: UIScale
+	-- lit: the purple plate (PLAY's is purple already), the plate and its icon a touch bigger round their centre (3 Dec,
+	-- live critics: the whole button grew from its corner and its word dropped off the row)
+	local skin0, icon = skin.Size, face:FindFirstChild("Icon") :: ImageLabel?
 	local function lit(on: boolean)
-		u.Scale = if on then 1.07 else 1
+		local k = if on then 1.05 else 1
+		skin.Size = UDim2.fromScale(skin0.X.Scale * k, skin0.Y.Scale * k)
+		if icon then icon.Size = UDim2.fromScale(0.66 * k, 0.66 * k) end
 		if not isPlay then Look.setCell(skin, if on then "plate_lit" else "plate") end
 	end
+	-- (a pad's selection: the plate's own slanted ring, not Roblox's upright box)
+	local ring = Instance.new("ImageLabel")
+	ring.Name = "SelectRing"; ring.BackgroundTransparency = 1; ring.ScaleType = Enum.ScaleType.Stretch
+	ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.Size = UDim2.fromScale(Look.OUTLINE.X, Look.OUTLINE.Y)
+	Look.setCell(ring, "outline")
+	face.SelectionImageObject = ring
 	face.MouseEnter:Connect(function() lit(true) end)
 	face.MouseLeave:Connect(function() lit(false) end)
 	face.SelectionGained:Connect(function() lit(true) end)

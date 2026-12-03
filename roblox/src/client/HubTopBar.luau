@@ -45,7 +45,7 @@ local phone = Look.dock()
 -- on it two counters, each the currency's icon in the kit's opaque disc over the left end of a dark count bar, then a
 -- rounded "+" square (HubLook.PLUS: the kit's purple, or green). The level is on the profile and the player card.
 local TH = 58 -- (the trapezoid's height; the counters' disc 42, count bar 30, + square 30)
-local D, PH, PW_MIN, SQ = 42, 30, 76, 30
+local D, PH, PW_MIN, SQ = 42, 30, 62, 30 -- (a lone 0 no longer sits in a long empty bar, live critics)
 -- (29 Nov 2026, the owner: "can the level bar and stuff be smaller on the top right by a bit?" the bar and its gear are
 -- drawn as one through a UIScale)
 local K = if phone then 0.8 else 0.83
@@ -66,13 +66,14 @@ if phone then
 	if rs then rs:GetPropertyChangedSignal("Scale"):Connect(place) end
 	place()
 else
-	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, -18, 0, 0) -- (the gear is inside the bar now, round 2)
+	-- (3 Dec, live critics: docked to the corner, its right end running off the screen; the gear is inside it, round 2)
+	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, 40, 0, 0)
 end
 local ts = Look.SLICES.trap
 Look.nine(hold, "trap", { Name = "Skin", Size = UDim2.fromScale(1, 1), SliceScale = TH / ts[2] }) -- (its slanted ends stay put as it widens)
 local row = T.new("Frame", { Name = "Row", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, TH - 4), ZIndex = 2 }, hold)
 T.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 16) }, row)
-T.new("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, 46) }, row)
+T.new("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, if phone then 46 else 46 + 40) }, row) -- (the 40 off the screen's edge on a computer)
 
 -- a counter. coins: the whole thing is one button (the shop's COINS page), a touch bigger under the pointer, with the
 -- "+" (main, 3 Dec: a + only on what it buys, as in the owner's reference); tickets come from quests and the Crate, so

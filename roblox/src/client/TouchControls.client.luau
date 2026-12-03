@@ -15,8 +15,8 @@
 --   * auto fire (autofire.js, rules kept): pulls the same trigger as FIRE when the crosshair is on an enemy in range and
 --     in plain sight, after a short human-ish delay; never through walls, never a friend, snipers only when scoped in.
 --     your thumb on FIRE always wins.
---   * settings: the settings page's TOUCH rows (Settings.luau: touch.sens, touch.size, touch.alpha, touch.aimToggle,
---     touch.autofire, touch.lefty), saved per player there.
+--   * settings: the settings page's MOBILE rows (Settings.luau: touch.assisted, touch.sens, touch.size, touch.alpha,
+--     touch.aimToggle, touch.lefty), saved per player there.
 --   * the hub: no weapons, so the fight buttons go and the PLAY / PARTY / PROFILE / SHOP / LOADOUT stack moves to the
 --     right (the left is the stick's).
 --   * the layout is the player's (18 Nov, TouchLayout.luau + the editor TouchEdit.client, opened from Settings): every
@@ -64,11 +64,12 @@ local function tablet(): boolean local v = viewport(); return math.min(v.X, v.Y)
 -- the settings live in the settings page's store (Settings.luau, saved per player by SettingsServer; its TOUCH rows):
 --   touch.sens   look speed            touch.size   button size, times the device's own (1, or 1.2 on a tablet: web)
 --   touch.alpha  button opacity        touch.aimToggle  AIM is a tap toggle (holding a button while steering is a
---   touch.autofire  auto fire          hand cramp)     touch.lefty  the stick on the right, the buttons on the left
+--   touch.assisted  ASSISTED MODE: auto fire + GRAPPLE on the big button (off: classic FIRE)   hand cramp)
+--   touch.lefty  the stick on the right, the buttons on the left
 --   touch.assist aim assist strength (0 = off; aimassist.js)
 -- (until Settings.luau is in the place, the web's defaults below hold)
 local DEF: { [string]: any } = { ["touch.sens"] = 1, ["touch.alpha"] = 0.75, ["touch.aimToggle"] = true,
-	["touch.autofire"] = true, ["touch.lefty"] = false, ["touch.size"] = 1, ["touch.assist"] = 1 }
+	["touch.assisted"] = true, ["touch.lefty"] = false, ["touch.size"] = 1, ["touch.assist"] = 1 }
 local SettingsMod: any = nil
 local function findSettings()
 	if SettingsMod then return end
@@ -89,7 +90,7 @@ local function set(k: string, v: any)
 	if SettingsMod and type(SettingsMod.set) == "function" then pcall(SettingsMod.set, k, v) else DEF[k] = v end
 end
 -- what this frame uses (read from the store every frame; a change shows at once)
-local S = { sens = 1, size = if tablet() then 1.2 else 1, alpha = 0.75, aim = true, auto = true, lefty = false, assist = 1 }
+local S = { sens = 1, size = if tablet() then 1.2 else 1, alpha = 0.75, aim = true, auto = true, lefty = false, assist = 1, assisted = true }
 local function readSettings(): boolean
 	findSettings()
 	local sens = tonumber(get("touch.sens")) or 1
@@ -99,7 +100,13 @@ local function readSettings(): boolean
 	local changed = size ~= S.size or alpha ~= S.alpha or lefty ~= S.lefty
 	S.sens, S.size, S.alpha, S.lefty = math.clamp(sens, 0.1, 5), size, alpha, lefty
 	S.aim = get("touch.aimToggle") ~= false
-	S.auto = get("touch.autofire") ~= false
+	-- (3 Dec 2026, the owner's ASSISTED MODE, touch.assisted: on, auto fire and GRAPPLE in FIRE's big spot (TL.assisted);
+	-- off, the classic buttons and no auto fire. touch.autofire is no longer read)
+	local assisted = get("touch.assisted") ~= false
+	if assisted ~= S.assisted then changed = true end
+	S.assisted = assisted
+	TL.assisted = assisted
+	S.auto = assisted
 	S.assist = math.clamp(tonumber(get("touch.assist")) or 1, 0, 1.5)
 	return changed
 end
@@ -367,18 +374,17 @@ end
 
 local function applyLook()
 	if not built then return end
-	for _, b in BTNS do style(b.face, b.lit, b.act == "fire", b.rec.a) end
+	for _, b in BTNS do style(b.face, b.lit, b.act == (if S.assisted then "hook" else "fire"), b.rec.a) end -- (3 Dec: the big thumb button's rim: GRAPPLE in assisted mode)
 	for _, p in pills do style(p.face, p.lit, nil, if p.rec then p.rec.a else 1) end
-	if pills.auto then pills.auto.face.Text = if S.auto then "AUTO ON" else "AUTO OFF" end -- (27 Nov: its state in words; the glyph says it's fire)
+	if pills.auto then pills.auto.face.Text = if S.assisted then "ASSIST ON" else "ASSIST OFF" end -- (3 Dec: ASSISTED MODE, the setting's own words)
 end
 
 -- the top row's buttons
 local function pillPress(id: string)
 	if not active then return end
 	if id == "auto" then
-		S.auto = not S.auto
-		set("touch.autofire", S.auto)
-		if not S.auto then autoReset() end
+		set("touch.assisted", not S.assisted) -- (3 Dec 2026: the top row's ASSIST pill flips ASSISTED MODE; readSettings applies it)
+		if S.assisted then autoReset() end
 	elseif id == "emote" then
 		Keys.tap(Enum.KeyCode.T) -- (the emote wheel's key: FlairClient opens its touch wheel for a touch press)
 	elseif id == "board" then
@@ -839,7 +845,7 @@ local function autoFrame(now: number)
 	if valid then
 		if not A.on then -- a fresh target: a blink before the first shot
 			A.on = true
-			if now - A.seenAt > 0.3 then A.since = now; A.react = 0.12 + math.random() * 0.14 end
+			if now - A.seenAt > 0.3 then A.since = now; A.react = 0.1 + math.random() * 0.05 end -- (3 Dec, main: ~0.1-0.15 s, not instant)
 		end
 		A.seenAt = now
 	elseif A.on and now - A.seenAt > (rule.grace or 0) then
@@ -1081,6 +1087,7 @@ RunService.Heartbeat:Connect(function()
 	for _, b in BTNS do
 		local A = b.A
 		local vis = (fight or not A.fight) and not watching and not b.rec.hid and (not A.q or kat or scy) and (not A.body or onBody) and (not A.rope or onRope) and (not A.lock or lockOn or hunt) and (not A.melee or swung)
+			and not (b.act == "fire" and S.assisted) -- (3 Dec 2026, ASSISTED MODE: auto fire does the shooting; FIRE is back with it off)
 			and (not A.zm or (me:GetAttribute("ZmOn") == true and not onRope)) -- (the flashlight: ZOMBIES, not mid-rope)
 			and not (hunt and b.act == "yank") and TL.huntShows(b.rec, hider)
 		if b.face.Visible ~= vis then b.face.Visible = vis end
@@ -1097,7 +1104,7 @@ RunService.Heartbeat:Connect(function()
 			if b.face.Text ~= word then b.face.Text = word end
 		end
 		local lit = (b.act == "aim" and aimOn) or (b.act == "wave" and kat and edgeFull) or (b.act == "light" and me:GetAttribute("ZmLight") == true)
-		if lit ~= b.lit or b.face.BackgroundColor3 ~= (if lit then T.ACCENT else T.BG) then b.lit = lit; style(b.face, lit, b.act == "fire", b.rec.a) end
+		if lit ~= b.lit or b.face.BackgroundColor3 ~= (if lit then T.ACCENT else T.BG) then b.lit = lit; style(b.face, lit, b.act == (if S.assisted then "hook" else "fire"), b.rec.a) end
 	end
 	for id, p in pills do
 		local hid = p.rec ~= nil and p.rec.hid
@@ -1214,7 +1221,7 @@ me:GetAttributeChangedSignal("TouchTest"):Connect(function()
 	elseif cmd == "item" then itemPress(a == "down")
 	elseif cmd == "ammo" then Keys.tap(Enum.KeyCode.R)
 	elseif cmd == "swipe" then swipeWeapon(if tonumber(a) == -1 then -1 else 1)
-	elseif cmd == "auto" then S.auto = a ~= "off"; set("touch.autofire", S.auto); autoReset()
+	elseif cmd == "auto" or cmd == "assisted" then set("touch.assisted", a ~= "off"); autoReset() -- (3 Dec: ASSISTED MODE; the next frame's readSettings applies it, pill words too)
 	elseif cmd == "settings" then releaseAll(); Keys.tap(Enum.KeyCode.P)
 	elseif cmd == "pill" then pillPress(a or "")
 	elseif cmd == "assist" then set("touch.assist", tonumber(a) or 1)
@@ -1225,7 +1232,7 @@ me:GetAttributeChangedSignal("TouchTest"):Connect(function()
 	elseif cmd == "state" then
 		local cam = workspace.CurrentCamera
 		me:SetAttribute("TouchState", HttpService:JSONEncode({
-			active = active, shown = built and gui.Enabled, aim = aimOn, auto = S.auto, autoHolding = A.holding, autoOn = A.on,
+			active = active, shown = built and gui.Enabled, aim = aimOn, auto = S.auto, assisted = S.assisted, autoHolding = A.holding, autoOn = A.on,
 			held = heldWeapon(), prev = swapHist.prev, sens = S.sens, size = S.size, alpha = S.alpha, aimToggle = S.aim,
 			move = { mv.f, mv.b, mv.l, mv.r, mv.sprint }, controls = controls ~= nil, camInput = cameraInput ~= nil,
 			touchCtl = GuiService.TouchControlsEnabled, look = cam and { cam.CFrame.LookVector.X, cam.CFrame.LookVector.Y, cam.CFrame.LookVector.Z },

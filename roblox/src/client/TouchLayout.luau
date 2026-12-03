@@ -79,7 +79,7 @@ TL.ITEMS = {
 	{ id = "hunt_push", kind = "btn", act = "hunt_push", x = 114, y = 184, d = 56, fixed = true },
 	{ id = "hunt_super", kind = "btn", act = "hunt_super", x = 238, y = 230, d = 52, fixed = true },
 	{ id = "settings", kind = "pill", label = "SETTINGS", w = 34, keep = true }, -- (27 Nov, ui-mocks: a gear alone (TouchGlyphs), clear of the score)
-	{ id = "auto", kind = "pill", label = "AUTO", w = 88 }, -- (27 Nov, ui-mocks: the fire glyph and AUTO ON / OFF)
+	{ id = "auto", kind = "pill", label = "ASSIST", w = 104 }, -- (3 Dec 2026: ASSIST ON / OFF, the ASSISTED MODE setting; the id stays "auto" so saved layouts keep their place)
 	{ id = "emote", kind = "pill", label = "EMOTE", w = 76 },
 	{ id = "board", kind = "pill", label = "SCORES", w = 84 }, -- (21 Nov 2026: the match scoreboard, in a match only: Scoreboard.client)
 	{ id = "stick", kind = "stick", act = "float", keep = true },
@@ -94,8 +94,26 @@ TL.ALPHA_MIN = 0.2
 local byId: { [string]: any } = {}
 for _, b in TL.ITEMS do byId[b.id] = b end
 TL.byId = byId
+-- ASSISTED MODE (3 Dec 2026, the owner: "how about for mobile the fire button is replaced with grapple and auto shoot is
+-- on by default?" then "have a way to enable different version of play that can be called assisted mode, you can turn
+-- it on in settings under mobile section"): the setting touch.assisted. on, GRAPPLE takes FIRE's big thumb spot and
+-- FIRE goes (auto fire shoots: TouchControls); off, the classic layout. TouchControls sets TL.assisted from the setting,
+-- and the editor reads the same. a button the player moved keeps its own place either way
+TL.assisted = false
+TL.ASSISTED = { hook = { x = 106, y = 98, d = 84 } } :: { [string]: { [string]: number } }
+local assistedById: { [string]: any } = {}
 function TL.base(id: string): any
-	return byId[id] or { id = id, kind = "btn", act = "jump", d = TL.EXTRA_D, extra = true }
+	local b = byId[id]
+	if b and TL.assisted and TL.ASSISTED[id] then
+		local c = assistedById[id]
+		if not c then
+			c = table.clone(b)
+			for k, v in TL.ASSISTED[id] do c[k] = v end
+			assistedById[id] = c
+		end
+		return c
+	end
+	return b or { id = id, kind = "btn", act = "jump", d = TL.EXTRA_D, extra = true }
 end
 
 -- ------------------------------------------------------------------ one layout: a list of records

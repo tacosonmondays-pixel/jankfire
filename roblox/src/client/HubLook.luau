@@ -13,11 +13,11 @@ local L = {}
 
 -- (filled in after the upload; "" = not uploaded yet)
 L.IMG = {
-	atlas = "rbxassetid://133547433258159", -- (3 Dec 2026: the counters' disc and + squares, the tuck icons, KitStyle's gloss and see-through; was 76951700604867)
-	bar = "rbxassetid://92081860580532", -- (3 Dec 2026: the count bars, see-through; was 82893660756685)
+	atlas = "rbxassetid://93180605535102", -- (3 Dec 2026: + the selection ring; the dark plates 62% opaque, the owner's "more transparent"; was 109155791530564)
+	bar = "rbxassetid://73995473408832", -- (3 Dec 2026: the count bars, 62% opaque; was 92081860580532)
 	xp_track = "rbxassetid://136682592897024",
 	xp_fill = "rbxassetid://107402431405829",
-	trap = "rbxassetid://115387970725124", -- (3 Dec 2026: the top bar's soft rounded trapezoid, see-through; was 112689760471826)
+	trap = "rbxassetid://75548905355527", -- (3 Dec 2026: the top bar's soft rounded trapezoid, 70% opaque; was 121506694930819)
 } :: { [string]: string }
 
 -- the atlas map (hub_kit_atlas.py prints it): x, y, w, h. each icon is cut to its own edges, so a box with ScaleType Fit
@@ -30,7 +30,9 @@ L.CELLS = {
 	-- (3 Dec 2026: the counters' disc, the "+" squares, THE HOUSE's tuck button icons)
 	disc = { 756, 588, 128, 128 }, sq_purple = { 886, 588, 96, 96 }, sq_green = { 0, 718, 96, 96 },
 	grid = { 98, 718, 128, 118 }, close = { 228, 718, 128, 126 },
+	outline = { 358, 718, 352, 288 }, -- (the plates' selection ring: 16 px of room round a 320 x 256 plate)
 } :: { [string]: { number } }
+L.OUTLINE = Vector2.new(352 / 320, 288 / 256)
 -- the top bar's "+" square: the kit's purple (our accent), or "sq_green" (the colour in the owner's Rivals reference)
 L.PLUS = "sq_purple"
 -- (plate_play is the purple plate with its glow: 36 px of glow round a 320 x 256 plate; shine is the plate's shape in
@@ -123,8 +125,11 @@ end
 function L.badge(parent: Instance, size: number, props: { [string]: any }?): Frame
 	local f = Instance.new("Frame")
 	f.Name = "Badge"
-	f.BackgroundColor3 = Color3.fromRGB(240, 74, 98)
+	f.BackgroundColor3 = Color3.new(1, 1, 1)
 	f.BorderSizePixel = 0
+	-- (3 Dec 2026, the owner's gloss rule, live critic: the flat coral broke it) lighter at the top, darker at the bottom
+	local gr = Instance.new("UIGradient"); gr.Rotation = 90
+	gr.Color = ColorSequence.new(Color3.fromRGB(255, 128, 140), Color3.fromRGB(201, 48, 62)); gr.Parent = f
 	f.Size = UDim2.fromOffset(size, size)
 	f.Visible = false
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = f

@@ -675,19 +675,20 @@ tabs = {
 			if lf and me:GetAttribute("LootShowOpenings") == false then pcall(function() lf:InvokeServer("setting", "showOpenings", true) end) end
 		end)
 	end },
-	{ id = "touch", title = "TOUCH", reset = { "touch." }, visible = function()
+	{ id = "touch", title = "MOBILE", reset = { "touch." }, visible = function() -- (3 Dec 2026, the owner: "under mobile section"; the id stays "touch")
 		-- (TouchOn: TouchControls has the phone layout up, its StarterPlayer TouchForce test included, so the tab and the
 		-- buttons always agree)
 		return UIS.TouchEnabled or me:GetAttribute("TouchOn") == true or me:GetAttribute("TouchForce") == true
 			or me:GetAttribute("SettingsAllTabs") == true
 	end, build = function()
+		-- (3 Dec 2026, the owner: "a way to enable different version of play that can be called assisted mode")
+		switch({ key = "touch.assisted", label = "ASSISTED MODE", sub = "auto fire on, GRAPPLE on the big button" })
 		UI.touchEditRow()
 		slider({ key = "touch.sens", label = "TOUCH SENSITIVITY", min = 0.3, max = 3, step = 0.05, fmt = times })
 		slider({ key = "touch.size", label = "BUTTON SIZE", sub = "on top of the device's own size", min = 0.7, max = 1.4, step = 0.05, fmt = pct, scale = 100 })
 		slider({ key = "touch.assist", label = "AIM ASSIST", min = 0, max = 1.5, step = 0.05,
 			fmt = function(v) return if v <= 0 then "OFF" else ("%.2fx"):format(v) end })
 		slider({ key = "touch.alpha", label = "BUTTON OPACITY", min = 0.2, max = 1, step = 0.05, fmt = pct, scale = 100 })
-		switch({ key = "touch.autofire", label = "AUTO FIRE", sub = "shoots when the crosshair is on someone" })
 		switch({ key = "touch.aimToggle", label = "TOGGLE AIM DOWN SIGHTS", sub = "off: hold to aim" })
 		switch({ key = "touch.lefty", label = "LEFT-HANDED LAYOUT" })
 		for _, def in Settings.extra.touch or {} do

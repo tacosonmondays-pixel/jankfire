@@ -43,7 +43,7 @@ Settings.DEFAULTS = {
 	-- touch (the web game's touch settings and defaults)
 	-- (TouchControls reads them: touch.size multiplies the size that suits the device, x1.2 on a tablet; touch.assist
 	-- is the web game's aim help, 0 = off)
-	["touch.sens"] = 1, ["touch.size"] = 1, ["touch.alpha"] = 0.75, ["touch.assist"] = 1, ["touch.autofire"] = true,
+	["touch.sens"] = 1, ["touch.size"] = 1, ["touch.alpha"] = 0.75, ["touch.assist"] = 1, ["touch.autofire"] = true, ["touch.assisted"] = true, -- (touch.assisted: ASSISTED MODE, the owner 3 Dec; the one constant to flip)
 	["touch.lefty"] = false, ["touch.aimToggle"] = true,
 	-- controller (the CONTROLLER tab; PadLook.client turns the view, Binds reads the hold / toggles; CONTROLLER.md):
 	-- look speed and its aim and up-down parts, the right stick's inner deadzone and the outer one (from the edge), the
