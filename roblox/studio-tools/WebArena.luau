@@ -34,7 +34,7 @@ W.ASSETS = { Crate = 89096180387869, Platform = 96303120157194, Bazaar = 1119400
 -- patch kits (W.swap) that W.import lays over the whole kit, in order, so a re-import keeps them (27 Nov 2026, the
 -- vehicles pass: the web game's own vehicles, tools/roblox/vehicle_port.py; each map's builder makes them as it is)
 W.PATCHES = {
-	Forest = { 105023242305646 }, -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
+	Forest = { 72657617402178 }, -- (3 Dec: the car at its own proportions, CAR_SCALE 1.0, no squash; 29 Nov bake 105023242305646) -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
 	Platform = { 110309237312393 }, -- pf_quarters, pf_boats: the lifeboats in Rivals' toy dress (toy_vehicles.lifeboat, 29 Nov) on chunky davits (the web lifeboat r2 100377921529718, r1 71711339249899)
 	DesertV2 = { 131152164118424 }, -- ds_wagon: the broken wagons in toy dress (toy_vehicles.wagon, a wheel off; 29 Nov; the web open wagon r2 120441289375542, r1 118677748712819)
 	BazaarV2 = { 88292214748463 }, -- bz_wagon: the courtyard wagons in toy dress, loaded (toy_vehicles.wagon; 29 Nov; the web open wagon r2 107827818631540, r1 90333922226970)
