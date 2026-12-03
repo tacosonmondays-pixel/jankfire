@@ -26,63 +26,24 @@ reset()
 # ------------------------------------------------------------------ pg_shaft (playground_props: one extruded section)
 playground_props.shaft(); keep('pg_shaft')
 
-# ------------------------------------------------------------------ pg_collar / pg_footing
-soft('plastic', PALE, 17.6, 17.6, 2.4, 0, 0, 1.2, 2.0, pick='up', segs=3, small=0.25)
-keep('pg_collar')
-soft('concrete', MIDC, 22.0, 22.0, 4.0, 0, 0, 2.0, 2.4, pick='up', segs=3, small=0.3)
-soft('plastic', PALE, 19.0, 19.0, 2.0, 0, 0, 5.0, 2.0, pick='up', segs=3, small=0.25)
-keep('pg_footing')
+# ------------------------------------------------------------------ pg_collar / pg_footing (playground_props: drawn at size; one sloped plinth)
+playground_props.collar(); keep('pg_collar')
+playground_props.footing(); keep('pg_footing')
 
-# ------------------------------------------------------------------ decks
-def deck(w, d, taper=0.0, body_top=4.7):
-    soft('plastic', PALE, w, d, 2.0, 0, 0, 7.0, 2.0, pick='up', segs=3, small=0.18)             # the top plate
-    bx('plastic', TOP, w - 4.0, d - 4.0, 0.1, 0, 0, 7.98, 0.0)                                 # its dark tread
-    bx('plastic', DARK, w - 1.6, d - 1.6, 1.3, 0, 0, 5.35, 0.0)                                # the shadow gap under it
-    bx('neon', AMBERGLOW, w - 1.1, d - 1.1, 0.6, 0, 0, 5.6, 0.08)                            # the lit edge in the gap
-    soft('concrete', MIDC, w - 0.7, d - 0.7, body_top + 5.0, 0, 0, (body_top - 5.0) / 2, 1.6, pick='up', segs=3, small=0.2)
-    soft('concrete', RIB, w - 3.4 - taper, d - 3.4 - taper, 3.0, 0, 0, -6.5, 1.2, pick='up', segs=2, small=0.3)
-
+# ------------------------------------------------------------------ decks and the stone (playground_props, prop audit batch 3: one concrete body,
+# a pale walking inlay, a lit slot let into each side; the stone a small deck on a shallow toe-kick)
 for name, (w, d) in (('A', (64, 64)), ('B', (64, 48)), ('C', (48, 48)), ('D', (48, 32)), ('E', (64, 32)), ('F', (64, 16)), ('G', (32, 48))):
-    deck(w, d)
+    playground_props.deck(w, d)
     keep('pg_deck' + name)
-
-# ------------------------------------------------------------------ pg_stone: a deck in small, its body leaning in
-soft('plastic', PALE, 16.0, 16.0, 2.0, 0, 0, 7.0, 2.0, pick='up', segs=3, small=0.18)
-bx('plastic', TOP, 12.0, 12.0, 0.1, 0, 0, 7.98, 0.0)
-bx('plastic', DARK, 14.4, 14.4, 1.3, 0, 0, 5.35, 0.0)
-bx('neon', AMBERGLOW, 14.9, 14.9, 0.6, 0, 0, 5.6, 0.08)
-R = 15.3 / math.sqrt(2)
-lathe('concrete', MIDC, [(R * 0.86, -8.0), (R * 0.92, -6.5), (R, -2.0), (R, 4.7)], RZ(math.pi / 4), segs=4, bevel=0.5)
-keep('pg_stone')
+playground_props.stone(); keep('pg_stone')
 
 # ------------------------------------------------------------------ pg_pod (playground_props: the band let in, portholes recessed)
 playground_props.pod(); keep('pg_pod')
 
-# ------------------------------------------------------------------ pg_masthead: the floodlight on a mast's top
-soft('plastic', PALE, 17.6, 17.6, 2.4, 0, 0, 1.2, 2.0, pick='up', segs=3, small=0.25)
-soft('plastic', GRAPH, 17.0, 17.0, 9.0, 0, 0, 6.9, 2.0, pick='up', segs=3, small=0.25)
-for a in range(4):
-    M = RZ(a * math.pi / 2)
-    soft('neon', WARM, 11.0, 0.5, 5.4, 0, -8.42, 6.9, 0.2, pick='y', segs=2, small=0.0, M=M)
-    bx('plastic', DARK, 12.2, 0.4, 6.6, 0, -8.36, 6.9, 0.1, M=M)
-soft('plastic', PALE, 18.6, 18.6, 1.4, 0, 0, 12.1, 2.2, pick='up', segs=3, small=0.25)
-cy('plastic', GRAPH, 0.8, 10.0, 0, 0, 17.8, segs=10, bevel=0.1)
-cy('plastic', PALE, 1.5, 0.6, 0, 0, 13.1, segs=12, bevel=0.15)
-ball('neon', AMBERGLOW, 1.3, 0, 0, 23.6)
-keep('pg_masthead')
-
-# ------------------------------------------------------------------ pg_chevron: paint on a deck, pointing -Y
-pts = [(-4.5, 1.0), (0.0, -3.5), (4.5, 1.0), (4.5, 3.5), (0.0, -1.0), (-4.5, 3.5)]
-bm = bmesh.new()
-lo_ = [bm.verts.new((u, v, 0.0)) for u, v in pts]
-hi_ = [bm.verts.new((u, v, 0.12)) for u, v in pts]
-bm.faces.new(hi_); bm.faces.new(lo_[::-1])
-for i in range(6):
-    j = (i + 1) % 6
-    bm.faces.new((lo_[i], lo_[j], hi_[j], hi_[i]))
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-_emit('plastic_' + AMBER, bm, I4)
-keep('pg_chevron')
+# ------------------------------------------------------------------ pg_masthead, pg_chevron (playground_props: one housing with recessed lamps and
+# a thick mast; the arrow one flat body)
+playground_props.masthead(); keep('pg_masthead')
+playground_props.chevron(); keep('pg_chevron')
 
 # ------------------------------------------------------------------ pg_gantry (playground_props: one frame)
 playground_props.gantry(); keep('pg_gantry')

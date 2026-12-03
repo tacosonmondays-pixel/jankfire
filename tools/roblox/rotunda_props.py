@@ -36,31 +36,10 @@ ring_props.tyres(); keep('rk_tyres')
 # ------------------------------------------------------------------ rk_coffeetable (ring_props: one timber body)
 ring_props.coffeetable(); keep('rk_coffeetable')
 
-# ------------------------------------------------------------------ rk_lockers: three lockers on a plinth
-soft('plastic', SLATE, 6.4, 2.0, 7.0, 0, 0, 0.6 + 3.5, 0.3, pick='all', segs=3, small=0.0)
-soft('plastic', DARK, 6.2, 1.8, 0.6, 0, 0.05, 0.3, 0.15, pick='all', segs=2, small=0.0)
-soft('plastic', SLATE2, 6.6, 2.2, 0.35, 0, 0, 7.72, 0.15, pick='all', segs=2, small=0.0)  # (its top above the body's: no shared plane)
-for i in range(3):
-    x = -2.05 + 2.05 * i
-    soft('plastic', CREAM, 1.8, 0.2, 6.3, x, -1.02, 0.6 + 3.35, 0.12, pick='all', segs=2, small=0.0)
-    for k in range(3):                                                                   # vents near the top
-        soft('plastic', DARK, 1.0, 0.12, 0.16, x, -1.14, 5.9 + 0.32 * k, 0.06, pick='all', segs=2, small=0.0)
-    soft('plastic', SLATE2, 0.18, 0.2, 0.9, x + 0.6, -1.18, 3.9, 0.08, pick='all', segs=2, small=0.0)  # the handle
-keep('rk_lockers')
-
-# ------------------------------------------------------------------ rk_dumbbells: a low rack, three pairs on it
-for sx in (-1, 1):
-    soft('plastic', SLATE, 0.5, 1.8, 1.9, sx * 2.15, 0, 0.95, 0.2, pick='all', segs=2, small=0.0)
-for z, y in ((1.25, -0.42), (1.6, 0.42)):                                                # two rails, the back one higher
-    soft('plastic', DARK, 4.4, 0.42, 0.22, 0, y, z, 0.1, pick='all', segs=2, small=0.0)
-for i in range(3):
-    x = -1.35 + 1.35 * i
-    for y, z in ((-0.42, 1.25), (0.42, 1.6)):
-        cy('plastic', HUB, 0.12, 0.7, x, y, z + 0.4, axis='x', segs=12, bevel=0.02)
-        r = 0.3 + 0.06 * i
-        for s in (-1, 1):
-            cy('plastic', IRON, r, 0.26, x + s * 0.42, y, z + 0.4, axis='x', segs=24, bevel=0.07)
-keep('rk_dumbbells')
+# ------------------------------------------------------------------ rk_lockers, rk_dumbbells (ring_props, prop audit batch 3: one carcass with
+# the doors let in, the cap within its width; a rounded rack with U trays the dumbbells rest on)
+ring_props.lockers(); keep('rk_lockers')
+ring_props.dumbbells(); keep('rk_dumbbells')
 
 # ------------------------------------------------------------------ rk_bench, rk_benchLong (ring_props: tapered posts; the long one drawn
 # natively for the Grand, which stretched the short one 1.6 times)

@@ -111,9 +111,115 @@ def gantry():
         F.fuse('plastic', PALE, [F.box(sx - 1.0, -1.0, 0.0, sx + 1.0, 1.0, 0.85)], bevel=0.25, segs=2)
     F.emit_all('neon', WARM, [F.box(-10.75, -0.65, 13.22, 10.75, 0.65, 13.3)])
 
+# ---------------------------------------------------------------- batch 3 (3 Dec): footing, decks, stone, masthead, chevron
+def footing():
+    """pg_footing, 22 x 22 x 6: ONE concrete plinth, the 22 foot chamfering straight into its 19 top (critic r1: no band,
+    no groove: it read as a slab on a base)"""
+    F.fuse('concrete', MIDC, [F.sq_lathe([(0.0, 0.0), (11.0, 0.0), (11.0, 2.6), (9.5, 6.0), (0.0, 6.0)])], bevel=0.35, segs=3)   # (r2: one slope to the top)
+
+def _ring_cut(h, depth, z0, z1):
+    """a square ring cutter round a square body of half width h: takes depth off its faces between z0 and z1"""
+    bm = bmesh.new()
+    pts_o = [(-h - 1, -h - 1), (h + 1, -h - 1), (h + 1, h + 1), (-h - 1, h + 1)]
+    pts_i = [(-h + depth, -h + depth), (h - depth, -h + depth), (h - depth, h - depth), (-h + depth, h - depth)]
+    o0 = [bm.verts.new((x, y, z0)) for (x, y) in pts_o]; o1 = [bm.verts.new((x, y, z1)) for (x, y) in pts_o]
+    i0 = [bm.verts.new((x, y, z0)) for (x, y) in pts_i]; i1 = [bm.verts.new((x, y, z1)) for (x, y) in pts_i]
+    for k in range(4):
+        j = (k + 1) % 4
+        bm.faces.new((o0[k], o0[j], o1[j], o1[k])); bm.faces.new((i0[j], i0[k], i1[k], i1[j]))
+        bm.faces.new((o1[k], o1[j], i1[j], i1[k])); bm.faces.new((o0[j], o0[k], i0[k], i0[j]))
+    return F.bm_solid(bm)
+
+def deck(w, d, foot=1.7, kick=(-4.9, -5.0, -3.6)):
+    """pg_deckA..G (w x d, 16 thick, centred on z 0) and pg_stone (16 x 16): ONE concrete body (full size above, a
+    recessed foot below), its walking face a pale inlay with the dark tread inside, a lit amber slot let into each side
+    (old: a pale plate stacked on a body with a gold seam between, critic 6; the stone's body leaned in like a pot, 5)"""
+    hw, hd = w / 2, d / 2
+    k_top, t0, t1 = kick                                                               # (the foot's top, the taper's span)
+    body = [F.box(-hw, -hd, t1, hw, hd, 8.0),
+            _taper(hw, hd, foot, t0, t1),
+            F.box(-hw + foot, -hd + foot, -8.0, hw - foot, hd - foot, k_top)]
+    sl = 0.5
+    cuts = [F.box(-hw + 0.8, -hd + 0.8, 7.75, hw - 0.8, hd - 0.8, 9.0)]                     # the inlay's bed
+    for (L, ax, s) in ((w, 'x', -1), (w, 'x', 1), (d, 'y', -1), (d, 'y', 1)):
+        m = max(2.4, 0.2 * L)                                                          # (critic r1: shorter, clear of the corners)
+        if ax == 'x': cuts.append(F.box(-hw + m, s * hd - 0.4, 5.0, hw - m, s * hd + 0.4, 5.0 + sl))
+        else: cuts.append(F.box(s * hw - 0.4, -hd + m, 5.0, s * hw + 0.4, hd - m, 5.0 + sl))
+    F.carve('concrete', MIDC, body, cuts, bevel=0.5, segs=3, cut_bevel=0.04)
+    F.emit_all('plastic', PALE, [F.box(-hw + 0.84, -hd + 0.84, 7.77, hw - 0.84, hd - 0.84, 7.97, bevel=0.06, segs=2)])
+    F.emit_all('plastic', TOP, [F.box(-hw + 2.0, -hd + 2.0, 7.9, hw - 2.0, hd - 2.0, 7.99, bevel=0.03, segs=1)])
+    glow, back = [], []
+    for (L, ax, s) in ((w, 'x', -1), (w, 'x', 1), (d, 'y', -1), (d, 'y', 1)):
+        m = max(2.4, 0.2 * L) + 0.05
+        if ax == 'x':
+            glow.append(F.box(-hw + m, s * hd - s * 0.27 - 0.05, 5.07, hw - m, s * hd - s * 0.27 + 0.05, 5.43))
+            back.append(F.box(-hw + m, s * hd - s * 0.38 - 0.03, 5.03, hw - m, s * hd - s * 0.38 + 0.03, 5.47))
+        else:
+            glow.append(F.box(s * hw - s * 0.27 - 0.05, -hd + m, 5.07, s * hw - s * 0.27 + 0.05, hd - m, 5.43))
+            back.append(F.box(s * hw - s * 0.38 - 0.03, -hd + m, 5.03, s * hw - s * 0.38 + 0.03, hd - m, 5.47))
+    F.emit_all('neon', AMBERGLOW, glow)
+    F.emit_all('plastic', DARK, back)
+
+def _taper(hw, hd, foot, z0, z1):
+    """the chamfer from the deck's foot (inset by foot) at z0 up to its full size at z1"""
+    bm = bmesh.new()
+    lo = [bm.verts.new((sx * (hw - foot), sy * (hd - foot), z0)) for (sx, sy) in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    hi = [bm.verts.new((sx * hw, sy * hd, z1)) for (sx, sy) in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    bm.faces.new(list(reversed(lo))); bm.faces.new(hi)
+    for k in range(4):
+        j = (k + 1) % 4
+        bm.faces.new((lo[k], lo[j], hi[j], hi[k]))
+    return F.bm_solid(bm)
+
+def stone(): deck(16.0, 16.0, foot=0.7, kick=(-6.9, -7.0, -6.3))      # (critic r1: a shallow toe-kick, not a box on a box)
+
+def masthead():
+    """pg_masthead, 17.6 x 17.6 x 25 (stands on the mast's top): ONE graphite housing (a collar flaring into the lamp
+    box, the cap within its width), a floodlight on each face recessed into it as a grid of six lit cells, a thick mast
+    rising out of the roof through a blended collar to a pale cup holding the amber beacon (critic r1: no plank slats, no
+    pale seams, no thin pin)"""
+    hous = [F.sq_lathe([(0.0, 0.0), (8.8, 0.0), (8.8, 1.9), (8.5, 2.4), (8.5, 11.3), (8.8, 11.7), (8.8, 12.8), (0.0, 12.8)]),
+            F.lathe_solid([(0.0, 12.0), (3.0, 12.0), (2.4, 12.9), (1.8, 13.6), (1.5, 14.4), (1.4, 15.2), (1.4, 22.6), (0.0, 22.6)], segs=24)]
+    cuts = []
+    for a in range(4):
+        M = Matrix.Rotation(a * math.pi / 2, 4, 'Z')
+        cuts.append(F.box(-5.6, -9.5, 4.1, 5.6, -8.1, 9.7, M=M))
+    F.carve('plastic', GRAPH, hous, cuts, bevel=0.3, segs=3, cut_bevel=0.05)
+    for a in range(4):
+        M = Matrix.Rotation(a * math.pi / 2, 4, 'Z')
+        F.emit_all('plastic', DARK, [F.box(-5.55, -8.25, 4.15, 5.55, -8.12, 9.65, M=M)])
+        cells = []                                                                     # (r2: round lamps, not window panes)
+        for (cx, cz) in [(x, z) for x in (-3.6, 0.0, 3.6) for z in (5.65, 8.15)]:
+            cells.append(F.cyl(1.05, -8.3, -8.12, x=cx, segs=24, axis='y', M=M @ Matrix.Translation((0, 0, cz))))
+        F.emit_all('neon', WARM, cells)
+    F.fuse('plastic', PALE, [F.lathe_solid([(0.0, 22.3), (1.6, 22.3), (1.75, 22.9), (1.75, 23.2), (0.0, 23.2)], segs=24)], bevel=0.08, segs=2)
+    F.emit_all('neon', AMBERGLOW, [F.lathe_solid([(0.0, 23.0), (1.3, 23.15), (1.4, 23.8), (1.1, 24.6), (0.6, 24.95), (0.0, 25.0)], segs=24)])
+
+def _band_sq(h, z0, z1):
+    return F.sq_lathe([(0.0, z0), (h, z0), (h, z1), (0.0, z1)])
+
+def chevron():
+    """pg_chevron, 9 x 7 x 0.15: the painted arrow pointing -Y, ONE flat body with its caps triangulated by hand (two
+    convex arms; automatic fills bridged the notch), no bevel so the flat top shades flat, the arms equal"""
+    P = [(-4.5, 1.0), (0.0, -3.5), (4.5, 1.0), (4.5, 3.5), (0.0, -1.0), (-4.5, 3.5)]
+    tris = [(0, 1, 4), (0, 4, 5), (1, 2, 3), (1, 3, 4)]
+    bm = bmesh.new()
+    lo = [bm.verts.new((u, v, 0.0)) for (u, v) in P]
+    hi = [bm.verts.new((u, v, 0.15)) for (u, v) in P]
+    for (a_, b_, c_) in tris:
+        bm.faces.new((hi[a_], hi[b_], hi[c_])); bm.faces.new((lo[c_], lo[b_], lo[a_]))
+    for k in range(6):
+        j = (k + 1) % 6
+        bm.faces.new((lo[k], lo[j], hi[j], hi[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    from structkit import _emit
+    _emit('plastic_' + AMBER, bm, Matrix.Identity(4))
+
 BUILDS = (('pg_shaft', shaft), ('pg_shaftL', lambda: shaft(32.0, 16.0)), ('pg_shaftB', lambda: shaft(32.0, 32.0)),
           ('pg_collar', collar), ('pg_collarL', lambda: collar(32.0, 16.0)), ('pg_collarB', lambda: collar(32.0, 32.0)),
-          ('pg_pod', pod), ('pg_gantry', gantry))
+          ('pg_pod', pod), ('pg_gantry', gantry), ('pg_footing', footing), ('pg_stone', stone), ('pg_masthead', masthead),
+          ('pg_chevron', chevron)) + tuple(('pg_deck' + n, (lambda w=w, d=d: deck(w, d))) for n, (w, d) in
+          (('A', (64, 64)), ('B', (64, 48)), ('C', (48, 48)), ('D', (48, 32)), ('E', (64, 32)), ('F', (64, 16)), ('G', (32, 48))))
 
 if __name__ == '__main__':
     reset()

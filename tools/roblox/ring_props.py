@@ -149,8 +149,58 @@ def duckTrophy():
                                   egg((0.0, -0.74, 1.92), (0.19, 0.17, 0.07))])                   # the beak (60% of round 3's)
     F.emit_all('plastic', METAL, [F.lathe_solid([(0.0, 0.5), (0.5, 0.5), (0.47, 0.6), (0.26, 0.68), (0.18, 0.8), (0.2, 0.94), (0.3, 1.06), (0.0, 1.16)], segs=40)])   # the stem, flaring into the duck (no dish)
 
+def lockers():
+    """rk_lockers (batch 3; critic 7: the top cap overhung a little), 6.4 x 2.0 x 7.9: ONE slate carcass, its kick
+    recessed and its crown moulding run within the body's width (no overhang); three cream doors set into recesses, each
+    with three vent slots let in and a bar pull"""
+    body = [F.box(-3.2, -1.0, 0.0, 3.2, 1.0, 7.6),
+            F.prism_x([(-1.0, 7.6), (-1.0, 7.66), (-1.12, 7.72), (-1.12, 7.9), (1.0, 7.9), (1.0, 7.6)], -3.2, 3.2)]   # the crown, front only
+    cuts = [F.box(-3.4, -1.3, -1.0, 3.4, -0.85, 0.55)]                                          # the kick
+    doors = []
+    for i in range(3):
+        x = -2.1 + 2.1 * i
+        cuts.append(F.box(x - 0.92, -1.3, 0.75, x + 0.92, -0.88, 7.3))
+        doors.append(x)
+    F.carve('plastic', SLATE, body, cuts, bevel=0.14, segs=3, cut_bevel=0.03)
+    for x in doors:
+        door = F.box(x - 0.86, -0.97, 0.8, x + 0.86, -0.88, 7.25)
+        vents = [F.box(x - 0.5, -1.2, 5.9 + 0.32 * k - 0.07, x + 0.5, -0.93, 5.9 + 0.32 * k + 0.07) for k in range(3)]
+        F.carve('plastic', CREAM, [door], vents, bevel=0.04, segs=2, cut_bevel=0.015)
+        F.emit_all('plastic', DARK, [F.box(x - 0.48, -0.95, 5.9 + 0.32 * k - 0.05, x + 0.48, -0.9, 5.9 + 0.32 * k + 0.05, bevel=0.01, segs=1) for k in range(3)])
+        F.emit_all('plastic', SLATE2, [F.box(x + 0.52, -1.16, 3.45, x + 0.68, -0.9, 4.35, bevel=0.06, segs=2)])
+
+def _dumbbell(x, y, z, r, L=1.1):
+    """one dumbbell lying along x: two chamfered heads and the grip, one turned body (IRON), the grip's knurled sleeve"""
+    h = L / 2
+    prof = [(0.0, -h), (r * 0.78, -h), (r, -h + 0.06), (r, -h + 0.2), (r * 0.78, -h + 0.26), (0.13, -h + 0.26),
+            (0.11, -h + 0.32), (0.11, h - 0.32), (0.13, h - 0.26), (r * 0.78, h - 0.26), (r, h - 0.2), (r, h - 0.06),
+            (r * 0.78, h), (0.0, h)]
+    M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+    F.emit_all('plastic', IRON, [F.lathe_solid(prof, segs=28, M=M)])
+    F.emit_all('plastic', HUB, [F.cyl(0.125, -h + 0.36, h - 0.36, segs=16, M=M)])
+
+def dumbbells():
+    """rk_dumbbells (batch 3; critic 6: blobby end frames; r1: doorstop wedges, plates through the rails), 4.8 x 1.8 x
+    2.6: the rack one rounded slate body (two A-frame ends, two U-channel trays stepped, the back one higher), three
+    pairs of chamfered dumbbells resting on the trays' lips (their plates hang into the channel, clear of its floor)"""
+    fr = []
+    for sx in (-1, 1):
+        x0, x1 = (1.9, 2.4) if sx > 0 else (-2.4, -1.9)
+        fr.append(F.prism_x([(-0.9, 0.0), (0.9, 0.0), (0.9, 0.12), (0.7, 1.95), (-0.7, 1.95), (-0.9, 0.12)], x0, x1))
+    trays = ((-0.38, 1.3), (0.34, 1.65))
+    for (y, z) in trays:                                                         # U channels: lips at y +-0.26, floor 0.2 down
+        fr.append(F.prism_x([(y - 0.33, z - 0.32), (y + 0.33, z - 0.32), (y + 0.33, z), (y + 0.26, z), (y + 0.26, z - 0.2),
+                             (y - 0.26, z - 0.2), (y - 0.26, z), (y - 0.33, z)], -2.0, 2.0))
+    F.fuse('plastic', SLATE, fr, bevel=0.14, segs=3, angle=40)
+    for i in range(3):
+        x = -1.35 + 1.35 * i
+        r = 0.32 + 0.04 * i
+        for (y, z) in trays:
+            _dumbbell(x, y, z + math.sqrt(r * r - 0.26 * 0.26) + 0.02, r)
+
 BUILDS = (('rk_planter', planter), ('rk_tyres', tyres), ('rk_coffeetable', coffeetable), ('rk_bench', bench),
-          ('rk_benchLong', benchLong), ('rk_punchbag', punchbag), ('rk_duckTrophy', duckTrophy))
+          ('rk_benchLong', benchLong), ('rk_punchbag', punchbag), ('rk_duckTrophy', duckTrophy), ('rk_lockers', lockers),
+          ('rk_dumbbells', dumbbells))
 
 if __name__ == '__main__':
     reset()

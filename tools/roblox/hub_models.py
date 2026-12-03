@@ -46,34 +46,11 @@ def slot(x, y, z, h, w=1.0, face=-1):
     box('plastic', DARK, w + 1.0, 0.36, h + 1.4, x, y, z, bevel=0.12)
     box('neon', LENS, w, 0.36, h, x, y + face * 0.1, z, bevel=0.1)
 
-# ------------------------------------------------------------------ hb_pier (the wall is at y +1.6)
-reset()
-box('plastic', DARK, 6.2, 3.6, 3.0, 0, -0.2, 1.5, bevel=0.5)
-box('plastic', PALE, 4.2, 3.2, 42.4, 0, 0, 24.0, bevel=0.6)
-box('plastic', MID, 5.4, 3.5, 1.3, 0, -0.15, 18.7, bevel=0.3)          # a corbel under the balcony
-box('plastic', MID, 5.6, 3.5, 2.8, 0, -0.15, 46.6, bevel=0.6)          # the head
-slot(0, -1.6, 10.5, 8.6)
-slot(0, -1.6, 32.5, 8.6)
-flush('hb_pier')
-
-# ------------------------------------------------------------------ hb_portal (opening 14.2 x 16.9)
-reset()
-for s in (-1, 1):
-    box('plastic', PALE, 1.7, 3.2, 17.2, s * 7.95, 0, 8.6, bevel=0.45)
-    box('plastic', DARK, 2.3, 3.6, 1.0, s * 7.95, 0, 0.5, bevel=0.3)
-    box('plastic', PINK, 12.0, 0.2, 0.55, 0, s * 1.62, 18.3, bevel=0.08)   # the room's colour, both faces
-box('plastic', PALE, 17.6, 3.2, 2.7, 0, 0, 18.25, bevel=0.6)
-box('plastic', DARK, 9.6, 2.0, 0.4, 0, 0, 16.86, bevel=0.14)             # a light bar under the head
-box('neon', LENS, 8.6, 1.2, 0.2, 0, 0, 16.68, bevel=0.06)
-flush('hb_portal')
-
-# ------------------------------------------------------------------ hb_rail (stands on z 0, runs along X)
-reset()
-for x in (-4.3, 0, 4.3): box('plastic', DARK, 0.6, 0.6, 3.1, x, 0, 1.55, bevel=0.14)
-box('plastic', 'c4c8d4', 9.5, 0.8, 0.7, 0, 0, 3.05, bevel=0.24)
-box('plastic', MID, 9.0, 0.3, 1.7, 0, 0, 1.45, bevel=0.1)
-box('plastic', INK, 9.5, 0.4, 0.45, 0, 0, 0.23, bevel=0.08)
-flush('hb_rail')
+# ------------------------------------------------------------------ hb_pier, hb_portal, hb_rail (ring_lights, prop audit batch 3: the pier one pale
+# body with let-in bands, the portal one carved frame, the rail's ends flush with its end posts)
+reset(); ring_lights.pier(); flush('hb_pier')
+reset(); ring_lights.portal(); flush('hb_portal')
+reset(); ring_lights.rail(); flush('hb_rail')
 
 # ------------------------------------------------------------------ hb_ring (its top is z 0: the balcony floor level)
 reset()
