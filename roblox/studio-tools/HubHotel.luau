@@ -56,7 +56,7 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the walls (plaster): the ballroom's doors N; the gym's W; the bar's E; S: the armory's mouth and the service door
 	K.wall(FN, "Wall", -30, 30, 0, 28.4, -34, -32, PAL.wall, { NO or { -8, 8, 14 } }, PLASTER) -- (up to the ballroom's lid: it closes the vault's S end)
 	K.wall(FW, "Wall", -32, 32, 0, H + 1, -30, -28, PAL.wall, if LOBBY then {} else { { -4, 4, 10 } }, PLASTER) -- (west: its x runs north)
-	K.wall(FE, "Wall", -32, 32, 0, H + 1, -30, -28, PAL.wall, if LOBBY and not BAR then {} else { { 10, 18, 10 } }, PLASTER) -- (east: its x runs south)
+	K.wall(FE, "Wall", -32, 32, 0, H + 1, -30, -28, PAL.wall, if LOBBY and not BAR then { { -24, -8, 12 } } else { { 10, 18, 10 }, { -24, -8, 12 } }, PLASTER) -- (east: its x runs south) (29 Nov: the shop's room, z -24..-8, 12 high)
 	K.wall(FS, "Wall", -30, 30, 0, MZ, -34, -32, PAL.wall, if LOBBY then { { -26, -22, 8.5 } } else { { 16.5, 27.5, 11 }, { -26, -22, 8.5 } }, PLASTER) -- (south: its x runs west)
 	for _, s in { -1, 1 } do box(F0, "Shell", "Wall", s * 20, s * 30, MZ, H + 1, 32, 34, PAL.wall, PLASTER) end -- (VIP's front fills x -20..20)
 	box(F0, "Shell", "Roof", -29.95, 29.95, H, H + 0.95, -33.95, 33.95, PAL.soffit, PLASTER) -- (27 Nov, ZFight: inside the walls, under their tops)
@@ -137,10 +137,10 @@ function HH.build(K, parent, name, site, live, opts)
 	for i = 0, 7 do K.marker(F0, "HubSpawns", "Spawn", -3.6 + (i % 4) * 2.4, 0.1, -4.4 + math.floor(i / 4) * 2.4, 0) end
 	K.marker(F0, "HubArrive", "Arrive", 0, 0.1, -6.6, 0)
 
-	-- the fountain, the lobby's centre object (18 across, 10 high): still water on a flat disc (judge round 1: Terrain
-	-- water in a shallow basin meshed as a crumpled mound), an invisible kerb round its rim
-	put("ht_fountain", at(0, 0, -20))
-	cyl(F0, "Scenery", "Water", 0, 1.5, 1.62, -20, 14.0, "2f6a74", MAT.Glass, { tr = 0.15, ghost = true }) -- (brim-full, just under the rim's lip)
+	-- the fountain, the lobby's centre object (18 across, 10 high), an invisible kerb round its rim; its water (29 Nov, the
+	-- owner: "can this fountain be actual water, with water falling off the top of fountain like an actual fountain"):
+	-- HH.fountainWater (judge round 1 had already ruled out Terrain water: a shallow basin meshes as a crumpled mound)
+	HH.fountainWater(K, F0 * CFrame.new(0, 0, -20), put("ht_fountain", at(0, 0, -20)))
 	for i = 0, 15 do
 		local a = i * math.pi / 8
 		K.part("Shell", "FountainKerb", F0 * CFrame.new(math.cos(a) * 8.0, 0.9, -20 + math.sin(a) * 8.0) * CFrame.Angles(0, -a, 0), Vector3.new(2.0, 1.8, 3.6), PAL.stone, nil, { tr = 1, noshadow = true })
@@ -180,19 +180,8 @@ function HH.build(K, parent, name, site, live, opts)
 			K.light(box(FN, "Scenery", "SconceLight", x - 0.2, x + 0.2, MZ + 5.4, MZ + 5.6, -31.4, -31.0, PAL.lamp, nil, { ghost = true, tr = 1 }), 12, 0.6, PAL.lamp)
 		end
 	end
-	-- the walls' lower half: a panelled wood dado; sconces and room doors upstairs
-	-- (in FW a world z is local x -z, in FE it is +z; the walls' faces: N and S at local z -32, W and E at -28)
-	local function dadoRun(F, zf, x0, x1, skip)
-		for x = x0 + 4, x1 - 4, 8 do
-			local clear = true
-			for _, k in skip or {} do if x + 4 > k[1] and x - 4 < k[2] then clear = false end end
-			if clear then K.put(F, "ht_dado", at(x, 0, zf, 0)) end
-		end
-	end
-	dadoRun(FN, -32, -28, 28, if NO then { { NO[1] - (if PORTAL then 2.2 else 1), NO[2] + (if PORTAL then 2.2 else 1) } } else { { -10, 10 }, { -15.5, -11.7 }, { 11.7, 15.5 } })
-	dadoRun(FW, -28, -32, 32, { { -6, 6 }, { -22, -10 } })
-	dadoRun(FE, -28, -32, 32, { { 8, 22 }, { -24, -8 } })
-	dadoRun(FS, -32, -28, 28, { { 14.5, 29.5 }, { -28, -20 }, { -18, -6 }, { 4, 17 } })
+	-- the walls' lower half: a panelled wood dado (laid last, round everything: HH.skirt at the end); sconces and room
+	-- doors upstairs (in FW a world z is local x -z, in FE it is +z; the walls' faces: N and S at local z -32, W and E at -28)
 	for _, z in { -24, -8, 8, 24 } do -- (the rooms along the galleries)
 		-- (27 Nov, Clip v2: the doors' heads were 0.4 into the coffers' rim, which hangs to 22 over the galleries: 0.8 of
 		-- the kit's size, on the floor, so they stand clear under it)
@@ -244,27 +233,51 @@ function HH.build(K, parent, name, site, live, opts)
 		for _, dz in { -3.4, 3.4 } do put("ht_armchair", at(s * 21.2, 0, zc + dz, if s < 0 then -90 else 90), { solid = true }) end
 		palm(s * 16.3, -27.4) -- (27 Nov, Clip v2: the fronds were 1 into the N wall, then 0.8 into the bar side's pier)
 	end
-	K.holoLoadout(K.at(F0, -25, -29, 90))
-	K.bundles(K.at(F0, -23.6, -14.5, 90)) -- (26 Nov: a stud off the dado)
-	-- reception: the desk (the shop's counter), Looticus behind it, the SHOP word on the wall over it
-	put("ht_desk", at(24.0, 0, -16, -90), { solid = true })
-	local pp = box(F0, "Scenery", "ShopPromptPart", 22.4, 23.0, 3.9, 4.5, -16.5, -15.5, PAL.stone, nil, { ghost = true, tr = 1 })
-	local pr = Instance.new("ProximityPrompt")
-	pr.Name = "ShopCounterPrompt"; pr.ActionText = "Shop"; pr.ObjectText = "Reception"; pr.HoldDuration = 0; pr.MaxActivationDistance = 9
-	pr.KeyboardKeyCode = Enum.KeyCode.E; pr.GamepadKeyCode = Enum.KeyCode.ButtonX; pr.RequiresLineOfSight = false
-	pr:SetAttribute("ShopOpen", "tab:featured")
-	pr.Parent = pp
-	-- (round 3) the display wall behind reception (judge round 2: "nothing says what is sold"): pale panelling, four lit
-	-- cases above head height, a gun in each, the cases' backs glowing warm
-	box(F0, "Scenery", "ShopWall", 27.4, 28, 0, 12.8, -25.4, -6.6, PAL.ceil, PLASTER)
-	for i, wid in { "ar", "sniper", "shotgun", "smg" } do
-		local zc = -22 + (i - 1) * 4.4
-		box(F0, "Scenery", "CaseBack", 27.2, 27.4, 6.0, 11.0, zc - 1.8, zc + 1.8, "e8d6b6", MAT.Neon, { ghost = true, noshadow = true, tr = 0.72 })
-		box(F0, "Scenery", "CaseSill", 26.4, 27.4, 5.4, 6.0, zc - 2.2, zc + 2.2, PAL.wood, nil, { ghost = true })
-		box(F0, "Scenery", "CaseHead", 26.4, 27.4, 11.0, 11.6, zc - 2.2, zc + 2.2, PAL.wood, nil, { ghost = true })
-		for _, sz in { -1, 1 } do box(F0, "Scenery", "CaseSide", 26.4, 27.4, 5.4, 11.6, zc + sz * 1.8, zc + sz * 2.2, PAL.wood, nil, { ghost = true }) end
-		K.gun(F0, "JankfireWeapons", "w_" .. wid, 3.6, 26.9, 8.5, zc, -90, "Show_w_" .. wid)
-		K.light(box(F0, "Scenery", "CaseLight", 26.7, 27.1, 10.6, 10.8, zc - 0.2, zc + 0.2, PAL.lamp, nil, { ghost = true, tr = 1 }), 7, 0.8, PAL.lamp)
+	-- (29 Nov: the loadout's plinth out of the corner, the dado behind it; the bundles turned to face the room, the owner:
+	-- "the podiums with the bundles are facing the wrong way": their plates were between them and the wall; between the
+	-- piers, the arc tighter so its wings clear them)
+	K.holoLoadout(K.at(F0, -24.2, -28.2, 90))
+	K.bundles(K.at(F0, -25.0, -16, -90), nil, { gap = 4.4, wing = 1.0 })
+	-- THE SHOP (29 Nov, the owner in THE GRAND ROTUNDA: "the shop is too compact, can you pull the desk up or should it be
+	-- concave and push in? should there be an npc?"; main: concave, pushed back into the shop with floor in front of it,
+	-- a shopkeeper behind it whose prompt opens the shop): a room let into the E wall between the piers (z -24..-8, 12
+	-- high, under the mezzanine; its floor x 30..39.5), the counter a concave arc in it (the customers' face r 5 round
+	-- (27, -16), 120 degrees: 2 to 4.5 studs of floor in front of it), Looticus standing behind it for good (THE
+	-- REGULARS), the four lit cases on its back wall, the SHOP word on the mezzanine's front over its mouth
+	do
+		local X0, X1, Z0, Z1, SH = 30, 39.5, -24, -8, 12
+		box(F0, "Shell", "Floor", X0, X1, -1, 0, Z0, Z1, PAL.floor2)
+		box(F0, "Shell", "Wall", X0, X1 + 2, 0, SH, Z0 - 2, Z0, PAL.wall2, PLASTER)
+		box(F0, "Shell", "Wall", X0, X1 + 2, 0, SH, Z1, Z1 + 2, PAL.wall2, PLASTER)
+		box(F0, "Shell", "Wall", X1, X1 + 2, 0, SH, Z0, Z1, PAL.ceil, PLASTER) -- (the back wall pale: the cases on it)
+		box(F0, "Shell", "ShopLid", X0, X1 + 2, SH, SH + 1, Z0 - 2, Z1 + 2, PAL.soffit, PLASTER)
+		K.panel(F0, 34.0, SH, -16, 3, 9, { bright = 0.9, range = 20, lightHex = PAL.warm })
+		-- the counter: ten pieces round the arc, each a body, a dark kick, a raised panel on the customers' face and its top
+		local CX, CZ, RIN, ROUT, HALF, N = 27, -16, 5.0, 6.6, 60, 10
+		local half = math.rad(HALF / N)
+		for i = 0, N - 1 do
+			local th = math.rad(-HALF + (i + 0.5) * 2 * HALF / N)
+			local dir = Vector3.new(math.cos(th), 0, math.sin(th))
+			local function seg(folder, name, r0, r1, y0, y1, len, hex, m, o)
+				local c = Vector3.new(CX, (y0 + y1) / 2, CZ) + dir * ((r0 + r1) / 2)
+				return K.part(folder, name, F0 * CFrame.fromMatrix(c, Vector3.new(-dir.Z, 0, dir.X), Vector3.yAxis), Vector3.new(len, y1 - y0, r1 - r0), hex, m, o)
+			end
+			local len = 2 * ROUT * math.tan(half) + 0.02 -- (neighbours meet on the outside and overlap a little inside)
+			seg("Shell", "ShopCounter", RIN, ROUT, 0, 3.4, len, PAL.wood, MAT.Wood)
+			seg("Scenery", "ShopCounterKick", RIN - 0.06, ROUT - 0.02, 0, 0.35, len - 0.04, PAL.dark)
+			seg("Scenery", "ShopCounterPanel", RIN - 0.1, RIN, 0.9, 2.9, 2 * RIN * math.tan(half) - 0.28, PAL.wood2, MAT.Wood)
+			seg("Scenery", "ShopCounterTop", RIN - 0.25, ROUT + 0.1, 3.4, 3.7, 2 * (ROUT + 0.1) * math.tan(half) + 0.04, PAL.ceil, MARBLE)
+		end
+		-- the cases (round 3, judge round 2: "nothing says what is sold"), on the back wall over Looticus' head
+		for i, wid in { "ar", "sniper", "shotgun", "smg" } do
+			local zc = -16 + (i - 2.5) * 3.9
+			box(F0, "Scenery", "CaseBack", X1 - 0.2, X1, 6.0, 11.0, zc - 1.6, zc + 1.6, "e8d6b6", MAT.Neon, { ghost = true, noshadow = true, tr = 0.72 })
+			box(F0, "Scenery", "CaseSill", X1 - 1.0, X1, 5.4, 6.0, zc - 1.9, zc + 1.9, PAL.wood, nil, { ghost = true })
+			box(F0, "Scenery", "CaseHead", X1 - 1.0, X1, 11.0, 11.6, zc - 1.9, zc + 1.9, PAL.wood, nil, { ghost = true })
+			for _, sz in { -1, 1 } do box(F0, "Scenery", "CaseSide", X1 - 1.0, X1, 5.4, 11.6, zc + sz * 1.55, zc + sz * 1.9, PAL.wood, nil, { ghost = true }) end
+			K.gun(F0, "JankfireWeapons", "w_" .. wid, 3.0, X1 - 0.5, 8.5, zc, -90, "Show_w_" .. wid)
+			K.light(box(F0, "Scenery", "CaseLight", X1 - 0.7, X1 - 0.3, 10.6, 10.8, zc - 0.2, zc + 0.2, PAL.lamp, nil, { ghost = true, tr = 1 }), 7, 0.8, PAL.lamp)
+		end
 	end
 	-- (round 4) a display plinth in front of reception: the newest premium weapon turning on it, lit from above
 	cyl(F0, "Shell", "ShowPlinth", 16.5, 0, 3.2, -21.5, 3.6, PAL.stone)
@@ -281,7 +294,7 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the lifts (HUBS travel) on the S wall, a pair either side of the stair
 	put("ht_lift", at(12, 0, 32, 180))
 	put("ht_lift", at(-10.4, 0, 32, 180))
-	K.travelTerminal(K.at(F0, 12, 27.3, 0))
+	K.travelTerminal(K.at(F0, 18.85, 30.5, 0)) -- (29 Nov, the owner: "move the hubs panel its in front of the elevator doors": beside the lift's frame, against the wall; the zombies guide a step nearer his door)
 	K.wordSign(K.facing(12, 29.6, 0, -1), "Scenery", "LiftSign", 7.5, 1.6, 0, 10.9, 0, "HUBS", { accent = PAL.accent, bg = NAVY })
 
 	if not LOBBY then
@@ -504,16 +517,18 @@ function HH.build(K, parent, name, site, live, opts)
 	-- ============================================================== THE ARMORY (south-west) and THE SERVICE CORRIDOR (south-east)
 	if not LOBBY then K.armory(CFrame.new(-22, 0, 0) * CFrame.Angles(0, math.pi, 0), { d0 = 34, d1 = 80, w = 5.5, h = 12, door = "HotelToTraining" }) end
 	-- (the service corridor runs west behind the lobby's S wall: x 4..26, so its open front is all on that wall)
-	K.zombieRoom(CFrame.new(24, 0, 32) * CFrame.Angles(0, math.pi, 0), { x0 = -2, x1 = 20, d = 18, h = 11, door = 4, guideSide = 1 })
+	K.zombieRoom(CFrame.new(24, 0, 32) * CFrame.Angles(0, math.pi, 0), { x0 = -2, x1 = 20, d = 18, h = 11, door = 4, guideSide = 1, guideX = 3.1 })
 
 	-- ============================================================== VIP: the suite at the top of the stair
 	K.vip(CFrame.new(0, MZ, 32) * CFrame.Angles(0, math.pi, 0), { w = 12, d = 20, h = 11, front = 20, frontH = H - MZ })
 
 	-- ============================================================== THE REGULARS
-	-- Looticus: behind reception, on the W sofa, behind the bar
-	local LOOT = { { "stand", 26.8, 0, -16, 90 }, { "sit", -25.6, 1.3, 14.4, 90 }, { "sit", -25.6, 1.3, 17.6, 90 } } -- (26 Nov: none behind the bar: 1.1 between counter and shelves)
-	K.npc(F0, "Looticus", LOOT[1][2], LOOT[1][3], LOOT[1][4], LOOT[1][5])
-	for k, w in LOOT do K.npcPoint(F0, "Looticus", k, "spot", w[1], w[2], w[3], w[4], w[5]) end
+	-- Looticus: the shopkeeper, standing behind the shop's counter for good (29 Nov: main's call on the owner's "should there
+	-- be an npc?"; no more puffing off to the sofas). His own regular, his place's overrides only: standing (Dune's
+	-- mocap idle, his own stretch now and then), no moves, his Shop prompt on the shop's front page
+	K.npc(F0, "Looticus", 35.2, 0, -16, 90, { as = { pose = "stand", moves = false, idle = K.MX.duneIdle, extra = K.MX.stretch, extraLen = 8.9,
+		extraStand = false, extraStandLen = false, every = { 20, 40 }, rise = false, settle = false, prompt = { "Shop", "ShopOpen", "tab:featured" } } })
+	K.npcPoint(F0, "Looticus", 1, "spot", "stand", 35.2, 0, -16, 90)
 	if not LOBBY then
 	-- Frisk1636: along the ballroom's stage
 	local BZ1 = -34 - 7 * 17
@@ -575,7 +590,232 @@ function HH.build(K, parent, name, site, live, opts)
 	for _, d in f:GetDescendants() do
 		if d:IsA("Model") and d.Name == "ht_sofa" then K.seatsOn(d, nil, 3) elseif d:IsA("Model") and d.Name == "ht_armchair" then K.seatsOn(d, nil, 1) end
 	end
+	-- (29 Nov, the owner: "can you fix the skirting/moulding so it goes all the way around") the dado round every wall of
+	-- the lobby, the shop's room and the PLAY portal's sleeves, corners wrapped (HH.skirt). A face: its normal n (into the
+	-- room), its plane's place along n, the span along up x n, spans that count as wall with none behind (a return round
+	-- an outside corner). Inside corners: the N, S and side faces stop a dado's depth short (0.61), the other runs through
+	do
+		local X, Z = Vector3.xAxis, Vector3.zAxis
+		local faces = {
+			{ "N", Z, -32, -27.39, 27.39 }, { "S", -Z, -32, -27.39, 27.39 }, { "W", X, -28, -32, 32 }, { "E", -X, -28, -32, 32 },
+			{ "shop N wall", Z, -24, 27.39, 38.89, { { 27.39, 28 } } }, { "shop S wall", -Z, 8, -38.89, -27.39, { { -28, -27.39 } } },
+			{ "shop back", -X, -39.5, -24, -8 },
+		}
+		if PORTAL then
+			for _, sx in { -1, 1 } do
+				local a, b = sx * (PX - 0.61), sx * (PX + 2.61)
+				table.insert(faces, { "portal front " .. sx, Z, -28.6, math.min(a, b), math.max(a, b),
+					{ { math.min(sx * (PX + 2), b), math.max(sx * (PX + 2), b) }, { math.min(a, sx * PX), math.max(a, sx * PX) } } })
+				table.insert(faces, { "portal outer " .. sx, sx * X, PX + 2, if sx > 0 then 28.6 else -31.39, if sx > 0 then 31.39 else -28.6 })
+				table.insert(faces, { "portal inner " .. sx, -sx * X, -PX, if sx > 0 then -34 else 28.6, if sx > 0 then -28.6 else 34 })
+			end
+		end
+		HH.lastSkirt = HH.skirt(K, f, faces)
+	end
 	return f
+end
+
+-- (29 Nov 2026) THE GRAND ROTUNDA's fountain made real water. The owner: "can this fountain be actual water, with water
+-- falling off the top of fountain like an actual fountain"; main: water in the basin and both dishes, sheets falling
+-- off each dish's rim into the one below, splash and mist where they land, a small jet at the top, a quiet recording.
+-- On the hotel kit's fountain (ht_fountain, measured from its mesh): the basin's inner wall r 7.0 up to 1.5, its own flat
+-- top across it at 1.45 (the water lies just over that: 1.5..1.6); the lower dish's rim r 3.9 at 6.1, its bowl r 3.3 to 6.2 over a floor at 6.0; the upper dish's rim r 2.2 at 8.7,
+-- its bowl r 1.8 to 8.8 over 8.6; the finial's top at 10.1. Ff: the fountain's foot in the site's frame; fnt: the kit
+-- model (its basin floor tinted a pool lining). Cheap on phones: every part ghost and shadowless, 44 Beams, about 100
+-- particles alive at most (Roblox drops more by the graphics level), one Looped Sound (InverseTapered, gone by 45 studs;
+-- SettingsApply puts it in EFFECTS). Textures drawn for it (soft streaks, wavy light bands, a ring, a drop, a puff; no
+-- text: the hub session's draw_water.py, 29 Nov)
+HH.WATER = {
+	sheet = "rbxassetid://116797740422264", surface = "rbxassetid://98853514002239", ring = "rbxassetid://98468594087532",
+	drop = "rbxassetid://126748117442440", mist = "rbxassetid://71109244216180",
+	-- (Freesound 676173 "Ambiance_Fountain_Small_Loop_Stereo" by Nox_Sound, CC0: a close recording of a small fountain,
+	-- made as a loop, 10 s; uploaded 29 Nov as hub_fountain_loop)
+	sound = "rbxassetid://100024139167669",
+}
+function HH.fountainWater(K, Ff, fnt)
+	local W, MAT = HH.WATER, K.MAT
+	local WATER = "2c7d8a" -- (29 Nov, Play photo: at 3a8794 / 0.3 the basin read as a pale floor, not water)
+	if fnt then for _, p in fnt:GetDescendants() do if p:IsA("BasePart") and p.Name:match("^ht_fountain1") then p.Color = K.c3("6c9aa0") end end end
+	for _, w in { { "Water", 1.5, 1.6, 14.0 }, { "WaterLow", 6.06, 6.19, 6.6 }, { "WaterHigh", 8.68, 8.79, 3.6 } } do
+		K.cyl(Ff, "Scenery", w[1], 0, w[2], w[3], 0, w[4], WATER, MAT.SmoothPlastic, { tr = 0.25, refl = 0.15, ghost = true, noshadow = true }) -- (Glass showed no tint over the pale stone)
+	end
+	local fx = K.part("Scenery", "FountainFx", Ff * CFrame.new(0, 0.05, 0), Vector3.new(0.2, 0.1, 0.2), WATER, nil, { ghost = true, tr = 1, noshadow = true })
+	local function att(name, pos, xAxis, yAxis)
+		local a = Instance.new("Attachment"); a.Name = name
+		a.CFrame = if xAxis then CFrame.fromMatrix(pos, xAxis, yAxis) else CFrame.new(pos)
+		a.Parent = fx
+		return a
+	end
+	local function seq(t) local k = {}; for _, q in t do table.insert(k, NumberSequenceKeypoint.new(q[1], q[2])) end; return NumberSequence.new(k) end
+	local PALE = ColorSequence.new(Color3.fromRGB(214, 236, 246))
+	local function beam(name, a0, a1, w0, w1, c0, c1, tex, len, speed, face, tr, segs)
+		local b = Instance.new("Beam"); b.Name = name
+		b.Attachment0 = a0; b.Attachment1 = a1; b.CurveSize0 = c0; b.CurveSize1 = c1; b.Width0 = w0; b.Width1 = w1
+		b.FaceCamera = face; b.Segments = segs; b.Texture = tex; b.TextureMode = Enum.TextureMode.Wrap; b.TextureLength = len; b.TextureSpeed = speed
+		b.Color = PALE; b.LightEmission = 0.25; b.LightInfluence = 0.8; b.Transparency = tr
+		b.Parent = fx
+		return b
+	end
+	-- the falling sheets: n non-facing Beams round a rim, their width along the attachments' Y (the rim's tangent), from
+	-- the rim (curving out along its X: outward) down to the water below (arriving along its X: straight down)
+	local SHEET = seq({ { 0, 0.5 }, { 0.12, 0.22 }, { 0.75, 0.3 }, { 1, 0.75 } })
+	for _, r in { { "High", 14, 2.22, 8.8, 2.75, 6.2, 0.35, 0.9 }, { "Low", 18, 3.95, 6.16, 4.9, 1.6, 0.5, 2.0 } } do
+		local n = r[2]
+		for i = 0, n - 1 do
+			local th = (i + 0.5) * 2 * math.pi / n
+			local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
+			beam(r[1] .. "Sheet", att(r[1] .. "Top" .. i, out * r[3] + Vector3.new(0, r[4], 0), out, tan),
+				att(r[1] .. "Foot" .. i, out * r[5] + Vector3.new(0, r[6], 0), -Vector3.yAxis, tan),
+				2 * r[3] * math.sin(math.pi / n) * 1.05, 2 * r[5] * math.sin(math.pi / n) * 1.05, r[7], r[8], W.sheet, 2.2, 1.3, false, SHEET, 12)
+		end
+	end
+	-- the crown jet: six thin streams up off the finial's top and over into the upper dish
+	for i = 0, 5 do
+		local th = i * math.pi / 3 + 0.3
+		local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
+		beam("JetStream", att("JetTop" .. i, Vector3.new(0, 10.05, 0), Vector3.yAxis, tan), att("JetFoot" .. i, out * 1.3 + Vector3.new(0, 8.8, 0), -Vector3.yAxis, tan),
+			0.1, 0.16, 1.4, 0.9, W.sheet, 1.2, 1.6, true, seq({ { 0, 0.35 }, { 0.8, 0.35 }, { 1, 0.8 } }), 10)
+	end
+	-- light moving on the still water: two flat Beams crossing each surface, drifting slowly (their corners under the stone)
+	for _, sf in { { "Basin", 12.4, 1.62, 6, 0.12 }, { "Lower", 4.5, 6.21, 3, 0.1 }, { "Upper", 2.4, 8.81, 2, 0.08 } } do
+		for k, ax in { Vector3.xAxis, Vector3.zAxis } do
+			local side = if k == 1 then Vector3.zAxis else Vector3.xAxis
+			local y = Vector3.new(0, sf[3] + k * 0.004, 0)
+			beam(sf[1] .. "Surface", att(sf[1] .. "SurfA" .. k, y - ax * sf[2] / 2, ax, side), att(sf[1] .. "SurfB" .. k, y + ax * sf[2] / 2, ax, side),
+				sf[2], sf[2], 0, 0, W.surface, sf[4] * (if k == 1 then 1 else 1.27), sf[5] * (if k == 1 then 1 else -0.7), false, NumberSequence.new(0.62), 1).LightEmission = 0.1
+		end
+	end
+	-- where the water lands: splashes and ripples at every other sheet's foot; a little mist over each landing ring
+	local function landing(tag, n, r, y, mistRate)
+		for i = 0, n - 1, 2 do
+			local th = (i + 0.5) * 2 * math.pi / n
+			local a = att(tag .. "Splash" .. i, Vector3.new(math.cos(th) * r, y, math.sin(th) * r))
+			local sp = Instance.new("ParticleEmitter"); sp.Name = "Splash"
+			sp.Texture = W.drop; sp.Rate = 6; sp.Lifetime = NumberRange.new(0.35, 0.6); sp.Speed = NumberRange.new(2.5, 4.5)
+			sp.SpreadAngle = Vector2.new(35, 35); sp.Acceleration = Vector3.new(0, -22, 0); sp.EmissionDirection = Enum.NormalId.Top
+			sp.Size = seq({ { 0, 0.16 }, { 1, 0.07 } }); sp.Transparency = seq({ { 0, 0.15 }, { 0.7, 0.4 }, { 1, 1 } })
+			sp.Color = PALE; sp.LightEmission = 0.3; sp.LightInfluence = 0.7
+			sp.Parent = a
+			local rp = Instance.new("ParticleEmitter"); rp.Name = "Ripple"
+			rp.Texture = W.ring; rp.Rate = 1.3; rp.Lifetime = NumberRange.new(1.2, 1.6); rp.Speed = NumberRange.new(0.02, 0.02)
+			rp.Orientation = Enum.ParticleOrientation.VelocityPerpendicular; rp.EmissionDirection = Enum.NormalId.Top
+			rp.Size = seq({ { 0, 0.3 }, { 1, 2.0 } }); rp.Transparency = seq({ { 0, 0.5 }, { 1, 1 } })
+			rp.Color = PALE; rp.LightEmission = 0.15; rp.LightInfluence = 0.8
+			rp.Parent = a
+		end
+		local mp = K.part("Scenery", "FountainMist", Ff * CFrame.new(0, y + 0.25, 0), Vector3.new(2 * r, 0.2, 2 * r), "ffffff", nil, { ghost = true, tr = 1, noshadow = true })
+		local m = Instance.new("ParticleEmitter"); m.Name = "Mist"
+		m.Texture = W.mist; m.Rate = mistRate; m.Lifetime = NumberRange.new(1.6, 2.4); m.Speed = NumberRange.new(0.3, 0.7)
+		m.EmissionDirection = Enum.NormalId.Top; m.Acceleration = Vector3.new(0, 0.4, 0); m.Drag = 1
+		m.Size = seq({ { 0, 1.0 }, { 1, 2.6 } }); m.Transparency = seq({ { 0, 1 }, { 0.25, 0.84 }, { 1, 1 } })
+		m.Rotation = NumberRange.new(0, 360); m.RotSpeed = NumberRange.new(-20, 20)
+		m.Color = PALE; m.LightEmission = 0.1; m.LightInfluence = 0.8
+		m.Parent = mp
+	end
+	landing("High", 14, 2.75, 6.2, 2)
+	landing("Low", 18, 4.9, 1.6, 4)
+	-- the jet's spray at the finial's top
+	local js = Instance.new("ParticleEmitter"); js.Name = "Spray"
+	js.Texture = W.drop; js.Rate = 14; js.Lifetime = NumberRange.new(0.45, 0.6); js.Speed = NumberRange.new(3.5, 5)
+	js.SpreadAngle = Vector2.new(12, 12); js.Acceleration = Vector3.new(0, -26, 0); js.EmissionDirection = Enum.NormalId.Top
+	js.Size = seq({ { 0, 0.12 }, { 1, 0.05 } }); js.Transparency = seq({ { 0, 0.2 }, { 1, 1 } })
+	js.Color = PALE; js.LightEmission = 0.3; js.LightInfluence = 0.7
+	js.Parent = att("JetSpray", Vector3.new(0, 10.1, 0))
+	-- its sound: the recording, quiet, from the fountain
+	local snd = Instance.new("Sound"); snd.Name = "FountainLoop"
+	snd.SoundId = W.sound; snd.Looped = true; snd.Volume = 0.4
+	snd.RollOffMode = Enum.RollOffMode.InverseTapered; snd.RollOffMinDistance = 8; snd.RollOffMaxDistance = 45
+	snd.Playing = true
+	snd.Parent = fx
+	return fx
+end
+
+-- (29 Nov, the owner: "can you fix the skirting/moulding so it goes all the way around") the dado on each face given:
+-- where the face's own wall stands right behind it from the floor up (a part named Wall or Portal) and nothing stands
+-- in the dado's depth (a pilaster, the portal's sleeve, a lift's frame, a door's surround, a plinth too near), filled
+-- end to end with the kit's dado stretched to fit (n = round(len / 8) pieces each len / n long: the kit's is 8 long,
+-- its three MeshParts all along its X). A face: { name, n (into the room), c (the plane's place along n), a, b (the
+-- span along up x n), keep (spans that count as wall with none behind: a return round an outside corner) }. Returns
+-- the length filled and every span something blocked (to look at)
+local SKIRT_SKIP = { Wall = true, Portal = true, Floor = true, FloorBorder = true, FloorJoint = true, Runner = true, RunnerBranch = true,
+	RunnerEdge = true, StairRunner = true, Rug = true, Threshold = true, ThresholdEdge = true, Roof = true }
+function HH.skirt(K, root, faces)
+	local site = K.S.site
+	local cands, walls = {}, {}
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") then
+			if p.Name == "Wall" or p.Name == "Portal" then table.insert(walls, p) end
+			local m = p:FindFirstAncestorWhichIsA("Model")
+			if p.Transparency < 0.95 and not SKIRT_SKIP[p.Name] and not (m and (m.Name == "ht_dado" or m.Name == "ht_fountain")) then table.insert(cands, p) end -- (the fountain: round, its box reaches the portal)
+		end
+	end
+	local filled, pieces, blocked = 0, 0, {}
+	for _, fc in faces do
+		local name, n, c, a0, b0, keep = fc[1], fc[2], fc[3], fc[4], fc[5], fc[6]
+		local F = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis:Cross(n), Vector3.yAxis)
+		local W = site * F
+		local function bounds(p)
+			local cf, h = W:ToObjectSpace(p.CFrame), p.Size / 2
+			local mn, mx = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+			for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+				local v = cf * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z); mn = mn:Min(v); mx = mx:Max(v)
+			end end end
+			return mn, mx
+		end
+		local have = {}
+		for _, w in walls do
+			local mn, mx = bounds(w)
+			if math.abs(mx.Z - c) < 0.06 and mn.Z < c - 0.05 and mn.Y <= 0.05 and mx.Y >= 4.5 then table.insert(have, { mn.X, mx.X }) end
+		end
+		for _, k in keep or {} do table.insert(have, { k[1], k[2] }) end
+		table.sort(have, function(p, q) return p[1] < q[1] end)
+		local spans = {}
+		for _, h in have do
+			local a, b = math.max(h[1], a0), math.min(h[2], b0)
+			if b > a then
+				if #spans > 0 and a <= spans[#spans][2] + 0.01 then spans[#spans][2] = math.max(spans[#spans][2], b) else table.insert(spans, { a, b }) end
+			end
+		end
+		for _, p in cands do
+			local mn, mx = bounds(p)
+			if mx.Z > c + 0.02 and mn.Z < c + 0.40 and mx.Y > 0.05 and mn.Y < 4.55 then -- (into the dado 0.15 or more: a sofa's back that grazes its face does not stop it)
+				local x0, x1 = mn.X - 0.02, mx.X + 0.02
+				local nx = {}
+				for _, sp in spans do
+					if x1 <= sp[1] or x0 >= sp[2] then table.insert(nx, sp)
+					else
+						if x0 > sp[1] then table.insert(nx, { sp[1], x0 }) end
+						if x1 < sp[2] then table.insert(nx, { x1, sp[2] }) end
+						table.insert(blocked, ("%s %.1f..%.1f by %s"):format(name, math.max(x0, sp[1]), math.min(x1, sp[2]), (p:FindFirstAncestorWhichIsA("Model") or p).Name))
+					end
+				end
+				spans = nx
+			end
+		end
+		for _, sp in spans do
+			local len = sp[2] - sp[1]
+			if len >= 0.3 then
+				local k = math.max(1, math.floor(len / 8 + 0.5))
+				local seg = len / k
+				for i = 0, k - 1 do
+					local m = K.put(F, "ht_dado", CFrame.new(sp[1] + seg * (i + 0.5), 0, c))
+					if m then
+						local pv, f = m:GetPivot(), seg / 8
+						for _, p in m:GetDescendants() do
+							if p:IsA("BasePart") then
+								local q = pv:ToObjectSpace(p.CFrame)
+								p.Size = Vector3.new(p.Size.X * f, p.Size.Y, p.Size.Z)
+								p.CFrame = pv * CFrame.new(q.X * f, q.Y, q.Z) * q.Rotation
+							end
+						end
+						pieces += 1
+					end
+				end
+				filled += len
+			end
+		end
+	end
+	return ("skirt: %.1f studs in %d pieces; %d spans left out: %s"):format(filled, pieces, #blocked, table.concat(blocked, "; "))
 end
 
 -- the fountain's water: Terrain water in the basin (on = false takes it away again). Terrain is not in the hub's folder:
@@ -589,7 +829,7 @@ end
 function HH.walks(K)
 	local F0 = CFrame.new()
 	return {
-		{ "to the ballroom's doors", F0, -6, 6, -38, -28.5 }, { "behind reception", F0, 26.3, 27.3, -23, -9 }, { "round the fountain W", F0, -14, -10, -26, -13 }, { "round the fountain E", F0, 10, 14, -26, -13 },
+		{ "to the ballroom's doors", F0, -6, 6, -38, -28.5 }, { "in front of the shop's counter", F0, 28.5, 30.5, -19, -13 }, { "round the fountain W", F0, -14, -10, -26, -13 }, { "round the fountain E", F0, 10, 14, -26, -13 },
 		{ "the ballroom's walk", F0, -10, 10, -66, -36 }, { "the ballroom's walk on", F0, -10, 10, -135, -87 },
 		{ "round the crossing W", F0, -11.5, -7.5, -86, -67 }, { "round the crossing E", F0, 7.5, 11.5, -86, -67 },
 		{ "into the W alcove", F0, -36, -27, -83, -80.6 }, { "into the E alcove", F0, 27, 33.5, -83, -80.6 }, { "into the gym", F0, -34, -24, -3, 3 }, { "into the bar", F0, 24, 34, 11, 17 },
@@ -599,7 +839,7 @@ function HH.walks(K)
 end
 function HH.leaks()
 	local F0 = CFrame.new()
-	return { { F0, 0, 8, 0 }, { F0, 0, 20, -10 }, { F0, 0, 8, -70 }, { F0, 0, 14, -110 }, { F0, -33, 8, -76.5 }, { F0, 33, 8, -76.5 }, { F0, 0, 14, -140 }, { F0, -60, 8, 0 }, { F0, 48, 6, 14 }, { F0, -22, 6, 56 }, { F0, 15, 6, 44 }, { F0, 0, 18, 44 }, { F0, 96, 6, 0 } }
+	return { { F0, 0, 8, 0 }, { F0, 0, 20, -10 }, { F0, 0, 8, -70 }, { F0, 0, 14, -110 }, { F0, -33, 8, -76.5 }, { F0, 33, 8, -76.5 }, { F0, 0, 14, -140 }, { F0, -60, 8, 0 }, { F0, 48, 6, 14 }, { F0, -22, 6, 56 }, { F0, 15, 6, 44 }, { F0, 0, 18, 44 }, { F0, 96, 6, 0 }, { F0, 35, 6, -16 } }
 end
 local MZv = 14
 HH.SHOTS = {
@@ -610,7 +850,7 @@ HH.SHOTS = {
 	{ "pads close", Vector3.new(4, 6, -55), Vector3.new(-22, 4, -64) },
 	{ "the stair and the suite", Vector3.new(0, 6, -10), Vector3.new(0, 14, 30) },
 	{ "south from the fountain", Vector3.new(4, 6, -12), Vector3.new(-10, 9, 30) },
-	{ "reception", Vector3.new(4, 6, -10), Vector3.new(26, 4, -18) },
+	{ "the shop", Vector3.new(8, 6, -12), Vector3.new(36, 4, -16) },
 	{ "bar", Vector3.new(32, 6, 14), Vector3.new(62, 4, 10) },
 	{ "ceiling", Vector3.new(-6, 5, 6), Vector3.new(0, 26, -20) },
 }

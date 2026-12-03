@@ -224,6 +224,7 @@ function HRH.build(which, parent, opts)
 			golfZ = { -21, 73 } }) -- (the golf room 29 further from the ring: its gym reaches 61 out toward the lobby)
 	if not ok2 then return table.concat(out, "\n") .. "\nLOBBY BUILD ERROR: " .. tostring(lob) end
 	table.insert(out, ("lobby: %d instances, at z +%.1f, %.1f up; its opening %.1f wide, %.1f high"):format(#lob:GetDescendants(), lobbyZ, lift, 2 * half, math.min(headY - lift, 16)))
+	if HH.lastSkirt then table.insert(out, "lobby " .. HH.lastSkirt) end -- (29 Nov: the dado round the lobby's walls, HH.skirt)
 	-- the opening's passage: a floor and a lid through the ring's wall and the lobby's, the same width
 	S.root = root; S.site = CFrame.new()
 	local P = K.P

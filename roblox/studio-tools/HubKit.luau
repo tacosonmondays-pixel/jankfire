@@ -1559,11 +1559,12 @@ function K.holoLoadout(F)
 end
 -- the shop's bundles on plinths in an arc round F (its look toward the room), each with its name plate (ShowName<Slot>
 -- beside it in the same folder: HubHolo writes the bundle's name on it)
-function K.bundles(F, slots)
+function K.bundles(F, slots, o)
 	slots = slots or { 1, 2, 3 }
+	o = o or {}
 	for i, slot in slots do
-		local k = i - (#slots + 1) / 2 -- (a shallow arc, its wings forward, each turned in a little)
-		local Fp = F * CFrame.new(k * 5.2, 0, -math.abs(k) * 1.6) * CFrame.Angles(0, math.rad(-k * 16), 0)
+		local k = i - (#slots + 1) / 2 -- (a shallow arc, its wings forward, each turned in a little; o.gap / o.wing: tighter)
+		local Fp = F * CFrame.new(k * (o.gap or 5.2), 0, -math.abs(k) * (o.wing or 1.6)) * CFrame.Angles(0, math.rad(-k * 16), 0)
 		plinth(Fp, 0, 0, 3.8, 1.4)
 		K.holo(Fp, "bundle", 0, 1.4 + 2.2, 0, 1.8, 3.6, { base = 2.2, slot = slot, prompt = "View bundle" })
 		local plate = K.box(Fp, "Scenery", "ShowName" .. slot, -1.6, 1.6, 0.5, 1.3, -2.5, -2.35, K.P.screen, nil, { solid = false })
@@ -1620,6 +1621,7 @@ local MX = {
 	friskIdle = "rbxassetid://132599545925485",
 }
 local GEN_WALK = "rbxassetid://135619112265836"
+K.MX = MX -- (the regulars' clips, for a builder's per-place override: K.npc o.as)
 K.NPCS = { -- (the ring's R.NPCS, the same regulars in every hub)
 	Looticus = { user = "roblox_user_4547551380", id = 4547551380, pose = "sit", role = "SHOP", prompt = { "Shop", "ShopOpen", "tab:containers" }, moves = "teleport", idle = MX.lootIdle, extra = MX.look, extraLen = 4, extraStand = MX.stretch, extraStandLen = 8.9, every = { 15, 30 }, rise = MX.rise, riseLen = 2.27, settle = MX.settle, settleLen = 2.23 },
 	Dune = { user = "Doonamei", id = 56917496, pose = "stand", role = "QUESTS", prompt = { "Quests", "QuestsOpen", true }, badge = "QuestNews", moves = "pingpong", idle = MX.duneIdle, extra = MX.shift, extraLen = 9.4, every = { 20, 40 }, walk = GEN_WALK },
@@ -1633,6 +1635,13 @@ function K.npc(F, who, x, y, z, yaw, o)
 	o = o or {}
 	local info = K.NPCS[who]
 	if not info then return nil end
+	-- (29 Nov) o.as: this place only, fields over the regular's own (false takes one away): THE GRAND ROTUNDA's shop has
+	-- Looticus standing behind its counter for good (pose stand, moves false, a standing idle, the shop's front page)
+	if o.as then
+		local t = table.clone(info)
+		for k, v in o.as do if v == false then t[k] = nil else t[k] = v end end
+		info = t
+	end
 	local p = Instance.new(if info.pose == "sit" then "Seat" else "Part")
 	p.Name = "Regular_" .. who .. "_Place"; p.Size = Vector3.new(2, 0.2, 2)
 	p.CFrame = S.site * F * CFrame.new(x, y + 0.1, z) * CFrame.Angles(0, math.rad(yaw or 0), 0)
@@ -1806,7 +1815,7 @@ function K.zombieRoom(F, o)
 	K.sign(Fs, "Scenery", "ZmSign", 7.4, 1.9, 0, 9.7, 0, { { "ZOMBIES", K.P.dark, 0.78 } }, { plate = P.ply, pps = 46 })
 	for _, x in { -3.2, 3.2 } do K.box(F, "Scenery", "ZmSignNail", x - 0.08, x + 0.08, 9.6, 9.76, 0.32, 0.4, K.P.steel) end
 	local gs = o.guideSide or 1
-	K.npc(F, "ZombieGuide", gs * (dw / 2 + 2.2), 0, 2.2, 180)
+	K.npc(F, "ZombieGuide", gs * (o.guideX or (dw / 2 + 2.2)), 0, 2.2, 180) -- (o.guideX: nearer the door, where the wall beside it is taken)
 	return spot
 end
 
