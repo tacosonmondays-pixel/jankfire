@@ -21,6 +21,17 @@ pcall(function() PhysicsService:RegisterCollisionGroup(DOOR) end)
 pcall(function() PhysicsService:RegisterCollisionGroup(GUEST) end)
 pcall(function() PhysicsService:RegisterCollisionGroup(PLAIN) end)
 PhysicsService:CollisionGroupSetCollidable(DOOR, GUEST, false)
+-- (3 Dec 2026, the owner: "sometimes the game rubberbands your movement ... when going too fast or colliding with
+-- something") players don't collide with players. on your screen another player is a copy a ping behind that your own
+-- body can't push, so running, sliding or grappling into one stopped or shoved you. hits are rays and overlaps, and
+-- knocks are the server's (Fight.knock: HOUSE HUNT's push and punch too): nothing needs two bodies to touch. (HOUSE
+-- HUNT: a hunter walks through a hider too.) the Shredder's caught bodies already passed through players
+pcall(function() PhysicsService:RegisterCollisionGroup("JFShredded") end)
+for _, a in { PLAIN, GUEST, "JFShredded" } do
+	for _, b in { PLAIN, GUEST, "JFShredded" } do
+		pcall(function() PhysicsService:CollisionGroupSetCollidable(a, b, false) end)
+	end
+end
 
 local Vip = nil
 local function isVip(p: Player): boolean
