@@ -43,6 +43,13 @@ local function setup(p: Instance)
 	local pr = Instance.new("ProximityPrompt")
 	pr.Name = "SitPrompt"; pr.ActionText = "Sit"; pr.ObjectText = ""
 	pr.KeyboardKeyCode = Enum.KeyCode.E; pr.GamepadKeyCode = Enum.KeyCode.ButtonX; pr.HoldDuration = 0
+	-- (3 Dec, hunt-mode: in HOUSE HUNT's house E is PUSH, and pressing it by a sofa sat you down: a seat may name its own
+	-- key, SitKey, e.g. "F")
+	local sk = p:GetAttribute("SitKey")
+	if type(sk) == "string" then
+		local ok, kc = pcall(function() return (Enum.KeyCode :: any)[sk] end)
+		if ok and kc then pr.KeyboardKeyCode = kc end
+	end
 	pr.MaxActivationDistance = 9; pr.RequiresLineOfSight = false -- (9: the cabinet's lid is over your head); pr.ClickablePrompt = true
 	pr.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 	pr.Parent = at

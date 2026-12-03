@@ -330,7 +330,7 @@ local function seats(H: any, O: Vector3, into: Folder): number
 			local cf = at * CF(sp[1], sp[2], sp[3]) * CFrame.Angles(0, math.pi, 0)
 			if sp[4] then cf = at * CFrame.Angles(0, sp[4], 0) * CF(0, sp[2], 4.4) * CFrame.Angles(0, math.pi, 0) end
 			local p = part(into, "Seat", cf, V3(2.0, 0.2, 2.0))
-			CollectionService:AddTag(p, "HubSeat")
+			p:SetAttribute("SitKey", "F"); CollectionService:AddTag(p, "HubSeat") -- (3 Dec: F, E is PUSH here)
 			n += 1
 		end
 	end
@@ -753,7 +753,7 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder, hides: Fold
 			local b = D.TOILET.bowl
 			local sp = part(into, "ToiletSeatSpot", piece * CF(0, hv.Y + 0.12, (b[3] + b[6]) / 2) * CFrame.Angles(0, math.pi, 0), V3(1.8, 0.2, 1.8))
 			sp:SetAttribute("SeatOff", true)
-			CollectionService:AddTag(sp, "HubSeat")
+			sp:SetAttribute("SitKey", "F"); CollectionService:AddTag(sp, "HubSeat") -- (3 Dec: F, E is PUSH here)
 			local link = Instance.new("ObjectValue"); link.Name = "Seat"; link.Value = sp; link.Parent = lid
 			local f = part(into, "Toilet", piece * CF(D.TOILET.lever), V3(0.8, 0.8, 0.8))
 			f:SetAttribute("Kind", "toilet")
@@ -779,7 +779,7 @@ local function pieces3(H: any, O: Vector3, tf: Folder, into: Folder, hides: Fold
 			local pos = (piece * CF(0, 1.5, 3.9)).Position
 			local bench = part(pm, "Bench", CFrame.lookAt(pos, pos + piece.LookVector), V3(2.0, 0.2, 2.0))
 			bench:SetAttribute("Piano", true)
-			CollectionService:AddTag(bench, "HubSeat")
+			bench:SetAttribute("SitKey", "F"); CollectionService:AddTag(bench, "HubSeat") -- (3 Dec: F, E is PUSH here)
 			pm.Parent = into
 		end
 	end
@@ -805,7 +805,7 @@ local function swings(H: any, O: Vector3, tf: Folder, into: Folder): number
 		seat.Parent = m
 		hang(tf, if tf:FindFirstChild("hx_swingThin") then "hx_swingThin" else "hx_swing", pivotCF, m, seat) -- (3 Dec: props3's thin ropes)
 		_ = pivot
-		CollectionService:AddTag(seat, "HubSeat")
+		seat:SetAttribute("SitKey", "F"); CollectionService:AddTag(seat, "HubSeat") -- (3 Dec: F, E is PUSH here)
 		m.Parent = into
 		n += 1
 	end
