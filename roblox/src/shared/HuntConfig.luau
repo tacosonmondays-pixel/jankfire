@@ -107,7 +107,7 @@ H.ANIMS = {
 	R6 = {
 		idle = 131309729157109, haymaker = 109065100096930, jab = 106574595043554,
 		liedown = 108959127320577, lying = 72487779516021, shove = 75991996418158, superwind = 118358482483972, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
-		prone = 106538840828316, crawl = 130498394269280, -- (R6: its root doesn't sink; 4 Dec, hunt_prone2/crawl2: the hips 2.45 higher, the first pair lay 2.4 studs under the floor; were 92955897894729 / 139955420429049)
+		prone = 113678176623287, crawl = 109236657758723, -- (R6: its root doesn't sink; 4 Dec, hunt_prone3/crawl3, measured in a Play: the first pair lay 0.58 / 0.18 under the floor, hunt_prone2/crawl2 (106538840828316 / 130498394269280) floated 1.7 over it; were 92955897894729 / 139955420429049)
 	},
 	-- the haymaker's wind-up ends here (s): the clip waits at this pose while the punch is held, the rest plays on release
 	windAt = 0.53,

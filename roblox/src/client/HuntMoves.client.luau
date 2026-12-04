@@ -355,8 +355,14 @@ RunService.Heartbeat:Connect(function()
 	Body.eyeDrop = eyeFrom + (eyeTo - eyeFrom) * e
 	-- (4 Dec, the Play test) the crawl's grip: the run's friction works from 9 studs/s down (Config.stop), so a crawl at
 	-- 1.5 studs/s crept at 0.3 and its clip (from 0.6) never started; while you crawl the ground friction is MV.lie.grip
-	-- of itself, still it's whole again (a shove on a lying body slides no further)
-	local crawling = lying and hum ~= nil and hum.MoveDirection.Magnitude > 0.1
+	-- of itself. Read from the body's own speed (Move.client keeps MoveDirection at zero under 0.5 studs/s, so the keys
+	-- can't be read here): any creep up to crawl pace; a shove (over 4 studs/s) has the whole grip, so it slides no further
+	local crawling = false
+	if lying and root then
+		local rv = root.AssemblyLinearVelocity
+		local rs = Vector3.new(rv.X, 0, rv.Z).Magnitude
+		crawling = rs > 0.05 and rs < 4
+	end
 	if crawling and gripOld == nil then
 		gripOld = Body.grip
 		Body.grip = (gripOld :: number) * lieNum("HuntCrawlGrip", MV.lie.grip or 0.25)
