@@ -1005,6 +1005,8 @@ function TP.flourish(name: string)
 	if r and A and A.tp and mocapSwing(r, A) then
 		local mo = (r :: any).mocap
 		if mo then mo.flourish = true end
+	elseif r and A and not r.clip then -- (4 Dec: a clip with no R15 upload - the pistol's, the knives' - plays on the grip)
+		r.clip = { name = name, t = 0, rate = 1 }
 	end
 end
 -- a shot or aim cut it: your track stops (and so everyone's copy of it)
@@ -1620,6 +1622,8 @@ local function stepRig(r: Rig, dt: number, now: number)
 				if A and A.tp and mocapSwing(r, A) then
 					mo = (r :: any).mocap
 					if mo then mo.flourish = true end
+				elseif A and cc and not r.clip then -- (no R15 upload: on the grip, like the karambit's hand)
+					r.clip = { name = cc, t = 0, rate = 1 }
 				end
 			end
 		end

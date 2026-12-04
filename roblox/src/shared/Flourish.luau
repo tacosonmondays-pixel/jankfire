@@ -65,27 +65,28 @@ local function set(ids: { string }, row: Row)
 	for _, id in ids do (Flourish.SKIN :: any)[id] = row end
 end
 -- the butterfly knife: I plays the balisong inspect it already does after a while holding it (GunParts)
-Flourish.SKIN.knife_butterfly = { inspect = { bal = true } }
+-- (4 Dec) and its hand rides the flips: the forearm rolls the other way with each whip (tools/roblox/flourish_pose.py)
+Flourish.SKIN.knife_butterfly = { inspect = { bal = true, clip = "fl_butterfly_inspect" }, draw = { clip = "fl_butterfly_draw" } }
 -- Seraph: a soft white-gold puff and a warm light as it comes out; a glow and pale sparkles while you look at it
 set({ "ar_seraph", "ar_seraph_tripo", "burst_seraph", "katana_seraph", "pistol_seraph", "sniper_seraph" }, {
-	draw = { fx = { { 0.05, "vfx", { name = "WF_Puff", scale = 0.06, tint = "fff4d6" } }, { 0.1, "glow", { color = "ffe9a8", dur = 0.6, peak = 1.6 } } } },
-	inspect = { fx = { { 0.1, "glow", { color = "ffe9a8", dur = 1.4, peak = 1.4 } }, { 0.3, "glint", { color = "fff1c2", n = 6, dur = 1.2 } } } },
+	draw = { fx = { { 0.05, "vfx", { name = "WF_Puff", scale = 0.02, tint = "fff4d6" } }, { 0.1, "glow", { color = "ffe9a8", dur = 0.6, peak = 1.0 } } } },
+	inspect = { fx = { { 0.1, "glow", { color = "ffe9a8", dur = 1.4, peak = 0.8 } }, { 0.3, "glint", { color = "fff1c2", n = 6, dur = 1.2 } } } },
 })
 -- Ducky (Royal Duck too): a squeak and a puff of pale blue bubbles on the draw; two squeaks on the inspect
 set({ "katana_ducky", "katana_ducky_tripo", "lmg_ducky", "pistol_ducky_tripo", "revolver_ducky", "smg_ducky_tripo", "sniper_ducky_tripo" }, {
-	draw = { snd = { { 0.12, "squeak" } }, fx = { { 0.1, "vfx", { name = "WF_Puff", scale = 0.05, tint = "bfe8ff" } } } },
+	draw = { snd = { { 0.12, "squeak" } }, fx = { { 0.1, "vfx", { name = "WF_Puff", scale = 0.015, tint = "bfe8ff" } } } },
 	inspect = { snd = { { 0.25, "squeak" }, { 1.0, "squeak" } },
-		fx = { { 0.2, "vfx", { name = "WF_Puff", scale = 0.05, tint = "bfe8ff" } }, { 0.95, "vfx", { name = "WF_Puff", scale = 0.05, tint = "bfe8ff" } } } },
+		fx = { { 0.2, "vfx", { name = "WF_Puff", scale = 0.015, tint = "bfe8ff" } }, { 0.95, "vfx", { name = "WF_Puff", scale = 0.015, tint = "bfe8ff" } } } },
 })
 -- Infernal: embers and a red-orange flare as it comes out; it glows like a coal while you look at it
 set({ "ar_infernal", "burst_infernal", "katana_infernal", "pistol_infernal", "sniper_infernal" }, {
-	draw = { fx = { { 0.05, "vfx", { name = "WF_GoldSparks", scale = 0.05, tint = "ff6a2a" } }, { 0.05, "glow", { color = "ff4a1a", dur = 0.7, peak = 2.2 } } } },
-	inspect = { fx = { { 0.1, "glow", { color = "ff4a1a", dur = 1.6, peak = 1.6 } }, { 0.4, "vfx", { name = "WF_GoldSparks", scale = 0.04, tint = "ff6a2a" } } } },
+	draw = { fx = { { 0.05, "vfx", { name = "WF_GoldSparks", scale = 0.025, tint = "ff6a2a" } }, { 0.05, "glow", { color = "ff4a1a", dur = 0.7, peak = 1.2 } } } },
+	inspect = { fx = { { 0.1, "glow", { color = "ff4a1a", dur = 1.6, peak = 0.9 } }, { 0.4, "vfx", { name = "WF_GoldSparks", scale = 0.02, tint = "ff6a2a" } } } },
 })
 -- Tidecrest: a sea-green swirl and its own swing as it's drawn; a drift of pale pink puffs while you look at it
 Flourish.SKIN.katana_sakura = {
-	draw = { snd = { { 0.05, "skin_katana_sakura_swing" } }, fx = { { 0.08, "vfx", { name = "WF_Swirl", scale = 0.05, tint = "7fe0d0" } } } },
-	inspect = { fx = { { 0.2, "vfx", { name = "WF_Puff", scale = 0.05, tint = "ffc4dc" } }, { 1.0, "vfx", { name = "WF_Puff", scale = 0.05, tint = "ffc4dc" } } } },
+	draw = { snd = { { 0.05, "skin_katana_sakura_swing" } }, fx = { { 0.08, "vfx", { name = "WF_Swirl", scale = 0.025, tint = "7fe0d0" } } } },
+	inspect = { fx = { { 0.2, "vfx", { name = "WF_Puff", scale = 0.015, tint = "ffc4dc" } }, { 1.0, "vfx", { name = "WF_Puff", scale = 0.015, tint = "ffc4dc" } } } },
 }
 
 -- a wrap's effects on top of the skin's moves (Roster wrap ids). colours from the wrap's own palette
@@ -96,10 +97,10 @@ Flourish.WRAP = {
 		inspect = { fx = { { 0.1, "glint", { color = "ffb820", n = 8, dur = 1.6 } } } },
 	},
 	-- the living camos: the lava glows up as it comes out
-	lavalamp = { draw = { fx = { { 0.08, "glow", { color = "ff7a2a", dur = 0.7, peak = 2.2 } } } },
-		inspect = { fx = { { 0.1, "glow", { color = "ff2a6a", dur = 1.2, peak = 1.6 } } } } },
-	molten = { draw = { fx = { { 0.08, "glow", { color = "ff6a1a", dur = 0.7, peak = 2.4 } } } },
-		inspect = { fx = { { 0.1, "glow", { color = "ff6a1a", dur = 1.2, peak = 1.8 } } } } },
+	lavalamp = { draw = { fx = { { 0.08, "glow", { color = "ff7a2a", dur = 0.7, peak = 1.2 } } } },
+		inspect = { fx = { { 0.1, "glow", { color = "ff2a6a", dur = 1.2, peak = 0.9 } } } } },
+	molten = { draw = { fx = { { 0.08, "glow", { color = "ff6a1a", dur = 0.7, peak = 1.3 } } } },
+		inspect = { fx = { { 0.1, "glow", { color = "ff6a1a", dur = 1.2, peak = 1.0 } } } } },
 } :: { [string]: Row }
 
 -- a weapon CLASS's moves (main, 3 Dec: the Mixamo clips): an Anims clip of the hands and the gun together, made by
@@ -109,13 +110,16 @@ Flourish.WRAP = {
 Flourish.CLASS = {
 	-- 34 "looking at rifle": rolled onto its side and back; 37 a rifle pull-out, 40% of its turn (mocap_hold.py --devk)
 	rifle = { inspect = "inspect_rifle", draw = "draw_rifle_mx" },
-	-- 36 a pistol draw from the back, 40% of its turn. no inspect: neither Mixamo examine (33 a bow turned, mirrored;
-	-- 35 a small object) turns a pistol over to show both sides without going end-on to the camera (parked 4 Dec)
-	pistol = { draw = "draw_pistol_mx" },
+	-- 36 a pistol draw from the back, 40% of its turn. the inspect (4 Dec): not Mixamo (neither examine turns a pistol
+	-- over without going end-on) but the karambit's method, timed from CS2's pistol inspect (tools/roblox/flourish_pose.py):
+	-- up to the centre-right with the barrel left, side-on, rolled about the barrel to show the other side, back
+	pistol = { inspect = "inspect_pistol", draw = "draw_pistol_mx" },
+	-- every knife skin with no inspect of its own: CS2's classic knife inspect (blade up, one face, rolled to the other)
+	knife = { inspect = "inspect_knife" },
 } :: { [string]: { [string]: string } }
 Flourish.WEAPON = {
 	ar = "rifle", smg = "rifle", burst = "rifle", dmr = "rifle", lmg = "rifle", sniper = "rifle", lever = "rifle",
-	shotgun = "rifle", autoshot = "rifle",
+	shotgun = "rifle", autoshot = "rifle", knife = "knife",
 	pistol = "pistol", revolver = "pistol",
 } :: { [string]: string }
 function Flourish.classClip(wid: string?, kind: string): string?

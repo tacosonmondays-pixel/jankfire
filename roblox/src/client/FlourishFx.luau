@@ -81,7 +81,7 @@ function FlourishFx.play(kind: string, root: BasePart, a: any)
 	elseif kind == "glow" then
 		local l = Instance.new("PointLight")
 		l.Color = hex(args.color, Color3.fromRGB(255, 106, 26))
-		l.Range = math.max(2, extent(root) * 2.2)
+		l.Range = math.max(1.5, extent(root) * 1.4) -- (4 Dec: 2.2x flooded the surface in front of you)
 		l.Brightness = 0
 		l.Shadows = false
 		l.Parent = root
