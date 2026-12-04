@@ -146,9 +146,10 @@ Shop.MONEY = {
 	-- direct Robux price is what its coins cost in the smallest pack, 12 a Robux, rounded down to end in 9. the Crate is
 	-- the one exception, by the owner's choice: 900 coins, about 75 Robux of coins, against 120 direct)
 	containers = { crate = 120, bag = 49, spray = 39 },
-	-- (4 Dec 2026) an event's containers' Robux prices, once the owner approves them (the event plan's table): until
-	-- then they're Candy Canes only (EventConfig prices) and the Christmas Case isn't for sale
-	events = {} :: { [string]: number },
+	-- (4 Dec 2026) an event's containers' Robux prices (the owner approved the event plan's table, through main: the
+	-- Case cheaper than the Crate, the Bag and the Spray Can at their families' prices; fives and tens plain multiples).
+	-- the Bag and the Spray Can are Candy Canes too (EventConfig prices); the Case is Robux only
+	events = { cratexmas = 99, bagxmas = 49, sprayxmas = 39 } :: { [string]: number },
 	-- one item, by kind and rarity (singles share one product per kind and rarity: "wrap:epic")
 	singles = {
 		wrap = { free = 0, common = 75, rare = 150, epic = 300, legendary = 600 },
@@ -1075,7 +1076,9 @@ function Shop.onSale(id: string, t: number?): boolean
 	if (o :: any).weapons and (not Shop.weaponBundlesOn() or Shop.coinsOnly()) then return false end -- (the weapon bundles: coins in the armory now, never the shop's Robux)
 	if o.type == "vipgift" and not Shop.giftsOn() then return false end -- (VIP as a gift: the gifts' switch)
 	if (o :: any).legacy then return false end -- (the first Spray Can: not sold any more, 20 Nov)
-	if (o :: any).event then return Shop.Event ~= nil and Shop.Event.live((o :: any).event) end -- (4 Dec 2026: an event's, while it's on)
+	if (o :: any).event then -- (4 Dec 2026: an event's, while it's on, and not while it's COMING SOON: the server never prompts one)
+		return Shop.Event ~= nil and Shop.Event.live((o :: any).event) and not (o.type == "container" and Shop.soon(id))
+	end
 	if o.type == "hunt" then return ((o :: any).robux or 0) > 0 end -- (HOUSE HUNT: a Robux unlock with its price set)
 	if o.type ~= "single" then return true end
 	-- (4 Dec 2026: an event's single, a Christmas skin, on its tab while the event is on; never the rotation's)
@@ -1321,6 +1324,10 @@ Shop.PRODUCTS = {
 	spraywild = 3734017844, ["spraywild:5"] = 3734017857, ["spraywild:10"] = 3734017866,
 	spraydiner = 3734017939, ["spraydiner:5"] = 3734017949, ["spraydiner:10"] = 3734017956,
 	sprayoffice = 3734017965, ["sprayoffice:5"] = 3734017974, ["sprayoffice:10"] = 3734017983,
+	-- (the Christmas event's, made 4 Dec 2026 after the owner's yes: one, five and ten each; Shop.MONEY.events)
+	cratexmas = 3739454506, ["cratexmas:5"] = 3739454591, ["cratexmas:10"] = 3739454611,
+	bagxmas = 3739454626, ["bagxmas:5"] = 3739454722, ["bagxmas:10"] = 3739454735,
+	sprayxmas = 3739454751, ["sprayxmas:5"] = 3739454762, ["sprayxmas:10"] = 3739454778,
 	-- (bundles)
 	bundle_nightshift = 3733200745, bundle_fieldissue = 3733200855, bundle_teahouse = 3733200884,
 	bundle_deepspace = 3733200908, bundle_machineshop = 3733201016, bundle_quarry = 3733201039,

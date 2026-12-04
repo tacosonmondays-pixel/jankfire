@@ -715,6 +715,9 @@ against `GetProductInfo`: 113 of the 115 match the code; the two weapon bundles 
 | `spraywild` (`:5` / `:10`) | Wild Spray Can (5 / 10) | 39 / 195 / 390 | 3734017844 / 3734017857 / 3734017866 |
 | `spraydiner` (`:5` / `:10`) | Diner Spray Can (5 / 10) | 39 / 195 / 390 | 3734017939 / 3734017949 / 3734017956 |
 | `sprayoffice` (`:5` / `:10`) | Office Spray Can (5 / 10) | 39 / 195 / 390 | 3734017965 / 3734017974 / 3734017983 |
+| `cratexmas` (`:5` / `:10`) | Christmas Case (5 / 10): Robux only, the CHRISTMAS tab while the event is on (4 Dec 2026, the owner's "Yes all") | 99 / 495 / 990 | 3739454506 / 3739454591 / 3739454611 |
+| `bagxmas` (`:5` / `:10`) | Christmas Duffel Bag (5 / 10): also 450 Candy Canes | 49 / 245 / 490 | 3739454626 / 3739454722 / 3739454735 |
+| `sprayxmas` (`:5` / `:10`) | Christmas Spray Can (5 / 10): also 300 Candy Canes | 39 / 195 / 390 | 3739454751 / 3739454762 / 3739454778 |
 | `bundle_nightshift` | Night Shift | 1,099 | 3733200745 |
 | `bundle_fieldissue` | Field Issue | 289 | 3733200855 |
 | `bundle_teahouse` | Tea House | 1,049 | 3733200884 |
