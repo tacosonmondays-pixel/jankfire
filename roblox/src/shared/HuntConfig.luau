@@ -42,6 +42,14 @@ H.HOUSE_ROOMS = {
 -- (3 Dec) the lobby's weapons (Hunt.arms): a hit on another lobby player is a spar: this share of the hit's knock, or
 -- (a hit that carried none) push studs/s away and up; no HP
 H.SPAR = { knock = 0.25, push = 10, up = 4 }
+-- (4 Dec, the owner: blood pools when you shoot someone, "make the blood pink though!!"; main: no liquid, pink pixel
+-- tiles, the pink cube break-up's language) server/HuntSplat + client/HuntSplat.client: a hit drops a cluster of tiles
+-- (one per perTile damage, min..max) on the floor under a survivor; under trailBelow of their HP they leave one every
+-- step studs (stepCrawl lying), so a hunter can track the wounded. tile = the grid (studs), life / trailLife = s before
+-- a tile fades, cap = tiles on screen at most; material = the tiles' (SmoothPlastic: flat; Neon: a glow)
+H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCrawl = 7, tile = 0.4, life = 25,
+	trailLife = 20, cap = 150, color = Color3.fromRGB(255, 176, 204), dark = Color3.fromRGB(236, 140, 178),
+	material = "SmoothPlastic" }
 -- (Studio v1760: the corners away from the lamps went near black at fill 0.45, range 20: 0.8, 26)
 H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.8, fillRange = 26, fade = 0.15, outside = { porch = true, patio = true } }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)

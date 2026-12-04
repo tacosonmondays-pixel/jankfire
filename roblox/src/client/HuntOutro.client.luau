@@ -697,7 +697,11 @@ local function play(a: any)
 		if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position) end
 	end
 	if map then table.insert(need, map) end
-	local warm = Cine.prewarmStart({ key = "huntoutro", sets = sets, need = need, points = pts, anims = animIds,
+	-- (the finishers: with no shots the draw pass has nothing to visit) plain views for it, no lens state: each spot from
+	-- a little back and up, looking at it
+	local views: { CFrame } = {}
+	for _, p in pts do table.insert(views, CFrame.lookAt(p + Vector3.new(7, 4.5, 7), p)) end
+	local warm = Cine.prewarmStart({ key = "huntoutro", sets = sets, need = need, points = pts, views = views, anims = animIds,
 		sounds = soundIds, images = HC.INTRO.static, keepFor = len + 5 })
 	r.warm = warm
 	warm.await({ hold = true, draw = true, timeout = 2.5 })
