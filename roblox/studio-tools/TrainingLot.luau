@@ -30,7 +30,7 @@ local SP, NEON = Enum.Material.SmoothPlastic, Enum.Material.Neon
 local V3, CF = Vector3.new, CFrame.new
 local RAD = math.rad
 
-L.KIT = 102031091411579 -- the kit's Model asset (tl_kit_5: lot_models.py; kit 5: flicker fixes in the frames and the roller)
+L.KIT = 87584843179310 -- the kit's Model asset (lot_models.py; 4 Dec 2026 the foliage sweep: leaf-card crowns and needle conifers; tl_kit_5 102031091411579 before: flicker fixes in the frames and the roller)
 L.PORTAL_KIT = 125041627506798 -- the gold dummies' portal (te_portal_1: tools/roblox/egg_portal_models.py), L.import(L.PORTAL_KIT)
 L.PUSH = 19
 

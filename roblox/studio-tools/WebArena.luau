@@ -36,13 +36,14 @@ W.ASSETS = { Crate = 89096180387869, Platform = 96303120157194, Bazaar = 1119400
 W.PATCHES = {
 	SuburbV2 = { 127876767792697 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base
 	Skatepark = { 73558851357359 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base
-	Forest = { 72657617402178 }, -- (3 Dec: the car at its own proportions, CAR_SCALE 1.0, no squash; 29 Nov bake 105023242305646) -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
+	Forest = { 134882761153735 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: needle-card conifers, one-piece props; the car patch inside it) laid over the base; before: Forest = { 72657617402178 }, -- (3 Dec: the car at its own proportions, CAR_SCALE 1.0, no squash; 29 Nov bake 105023242305646) -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
 	Platform = { 138019850593383 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: Platform = { 110309237312393 }, -- pf_quarters, pf_boats: the lifeboats in Rivals' toy dress (toy_vehicles.lifeboat, 29 Nov) on chunky davits (the web lifeboat r2 100377921529718, r1 71711339249899)
 	DesertV2 = { 99847961320180 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props; no stray startup cube) laid over the base; before: DesertV2 = { 90306162708120 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: DesertV2 = { 131152164118424 }, -- ds_wagon: the broken wagons in toy dress (toy_vehicles.wagon, a wheel off; 29 Nov; the web open wagon r2 120441289375542, r1 118677748712819)
 	BazaarV2 = { 88857248569032 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props; no stray startup cube) laid over the base; before: BazaarV2 = { 80552430924713 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: BazaarV2 = { 88292214748463 }, -- bz_wagon: the courtyard wagons in toy dress, loaded (toy_vehicles.wagon; 29 Nov; the web open wagon r2 107827818631540, r1 90333922226970)
 	Crate = { 101582642925606 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: Crate = { 128435811733789 }, -- cr_furn: the room's furniture with the toy train in toy dress on a chamfered track (toy_vehicles.toytrain; 29 Nov; the web toy train r2 122985079878951, r1 114276068000614)
-	ArcticCabin = { 96526231902984 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base; before: ArcticCabin = { 125335117732763 }, -- ac_out, ac_boat: the rowboat in toy dress, upright in the boathouse (toy_vehicles.rowboat; 29 Nov; the upturned lofted boat r2 88418877574665, r1 75530530832835)
+	ArcticCabin = { 104648799794317 }, -- the whole kit (4 Dec 2026: main's ruling, the spawn log stacks apart; fuller pines, snow mounds) laid over the base; before: ArcticCabin = { 96526231902984 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base; before: ArcticCabin = { 125335117732763 }, -- ac_out, ac_boat: the rowboat in toy dress, upright in the boathouse (toy_vehicles.rowboat; 29 Nov; the upturned lofted boat r2 88418877574665, r1 75530530832835)
 	Station = { 73626022419371 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base; before: Station = { 95306875297836 }, -- sa_train: the carriages in toy dress (mustard doors, cream band, chunky bogies; 29 Nov; the 27 Nov dress r2 90604406833606, r1 101181470203283)
+	Backrooms = { 87974030537495 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit + main's light dressing pass: chairs, a sagging and a fallen tile, a water stain; partitions and columns with their hit boxes) laid over the base
 	Gut = { 117594373739809 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props; the owner's heart B and smiley train with their defects fixed) laid over the base; its GutLayout pushed with it (roofs measured against this kit)
 	JankfieldHighV2B = { 81635365205124, 87003238481034, 133229900401472 }, -- (the third, 3 Dec 2026, zombies-fix: sc_wall_G/U and sc_furn_G/U with their splits, the upper walls' flicker gone (24 z-fix passes), the restroom mirrors on the piers, the Book Room furnished, the music room refitted with big pieces: tiers round a podium, a grand piano, a drum kit, cases, panels, a chair cage, a rolling whiteboard, the music stands turned to their chairs; the critics' round: panels between the windows, the cage and whiteboard moved, the wings facing the podium, the Book Room's west wall shelved; r3 102582159593562, r2 76132705733201, r1 95511069509848) (the second: sc_fix_B/G/U, sc_darklit, the dark areas' lenses on their own, 27 Nov) sc_ground, sc_hedgeA: the stone-and-iron fence round the grounds and the hedges as soft bushes in planters (27 Nov, the owner's "Finish the fence" and "better shrubs"; leaf-card hedges B: studio-tools/ZmGate.luau; r6 103886465355889)
 } :: { [string]: { number } }
@@ -133,6 +134,14 @@ end
 local function material(name: string): Enum.Material
 	local ok, m = pcall(function() return (Enum.Material :: any)[name] end)
 	return if ok and m then m else SP
+end
+
+-- (4 Dec 2026) a kit can carry alternate takes of one piece, the arena showing only the take its attribute names: the
+-- Gut's hearts A/B/C/V (the map's attribute Heart: the owner's pick, B). The other takes stay in the library only
+function W.hiddenTake(shell: Instance?, mname: string): boolean
+	local hm = shell and shell.Parent
+	local pick = hm and hm:GetAttribute("Heart")
+	return pick ~= nil and string.match(mname, "^gu_heart") ~= nil and mname ~= "gu_heart" .. tostring(pick)
 end
 
 -- ---------------------------------------------------------------- the kit: one asset, sorted into models by name
@@ -235,9 +244,11 @@ function W.swap(name: string, id: number): string
 			for _, old in shell:GetChildren() do
 				if old.Name == mname then old:Destroy(); was += 1 end
 			end
-			local c = m:Clone()
-			c:PivotTo(CF(L.origin))
-			c.Parent = shell
+			if not W.hiddenTake(shell, mname) then
+				local c = m:Clone()
+				c:PivotTo(CF(L.origin))
+				c.Parent = shell
+			end
 		end
 		table.insert(names, ("%s %d pieces (%d old in the arena replaced)"):format(mname, #parts, was))
 	end
@@ -541,7 +552,7 @@ function W.build(name: string): string
 	-- the look: every model of the kit, its origin at the arena's origin
 	local nm = 0
 	for _, t in lib():GetChildren() do
-		if t:GetAttribute("Kit") ~= L.kit then continue end
+		if t:GetAttribute("Kit") ~= L.kit or W.hiddenTake(shell, t.Name) then continue end
 		local m = t:Clone()
 		m:PivotTo(at)
 		m.Parent = shell
