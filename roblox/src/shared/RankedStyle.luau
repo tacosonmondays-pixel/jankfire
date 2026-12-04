@@ -279,7 +279,10 @@ local function onScreen(o: GuiObject): boolean
 	end
 	return true
 end
-local function addFx(holder: Frame, s: number, artH: number, v: any)
+-- (4 Dec 2026, the Studio test: a ScreenGui with Global ZIndex put ZIndex 0 glows under the panel behind the badge.
+-- every layer now counts up from the badge's own ZIndex: glow z0 + 1, the emblem z0 + 2, the shine + 3, sparkles + 4,
+-- which keeps the order under either ZIndexBehavior)
+local function addFx(holder: Frame, s: number, artH: number, v: any, z0: number)
 	local fx = FX[v.tier]
 	if not fx then return end
 	local T = RankedStyle.FX_TEX
@@ -291,18 +294,18 @@ local function addFx(holder: Frame, s: number, artH: number, v: any)
 	local glowC: Color3? = fx.glow or fx.glow2
 	if s <= 48 then
 		-- small: a faint still glow behind it, nothing moving (the party grid, the scoreboard rows)
-		if glowC and fxAllowed() then img("FxGlow", T.glow, s * 1.25, 0, glowC :: Color3, 0.72) end
+		if glowC and fxAllowed() then img("FxGlow", T.glow, s * 1.25, z0 + 1, glowC :: Color3, 0.72) end
 		return
 	end
 	if not fxAllowed() then return end
-	local rays = if fx.rays and T.rays ~= "" then img("FxRays", T.rays, s * (fx.raysSize or 1.75), 0, fx.rays, fx.raysA or 0.3) else nil
-	local glow = if glowC then img("FxGlow", T.glow, s * 1.45, 0, glowC :: Color3, fx.glowA or 0.5) else nil
-	local glow2 = if fx.glow2 then img("FxGlow2", T.glow, s * 1.1, 0, fx.glow2, fx.glow2A or 0.65) else nil
+	local rays = if fx.rays and T.rays ~= "" then img("FxRays", T.rays, s * (fx.raysSize or 1.75), z0 + 1, fx.rays, fx.raysA or 0.3) else nil
+	local glow = if glowC then img("FxGlow", T.glow, s * 1.45, z0 + 1, glowC :: Color3, fx.glowA or 0.5) else nil
+	local glow2 = if fx.glow2 then img("FxGlow2", T.glow, s * 1.1, z0 + 1, fx.glow2, fx.glow2A or 0.65) else nil
 	local shineG: UIGradient? = nil
 	local mask = RankedStyle.SHINE[v.tier]
 	if fx.shine and type(mask) == "string" and mask ~= "" then
 		local sh = new("ImageLabel", { Name = "FxShine", BackgroundTransparency = 1, Image = mask, ScaleType = Enum.ScaleType.Fit,
-			Size = UDim2.fromOffset(s, artH), ZIndex = 3, ImageTransparency = 0.3 }, holder)
+			Size = UDim2.fromOffset(s, artH), ZIndex = z0 + 3, ImageTransparency = 0.3 }, holder)
 		shineG = new("UIGradient", { Rotation = 24, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.15),
 			NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) }) }, sh)
@@ -310,13 +313,13 @@ local function addFx(holder: Frame, s: number, artH: number, v: any)
 	local glints: { ImageLabel } = {}
 	for i, at in fx.glints or {} do
 		glints[i] = new("ImageLabel", { Name = "FxGlint", BackgroundTransparency = 1, Image = T.sparkle, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(s / 2 + (at.X - 0.5) * artH, at.Y * artH), Size = UDim2.fromOffset(0, 0), ZIndex = 4 }, holder)
+			Position = UDim2.fromOffset(s / 2 + (at.X - 0.5) * artH, at.Y * artH), Size = UDim2.fromOffset(0, 0), ZIndex = z0 + 4 }, holder)
 	end
 	local embers: { ImageLabel } = {}
 	if fx.embers then
 		for i = 1, 4 do
 			embers[i] = new("ImageLabel", { Name = "FxEmber", BackgroundTransparency = 1, Image = T.glow, AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromOffset(s * 0.08, s * 0.08), ZIndex = 4, ImageColor3 = fx.embers, ImageTransparency = 1 }, holder)
+				Size = UDim2.fromOffset(s * 0.08, s * 0.08), ZIndex = z0 + 4, ImageColor3 = fx.embers, ImageTransparency = 1 }, holder)
 		end
 	end
 	-- the endless ones (the rays turning, the glow breathing) run while it's on screen; the timed ones (the shine, a
@@ -385,18 +388,19 @@ local function emblem(parent: Instance, s: number, v: any): Frame?
 	if not RankedStyle.USE_EMBLEMS or unranked(v) or placing(v) then return nil end
 	local img = (if s <= 48 then RankedStyle.EMBLEMS_SMALL[v.tier] else nil) or RankedStyle.EMBLEMS[v.tier]
 	if type(img) ~= "string" or img == "" then return nil end
-	local holder = new("Frame", { Name = if isParty(v) then "PartyBadge" else "RankedBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(s, s) }, parent)
+	local z0 = if parent:IsA("GuiObject") then (parent :: GuiObject).ZIndex else 1
+	local holder = new("Frame", { Name = if isParty(v) then "PartyBadge" else "RankedBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(s, s), ZIndex = z0 }, parent)
 	local pips = v.div ~= nil
 	local artH = if pips then math.floor(s * 0.86) else s
 	new("ImageLabel", { Name = "Emblem", BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(s, artH), ZIndex = 1 }, holder)
-	addFx(holder, s, artH, v)
+		Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(s, artH), ZIndex = z0 + 2 }, holder)
+	addFx(holder, s, artH, v, z0)
 	if pips then
 		local count = math.clamp(math.floor(v.div), 1, 3)
 		local c = if isParty(v) then (PARTY[v.tier] or PARTY.napkin).color else (metal[v.tier] or metal.iron).color
 		local dot = math.max(3, math.floor(s * 0.085))
 		for i = 1, count do
-			local p = box(holder, "Pip", s / 2 + (i - (count + 1) / 2) * dot * 1.8, s - dot * 0.9, dot, dot, c:Lerp(Color3.new(1, 1, 1), 0.3), 2)
+			local p = box(holder, "Pip", s / 2 + (i - (count + 1) / 2) * dot * 1.8, s - dot * 0.9, dot, dot, c:Lerp(Color3.new(1, 1, 1), 0.3), z0 + 3)
 			round(p)
 			new("UIStroke", { Color = Color3.fromRGB(22, 20, 30), Thickness = math.max(1, math.floor(s / 48)) }, p) -- (the emblems' own outline)
 		end
