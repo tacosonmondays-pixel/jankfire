@@ -39,11 +39,99 @@ FAR, FAR2 = 'c9a57c', 'bf9a70'
 HIT = {k: (v[0], v[1], v[2]) for k, v in L.MATS.items()}
 M_ = L.MESA
 
+# ---------------------------------------------------------------- one-piece builders (3 Dec 2026, the batch 4 prop audit; the owner: "can
+# they be one piece? it looks ugly when you can tell they're like 3 different pieces")
+import fusekit as FK
+I4 = Matrix.Identity(4)
+UPm = Matrix.Rotation(-math.pi / 2, 4, 'X')
+def fz(m, col, solids, cuts=(), bevel=0.15, segs=3, mode='after', angle=30, kind='plastic'):
+    K.put(m, kind, col, FK.fuse(kind, col, list(solids), cuts=list(cuts), bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False))
+def fcarve(m, col, solids, cuts, bevel=0.2, segs=3, cut_bevel=0.04, cuts1=(), kind='plastic'):
+    bm = FK.fuse(kind, col, list(solids), cuts=list(cuts1), bevel=bevel, segs=segs, emit=False)
+    K.put(m, kind, col, FK.fuse(kind, col, [FK.bm_solid(bm)], cuts=list(cuts), bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False))
+def fall(m, col, solids, kind='plastic'):
+    for o in solids:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if d.users == 0: bpy.data.meshes.remove(d)
+        K.put(m, kind, col, bm)
+def fb(x0, y0, z0, x1, y1, z1, M=None):
+    return FK.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), M=M if M is not None else I4)
+def flathe(prof, x, y, z, segs=28):
+    return FK.lathe_solid(prof, segs=segs, M=Tr(x, y, z) @ UPm)
+def frod(a, b, r, segs=10):
+    a, b = Vector(a), Vector(b)
+    q = Vector((0, 1, 0)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
+    Ln = (b - a).length
+    return FK.cyl(r, -Ln / 2, Ln / 2, segs=segs, axis='y', M=Tr(*((a + b) / 2)) @ q)
+
+def crate_one(m, x0, y0, z0, x1, y1, z1):
+    """a wooden crate (batch 4: "a plain cube with two plates"): ONE body with its edges framed and each side panel
+    sunk, a diagonal brace across each panel"""
+    f = 0.85                                                                  # (critic r1: "thin, low-contrast frame")
+    cuts = [fb(x0 + f, y0 + f, z1 - 0.25, x1 - f, y1 - f, z1 + 1), fb(x0 + f, y0 + f, z0 - 1, x1 - f, y1 - f, z0 + 0.25),
+            fb(x0 - 1, y0 + f, z0 + f, x0 + 0.25, y1 - f, z1 - f), fb(x1 - 0.25, y0 + f, z0 + f, x1 + 1, y1 - f, z1 - f),
+            fb(x0 + f, y1 - 0.25, z0 + f, x1 - f, y1 + 1, z1 - f)]
+    fcarve(m, CRATE, [fb(x0, y0, z0, x1, y1, z1)], cuts, bevel=0.3, segs=2, cut_bevel=0.05)
+    br = []
+    w, h = x1 - x0 - 2 * f, y1 - y0 - 2 * f
+    for (zf, s) in ((z1, 1), (z0, -1)):
+        br.append(frod((x0 + f + 0.2, y0 + f + 0.2, zf - s * 0.2), (x1 - f - 0.2, y1 - f - 0.2, zf - s * 0.2), 0.24, segs=6))
+    for (xf, s) in ((x1, 1), (x0, -1)):
+        br.append(frod((xf - s * 0.2, y0 + f + 0.2, z0 + f + 0.2), (xf - s * 0.2, y1 - f - 0.2, z1 - f - 0.2), 0.24, segs=6))
+    fall(m, 'b8936a', br)
+
+def _crisp(bm):
+    for e in bm.edges: e.smooth = False
+    return bm
+
+def rock_column(m, x, z, y0, segs_y, r0, r1, h, seed, col, cap=None):
+    """a hoodoo (batch 4: "stacked rotated boxes"; r1: "an even twisted column with a pancake lid"): ONE faceted rock
+    column, broad at its foot, narrowing to a waist under the cap, its strata stepping in and out; a chunky faceted cap
+    rock wider than the waist sitting on it"""
+    rr = random.Random(seed)
+    n = 8
+    bm = bmesh.new()
+    rings = []
+    for i in range(segs_y + 1):
+        tt = i / segs_y
+        y = y0 + h * tt
+        prof = (1.35 - 0.8 * tt) if tt < 0.75 else (0.75 - 0.25 * (tt - 0.75) / 0.17) if tt < 0.92 else (0.5 + 0.2 * (tt - 0.92) / 0.08)   # (a foot, a taper, the waist under the cap)
+        band = 1.0 + (0.1 if i % 3 == 1 else -0.05 if i % 3 == 2 else 0.0)
+        ring = []
+        for k in range(n):
+            a = 2 * math.pi * k / n + rr.uniform(-0.12, 0.12)                    # (critic r1: no twist)
+            rad = r0 * prof * band * rr.uniform(0.85, 1.1)
+            ring.append(bm.verts.new((x + rad * math.cos(a), y + rr.uniform(-0.35, 0.35) * (0 < i < segs_y), z + rad * math.sin(a))))
+        rings.append(ring)
+    for i in range(segs_y):
+        for k in range(n):
+            j = (k + 1) % n
+            bm.faces.new((rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]))
+    bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(m, 'plastic', col, _crisp(bm))
+    if cap:
+        boulder(m, x + rr.uniform(-0.4, 0.4), y0 + h - 0.9, z + rr.uniform(-0.4, 0.4), r0 * 1.75, rr.uniform(3.0, 4.2), r0 * 1.6, seed + 77, cap)
+def boulder(m, x, y0, z, w, h, d, seed, col):
+    """a rock (batch 4: two stacked boxes): ONE faceted jittered rock, crisp-edged (the map's one rock style), its
+    bottom flat on the ground"""
+    rr = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(14.0), verts=bm.verts, edges=bm.edges)
+    for v in bm.verts:
+        j = rr.uniform(0.9, 1.06)
+        v.co = Vector((v.co.x * w / 2 * j, (max(v.co.y, -0.45) + 0.45) / 1.45 * h * j, v.co.z * d / 2 * j))
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(m, 'plastic', col, _crisp(bm), Tr(x, y0, z))
 # ================================================================ the canyon floor
 def floor():
     m = 'ds_floor'
-    for (x0, z0, x1, z1) in L.CANYON:
-        B(m, SAND, x0, -0.6, z0, x1, 0.0, z1, bev=0.0)
+    for (x0, z0, x1, z1) in L.CANYON:                         # (run 2.5 in under the walls: a white seam showed at their foot)
+        B(m, SAND, x0 - 2.5, -0.6, z0 - 2.5, x1 + 2.5, 0.0, z1 + 2.5, bev=0.0)
     # sand drifts against the walls (low soft heaps: never in the walkway's middle)
     for (x0, z0, x1, z1) in L.CANYON:
         for _ in range(int((x1 - x0) * (z1 - z0) / 900) + 1):
@@ -62,11 +150,11 @@ def floor():
         for k in range(n):
             t = (k + 0.5) / n
             x, z = ax + (bx - ax) * t + rnd.uniform(-1.2, 1.2), az + (bz - az) * t + rnd.uniform(-1.2, 1.2)
-            r = rnd.uniform(1.3, 2.0)
-            sides = rnd.randint(5, 6)
-            pts2 = [(r * (0.8 + 0.3 * rnd.random()) * math.cos(2 * math.pi * i / sides + rnd.random() * 0.3),
-                     r * (0.8 + 0.3 * rnd.random()) * math.sin(2 * math.pi * i / sides + rnd.random() * 0.3)) for i in range(sides)]
-            poly(m, MUD, [(x + a, z + b) for a, b in pts2], 0.0, 0.05, bev=0.0)
+            r = rnd.uniform(1.2, 2.0)
+            sides = rnd.randint(7, 9)                                        # (critic r1: "machined hexagons": broken, irregular flakes)
+            jit = [(0.82 + 0.18 * rnd.random(), rnd.random() * 0.15) for i in range(sides)]          # (kept convex: a concave one rendered black)
+            pts2 = [(r * j * math.cos(2 * math.pi * i / sides + aj), r * j * math.sin(2 * math.pi * i / sides + aj)) for i, (j, aj) in enumerate(jit)]
+            poly(m, ('d3b386', 'cdae82')[k % 2], [(x + a, z + b) for a, b in pts2], 0.0, 0.06 + 0.025 * (k % 3), bev=0.0)   # (main, 3 Dec: sand tones; no two tops level)
 
 # ================================================================ the mesas: strata in bands, a cap on top
 # the canyon's walls are dressed run by run (each stretch of a canyon edge that has mesa behind it), so a band runs
@@ -121,6 +209,11 @@ def mesas():
                 B(m, col, ax + nx * f0, y0, min(az, bz) - 0.6, ax + nx * f1, y1, max(az, bz) + 0.6, bev=0.6)
             else:
                 B(m, col, min(ax, bx) - 0.6, y0, az + nz * f0, max(ax, bx) + 0.6, y1, az + nz * f1, bev=0.6)
+            # (critic r1: "white bars": the sky through the bevelled seam where two runs meet) a filler set back behind
+            # each run's ends, never level with a face
+            for e_ in ((az, bz) if nx else (ax, bx)):
+                if nx: B(m, col, ax + nx * (f0 + 0.45), y0 + 0.3, e_ - 1.6, ax + nx * (f1 - 0.3), y1 - 0.3, e_ + 1.6, bev=0.0)
+                else: B(m, col, e_ - 1.6, y0 + 0.3, az + nz * (f0 + 0.45), e_ + 1.6, y1 - 0.3, az + nz * (f1 - 0.3), bev=0.0)
     # fallen blocks and rock fins at the foot of the walls (half set in: at most 0.6 proud of the wall's face)
     for (ax, az, bx, bz, nx, nz) in runs:
         length = abs(bx - ax) + abs(bz - az)
@@ -128,10 +221,11 @@ def mesas():
             t = rnd.uniform(0.15, 0.85)
             x, z = ax + (bx - ax) * t, az + (bz - az) * t
             if near_stair(x, z, 4.0): continue
-            w, h = rnd.uniform(4, 9), rnd.uniform(4, 13)
-            cxp, czp = x + nx * 1.0, z + nz * 1.0
-            hx, hz = (1.6, w / 2) if nx else (w / 2, 1.6)
-            B(m, rnd.choice((ROCK2, DEEP)), cxp - hx, 0, czp - hz, cxp + hx, h, czp + hz, bev=1.0)
+            for kk in range(3):                                                    # (critic r1: a little scree, standing clear of the wall)
+                s_ = rnd.uniform(1.4, 2.6)
+                off = rnd.uniform(-3.0, 3.0)
+                cxp, czp = x - nx * (s_ * 0.3) + (0 if nx else off), z - nz * (s_ * 0.3) + (off if nx else 0)
+                boulder(m, cxp, 0.0, czp, s_ * 1.2, s_ * rnd.uniform(0.7, 1.0), s_, int(x * 7 + z * 13) + kk, rnd.choice((ROCK2, ROCK1)))
 
 # ================================================================ the outer cliffs and far buttes
 def cliffs():
@@ -189,45 +283,45 @@ def stairs():
             B(m, STEP, b[0], b[4] - 1.0, b[2], b[3], b[4], b[5], bev=0.12)
 def spires():
     m = 'ds_spire'
-    for (x, z, r, h) in L.SPIRES:
-        y = M_
-        k = 0
-        rr = r
-        while y < M_ + h:
-            hh = rnd.uniform(6, 11)
-            jx, jz = rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6)
-            if k == 0: jx = jz = 0.0
-            Bc(m, (ROCK1, ROCK2, ROCK3, DEEP)[k % 4], x + jx, y + hh / 2, z + jz, 2 * rr, hh, 2 * rr * rnd.uniform(0.85, 1.0), bev=min(1.4, rr * 0.3),
-               yaw=0.0 if k == 0 else rnd.uniform(-0.25, 0.25))
-            y += hh - 0.3
-            rr = max(1.6, min(rr * rnd.uniform(0.86, 0.97), r * 0.86))
-            k += 1
-        Bc(m, CAP, x, y + 1.0, z, 2 * rr + 1.0, 2.0, 2 * rr + 1.0, bev=0.6)
-        # its foot: a skirt of rubble on the mesa top (inside the hit box's footprint)
-        for i in range(4):
-            a = math.pi / 2 * i + 0.4
-            blob(m, ROCK2, x + (r - 0.8) * math.cos(a), M_ + 0.4, z + (r - 0.8) * math.sin(a), 1.6, sy=0.6, sub=1)
+    for i, (x, z, r, h) in enumerate(L.SPIRES):
+        rock_column(m, x, z, M_ - 0.4, max(6, int(h / 3)), r * 1.05, r * 0.72, h, 900 + i, (ROCK1, ROCK3)[i % 2], cap=CAP)
+        for k in range(4):
+            a = math.pi / 2 * k + 0.4
+            boulder(m, x + (r + 0.6) * math.cos(a), M_ - 0.15, z + (r + 0.6) * math.sin(a), 2.4, 1.5, 2.1, 950 + i * 4 + k, ROCK2)
 def ruins():
+    """the ruined walls (batch 4: separate blocks): ONE stone wall each, its top broken in steps, block joints scored"""
     m = 'ds_ruin'
     for (x0, z0, x1, z1, h) in L.RUINS:
-        B(m, STONE, x0, M_, z0, x1, M_ + h * 0.7, z1, bev=0.3)
-        # the broken top: blocks of uneven height, never above the hit box
         long_x = (x1 - x0) >= (z1 - z0)
         n = max(1, int(max(x1 - x0, z1 - z0) // 2.2))
+        parts = [fb(x0, M_ - 0.2, z0, x1, M_ + h * 0.7, z1)]
         for k in range(n):
             if rnd.random() < 0.25: continue
             hh = M_ + h * rnd.uniform(0.75, 1.0)
             if long_x:
                 a, b = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
-                B(m, STONE, a + 0.05, M_ + h * 0.7, z0, b - 0.05, hh, z1, bev=0.2)
+                parts.append(fb(a - 0.02, M_ + h * 0.7 - 0.3, z0 + 0.04 * (k % 2), b + 0.02, hh, z1 - 0.04 * ((k + 1) % 2)))
             else:
                 a, b = z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n
-                B(m, STONE, x0, M_ + h * 0.7, a + 0.05, x1, hh, b - 0.05, bev=0.2)
+                parts.append(fb(x0 + 0.04 * (k % 2), M_ + h * 0.7 - 0.3, a - 0.02, x1 - 0.04 * ((k + 1) % 2), hh, b + 0.02))
+        cuts = []                                                                  # (critic r1: coursed, joints both ways, none through the ends)
+        L0, L1 = (x0, x1) if long_x else (z0, z1)
+        courses = [M_ + h * f for f in (0.0, 0.25, 0.5, 0.7)]
+        for ci, yy in enumerate(courses[1:]):
+            if long_x: cuts += [fb(x0 + 0.3, yy - 0.07, z0 - 1, x1 - 0.3, yy + 0.07, z0 + 0.1), fb(x0 + 0.3, yy - 0.07, z1 - 0.1, x1 - 0.3, yy + 0.07, z1 + 1)]
+            else: cuts += [fb(x0 - 1, yy - 0.07, z0 + 0.3, x0 + 0.1, yy + 0.07, z1 - 0.3), fb(x1 - 0.1, yy - 0.07, z0 + 0.3, x1 + 1, yy + 0.07, z1 - 0.3)]
+        for ci in range(3):
+            ya, yb = courses[ci] + 0.12, courses[ci + 1] - 0.12
+            u = L0 + 1.1 + (0.9 if ci % 2 else 0.0)
+            while u < L1 - 0.9:
+                if long_x: cuts += [fb(u - 0.07, ya, z0 - 1, u + 0.07, yb, z0 + 0.1), fb(u - 0.07, ya, z1 - 0.1, u + 0.07, yb, z1 + 1)]
+                else: cuts += [fb(x0 - 1, ya, u - 0.07, x0 + 0.1, yb, u + 0.07), fb(x1 - 0.1, ya, u - 0.07, x1 + 1, yb, u + 0.07)]
+                u += 1.8
+        fcarve(m, 'b39878', parts, cuts, bevel=0.25, segs=2, cut_bevel=0.03)
 def boulders():
     m = 'ds_rock'
-    for (x, y0, z, w, h, d) in L.BOULDERS:
-        B(m, rnd.choice((ROCK1, ROCK2, ROCK3)), x - w / 2, y0, z - d / 2, x + w / 2, y0 + h * 0.8, z + d / 2, bev=min(1.6, min(w, d) * 0.3))
-        B(m, rnd.choice((ROCK3, ROCK1)), x - w / 2 + 0.8, y0 + h * 0.8 - 0.4, z - d / 2 + 0.8, x + w / 2 - 0.8, y0 + h, z + d / 2 - 0.8, bev=0.7)
+    for i, (x, y0, z, w, h, d) in enumerate(L.BOULDERS):
+        boulder(m, x, y0, z, w, h, d, 700 + i, (ROCK1, ROCK2)[i % 2])
 # the broken wagons (27 Nov 2026, the vehicles pass: "Can the vehicles on all maps be made a bit better?"): the web
 # game's own farm wagon over each wagon box; --box-wagons brings back the old plank dressing
 WEB_WAGONS = '--box-wagons' not in K.FLAGS
@@ -264,7 +358,7 @@ def web_wagons():
         else:                                       # (28 Nov 2026, main: Rivals' language: toy_vehicles.wagon, broken)
             import toy_vehicles as TV
             M_, L_, W_, H_ = TV.place_box((x0, y0, z0, x1, y1, z1), yaw)
-            TV.wagon('ds_wagon', M_, L_, W_, H_, broken=True)
+            TV.wagon('ds_wagon', M_, L_, W_, H_, broken=True, cols=dict(wheel='7c5c3e', rim='4a3f36'))   # (critic r1: "loud red spokes")
     print('WAGONS: %d, the web open wagon, broken (%d triangles placed)' % (len(L.WAGONS), n))
 
 def wagons():
@@ -292,9 +386,7 @@ def wagons():
 def crates():
     m = 'ds_crate'
     for (x, z, h) in L.CRATES:
-        B(m, CRATE, x - 2.5, 0, z - 2.5, x + 2.5, h, z + 2.5, bev=0.25)
-        for (a, b) in ((-2.5, -2.4), (2.4, 2.5)):
-            B(m, WOOD2, x + a, 0.2, z - 2.55, x + b, h - 0.2, z + 2.55, bev=0.05)
+        crate_one(m, x - 2.5, 0.0, z - 2.5, x + 2.5, h, z + 2.5)
 def tents():
     m = 'ds_tent'
     for b in L.SOLID:
@@ -317,20 +409,27 @@ def camps():
     for s in (1, -1):
         X = lambda v: s * v
         # the overhang's underside and lip (its body is the mesa band boxes? it is its own hit box: dress it)
-        B('ds_mesa', ROCK2, X(-160.0), 16.0, -14.0, X(-146.0), 20.5, 14.0, bev=1.0)
-        B('ds_mesa', ROCK3, X(-160.0), 20.5, -14.0, X(-146.0), 25.2, 14.0, bev=0.9)
-        B('ds_mesa', CAP, X(-160.0), 25.2, -14.0, X(-146.0), M_, 14.0, bev=0.35)
+        # (batch 4: "a stacked seat": three bands) ONE rock overhang with its strata scored, the cap on top
+        xa, xb = sorted((X(-160.0), X(-146.0)))
+        fcarve('ds_mesa', ROCK2, [fb(xa, 16.0, -14.0, xb, 25.3, 14.0)],
+               [fb(xa - 1, yy - 0.18, -15.0, xb + 1, yy + 0.18, -13.75) for yy in (18.2, 20.5, 22.9)] + [fb(xa - 1, yy - 0.18, 13.75, xb + 1, yy + 0.18, 15.0) for yy in (18.2, 20.5, 22.9)] +
+               [fb((xb if s > 0 else xa) - 0.25 * s - (0 if s > 0 else 0), yy - 0.18, -13.5, (xb if s > 0 else xa) + 1.0 * s, yy + 0.18, 13.5) for yy in (18.2, 20.5, 22.9)],
+               bevel=1.0, segs=2, cut_bevel=0.05)
+        fz('ds_mesa', CAP, [fb(xa - 0.1, 25.2, -14.1, xb + 0.1, M_, 14.1)], bevel=0.35, segs=2)
         # a ring of stones for a fire (cold), barrels and a lantern on a post
         for i in range(8):
             a = 2 * math.pi * i / 8
             blob(m, STONE, X(-140.0) + 1.6 * math.cos(a), 0.2, 7.0 + 1.6 * math.sin(a), 0.45, sy=0.7, sub=1)
-        for (x, z) in ((-157.0, -3.0), (-157.0, 3.0)):
-            cyl(m, WOOD, X(x), 0, z, 1.0, 2.6, segs=12, bev=0.15)
-            ring_ = [Vector((X(x) + 1.02 * math.cos(t), 1.3, z + 1.02 * math.sin(t))) for t in (2 * math.pi * k / 12 for k in range(12))]
-            G.tube(m, IRON, ring_, 0.08, segs=4, closed=True)
-        cyl(m, WOOD2, X(-146.5), 0, -15.5, 0.2, 9.0, segs=6, bev=0.0)
-        sphere('ds_lamp', 'ffcf8a', X(-146.5), 8.6, -15.5, 0.55, segs=10, rings_=6, kind='neon')
-        light('point', X(-146.5), 8.0, -15.5, (0, -1, 0), 0.7, 18, 0, 'ffcf8a')
+        for (x, z) in ((-157.0, -3.0), (-157.0, 3.0)):                        # (batch 4: "jars with pillow lids") stave barrels
+            fz(m, WOOD, [flathe([(0.0, 0.0), (0.86, 0.0), (0.98, 0.5), (1.06, 1.3), (0.98, 2.1), (0.86, 2.6), (0.7, 2.6), (0.7, 2.45), (0.0, 2.45)], X(x), 0.0, z, segs=16)], bevel=0.0)
+            fall(m, IRON, [FK.lathe_solid([(0.88, 0.0), (1.08, 0.0), (1.1, 0.22), (0.9, 0.22)], segs=16, M=Tr(X(x), yy, z) @ UPm) for yy in (0.35, 2.05)])
+        # a lantern on a post with its bracket arm (batch 4: "a stick and a bulb")
+        px = X(-146.5)
+        fz(m, WOOD2, [fb(px - 0.3, 0.0, -15.8, px + 0.3, 9.4, -15.2), fb(px - 0.3, 8.9, -15.8, px + 0.3, 9.3, -13.6), fb(px - 0.55, 0.0, -16.05, px + 0.55, 0.5, -14.95)], bevel=0.08, segs=1)
+        fz(m, IRON, [flathe([(0.0, 0.0), (0.5, 0.0), (0.42, 0.2), (0.0, 0.25)], px, 7.1, -14.0, segs=12), flathe([(0.0, 0.0), (0.58, 0.0), (0.4, 0.35), (0.1, 0.6), (0.0, 0.65)], px, 8.35, -14.0, segs=12),
+                     frod((px, 8.95, -14.0), (px, 8.9, -14.0), 0.05, segs=4)] + [frod((px + 0.45 * math.cos(a_), 7.25, -14.0 + 0.45 * math.sin(a_)), (px + 0.45 * math.cos(a_), 8.4, -14.0 + 0.45 * math.sin(a_)), 0.05, segs=5) for a_ in (0.6, 2.7, 4.8)], bevel=0.02, segs=1)
+        fall('ds_lamp', 'ffcf8a', [flathe([(0.0, 0.0), (0.32, 0.05), (0.38, 0.55), (0.3, 1.0), (0.0, 1.05)], px, 7.3, -14.0, segs=8)], kind='neon')
+        light('point', X(-146.5), 7.6, -14.0, (0, -1, 0), 0.7, 18, 0, 'ffcf8a')
         light('point', X(-153.0), 13.0, 0.0, (0, -1, 0), 0.5, 20, 0, 'ffd9a8')
 
 # ================================================================ the rope bridge
@@ -347,17 +446,20 @@ def bridge():
         B(m, WOOD if k % 3 else WOOD2, -W + 0.1, top - 0.45, za, W - 0.1, top + 0.02, zb, bev=0.06)
     for sx in (-1, 1):
         # two long stringers under the planks, the hand rope and the foot rope, and hangers between them
-        G.tube(m, ROPE, [Vector((sx * (W - 0.3), L.bridge_y(z) - 0.65, z)) for z in (z0 + (z1 - z0) * i / 30 for i in range(31))], 0.22, segs=6)
+        G.tube(m, ROPE, [Vector((sx * (W - 0.3), L.bridge_y(z) - 0.65, z)) for z in (z0 + (z1 - z0) * i / 30 for i in range(31))], 0.3, segs=8)
         hand = [Vector((sx * (W + 0.15), L.bridge_y(z) + 3.4 + 0.6 * math.sin(math.pi * (z - z0) / (z1 - z0)), z)) for z in (z0 + (z1 - z0) * i / 30 for i in range(31))]
-        G.tube(m, ROPE, hand, 0.2, segs=6)
+        G.tube(m, ROPE, hand, 0.3, segs=8)                         # (critic r1: ropes that vanished at distance)
         for i in range(0, 31, 2):
             p = hand[i]
-            G.tube(m, ROPE, [Vector((p.x, L.bridge_y(p.z) - 0.4, p.z)), p], 0.08, segs=4)
+            G.tube(m, ROPE, [Vector((p.x, L.bridge_y(p.z) - 0.4, p.z)), p], 0.15, segs=6)
         # the posts at both ends, on the mesa edges, and the ropes' anchors
         for zz, d in ((z0 - 0.9, -1), (z1 + 0.9, 1)):
-            cyl(m, WOOD2, sx * (W + 0.15), M_ - 0.4, zz, 0.45, 5.2, segs=8, bev=0.1)
-            G.tube(m, ROPE, [Vector((sx * (W + 0.15), M_ + 4.4, zz)), Vector((sx * (W + 1.6), M_ + 0.2, zz + d * 4.0))], 0.16, segs=5)
-            cyl(m, WOOD2, sx * (W + 1.6), M_ - 0.4, zz + d * 4.0, 0.3, 1.4, segs=8, bev=0.08)
+            # (batch 4: "thin rope posts") a stout squared post with a carved knob, the rope's wraps, a squat anchor stake
+            fz(m, WOOD2, [fb(sx * (W + 0.15) - 0.55, M_ - 0.6, zz - 0.55, sx * (W + 0.15) + 0.55, M_ + 4.6, zz + 0.55),
+                          FK.sq_lathe([(0.62, 0.0), (0.7, 0.35), (0.42, 0.8), (0.001, 1.0)], M=Tr(sx * (W + 0.15), M_ + 4.55, zz) @ UPm)], bevel=0.12, segs=2)   # (critic r1: both ends' knobs alike)
+            fall(m, ROPE, [FK.lathe_solid([(0.56, 0.0), (0.72, 0.0), (0.72, 0.55), (0.56, 0.55)], segs=4, M=Tr(sx * (W + 0.15), M_ + yy, zz) @ UPm @ Matrix.Rotation(math.pi / 4, 4, 'Z')) for yy in (3.0, 4.0)])
+            G.tube(m, ROPE, [Vector((sx * (W + 0.15), M_ + 4.2, zz)), Vector((sx * (W + 1.6), M_ + 0.9, zz + d * 4.0))], 0.16, segs=5)
+            fz(m, WOOD2, [fb(sx * (W + 1.6) - 0.45, M_ - 0.4, zz + d * 4.0 - 0.45, sx * (W + 1.6) + 0.45, M_ + 1.2, zz + d * 4.0 + 0.45)], bevel=0.12, segs=2)
 
 # ================================================================ build
 floor(); mesas(); cliffs(); stairs(); spires(); ruins(); boulders(); wagons(); crates(); tents(); camps(); bridge()

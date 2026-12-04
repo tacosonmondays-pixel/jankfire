@@ -47,7 +47,18 @@ def wagon(model, M, L, W, H, cols=None, broken=False):
     zr, zf = -L / 2 + R_ + 0.2, L / 2 - Rf - 0.4
     bed0, bed1 = R_ * 0.95, R_ * 0.95 + 0.5                     # the bed's underside and top
     top = min(H * 0.82, bed1 + 1.6)                             # the boards' top
-    Mb = M @ (Tr(-hw * 0.62, 0, 0) @ Rz(D(-4.0)) @ Tr(hw * 0.62, 0, 0) if broken else Matrix.Identity(4))
+    Mb = M
+    if broken:                                                  # (3 Dec 2026, Desert's critic: "one corner floats") the bed tips
+        A = Vector((hw - 0.3, 0.0, zr)); Bv = Vector((-(hw - 0.3), 0.0, zf))   # about the line from the rear-right wheel's foot
+        axv = (Bv - A).normalized()                             # to the front-left's, until the front-right axle end rests on the ground
+        best, found = Matrix.Identity(4), False
+        for sgn in (1, -1):
+            for k in range(1, 61):
+                R = Tr(*A) @ Matrix.Rotation(sgn * D(k * 0.5), 4, axv) @ Tr(*(-A))
+                if (R @ Vector((hw - 0.4, Rf - 0.18, zf))).y <= 0.18:
+                    best, found = R, True; break
+            if found: break
+        Mb = M @ best
     bx = hw * 0.66                                              # the bed's half width (the wheels outboard of it)
     # the bed and its side and end boards, chamfered, with plank grooves and iron straps
     _KB(model, c['bed'], -bx, bed0, -L / 2 + 0.3, bx, bed1, L / 2 - 0.3, bev=0.18, M=Mb)
@@ -69,8 +80,13 @@ def wagon(model, M, L, W, H, cols=None, broken=False):
         for sx in (-1, 1):
             if broken and sx > 0 and z == zf: continue          # (this one is off, lying beside)
             spoke_wheel(model, c['wheel'], c['rim'], r, 0.42, Mb @ Tr(sx * (hw - 0.3), r, z))
-    if broken:                                                   # the off wheel, flat on the ground beside the front
+    for (z, r) in ((zr, R_), (zf, Rf)):                         # (Desert's critic: "no axle or hub") hub caps out past each wheel
+        for sx in (-1, 1):
+            if broken and sx > 0 and z == zf: continue
+            K.cyl(model, c['iron'], 0, -0.25, 0, 0.3, 0.5, segs=10, bev=0.06, M=Mb @ Tr(sx * (hw - 0.3 + 0.45), r, z) @ Rz(D(-90 if sx > 0 else 90)))
+    if broken:                                                   # the off wheel, flat on the ground beside the front; the tongue dropped
         spoke_wheel(model, c['wheel'], c['rim'], Rf, 0.42, M @ Tr(hw + Rf * 0.75, 0.25, zf + 0.8) @ Rz(D(90)))   # (its axle upright)
+        _KB(model, c['bed'], -0.22, 0.0, zf, 0.22, 0.4, zf + L * 0.5, bev=0.1, M=M @ Tr(-0.4, 0, 0) @ Ry(D(8)))
 
 # ---------------------------------------------------------------- the enclosed lifeboat
 LIFEBOAT_COLS = dict(hull='d9662e', band='f1ebdf', canopy=None, glass='2b3640', rub='3d4045', hatch='d9662e')   # (canopy: the hull's orange, lighter)
@@ -82,7 +98,9 @@ def lifeboat(model, M, L, W, H, cols=None):
         c['canopy'] = ''.join('%02x' % min(255, int(int(h_[i:i + 2], 16) * 1.12 + 8)) for i in (0, 2, 4))
     hl, hw = L / 2, W / 2
     hy = H * 0.5                                                 # the hull's sheer line
-    hull = [(-hl, hy), (-hl + 0.4, H * 0.18), (-hl + L * 0.22, 0.0), (hl - L * 0.22, 0.0), (hl - 0.3, H * 0.2), (hl, hy)]
+    # (3 Dec 2026, Platform's critic: "hard low-poly facets") a rounded keel line: 18 points from stern to bow
+    hull = [(-hl, hy)] + [(-hl + (2 * hl) * k / 15, hy * (1 - math.sin(math.pi * k / 15) ** 0.45)) for k in range(1, 15)] + [(hl, hy)]
+    hull = [(z, max(0.0, min(hy, y))) for (z, y) in hull]
     def taper(z, y):
         u = abs(z) / hl
         return max(0.18, 1.0 - 0.85 * max(0.0, (u - 0.45) / 0.55) ** 2) * (0.72 + 0.28 * min(1.0, y / hy))
@@ -94,7 +112,8 @@ def lifeboat(model, M, L, W, H, cols=None):
                taper=lambda z, y: taper(z, hy) * 1.03)
     # the canopy: one rounded, chamfered cap over the hull, a raised steering hump, a row of dark windows each side
     cw = hw * 0.86
-    can = [(-hl * 0.86, hy + 0.2), (hl * 0.86, hy + 0.2), (hl * 0.7, H * 0.86), (-hl * 0.7, H * 0.86)]
+    can = [(-hl * 0.86, hy + 0.2), (hl * 0.86, hy + 0.2)] + [(hl * (0.7 + 0.16 * math.cos(math.pi / 2 * k / 5)), hy + 0.2 + (H * 0.86 - hy - 0.2) * math.sin(math.pi / 2 * k / 5)) for k in range(1, 6)] + \
+          [(-hl * (0.7 + 0.16 * math.cos(math.pi / 2 * k / 5)), hy + 0.2 + (H * 0.86 - hy - 0.2) * math.sin(math.pi / 2 * k / 5)) for k in range(5, 0, -1)]
     def ctaper(z, y): return taper(z, hy) * (1.0 - 0.32 * max(0.0, (y - hy) / (H * 0.36)))
     extrude_zy(model, c['canopy'], can, -cw, cw, M, bev=0.75, taper=ctaper)
     hump = [(-hl * 0.18, H * 0.84), (hl * 0.18, H * 0.84), (hl * 0.12, H), (-hl * 0.12, H)]

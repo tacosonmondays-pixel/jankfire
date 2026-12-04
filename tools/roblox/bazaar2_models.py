@@ -65,9 +65,16 @@ def frod(a, b, r, segs=10):
     Ln = (b - a).length
     return FK.cyl(r, -Ln / 2, Ln / 2, segs=segs, axis='y', M=Tr(*((a + b) / 2)) @ q)
 
-def arch_bm(ax, x, y0, z, r, h, w0, w1, n=12):
-    """a round-headed outline (width 2r, height h from y0) pushed along its face's normal from w0 to w1: ONE prism"""
-    pts = [(-r, y0), (r, y0)] + [(r * math.cos(math.pi * k / n), y0 + h - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+def sharpen(bm, deg=35.0):
+    """mark the hard edges sharp (the kit smooth-shades everything: across a thin prism's or a lip's hard edge that made
+    creased, sawtooth shading: critic r2)"""
+    for e in bm.edges:
+        if len(e.link_faces) != 2 or e.calc_face_angle(0.0) > math.radians(deg): e.smooth = False
+    return bm
+
+def outline_bm(ax, x, z, pts, w0, w1):
+    """an outline [(u, y)] on an axis face (u along the face: x for 'z' faces, z for 'x' faces, from x or z) pushed along
+    the face's normal from w0 to w1: ONE prism"""
     w0, w1 = min(w0, w1), max(w0, w1)
     def P(u, v, w): return (x + u, v, z + w) if ax == 'z' else (x + w, v, z + u)
     bm = bmesh.new()
@@ -81,9 +88,9 @@ def arch_bm(ax, x, y0, z, r, h, w0, w1, n=12):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
     return bm
 
-def outline_bm(ax, x, z, pts, w0, w1):
-    """an outline [(u, y)] on an axis face (u along the face: x for 'z' faces, z for 'x' faces, from x or z) pushed along
-    the face's normal from w0 to w1: ONE prism"""
+def arch_bm(ax, x, y0, z, r, h, w0, w1, n=12):
+    """a round-headed outline (width 2r, height h from y0) pushed along its face's normal from w0 to w1: ONE prism"""
+    pts = [(-r, y0), (r, y0)] + [(r * math.cos(math.pi * k / n), y0 + h - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
     w0, w1 = min(w0, w1), max(w0, w1)
     def P(u, v, w): return (x + u, v, z + w) if ax == 'z' else (x + w, v, z + u)
     bm = bmesh.new()
@@ -199,7 +206,12 @@ def stair_house(x0, z0, x1, top, z1):
     door = FK.bm_solid(arch_bm('x', fx, H, zc, 1.3, 5.4, -sg * 0.6, sg * 1.0))
     fcarve(m, PLASTER2, [fb(x0, H - 0.1, z0, x1, top - 0.6, z1)], [door], bevel=0.4, segs=3, cut_bevel=0.05)
     K.put(m, 'plastic', DARK, arch_bm('x', fx - sg * 0.46, H, zc, 1.26, 5.36, -sg * 0.06, 0.0))   # (0.08 clear of the recess: zfightfix's tolerance is 0.02)
-    fz(m, PLASTER, [fb(x0 - 0.25, top - 0.75, z0 - 0.25, x1 + 0.25, top, z1 + 0.25)], bevel=0.3, segs=3)
+    fz(m, PLASTER, [fb(x0 - 0.18, top - 0.75, z0 - 0.18, x1 + 0.18, top - 0.35, z1 + 0.18)], bevel=0.12, segs=2)   # (critic r1: a coping, not a lid)
+    fz(m, PLASTER, [fb(x0 + 0.1, top - 0.4, z0 + 0.1, x1 - 0.1, top + 0.5, z0 + 0.55), fb(x0 + 0.1, top - 0.4, z1 - 0.55, x1 - 0.1, top + 0.5, z1 - 0.1),
+                    fb(x0 + 0.1, top - 0.4, z0 + 0.1, x0 + 0.55, top + 0.5, z1 - 0.1), fb(x1 - 0.55, top - 0.4, z0 + 0.1, x1 - 0.1, top + 0.5, z1 - 0.1)], bevel=0.15, segs=2)
+    for (ax_, sg_, c_) in (('z', -1, z0), ('z', 1, z1), ('x', -sg, x1 if sg < 0 else x0)):
+        if ax_ == 'z': arched(m, DARK, ('z', sg_), (x0 + x1) / 2, H + 2.4, c_, 1.6, 2.8, depth=0.3)
+        else: arched(m, DARK, ('x', sg_), c_, H + 2.4, zc, 1.6, 2.8, depth=0.3)
     for zz in (z0 + 1.4, z1 - 1.4):
         a_, b_ = sorted((fx - sg * 0.2, fx + sg * 0.7))
         B('bz_wood', WOOD, a_, top - 1.55, zz - 0.38, b_, top - 0.8, zz + 0.38, bev=0.1)
@@ -232,7 +244,7 @@ def far_hamlet(x, z, h, seed):
     """a far tower and its hamlet on the dunes (batch 4: thin "pillars"): a stout battered tower with a crenellated
     top and a dome, two low houses against it: ONE plaster body"""
     r = random.Random(seed)
-    parts = [flathe([(0.0, 0.0), (10.5, 0.0), (9.0, h), (0.0, h)], x, -1.0, z, segs=4)]
+    parts = [flathe([(0.0, 0.0), (13.0, 0.0), (11.5, h), (0.0, h)], x, -1.0, z, segs=4)]
     parts.append(fb(x + 6.0, -1.0, z - 9.0, x + 22.0, 10.0 + r.random() * 4, z + 5.0))
     parts.append(fb(x - 20.0, -1.0, z - 4.0, x - 5.0, 8.0 + r.random() * 4, z + 10.0))
     for k in range(8):
@@ -240,6 +252,9 @@ def far_hamlet(x, z, h, seed):
         parts.append(fb(x + 7.0 * math.cos(a) - 1.4, h - 0.2, z + 7.0 * math.sin(a) - 1.4, x + 7.0 * math.cos(a) + 1.4, h + 2.4, z + 7.0 * math.sin(a) + 1.4))
     fz('bz_far', PLASTER2, parts, bevel=0.6, segs=2)
     dome('bz_far', PLASTER, x, h - 0.3, z, 5.0, 5.5, segs=16, steps=5)
+    for (cx_, cz_, hh) in ((x + 14.0, z + 5.0, 6.0), (x - 12.5, z + 10.0, 5.0)):       # (critic r1: "bare cubes") dark windows
+        K.put('bz_far', 'plastic', DARK, arch_bm('z', cx_, hh * 0.35, cz_, 1.4, hh * 0.55, -0.2, 0.08, n=10))
+    K.put('bz_far', 'plastic', DARK, arch_bm('z', x, h * 0.55, z + 11.6 * 0.72 + 0.2, 1.6, 4.0, -0.4, 0.1, n=10))
 
 def frond_pt(base, yaw, length, width, droop, lift):
     """a leaf card closing to a point (the owner's foliage rule: leaf cards, not blobs)"""
@@ -297,11 +312,21 @@ def dome(m, col, x, y, z, r, h, segs=20, steps=6, kind='plastic'):
     prof = [(0, 0), (r, 0)] + [(r * math.cos(t), h * math.sin(t)) for t in (math.pi / 2 * k / steps for k in range(1, steps))] + [(0, h)]
     lathe(m, col, prof, x, y, z, segs=segs, kind=kind)
 
-def arched(m, col, face, x, y0, z, w, h, depth=0.3):
-    """a round-headed opening shape (dark recess) on an axis face: face = ('x' | 'z', outward sign). ONE prism (batch 4:
-    a box and a cylinder met in a crease)"""
+def arched(m, col, face, x, y0, z, w, h, depth=0.3, frame=None):
+    """a round-headed opening on an axis face: face = ('x' | 'z', outward sign). The opening ONE prism (batch 4: a box
+    and a cylinder met in a crease) only a hair proud, inside a reveal frame standing 0.16 proud round it (critic r1:
+    "dark shapes stuck on the wall, not openings"): the frame's inner faces read as the opening's depth"""
     ax, sg = face
-    K.put(m, 'plastic', col, arch_bm(ax, x, y0, z, w / 2, h, -sg * depth, sg * 0.05))
+    r = w / 2
+    K.put(m, 'plastic', col, sharpen(arch_bm(ax, x, y0, z, r, h, -sg * depth, sg * 0.03, n=24)))
+    fr = frame or (STONE if col != DARK else PLASTER2)
+    t_ = min(0.55, max(0.3, w * 0.12))
+    ro, ri, yc = r + t_, r, y0 + h - r
+    pts = [(-ro, y0), (-ri, y0)] + [(-ri * math.cos(math.pi * k / 24), yc + ri * math.sin(math.pi * k / 24)) for k in range(25)] + \
+          [(ri, y0), (ro, y0)] + [(ro * math.cos(math.pi * k / 24), yc + ro * math.sin(math.pi * k / 24)) for k in range(25)]   # (critic r2: the head curves alike)
+    pts = [p for i, p in enumerate(pts) if i == 0 or abs(p[0] - pts[i - 1][0]) + abs(p[1] - pts[i - 1][1]) > 1e-6]
+    fz_frame = outline_bm(ax, x, z, pts, -sg * 0.12, sg * 0.16) if ax == 'z' else outline_bm(ax, x, z, pts, -sg * 0.12, sg * 0.16)
+    K.put(m, 'plastic', fr, sharpen(fz_frame))
 
 def face_dress(m, x0, z0, x1, z1, top, seed):
     """windows, a door or two, beam ends on each face of a building box that looks onto open ground"""
@@ -321,6 +346,7 @@ def face_dress(m, x0, z0, x1, z1, top, seed):
                 else: arched(m, DARK, ('x', sg), c, 8.0, u, 2.4, 4.2)
             if street and r.random() < 0.3 and ln > 12:
                 uu = u + (3.0 if i % 2 else -3.0)
+                if not (a0 + 2.6 < uu < a1 - 2.6): continue                 # (critic r1: a leaf off the wall's end read as a gravestone)
                 if ax == 'z': arched(m, WOOD2, ('z', sg), uu, 0.0, c, 3.6, 6.8, depth=0.45)
                 else: arched(m, WOOD2, ('x', sg), c, 0.0, uu, 3.6, 6.8, depth=0.45)
         # beam ends along the top
@@ -342,8 +368,10 @@ def house(x0, z0, x1, z1, top, seed, col=None):
     face_dress(m, x0, z0, x1, z1, top, seed)
 
 def round_pot(m, x, z, r, h, y0=0.0, col=CLAY):
-    lathe(m, col, [(0, 0), (r * 0.62, 0), (r * 0.95, h * 0.22), (r, h * 0.45), (r * 0.85, h * 0.78), (r * 0.55, h * 0.92),
-                   (r * 0.62, h), (r * 0.45, h), (r * 0.4, h * 0.94), (0, h * 0.94)], x, y0, z, segs=18)
+    """a clay pot (critic r1: "few facets, an open seam in its rim"): ONE closed turned body, 32 sides"""
+    bm_ = FK.fuse('plastic', col, [flathe([(0.0, 0.0), (r * 0.62, 0.0), (r * 0.8, h * 0.08), (r * 0.95, h * 0.22), (r, h * 0.45), (r * 0.95, h * 0.62), (r * 0.85, h * 0.78),
+                         (r * 0.6, h * 0.9), (r * 0.55, h * 0.93), (r * 0.64, h * 0.97), (r * 0.64, h), (r * 0.48, h), (r * 0.42, h * 0.95), (0.0, h * 0.95)], x, y0, z, segs=32)], bevel=0.0, emit=False)
+    K.put(m, 'plastic', col, sharpen(bm_, 40.0))                                # (critic r2: a sawtooth inside the lip)
 
 def palm(x, z, h):
     m = 'bz_palm'
@@ -406,31 +434,49 @@ def stall_dress(x0, z0, x1, z1, top, seed):
             K.put('bz_cloth', 'plastic', col, outline_bm('x', xx, 0.0, valance_pts(z0 - 0.8, z1 + 0.8, 8.0, 0.45), -0.05, 0.05))
 
 def springboard(p):
-    """a canvas springboard on its pad (batch 4: "a daybed with ball knobs"): ONE wooden frame (rails, four stout legs),
-    the canvas let in a little below the rails, laced to them"""
+    """a canvas springboard on its pad (batch 4: "a daybed with ball knobs"; r2: "the springs don't show"): ONE wooden
+    frame up on short corner legs, the teal canvas taut at its top, laced to the rails, and a row of fat coil springs
+    under the rails all round, between the legs, where the street sees them"""
     x0, y0, z0, x1, y1, z1 = p[:6]
     m = 'bz_pad'
-    fr = [fb(x0, y1 - 0.75, z0, x1, y1, z0 + 0.7), fb(x0, y1 - 0.75, z1 - 0.7, x1, y1, z1), fb(x0, y1 - 0.75, z0 + 0.5, x0 + 0.7, y1, z1 - 0.5),
-          fb(x1 - 0.7, y1 - 0.75, z0 + 0.5, x1, y1, z1 - 0.5)]
-    for (px, pz) in ((x0, z0), (x1 - 0.8, z0), (x0, z1 - 0.8), (x1 - 0.8, z1 - 0.8)):
-        fr.append(fb(px + 0.03, 0.0, pz + 0.03, px + 0.77, y1 - 0.6, pz + 0.77))
-    fz(m, WOOD, fr, bevel=0.15, segs=2)
-    B(m, TEAL, x0 + 0.6, y1 - 0.4, z0 + 0.6, x1 - 0.6, y1 - 0.18, z1 - 0.6, bev=0.08)
+    fr = [fb(x0, y1 - 0.35, z0, x1, y1, z0 + 0.6), fb(x0, y1 - 0.35, z1 - 0.6, x1, y1, z1), fb(x0, y1 - 0.35, z0 + 0.4, x0 + 0.6, y1, z1 - 0.4),
+          fb(x1 - 0.6, y1 - 0.35, z0 + 0.4, x1, y1, z1 - 0.4)]
+    for (px, pz) in ((x0, z0), (x1 - 0.7, z0), (x0, z1 - 0.7), (x1 - 0.7, z1 - 0.7)):
+        fr.append(fb(px + 0.03, 0.0, pz + 0.03, px + 0.67, y1 - 0.3, pz + 0.67))
+    fz(m, WOOD, fr, bevel=0.1, segs=2)
+    B(m, TEAL, x0 + 0.5, y1 - 0.16, z0 + 0.5, x1 - 0.5, y1 - 0.04, z1 - 0.5, bev=0.03)
     lace = []
     for k in range(int((x1 - x0 - 1.4) / 0.9) + 1):
         xx = x0 + 0.9 + k * 0.9
-        for (za, zb) in ((z0 + 0.35, z0 + 0.75), (z1 - 0.75, z1 - 0.35)):
-            lace.append(frod((xx, y1 - 0.2, za), (xx, y1 - 0.25, zb), 0.06, segs=5))
+        for (za, zb) in ((z0 + 0.3, z0 + 0.62), (z1 - 0.62, z1 - 0.3)):
+            lace.append(frod((xx, y1 - 0.02, za), (xx, y1 - 0.06, zb), 0.05, segs=5))
     fall(m, ROPE, lace)
+    sp = []
+    def coil(cx, cz):
+        for yy in (0.05, 0.2, 0.35):
+            sp.append(FK.lathe_solid([(0.16, 0.0), (0.3, 0.0), (0.3, 0.09), (0.16, 0.09)], segs=10, M=Tr(cx, yy, cz) @ UPm))
+    xx = x0 + 1.3
+    while xx < x1 - 1.2:
+        coil(xx, z0 + 0.3); coil(xx, z1 - 0.3); xx += 1.05
+    zz = z0 + 1.3
+    while zz < z1 - 1.2:
+        coil(x0 + 0.3, zz); coil(x1 - 0.3, zz); zz += 1.05
+    fall(m, '5d5650', sp)
 
 def rope_rail(m, a, b, y, posts=3.0):
+    """a rope rail (critic r1: "spindly"): squared posts with a turned knob, a hand rope and a knee rope sagging between
+    them, a wrap of rope round each post"""
     p0, p1 = Vector((a[0], y, a[1])), Vector((b[0], y, b[1]))
     n = max(1, int((p1 - p0).length // posts))
+    ps = []
     for i in range(n + 1):
         p = p0.lerp(p1, i / n)
-        cyl(m, WOOD2, p.x, y - 3.4, p.z, 0.2, 3.6, segs=6, bev=0.0)
-    sag = [p0.lerp(p1, k / 12) + Vector((0, -0.35 * math.sin(math.pi * k / 12), 0)) for k in range(13)]
-    G.tube(m, ROPE, sag, 0.14, segs=6)
+        ps += [fb(p.x - 0.3, y - 3.5, p.z - 0.3, p.x + 0.3, y + 0.15, p.z + 0.3), flathe([(0.0, 0.0), (0.36, 0.0), (0.4, 0.2), (0.24, 0.45), (0.0, 0.5)], p.x, y + 0.1, p.z, segs=10)]
+    fz(m, WOOD2, ps, bevel=0.06, segs=1)
+    for (yy, rr_, sg_) in ((y - 0.15, 0.16, 0.4), (y - 1.7, 0.12, 0.3)):
+        for i in range(n):
+            q0, q1 = p0.lerp(p1, i / n), p0.lerp(p1, (i + 1) / n)
+            G.tube(m, ROPE, [q0.lerp(q1, k / 8) + Vector((0, yy - y - sg_ * math.sin(math.pi * k / 8), 0)) for k in range(9)], rr_, segs=6)
 
 # ================================================================ dress the layout
 # the street's flagstones (none under houses), the roofs' surfaces are drawn with the houses
@@ -453,10 +499,20 @@ for b in L.SOLID:
             z += TS
         x += TS
 # the joints: one plate under the whole town (round the pool)
-B('bz_ground', SAND2, -L.A_, -0.62, -L.B_, -L.POOL - 0.02, -0.07, L.B_, bev=0.0)
-B('bz_ground', SAND2, L.POOL + 0.02, -0.62, -L.B_, L.A_, -0.07, L.B_, bev=0.0)
-B('bz_ground', SAND2, -L.POOL, -0.62, -L.B_, L.POOL, -0.07, -L.POOL - 0.02, bev=0.0)
-B('bz_ground', SAND2, -L.POOL, -0.62, L.POOL + 0.02, L.POOL, -0.07, L.B_, bev=0.0)
+# (critic r2: the rectangle of it showed round the oval wall as "a square base") ONE plate in the wall's oval, the
+# pool's square left open; its edge sits under the wall's plinth
+def ground_plate():
+    bm = bmesh.new()
+    n = 128
+    outer = [bm.verts.new(((L.A_ + 5.0) * math.cos(2 * math.pi * k / n), -0.07, (L.B_ + 5.0) * math.sin(2 * math.pi * k / n))) for k in range(n)]
+    P_ = L.POOL + 0.02
+    inner = [bm.verts.new((x, -0.07, z)) for (x, z) in ((-P_, -P_), (P_, -P_), (P_, P_), (-P_, P_))]
+    edges = [bm.edges.new((outer[k], outer[(k + 1) % n])) for k in range(n)] + [bm.edges.new((inner[k], inner[(k + 1) % 4])) for k in range(4)]
+    bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges)
+    for f in bm.faces:
+        if f.normal.y < 0: f.normal_flip()
+    K.put('bz_ground', 'plastic', SAND2, bm)
+ground_plate()
 
 # the houses: every solid block that stands on the street
 for i, b in enumerate(L.SOLID):
@@ -468,6 +524,8 @@ for i, b in enumerate(L.SOLID):
 for i, b in enumerate(L.SOLID):
     x0, y0, z0, x1, y1, z1, mm = b
     if mm == 'edge' and y0 == 0.0 and y1 > 100:
+        mx_, mz_ = (max(x0, -L.A_ - 4) + min(x1, L.A_ + 4)) / 2, (max(z0, -L.B_ - 4) + min(z1, L.B_ + 4)) / 2
+        if (mx_ / L.A_) ** 2 + (mz_ / L.B_) ** 2 > 0.92: continue           # (critic r1: outside the oval wall they made a square base)
         cx0, cx1 = max(x0, -L.A_ - 4), min(x1, L.A_ + 4)
         cz0, cz1 = max(z0, -L.B_ - 4), min(z1, L.B_ + 4)
         top = 22.0 + (i % 3) * 2.0           # (under the town wall's top, so nothing shows over it)
@@ -676,8 +734,7 @@ for s in (1, -1):
         light('point', s * x, 9.0, z, (0, -1, 0), 0.7, 20, 0, 'ffcf96')
 # beyond the wall: dunes and far towers in the haze
 mf = 'bz_far'
-B(mf, DUNE, -900, -1.4, -900, 900, -0.8, -L.B_ - 4, bev=0.0); B(mf, DUNE, -900, -1.4, L.B_ + 4, 900, -0.8, 900, bev=0.0)
-B(mf, DUNE, -900, -1.4, -L.B_ - 4, -L.A_ - 4, -0.8, L.B_ + 4, bev=0.0); B(mf, DUNE, L.A_ + 4, -1.4, -L.B_ - 4, 900, -0.8, L.B_ + 4, bev=0.0)
+B(mf, DUNE, -900, -1.4, -900, 900, -0.8, 900, bev=0.0)                         # (one plain round the oval: no rectangle)
 for k in range(30):
     a = 2 * math.pi * k / 30 + rnd.random() * 0.2
     rr = 260 + rnd.random() * 420
