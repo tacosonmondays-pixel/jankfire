@@ -28,6 +28,7 @@ local HuntDummies = {}
 local RESET = 2.5        -- s still (or standing) off its spot before it goes back
 local OFF = 1.5          -- studs from its spot that count as off it
 local FELL = 30          -- studs under its spot: gone off the map, back at once
+local HP = 10000         -- its fighter's HP (see make)
 local TAN, LEGS = Color3.fromRGB(180, 154, 122), Color3.fromRGB(74, 78, 87) -- (server/Dummies: the hall's dummies)
 local RED, PALE = Color3.fromRGB(200, 70, 60), Color3.fromRGB(236, 234, 228)
 local WOOD, WOOD_TOP = Color3.fromRGB(104, 86, 70), Color3.fromRGB(126, 106, 86)
@@ -115,7 +116,7 @@ local function place(d: D)
 	local half = if root then root.Size.Y / 2 else 1
 	d.m:PivotTo(d.home * CFrame.new(0, hip + half + 0.05, 0))
 	if root then pcall(function() root:SetNetworkOwner(nil) end) end
-	d.f.hp = d.f.maxHp or 100
+	d.f.hp = d.f.maxHp or HP
 	d.offT = nil
 end
 
@@ -130,6 +131,9 @@ local function make(i: number, spot: BasePart, into: Instance): D?
 	m.Parent = into
 	local f = Rules.newFighter("dummy", "Dummy", m)
 	Rules.spawn(f, now())
+	-- (never dies: a death would hand it to Fight.spawn, which swaps the body for the hall's dummy; a deep pool, healed
+	-- after every hit, so even a sniper's headshot only shows its number)
+	f.maxHp = HP; f.hp = HP
 	f.huntDummy = true
 	Fight.byModel[m] = f
 	table.insert(Fight.all, f)
@@ -171,7 +175,7 @@ function HuntDummies.start()
 		Fight.onHurt(function(t: any)
 			local d = byF[t]
 			if not d then return end
-			t.hp = t.maxHp or 100
+			t.hp = t.maxHp or HP
 			local hum = d.m:FindFirstChildOfClass("Humanoid")
 			if hum then hum.Health = hum.MaxHealth end
 		end)
