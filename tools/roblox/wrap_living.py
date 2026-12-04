@@ -243,7 +243,95 @@ def ooze(t, n, seeds=(400, 1400, 2400, 3400)):
     return np.clip(rgb, 0, 1), np.clip(body * 0.15 + vein * (0.55 + 0.3 * pulse), 0, 1)
 
 
-KINDS = {'lavalamp': lavalamp, 'molten': molten, 'chrome': chrome, 'ooze': ooze}
+# ---------------------------------------------------------------------------------------------------- christmas
+# (4 Dec 2026, the owner's Christmas event: the two moving wraps of the CHRISTMAS SPRAY SET, Roster event = "xmas";
+# two blind critics kept them over three rounds. Lights: warm bulbs only, one accent; snow: round flakes only, as
+# six-armed ones read as asterisks)
+def _win(n, cu, cv, r):
+    """a small window round (cu, cv) on the periodic tile (r in tile units): its (row, col) index and the wrapped
+       offsets du, dv of its pixels, so a small shape costs its own pixels, not the whole tile's"""
+    k = int(math.ceil(r * n)) + 2
+    i0, j0 = int(cv * n) - k, int(cu * n) - k
+    rows = np.arange(i0, i0 + 2 * k + 1); cols = np.arange(j0, j0 + 2 * k + 1)
+    idx = np.ix_(rows % n, cols % n)
+    vv = ((rows + 0.5) / n)[:, None]; uu = ((cols + 0.5) / n)[None, :]
+    return idx, _wd(uu - cu) + 0 * vv, _wd(vv - cv) + 0 * uu
+
+
+def _lights_base(tt, n, multi=False, seed=1001):
+    """wires swagging across the gun, bulbs hanging along them; each bulb twinkles on its own beat (whole cycles a
+       loop, so the loop is seamless) and a slow chase runs along each wire"""
+    v, u = _grid(n)
+    rng = np.random.default_rng(seed)
+    base = np.array([0.075, 0.085, 0.11]) * (0.85 + 0.3 * (0.5 + 0.5 * _pnoise(u, v, 4, 0, seed + 1)))[..., None]
+    rgb = base.copy(); emit = np.zeros_like(u)
+    PAL = [np.array([1.0, 0.78, 0.42])] if not multi else [np.array(c) for c in ([0.95, 0.25, 0.22], [0.3, 0.85, 0.4], [0.35, 0.55, 1.0], [1.0, 0.78, 0.35])]
+    rows = 8
+    for w in range(rows):
+        v0 = (w + 0.5) / rows; A = 0.02; ph = rng.uniform(0, TAU); kw = 2
+        wy = v0 + A * np.sin(TAU * kw * u + ph)
+        d = np.abs(_wd(v - wy))
+        wire = np.exp(-(d / 0.0018) ** 2)
+        rgb = rgb * (1 - wire[..., None] * 0.9) + np.array([0.10, 0.16, 0.10]) * wire[..., None] * 0.9
+        nb = 18
+        for b in range(nb):
+            bu = (b + 0.5) / nb
+            by = v0 + A * math.sin(TAU * kw * bu + ph) + 0.012
+            m = int(rng.integers(1, 3)); bp = rng.uniform(0, 1)
+            tw = 0.5 + 0.5 * math.sin(TAU * (m * tt + bp))
+            chase = 0.5 + 0.5 * math.sin(TAU * (bu * 2 - tt))
+            br = 0.25 + 0.75 * (0.6 * tw + 0.4 * chase) ** 1.5
+            idx, du, dv = _win(n, bu, by % 1.0, 0.065)     # (the halo is ~0 past 3.5 of its widths)
+            body = np.exp(-((du / 0.0055) ** 2 + (dv / 0.0085) ** 2) ** 1.5)          # a little teardrop bulb
+            cap = np.exp(-((du / 0.004) ** 2 + ((dv + 0.009) / 0.003) ** 2))
+            halo = np.exp(-(du ** 2 + dv ** 2) / (0.018 ** 2)) * 0.35
+            c = PAL[b % len(PAL)] if multi else PAL[0]
+            sub = rgb[idx]
+            sub = sub * (1 - cap[..., None]) + np.array([0.25, 0.27, 0.25]) * cap[..., None]
+            rgb[idx] = sub + c * (body * (0.35 + 0.65 * br))[..., None] + c * (halo * br)[..., None] * 0.6
+            emit[idx] = np.maximum(emit[idx], np.clip(body * br + halo * br * 0.5, 0, 1))
+    return np.clip(rgb, 0, 1), np.clip(emit, 0, 1)
+
+
+def lights(tt, n, seed=1001):
+    """warm fairy lights with a solid dark-green wire (the twist was read as a dashed stitch)"""
+    rb, eb = _lights_base(tt, n, False, seed)
+    rgb, emit = rb.copy(), eb
+    v, u = _grid(n)
+    rng = np.random.default_rng(seed)
+    for w in range(8):
+        v0 = (w + 0.5) / 8; A = 0.02; ph = rng.uniform(0, TAU); kw = 2
+        wy = v0 + A * np.sin(TAU * kw * u + ph)
+        d = np.abs(_wd(v - wy))
+        wire = np.exp(-(d / 0.0032) ** 2)
+        rgb = rgb * (1 - wire[..., None] * 0.95) + np.array([0.12, 0.21, 0.14]) * wire[..., None] * 0.95
+    m = np.clip(eb * 1.6, 0, 1)
+    rgb = rgb * (1 - m[..., None]) + rb * m[..., None]
+    return np.clip(rgb, 0, 1), emit
+
+
+def snow(tt, n, seed=1401):
+    """night snow: soft round snowflakes (no arms, so nothing reads as a star or an asterisk) of many sizes falling
+       across the gun (one tile a loop, seamless) and drifting, the big near ones blurred, a faint glow, over a deep
+       winter-night blue"""
+    v, u = _grid(n)
+    rng = np.random.default_rng(seed)
+    base = np.array([0.09, 0.12, 0.20]) * (0.85 + 0.3 * (0.5 + 0.5 * _pnoise(u, v, 3, 0, seed + 1)))[..., None]
+    a = np.zeros_like(u)
+    for i in range(170):
+        size = rng.choice([0.005, 0.008, 0.012, 0.017], p=[0.4, 0.3, 0.2, 0.1])
+        x0, y0 = rng.uniform(0, 1, 2); sp = int(rng.integers(1, 3)); ph = rng.uniform(0, TAU); dr = rng.uniform(0.004, 0.012)
+        cy = (y0 + sp * tt) % 1.0; cx = (x0 + dr * math.sin(TAU * tt + ph)) % 1.0
+        idx, du, dv = _win(n, cx, cy, size)
+        d = np.hypot(du, dv)
+        soft = 0.6 if size > 0.007 else 0.35
+        blob = np.clip((1 - d / size) / soft, 0, 1) ** 1.5
+        a[idx] = np.maximum(a[idx], blob * (0.75 if size > 0.007 else 1.0))
+    rgb = base * (1 - a[..., None]) + np.array([0.92, 0.95, 1.0]) * a[..., None]
+    return np.clip(rgb, 0, 1), np.clip(a * 0.55, 0, 1)
+
+
+KINDS = {'lavalamp': lavalamp, 'molten': molten, 'chrome': chrome, 'ooze': ooze, 'lights': lights, 'snow': snow}
 
 
 def main():
@@ -282,6 +370,10 @@ LIVING = {
     # (the ZOMBIES extraction's deepest reward, 27 Nov 2026: Roster.EARNED; a slower pulse than Molten's, a green light)
     'zooze': {'kind': 'ooze', 'fps': 8, 'rough': 'const_rough_070.png', 'metal': None, 'emit': 'own', 'glow': 3.5,
               'light': {'color': '9ef23a', 'lo': 0.3, 'hi': 1.1, 'period': 2.6, 'range': 1.0}},
+    # (the Christmas event, 4 Dec 2026: warm fairy lights with a soft warm light; snow gives no light)
+    'xlights': {'kind': 'lights', 'fps': 8, 'rough': 'const_rough_070.png', 'metal': None, 'emit': 'own', 'glow': 3.0,
+                'light': {'color': 'ffd27a', 'lo': 0.3, 'hi': 0.9, 'period': 3.0, 'range': 0.9}},
+    'xsnow': {'kind': 'snow', 'fps': 8, 'rough': 'const_rough_070.png', 'metal': None, 'emit': 'own', 'glow': 1.5},
     # (Liquid Chrome as a living camo failed the blind critics twice on 27 Nov: "smoke", then "melted plastic, glints
     # from no light"; it stays the plain Metal wrap. the chrome kind is kept here for a later try:
     # 'lchrome': {'kind': 'chrome', 'fps': 8, 'rough': 'const_rough_020.png', 'metal': 'const_metal_035.png', ...})

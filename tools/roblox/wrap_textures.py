@@ -2365,6 +2365,219 @@ def zpeel(t: Tex):
     t.rough[:] = 0.8
     return {'emissive': 1.0, 'tint': 'ffffff', 'accent': '8e4a26'}
 
+# --------------------------------------------------------------------------------------------- CHRISTMAS (4 Dec 2026)
+# The owner's Christmas event: wraps in the CHRISTMAS SPRAY SET (`sprayxmas`, shop-gui), each marked event = "xmas" in
+# Roster. Our own designs (style brief side-session-notes/XMAS-STYLE-BRIEF.md: Rivals' Festive Event studied for the
+# approach only, nothing copied). 8 ideas x 2 takes, two blind critics over three rounds; kept: Candy Twist, Gift
+# Paper, Evergreen Paper, Iced Gingerbread, Holly, Gold Tinsel, plus two living camos in wrap_living.py (Fairy Lights,
+# Night Snow). docs/WRAP-TEXTURES.md "Christmas wraps". Dropped by the critics: frost ferns ("feathers"), peppermint
+# bark ("cow print"), a mint stripe ("toothpaste"), six-armed flakes ("asterisks").
+def _xcol(a, b, t):
+    a, b = hexrgb(a), hexrgb(b)
+    return a + (b - a) * np.asarray(t, np.float32)[..., None]
+
+
+def _xtree(t, x, y, h, color, metal=0.0):
+    """a small three-tier pine tree (stacked triangles) with a short trunk; about 2 cm"""
+    X, Y, idx = t.box(x - h * 0.6, y - h * 0.6, x + h * 0.6, y + h * 0.6)
+    sd = np.full(X.shape, 1e9, np.float32)
+    for k, (top, bot, half) in enumerate(((-0.5, -0.12, 0.22), (-0.28, 0.1, 0.3), (-0.06, 0.32, 0.38))):
+        ty, by_, hw = y + top * h, y + bot * h, half * h
+        sd = np.minimum(sd, sd_polygon([(x, ty), (x + hw, by_), (x - hw, by_)])(X, Y))
+    sd = np.minimum(sd, sd_round_rect(x, y + 0.4 * h, 0.05 * h, 0.08 * h, 0.5)(X, Y))
+    a = cover(sd, 1.0)
+    t.paint(idx, a, color, metal=(a * metal) if metal else None, rough=0.3 if metal else None, height=a * 1.0)
+
+
+def _xpaper(t, base, base2, motif, seed, metal):
+    """bigger trees (about 3 cm), 11 a row in a half-drop, each tilted a little, a dot between"""
+    n = t.n; r = np.random.default_rng(seed)
+    t.rgb[:] = hexrgb(base)
+    t.fill(smoothstep(-0.5, 0.6, FBM([3, 6], seed, 0.5)(t.U, t.V)) * 0.15, base2)
+    t.rough[:] = 0.7
+    m = 11
+    for j in range(m + 1 if m % 2 else m):
+        for i in range(m):
+            x = (i + 0.5 * (j % 2)) * n / m; y = (j + 0.5) * n / (m + 1 if m % 2 else m)
+            _xtree(t, x + r.uniform(-4, 4), y + r.uniform(-4, 4), 46, motif, metal)
+            dx, dy = x + n / m / 2, y + n / (m + 1) / 2
+            X, Y, idx = t.box(dx - 6, dy - 6, dx + 6, dy + 6)
+            a = cover(np.hypot(X - dx, Y - dy) - 3.4, 1.0)
+            t.paint(idx, a, motif, metal=(a * metal) if metal else None)
+
+
+def _xginger_base(t, seed):
+    n = t.n
+    t.rgb[:] = hexrgb('6a3d1f')
+    t.fill(smoothstep(-0.5, 0.6, FBM([4, 9, 20], seed, 0.55)(t.U, t.V)) * 0.35, '7d4a28')
+    sp = (np.random.default_rng(seed).uniform(0, 1, (n, n)) > 0.992).astype(np.float32)
+    t.fill(blur_wrap(sp, 1) * 0.6, '5b3219')
+    t.height[:] = FBM([8, 16], seed + 1, 0.5)(t.U, t.V) * 1.2
+    t.rough[:] = 0.75
+
+
+def _xicing(t, f, w, color='f3ece2'):
+    """a raised line of piped icing along a field's zero line (true distance)"""
+    n = t.n
+    gu = (np.roll(f, -1, 1) - np.roll(f, 1, 1)) * 0.5
+    gv = (np.roll(f, -1, 0) - np.roll(f, 1, 0)) * 0.5
+    # (the field wraps round the tile: at the wrap its pixel slope jumps to ~n and would fake a second line there;
+    # the real slopes are ~1-2, so cap it)
+    d = np.abs(f) / np.clip(np.hypot(gu, gv), 1e-4, 4.0)
+    a = cover(d - w, 1.2)
+    t.fill(a, color)
+    t.height[:] = np.maximum(t.height, a * 3.0 * np.sqrt(np.clip(1 - d / (w + 1), 0, 1)))
+    t.rough[:] = np.where(a > 0.5, 0.45, t.rough)
+    return a
+
+
+def _xholly_leaf(t, x, y, L_, ang, color, vein):
+    """a holly leaf: an elongated leaf with three spiky scallops each side"""
+    ca, sa = math.cos(ang), math.sin(ang)
+    X, Y, idx = t.box(x - L_ - 4, y - L_ - 4, x + L_ + 4, y + L_ + 4)
+    lx = (X - x) * ca + (Y - y) * sa
+    ly = -(X - x) * sa + (Y - y) * ca
+    w = 0.32 * L_ * np.sqrt(np.clip(1 - (lx / L_) ** 2, 0, 1))
+    spikes = 0.10 * L_ * np.abs(np.sin(lx / L_ * math.pi * 3))
+    sd = np.abs(ly) - (w - spikes)
+    sd = np.where(np.abs(lx) > L_, 1e3, sd)
+    a = cover(sd, 1.0)
+    t.paint(idx, a, color, height=a * 1.5)
+    t.paint(idx, cover(np.abs(ly) - 0.9, 1.0) * a * (np.abs(lx) < L_ * 0.85), vein)
+
+
+def _xberries(t, x, y, R, color='9e2630'):
+    for dx, dy in ((0, 0), (R * 1.6, R * 0.6), (R * 0.5, R * 1.7)):
+        X, Y, idx = t.box(x + dx - R - 2, y + dy - R - 2, x + dx + R + 2, y + dy + R + 2)
+        d = np.hypot(X - x - dx, Y - y - dy)
+        a = cover(d - R, 1.0)
+        t.paint(idx, a, color, height=a * 2.0, rough=0.25)
+        t.paint(idx, cover(np.hypot(X - x - dx + R * 0.35, Y - y - dy + R * 0.35) - R * 0.25, 1.0) * 0.6, 'e8b0b0')
+
+
+def _xtinsel_ropes(t, base, dark, hi, seed):
+    """tinsel garland: thick fuzzy ropes of tinsel across the gun, evenly spaced, each made of hundreds of short foil
+       slivers at random angles (bright and dark), sparkling"""
+    n = t.n; r = np.random.default_rng(seed)
+    t.rgb[:] = hexrgb(base)
+    t.rough[:] = 0.6
+    k = TAU / n
+    ropes = 10
+    for i in range(ropes):
+        x0 = (i + 0.5) * n / ropes; ph = r.uniform(0, TAU); amp = r.uniform(6, 12)
+        cx = x0 + amp * np.sin(k * 3 * t.Y + ph)
+        f = ((t.X - cx + n / 2) % n) - n / 2
+        core = cover(np.abs(f) - 15, 3.0)
+        t.fill(core * 0.85, dark)
+        t.metal[:] = np.maximum(t.metal, core * 0.9)
+        for _ in range(520):
+            y = r.uniform(0, n); xx = x0 + amp * math.sin(k * 3 * y + ph) + r.normal(0, 8)
+            ang = math.pi / 2 + r.normal(0, 0.9); ln = r.uniform(6, 14)
+            ex, ey = xx + ln * math.cos(ang), y + ln * math.sin(ang)
+            X, Y, idx = t.box(min(xx, ex) - 3, min(y, ey) - 3, max(xx, ex) + 3, max(y, ey) + 3)
+            a = cover(sd_segment(xx, y, ex, ey, 1.1)(X, Y), 0.8)
+            b = r.uniform()
+            t.paint(idx, a, (hi if b > 0.55 else dark), metal=a * 0.95, rough=0.12 + 0.3 * (1 - b), height=a * 1.5)
+    sp = (r.uniform(0, 1, (n, n)) > 0.996).astype(np.float32) * (t.metal > 0.5)
+    t.fill(blur_wrap(sp, 1) * 0.9, 'ffffff')
+
+
+def _xtinsel(t, base, dark, hi, seed):
+    """gold tinsel: fuzzy foil ropes across the gun, evenly spaced; brighter gold foil (the colour is the metal's
+       reflection in Roblox) with many round glints along each rope, so it shines rather than reading as straw"""
+    _xtinsel_ropes(t, base, dark, hi, seed)
+    n = t.n; r = np.random.default_rng(seed + 5)
+    t.rgb[:] = np.where((t.metal > 0.5)[..., None], np.minimum(t.rgb * 1.35, 1.0), t.rgb)
+    k = TAU / n
+    rr = np.random.default_rng(seed)
+    for i in range(10):
+        x0 = (i + 0.5) * n / 10; ph = rr.uniform(0, TAU); amp = rr.uniform(6, 12)
+        for _ in range(60):
+            y = r.uniform(0, n); xx = x0 + amp * math.sin(k * 3 * y + ph) + r.normal(0, 6)
+            X, Y, idx = t.box(xx - 6, y - 6, xx + 6, y + 6)
+            g = np.exp(-((X - xx) ** 2 + (Y - y) ** 2) / (2 * r.uniform(1.2, 2.2) ** 2))
+            t.paint(idx, np.clip(g, 0, 1), 'fff6d6', metal=g * 0.6, rough=0.08)
+
+
+@design('xcane')
+def xcane(t: Tex):
+    """candy stripe, twisted: cream with muted candy-red bands running diagonally (about 34 degrees, so it reads as a
+       twisted candy stick, not an awning), each band shaded round and edged by a thin deep-green pinline"""
+    n = t.n
+    ph = (12 * t.X + 8 * t.Y) / n            # whole numbers of bands along both axes, so the tile is seamless
+    per = 1.0
+    q = (ph % per) - 0.5                      # -0.5..0.5 across one band period
+    d = np.abs(q) * (n / math.hypot(12, 8))   # distance from the band's middle in pixels (period ~71 px = 4.2 cm)
+    red = cover(d - 15, 1.2)
+    t.rgb[:] = hexrgb('e8ded0')
+    sh = 0.82 + 0.18 * np.cos(np.clip(d / 15, 0, 1) * math.pi / 2)
+    t.rgb[:] = t.rgb * (1 - red[..., None]) + (hexrgb('8e2229') * sh[..., None]) * red[..., None]
+    t.fill(cover(np.abs(d - 21) - 1.3, 1.0) * 0.9, '2f5a3c')
+    sug = (np.random.default_rng(3).uniform(0, 1, (n, n)) > 0.996).astype(np.float32)
+    t.fill(blur_wrap(sug, 1) * 0.4, 'ffffff')
+    t.height[:] = red * 1.0
+    t.rough[:] = 0.25
+    return {'emissive': 1.0, 'tint': 'ffffff', 'accent': '8e2229'}
+
+
+@design('xgift')
+def xgift(t: Tex):
+    """gift paper: deep cranberry (darker, so it doesn't render pink) with bigger gold pine trees and dots"""
+    _xpaper(t, '561520', '621a26', 'd2b062', 503, 0.8)
+    return {'emissive': 1.0, 'tint': 'ffffff', 'accent': 'd2b062'}
+
+
+@design('xevergreen')
+def xevergreen(t: Tex):
+    """evergreen paper: forest-green paper with bigger cream pine trees and dots"""
+    _xpaper(t, '2b4d3d', '325747', 'e6d8bd', 504, 0.0)
+    return {'emissive': 1.0, 'tint': 'ffffff', 'accent': 'e6d8bd'}
+
+
+@design('xginger')
+def xginger(t: Tex):
+    """iced gingerbread: darker baked biscuit (it rendered clay-pink), the hand-piped wavy icing lines and dots"""
+    n = t.n
+    _xginger_base(t, 701)
+    t.rgb[:] = t.rgb * np.array([0.72, 0.66, 0.6], np.float32)
+    k = TAU / n
+    r = np.random.default_rng(703)
+    for c0 in np.arange(0, n, 128):
+        amp = r.uniform(14, 22); m = int(r.choice([7, 8, 9])); ph = r.uniform(0, TAU)
+        f = (t.X - c0 - amp * np.sin(k * m * t.Y + ph) - 1.2 * np.sin(k * 3 * t.Y + 2 * ph))
+        f = ((f + n / 2) % n) - n / 2
+        _xicing(t, f, 3.1 + 0.3 * np.sin(k * 5 * t.Y + ph))
+    for j in range(8):
+        for i in range(8):
+            x = i * 128 + 64 + r.uniform(-6, 6); y = (j + 0.5) * n / 8 + (n / 32) + r.uniform(-10, 10)
+            X, Y, idx = t.box(x - 8, y - 8, x + 8, y + 8)
+            a = cover(np.hypot(X - x, Y - y) - r.uniform(4.2, 5.8), 1.0)
+            t.paint(idx, a, 'f3ece2', height=a * 3.0)
+    return {'emissive': 1.0, 'tint': 'ffffff', 'accent': 'f3ece2'}
+
+
+@design('xholly')
+def xholly(t: Tex):
+    """holly: deep pine green, holly sprigs (two leaves, three berries) in a denser even half-drop, no needle sprigs"""
+    n = t.n; r = np.random.default_rng(851)
+    t.rgb[:] = hexrgb('21382a')
+    t.fill(smoothstep(-0.5, 0.6, FBM([3, 6], 802, 0.5)(t.U, t.V)) * 0.25, '284232')
+    t.rough[:] = 0.7
+    for j in range(8):
+        for i in range(7):
+            x = (i + 0.5 * (j % 2)) * n / 7 + r.uniform(-8, 8); y = (j + 0.5) * n / 8 + r.uniform(-8, 8)
+            a0 = r.uniform(0, TAU)
+            _xholly_leaf(t, x + 26 * math.cos(a0), y + 26 * math.sin(a0), 38, a0, '2f5a3c', '7aa682')
+            _xholly_leaf(t, x + 26 * math.cos(a0 + 2.3), y + 26 * math.sin(a0 + 2.3), 36, a0 + 2.3, '2f5a3c', '7aa682')
+            _xberries(t, x - 5, y - 5, 7.5)
+    return {'emissive': 1.0, 'tint': 'ffffff', 'accent': '9e2630'}
+
+
+@design('xtinsel')
+def xtinsel(t: Tex):
+    _xtinsel(t, '15130e', '8a6624', 'ffe08a', 941)
+    return {'emissive': 1.0, 'tint': 'ffffff', 'accent': 'e8c46a'}
+
 
 # ---------------------------------------------------------------------------------------------------------- TRIANGULUM
 # Triangulum (VIP daily reward only, 17 Nov 2026; the skin concepts session's brief triangulum-vip-brief.md and its

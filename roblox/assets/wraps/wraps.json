@@ -822,6 +822,78 @@
    "emit": 0.0
   }
  },
+ "xcane": {
+  "maps": {
+   "color": "xcane_color.png",
+   "normal": "xcane_normal.png",
+   "rough": 0.36,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "emissive": 1.0,
+  "tint": "ffffff",
+  "accent": "8e2229"
+ },
+ "xevergreen": {
+  "maps": {
+   "color": "xevergreen_color.png",
+   "normal": "xevergreen_normal.png",
+   "rough": 0.7,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "emissive": 1.0,
+  "tint": "ffffff",
+  "accent": "e6d8bd"
+ },
+ "xgift": {
+  "maps": {
+   "color": "xgift_color.png",
+   "normal": "xgift_normal.png",
+   "rough": "xgift_rough.png",
+   "metal": "xgift_metal.png",
+   "emit": 0.0
+  },
+  "emissive": 1.0,
+  "tint": "ffffff",
+  "accent": "d2b062"
+ },
+ "xginger": {
+  "maps": {
+   "color": "xginger_color.png",
+   "normal": "xginger_normal.png",
+   "rough": "xginger_rough.png",
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "emissive": 1.0,
+  "tint": "ffffff",
+  "accent": "f3ece2"
+ },
+ "xholly": {
+  "maps": {
+   "color": "xholly_color.png",
+   "normal": "xholly_normal.png",
+   "rough": "xholly_rough.png",
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "emissive": 1.0,
+  "tint": "ffffff",
+  "accent": "9e2630"
+ },
+ "xtinsel": {
+  "maps": {
+   "color": "xtinsel_color.png",
+   "normal": "xtinsel_normal.png",
+   "rough": "xtinsel_rough.png",
+   "metal": "xtinsel_metal.png",
+   "emit": 0.0
+  },
+  "emissive": 1.0,
+  "tint": "ffffff",
+  "accent": "e8c46a"
+ },
  "zboards": {
   "maps": {
    "color": "zboards_color.png",

@@ -614,6 +614,36 @@ a picture over the gun. These change shape, so each one is a flipbook of whole w
   - A camo seen for the first time shows the gun's factory paint for a second or two while its new pictures load. Every
     newly uploaded wrap does that, not only these.
 
+## Christmas wraps (4 Dec 2026)
+
+The owner's Christmas event: "Christmas skin bundle, custom case and spray and duffel bag stuff for an event shop! ...
+Look at rivals Christmas skins and wraps". These are the CHRISTMAS SPRAY SET's wraps (shop-gui's `sprayxmas`, sold for
+candy canes or Robux; the shop side is shop-gui's).
+
+- **Research, style only:** Rivals' Festive Event, read on rivalswiki.com (Fandom blocks us). Brief in the notes folder,
+  `XMAS-STYLE-BRIEF.md`; 13 screenshots in the vault, `References/rivals-christmas/` (never git). What we took: one
+  theme per wrap, a quiet base with one accent, two moving wraps on top. Nothing copied: no design, pattern or name.
+- **The nine** (`Roster.EVENT.xmas`; each wrap carries `event = "xmas"`, which is how shop-gui's set finds them):
+  - Common: `xcane` **Candy Twist** (a diagonal candy-cane stripe: 12 and 8 whole bands across the tile, so it tiles;
+    on the new UVs it stays continuous across the gun's faces), `xevergreen` **Evergreen Paper** (forest paper,
+    cream pine trees).
+  - Rare: `xgift` **Gift Paper** (deep cranberry, gold-foil pine trees).
+  - Epic: `xginger` **Iced Gingerbread** (dark-baked biscuit, hand-piped icing waves), `xholly` **Holly**, and the
+    existing **Ugly Sweater** (main: "joins as the ninth").
+  - Legendary: `xtinsel` **Gold Tinsel** (fuzzy foil garland ropes with glints).
+  - Exotic, moving (`Roster.EXOTIC`; `wrap_living.py` kinds `lights` and `snow`, 32 frames at 8 a second):
+    `xlights` **Fairy Lights** (warm bulbs twinkle on a green wire, a slow chase, a soft warm PointLight) and
+    `xsnow` **Night Snow** (soft round flakes fall one tile a loop and drift).
+- **How they were picked:** 8 ideas, 2 takes each, rendered on the rifle and pistol, two blind critics over three
+  rounds. Dropped: frost ferns ("feathers"), peppermint bark ("cow print"), a mint stripe ("toothpaste"), six-armed
+  snowflakes in every size ("asterisks"), a ribbon band on wrapping paper ("random tape patches"). The owner approved
+  all 8 from the sheet and clips (notes folder `XMAS_wraps_owner_sheet.jpg`, `XMAS_*_moving.gif`).
+- **Traps:** a field drawn by its true distance (`|f| / |grad f|`) that wraps round the tile has a pixel slope of ~n at
+  the wrap: it faked a second icing line exactly where the next column's line sat (clip the slope). Blender preview
+  renders push reds and browns to pink and clay: draw them darker than they should look there. Small flakes and
+  stars read as asterisks at gun scale. A per-bulb or per-flake loop over the whole tile took ~80 s a frame; a small
+  window round each one (`wrap_living._win`) gives the same picture in under a second.
+
 ## Zombies extraction wraps (27 Nov 2026)
 
 The owner: the ZOMBIES extraction's rewards are "custom to mode like skins or wraps". Three wraps you only get by

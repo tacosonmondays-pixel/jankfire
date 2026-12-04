@@ -344,6 +344,22 @@ wrap("packgold", "Bullion", "legendary", { "8c6a1e", "f2c94c" }, "speck", "Metal
 wrap("zboards", "Boarded Up", "epic", { "5a5751", "8e4a26" }, "speck")
 wrap("zpeel", "Locker Rot", "legendary", { "56695a", "8e4a26" }, "speck")
 wrap("zooze", "Ooze", "legendary", { "14160f", "9ef23a" }, "speck", nil, nil, nil, { 2 })
+-- CHRISTMAS (4 Dec 2026, the owner's Christmas event): the CHRISTMAS SPRAY SET's wraps (shop-gui's sprayxmas, sold
+-- for candy canes or Robux). Each carries event = "xmas" (Roster.EVENT below; shop-gui lists them in that set only).
+-- Our own designs (Rivals' Festive Event studied for the approach only): tools/roblox/wrap_textures.py (xcane ...
+-- xtinsel) and wrap_living.py (lights, snow: moving, so Exotic); docs/WRAP-TEXTURES.md "Christmas wraps"
+wrap("xcane", "Candy Twist", "common", { "e8ded0", "8e2229" }, "speck")
+wrap("xevergreen", "Evergreen Paper", "common", { "2b4d3d", "e6d8bd" }, "speck")
+wrap("xgift", "Gift Paper", "rare", { "561520", "d2b062" }, "speck")
+wrap("xginger", "Iced Gingerbread", "epic", { "4a2a16", "f3ece2" }, "speck")
+wrap("xholly", "Holly", "epic", { "21382a", "9e2630" }, "speck")
+wrap("xtinsel", "Gold Tinsel", "legendary", { "15130e", "e8c46a" }, "speck", "Metal", 0.3)
+wrap("xlights", "Fairy Lights", "legendary", { "161b26", "ffd27a" }, "speck", nil, nil, nil, { 2 })
+wrap("xsnow", "Night Snow", "legendary", { "17203a", "eef2ff" }, "speck", nil, nil, nil, { 2 })
+-- EVENT wraps: event = the event's key on each (shop-gui's spray set for that event finds them by it). The Christmas
+-- set is the eight above plus the existing Ugly Sweater (main, 4 Dec: "joins as the ninth (Epic)")
+Roster.EVENT = { xmas = { "xcane", "xevergreen", "xgift", "xginger", "xholly", "xtinsel", "xlights", "xsnow", "sweater" } } :: { [string]: { string } }
+for ev, ids in Roster.EVENT do for _, id in ids do (Roster.wrapById[id] :: any).event = ev end end
 -- WEAPON MASTERY (18 Nov 2026, the owner: "level up weapons to unlock gold, damascus, diamond and galaxy camo for their
 -- respective guns"): earned per gun by levelling it (the weapon-mastery session's unlocks), never sold, never in a
 -- container or a bundle (mastery = true). A prestige ladder: polished gold, pattern-welded steel, faceted diamond, then
@@ -363,8 +379,9 @@ for i = #Roster.wraps, 1, -1 do if Roster.wraps[i].mastery then table.insert(Ros
 -- routes (the VIP daily reward, weapon level) and only read Exotic. a wrap that starts moving: add its id here
 Roster.EXOTIC = { "galaxy", "nebula", "blackhole", "koi", "sakura", "bigwave", "kintsugi", "holo", "stained", "lava", "aurora", "opal",
 	"lavalamp", "vapor", "tokyo", "crt", "circuit", "hex", "triangulum", "mastery_gold", "mastery_diamond", "mastery_galaxy",
-	-- (27 Nov, the wraps session: the living camos; Ooze is the ZOMBIES extraction's deepest reward)
-	"molten", "zooze" }
+	-- (27 Nov, the wraps session: the living camos; Ooze is the ZOMBIES extraction's deepest reward; 4 Dec the two
+	-- moving Christmas wraps)
+	"molten", "zooze", "xlights", "xsnow" }
 for _, id in Roster.EXOTIC do
 	local w = Roster.wrapById[id]
 	if w then w.rarity = "exotic" end
