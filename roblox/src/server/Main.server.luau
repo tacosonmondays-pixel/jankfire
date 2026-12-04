@@ -126,19 +126,17 @@ local function yankPath(s0: Vector3, pl: { land: Vector3, vel: Vector3, T: numbe
 	local e = 1 - (1 - u) * (1 - u) -- (fast off, easing in: no slam into you)
 	return s0 + (pl.land - s0) * e + pl.vel * math.min(t, pl.T) + Vector3.new(0, pl.hump * math.sin(math.pi * u), 0)
 end
-local function dummyYank(tm: Model, troot: BasePart, pl: { land: Vector3, vel: Vector3, T: number, hump: number })
+local function dummyYank(tf: any, tm: Model, troot: BasePart, pl: { land: Vector3, vel: Vector3, T: number, hump: number })
 	local s0, t0 = troot.Position, os.clock()
-	-- (its legs off while it flies: a training dummy's brain walks it about, and its Humanoid ate the pull. Studio, 4 Dec)
-	local hum = tm:FindFirstChildOfClass("Humanoid")
-	local wasStand = hum and hum.PlatformStand
-	if hum then hum.PlatformStand = true end
+	-- (its legs off while it flies and a beat after: a training dummy's brain stood it up and walked it along its rail,
+	-- and its Humanoid ate the pull. Studio, 4 Dec: Dummies.hold, the brain's own slip clock)
+	pcall(Dummies.hold, tf, pl.T + 0.4)
 	local conn: RBXScriptConnection
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		if not troot.Parent then conn:Disconnect(); return end
 		local t = os.clock() - t0
 		if t >= pl.T then
 			conn:Disconnect()
-			if hum then task.delay(0.35, function() if hum.Parent then hum.PlatformStand = wasStand == true end end) end
 			troot.AssemblyLinearVelocity = Vector3.new(pl.vel.X * 0.5, math.min(pl.vel.Y, 0), pl.vel.Z * 0.5)
 			-- (down again: its slide braked, as the 18 Nov yank's)
 			task.spawn(function()
@@ -204,14 +202,21 @@ local function yank(p: Player, i: Info, myPos: unknown, myVel: unknown)
 			if vel.Magnitude > 200 then vel = vel.Unit * 200 end
 		end
 		local lagV = if tp then math.clamp(tp:GetNetworkPing(), 0, 0.35) else 0
-		local here = at + vel * lag
+		-- (the lead is your run across the line, up or down, or away: not your speed toward them, mostly the rope's own
+		-- pull, which stops with the yank. Studio, 4 Dec: led by a 50 studs/s pull, a dummy flew away to "meet" you)
+		local line = Vector3.new(to.X - at.X, 0, to.Z - at.Z)
+		line = if line.Magnitude > 0.1 then line.Unit else Vector3.zAxis
+		local lead = vel - line * math.max(0, vel:Dot(line))
+		local here = at + lead * lag
 		local flat = Vector3.new(to.X - here.X, 0, to.Z - here.Z)
 		local dir = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
 		local dist = (to - here).Magnitude
-		local plan = { land = here + vel * lagV + dir * H.yankFront, vel = vel, T = math.max(H.yankT, dist / H.yankMax),
+		local T = math.max(H.yankT, dist / H.yankMax)
+		if lead.Magnitude * (lagV + T) > 10 then lead = lead.Unit * (10 / (lagV + T)) end -- (at most 10 studs of lead)
+		local plan = { land = here + lead * lagV + dir * H.yankFront, vel = lead, T = T,
 			hump = math.min(H.yankHumpMax, dist * H.yankHump) }
 		if tf.kind == "dummy" then
-			dummyYank(tm, troot, plan) -- (no marble slip first: it fought the drive, Studio 4 Dec)
+			dummyYank(tf, tm, troot, plan) -- (no marble slip first: it fought the drive, Studio 4 Dec)
 		else
 			-- (their client flies them: YANKED, Move.client; the anti-cheat stays out of its way meanwhile)
 			(tp :: Player):SetAttribute("ACGrace", os.clock() + plan.T + lagV * 2 + 0.8)

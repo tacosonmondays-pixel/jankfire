@@ -186,8 +186,17 @@ really hard to actually yank in?" Built behind `Config.hook.YANK_FAST` (off: the
     (`grapple_fast_yank_moving_dummy_04dec.mp4`). Two causes found and fixed in the same turn:
     - the dummy's walking brain fought the drive (now PlatformStand while it flies);
     - the marble slip fought it (no longer called first).
-  - Even so, the move still starts late. Driven on its own from the server, the same arc lands dead on in 0.3 s, so
-    the gap is in the yank's own path: a follow-up.
+  - Even so, the move still started late. Driven on its own from the server, the same arc landed dead on in 0.3 s.
+  - **Fixed (v1846), found with a server-side log of both bodies:**
+    - The brain stood the dummy up the moment its slip clock was past, then walked it along its rail.
+      `Dummies.hold(f, secs)` now sets that clock with the legs off, for the flight plus 0.4 s.
+    - The lead counted the yanker's speed TOWARD the target, which is mostly the rope's own pull (50 studs/s), so the
+      dummy flew away to "meet" you. Now only the part across the line, up or down, or away is led, at most 10 studs.
+  - **Measured on the server (v1846):**
+    - Strafing: it arrives in about 0.3 s at about 4.9 studs in front and 6.4 to the side you were running.
+    - Airborne: it arrives in about 0.25 s. Your own momentum from the rope carries you on past it (2 studs at the
+      nearest).
+    - Clips: `grapple_fast_yank_strafing_sidecam_04dec.mp4`, `grapple_fast_yank_airborne_sidecam_04dec.mp4`.
   - A player being yanked (their own Move flies the plan) needs a second client: not tested.
 
 ## Grapple combat tested in Studio (4 Dec 2026, place v1817)
@@ -201,6 +210,12 @@ On the training Stand (100000 HP), clips in the notes folder:
 - **Slingshot** (`grapple_slingshot_backstab_04dec.mp4`): from the Stand's side (-94 degrees), A + F swung round to
   its back (176 degrees) in about 0.5 s, then BACKSTAB 86.
 - Fixed from the test: the tether's ring attributes (HookTether, HookLockEnd) stayed set after it ended.
+- **With the effects (KickFx, ReelFx; place v1846).** Clips:
+  - `grapple_fx_tether_kickshot_04dec.mp4`: the kick 15, then two kick-shots 13 with `ks`;
+  - `grapple_fx_reelstrike_backstab_04dec.mp4`: BACKSTAB 86;
+  - `grapple_fx_slingshot_backstab_04dec.mp4`: from the side, A + F, BACKSTAB 86;
+  - `grapple_fx_tether_jump_letgo_04dec.mp4`;
+  - `grapple_fx_super_reel_firstperson_04dec.mp4`: speed lines, then the kick on arrival.
 
 ## Training
 - DROP KICK and WALL KICK are `train` callouts (Hud KINDS): their names show in the training area only.

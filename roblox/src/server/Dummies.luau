@@ -235,6 +235,16 @@ function Dummies.slip(f: Fighter)
 	root.AssemblyAngularVelocity = Vector3.new(d.Z, 0, -d.X) * 8
 end
 
+-- (4 Dec 2026, the grapple's FAST YANK, Main.server's dummyYank) its legs off for secs: the brain neither stands it up
+-- nor walks it along its rail meanwhile (a slip's own clock, without the slip's shove)
+function Dummies.hold(f: Fighter, secs: number)
+	local b = brain[f]
+	local hum = Fight.hum(f)
+	if not b or not hum then return end
+	b.slipUntil = math.max(b.slipUntil, os.clock() + secs)
+	hum.PlatformStand = true
+end
+
 -- the Plinker's burst: the server's own ray from its eye (a bot fires on the server, web botFire), same spread maths
 local function plink(f: Fighter, lane: boolean?)
 	if not lane and not live then return end
