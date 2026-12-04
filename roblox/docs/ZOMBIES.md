@@ -1160,3 +1160,16 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   swelling out, 0.4 s). The frag blast's own floor-dust ring stays.
 - Animation cycles (the victory session's rule, CineKit header): cycles loop the animation only, travel is continuous.
   The ZOMBIES films use Roblox's in-place zombie clips and a held one-shot (the crew's reach): nothing jumps back.
+
+### 4.30 The Bomber on the shared blast; the specials filmed with the real AI (4 Dec; place version 1880)
+- vfx-pipeline's Fx.explosion (FxBlast) has no feathers unless asked (the Chicken Rocket only), so the Bomber's
+  clear-the-feathers loop is gone: bombLand calls Fx.explosion(at, r, { tint = orange, shake = false }) and keeps its own
+  shake (ZmBombShake), flash, glass and heat shimmer.
+- **Live takes, unstaged** (notes folder, zombies-*-LIVE-realAI-4dec): a solo run on JankfieldHighV2B, ordinary zombies
+  and bots moved out of the way, then `JankZombies:Invoke("type", kind)` for one special at a time. The real AI found the
+  player in the cafeteria hall: the Charger saw them at 39.9 studs, rushed and hit (100 to 54); the Spitter wound up at
+  30 studs and its glob and puddle hit (100 to 73); the Bomber wound up at 30, its flask's blast hit (100 to 55), and it
+  threw again 7 s later.
+- For tests: never move or anchor a managed mob (the game removes it), and leave a new zombie alone for ~1.5 s until its
+  ZmType is set. ZTest spawns its zombies under the floor, so live specials there get stuck and removed: use the school.
+  The test camera needs a wall check in the halls, or it films the inside of a wall.
