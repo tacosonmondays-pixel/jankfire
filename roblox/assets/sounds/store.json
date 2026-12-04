@@ -4203,6 +4203,78 @@
     "region": null,
     "L": -39
    }
+  ],
+  "zm_spit_wind": [
+   {
+    "id": 9120005520,
+    "title": "Throat Gurgle 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     1.05,
+     1.75
+    ],
+    "L": -21
+   }
+  ],
+  "zm_spit": [
+   {
+    "id": 9120628323,
+    "title": "Web Shoot Big Juicy Splat Impact 7 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.05,
+     0.65
+    ],
+    "L": -16
+   }
+  ],
+  "zm_bomb_wind": [
+   {
+    "id": 9114590010,
+    "title": "Glass Bottles Rattle 8 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.45,
+     1.0
+    ],
+    "L": -27
+   }
+  ],
+  "zm_bomb": [
+   {
+    "id": 9114614830,
+    "title": "Glass Smashes 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.15,
+     1.4
+    ],
+    "L": -17
+   }
+  ],
+  "zm_charge_wind": [
+   {
+    "id": 9113634952,
+    "title": "Bull Goblin Snorts 7 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.05,
+     1.1
+    ],
+    "L": -31
+   }
+  ],
+  "zm_charge": [
+   {
+    "id": 9113535048,
+    "title": "Body Slam 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.0,
+     0.9
+    ],
+    "L": -16
+   }
   ]
  },
  "vol": {
@@ -4463,7 +4535,13 @@
   "rl_belt": -27,
   "rl_casings": -27,
   "ice_shatter": -27,
-  "fl_spin": -31
+  "fl_spin": -31,
+  "zm_spit_wind": -24,
+  "zm_spit": -26,
+  "zm_bomb_wind": -27,
+  "zm_bomb": -20,
+  "zm_charge_wind": -20,
+  "zm_charge": -22
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,

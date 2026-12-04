@@ -231,7 +231,9 @@ function ZombieExtract.install(Z: any)
 		X.publish()
 		if left == 0 then
 			g.st = "over"
-			g.overT = now() + 10 -- (Zombies.stop 12 s after this: the film and the reward screen)
+			-- (Zombies.stop 12 s after this: the film, then the reveal over the held helicopter shot; 4 Dec 2026: ~30 s of it,
+			-- BACK TO LOBBY or the reveal's own close at 28 s ends it sooner)
+			g.overT = now() + 28
 		end
 		-- the bodies go in when the film's first shot ends
 		task.delay(XC.board - 0.5, function()
@@ -318,7 +320,13 @@ function ZombieExtract.install(Z: any)
 			if lv then x.leaving[p] = nil; Z.release(lv, true); return end
 			if x.st ~= "out" or not x.home then return end
 			x.home[p.UserId] = true
-			for _, m in humans(g) do if m.extracted and not x.home[(m.p :: Player).UserId] then return end end
+			for _, m in humans(g) do
+				if m.extracted and not x.home[(m.p :: Player).UserId] then
+					-- (4 Dec 2026: the reveal stays up to ~30 s now: whoever's done goes home without waiting for the squad)
+					for _, o in humans(g) do if o.p == p then Z.release(o, true); break end end
+					return
+				end
+			end
 			Z.stop("home")
 			return
 		end

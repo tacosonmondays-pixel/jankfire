@@ -241,8 +241,10 @@ local function showReward(res: any)
 	live = api
 	rewardUp = true
 	me:SetAttribute("LoadoutOpen", true) -- (the mouse free for the buttons; the hands and guns hold still)
-	task.delay(20, function()
-		if live == api then pcall(api.close); live = nil; rewardUp = false; me:SetAttribute("LoadoutOpen", nil) end
+	-- (4 Dec 2026: it sits over the held helicopter shot till BACK TO LOBBY; left alone it closes and takes you home at 28 s,
+	-- before the server's own end of the game)
+	task.delay(28, function()
+		if live == api then pcall(api.close); live = nil; rewardUp = false; me:SetAttribute("LoadoutOpen", nil); goHome() end
 	end)
 end
 -- OPEN: once you're home (out of the game, a body to stand on), that container opens through the normal opening
@@ -367,7 +369,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 	else
 		hold.Visible = false; mark.Visible = false
 	end
-	-- the helicopter
+	-- the helicopter (4 Dec 2026: under the extraction reveal, ZombieCine's held shot (ZmHeliHold) slows its way out to
+	-- XC.holdSlow, so it drifts up and away in view the whole time)
+	local hh = me:GetAttribute("ZmHeliHold")
+	if type(hh) == "number" and hh >= t0 then -- (this extraction's: an older one's left over is earlier than its start)
+		local h0 = hh - t0
+		if t > h0 then t = h0 + (t - h0) * (XC.holdSlow or 0.1) end
+	end
 	local cf = ZM.heliAt(pad, z, t, lift)
 	if lift and t > lift + 13 then cf = nil end -- (gone into the fog)
 	local m = if cf then build() else nil

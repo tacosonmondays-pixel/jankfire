@@ -104,4 +104,70 @@ function K.importHeli(id: number, name: string?): string
 		tostring(heli:GetAttribute("HubMain")))
 end
 
+-- ------------------------------------------------------------------ the specials' outfits (4 Dec 2026, part C)
+--   require(game.ServerStorage.PolishBackup.ZmKit).importSpecials(<asset id>)
+-- loads tools/roblox/zm_special_models.py's upload into JankfireZmKit.Specials.<type> (spitter / bomber / charger): one
+-- MeshPart per piece, painted from its name ("<AttachPart>__<set>_<piece>__<kind>_<hex>": plastic, neon, glass at 0.45),
+-- with Attach (the R15 part) and Off (the piece in that part's space at the rest pose, scale 1). ZombieSpecial2 welds
+-- them on at the zombie's scale. The file is in the Roblox body frame (the HumanoidRootPart's centre at the origin, front
+-- -Z); LoadAsset centres a model, so MARK_origin / MARK_front / MARK_up give the frame back.
+local REST: { [string]: Vector3 } = { -- (each part's centre at rest, the HumanoidRootPart's centre at the origin; the
+	-- default R15 from a HumanoidDescription, measured in Studio 3 Dec 2026)
+	Head = Vector3.new(0, 1.586, 0), UpperTorso = Vector3.new(0, 0.2, 0), LowerTorso = Vector3.new(0, -0.8, 0),
+	RightUpperArm = Vector3.new(1.5, 0.369, 0), LeftUpperArm = Vector3.new(-1.5, 0.369, 0),
+	RightLowerArm = Vector3.new(1.5, -0.224, 0), LeftLowerArm = Vector3.new(-1.5, -0.224, 0),
+	RightHand = Vector3.new(1.5, -0.85, 0), LeftHand = Vector3.new(-1.5, -0.85, 0),
+	RightUpperLeg = Vector3.new(0.5, -1.421, 0), LeftUpperLeg = Vector3.new(-0.5, -1.421, 0),
+	RightLowerLeg = Vector3.new(0.5, -2.201, 0), LeftLowerLeg = Vector3.new(-0.5, -2.201, 0),
+	RightFoot = Vector3.new(0.5, -2.85, 0), LeftFoot = Vector3.new(-0.5, -2.85, 0),
+}
+local SETS = { sp = "spitter", bo = "bomber", ch = "charger" }
+function K.importSpecials(id: number): string
+	local box = InsertService:LoadAsset(id)
+	local marks: { [string]: Vector3 } = {}
+	local parts = {}
+	for _, d in box:GetDescendants() do
+		if not d:IsA("MeshPart") then continue end
+		if string.sub(d.Name, 1, 5) == "MARK_" then marks[d.Name] = d.Position; continue end
+		table.insert(parts, d)
+	end
+	local o, f, u = marks.MARK_origin, marks.MARK_front, marks.MARK_up
+	if not (o and f and u) then box:Destroy(); return "no markers" end
+	local up = (u - o).Unit
+	local back = (o - f).Unit -- (the body faces -Z: back is +Z)
+	local right = up:Cross(back)
+	local frame = CFrame.fromMatrix(o, right, up, back)
+	local kit = ReplicatedStorage:FindFirstChild("JankfireZmKit")
+	if not kit then kit = Instance.new("Folder"); kit.Name = "JankfireZmKit"; kit.Parent = ReplicatedStorage end
+	local root = kit:FindFirstChild("Specials")
+	if root then root:Destroy() end
+	root = Instance.new("Folder"); root.Name = "Specials"; root.Parent = kit
+	local count, bad = {}, {}
+	for _, p in parts do
+		local part, set, piece, kind, hex = string.match(p.Name, "^(%a+)__(%a+)_(%a+)__(%a+)_(%x%x%x%x%x%x)$")
+		local ty = set and SETS[set]
+		local rest = part and REST[part]
+		if not (ty and rest) then table.insert(bad, p.Name); continue end
+		local body = frame:ToObjectSpace(p.CFrame)
+		p:SetAttribute("Attach", part)
+		p:SetAttribute("Off", CFrame.new(rest):ToObjectSpace(body))
+		p.Name = set .. "_" .. piece
+		p.Color = Color3.fromHex(hex)
+		p.Material = if kind == "neon" then Enum.Material.Neon elseif kind == "glass" then Enum.Material.Glass else Enum.Material.SmoothPlastic
+		p.Transparency = if kind == "glass" then 0.45 else 0
+		p.Reflectance = if piece == "drool" or piece == "slop" then 0.08 else 0 -- (the wet ones)
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = true, false, false, false, true
+		p.CastShadow = kind ~= "glass"
+		local f2 = root:FindFirstChild(ty)
+		if not f2 then f2 = Instance.new("Folder"); f2.Name = ty; f2.Parent = root end
+		p.Parent = f2
+		p.CFrame = CFrame.new(0, -500, 0) * body -- (parked out of sight; only Off matters)
+		count[ty] = (count[ty] or 0) + 1
+	end
+	box:Destroy()
+	local out = {}
+	for ty, n in count do table.insert(out, ty .. " " .. n) end
+	return table.concat(out, ", ") .. (if #bad > 0 then (" | unnamed: " .. table.concat(bad, ", ")) else "")
+end
+
 return K

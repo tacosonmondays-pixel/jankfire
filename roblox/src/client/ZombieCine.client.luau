@@ -174,6 +174,57 @@ local function hold(r: any)
 		end
 	end
 end
+-- THE HOLD (4 Dec 2026; main, from the owner's approved mock: "Make ZombieCine's last shot a held shot with the
+-- helicopter in frame ... start the reveal over that shot ... the helicopter stays visible until BACK TO LOBBY"): after
+-- the extraction film, the camera stays on the roof and holds the helicopter lifting away, on the right third of the
+-- frame (the reveal's cards are on the left), drifting up a little. Its way out runs slow meanwhile (ZmHeliHold,
+-- XC.holdSlow, ZombieExtract.client). It lets go when the reveal closes, when you're home, or after 40 s
+local holding: RBXScriptConnection? = nil
+local function holdHeli(heliPos: () -> Vector3, base: Vector3)
+	if holding then holding:Disconnect(); holding = nil end
+	local cam = workspace.CurrentCamera
+	local fov0 = cam.FieldOfView
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = 32
+	local hh = me:GetAttribute("ZmHeliHold") -- (the film set it: the slow-down from the top of the lift)
+	if type(hh) ~= "number" or hh < workspace:GetServerTimeNow() - 60 then me:SetAttribute("ZmHeliHold", workspace:GetServerTimeNow()) end
+	-- a light on it (the film's own key light goes with the film; the night would have it a black shape)
+	local lp = Instance.new("Part")
+	lp.Name = "ZmHoldLight"
+	lp.Anchored, lp.CanCollide, lp.CanQuery, lp.CanTouch = true, false, false, false
+	lp.Transparency = 1
+	lp.Size = Vector3.new(0.2, 0.2, 0.2)
+	local pl = Instance.new("PointLight")
+	pl.Range = 40; pl.Brightness = 4; pl.Color = Color3.fromRGB(206, 216, 236); pl.Shadows = false
+	pl.Parent = lp
+	lp.Parent = workspace
+	local t0 = os.clock()
+	local seen = false
+	local function stop()
+		if holding then holding:Disconnect(); holding = nil end
+		lp:Destroy()
+		me:SetAttribute("ZmHeliHold", nil)
+		cam.FieldOfView = fov0
+		cam.CameraType = Enum.CameraType.Custom
+	end
+	holding = RunService.RenderStepped:Connect(function()
+		local u = os.clock() - t0
+		local g = me.PlayerGui:FindFirstChild("JankZmExtract")
+		local rv = g and g:FindFirstChild("ZmReveal", true)
+		if rv then seen = true end
+		if (seen and not rv) or (u > 5 and not seen) or u > 40 or not me:GetAttribute("ZmArena") then stop(); return end
+		local vs = cam.ViewportSize
+		local aspect = if vs.Y > 1 then vs.X / vs.Y else 1.78
+		local off = math.atan(math.tan(math.rad(16)) * aspect * 0.42) -- (the helicopter on the right third)
+		local pos = base + Vector3.new(0, 0.1 * u, 0)
+		local hp = heliPos()
+		lp.Position = hp:Lerp(pos, 0.25) + Vector3.new(0, 4, 0)
+		cam.CameraType = Enum.CameraType.Scriptable -- (both held every frame: the default camera and the film's close put theirs back)
+		cam.FieldOfView = 32
+		cam.CFrame = CFrame.lookAt(pos, hp) * CFrame.Angles(0, off, 0)
+	end)
+end
+
 local function finish(handBack: boolean)
 	local r = film
 	if not r then return end
@@ -1038,7 +1089,10 @@ local function outro(a: Model)
 	local liftT = lift - t0
 	local F = XC.film
 	local function heliCF(): CFrame
-		return ZM.heliAt(pad, z, srv() - t0, liftT) or CFrame.lookAt(pad.Position + Vector3.new(0, 0.6, 0), pad.Position + Vector3.new(0, 0.6, 0) + pad.LookVector)
+		local tt = srv() - t0
+		local hh = me:GetAttribute("ZmHeliHold") -- (the hold under the reveal: its way out slowed, as ZombieExtract draws it)
+		if type(hh) == "number" and hh >= t0 and tt > hh - t0 then tt = (hh - t0) + (tt - (hh - t0)) * (XC.holdSlow or 0.1) end
+		return ZM.heliAt(pad, z, tt, liftT) or CFrame.lookAt(pad.Position + Vector3.new(0, 0.6, 0), pad.Position + Vector3.new(0, 0.6, 0) + pad.LookVector)
 	end
 	local function heliPos(): Vector3 return heliCF().Position + Vector3.new(0, 5, 0) end
 	local function P(x: number, y: number, zz: number): Vector3 return pad:PointToWorldSpace(Vector3.new(x, y, zz)) end
@@ -1057,6 +1111,9 @@ local function outro(a: Model)
 	local r: any = { guis = {}, vm = {}, trash = {}, beds = {}, showMe = false, kind = "outro", aboard = aboard, hideReal = {} }
 	film = r
 	me:SetAttribute("ZmFilm", true)
+	-- (4 Dec 2026: its way out slows as it tops out over the roof, still in the roof's light, so the held shot under the
+	-- reveal has it in view; ZombieExtract.client draws it on the same clock)
+	me:SetAttribute("ZmHeliHold", lift + (XC.holdAt or 2.6))
 	local key = keyLight(r, 40, 1.4)
 	moon(r, 0.8)
 	-- (the first frames black: the film's own light comes in on its first frame and the renderer catches up a frame later;
@@ -1240,13 +1297,11 @@ local function outro(a: Model)
 				if bench then bench.Parent = nil end
 			end
 		end
-		if not faded and t >= XC.outro - 0.6 then
+		-- (4 Dec 2026: no fade to black at the end: the film hands over to the held shot the reveal sits on)
+		if t >= XC.outro and not faded then
 			faded = true
-			TweenService:Create(black, TweenInfo.new(0.6), { BackgroundTransparency = 0 }):Play()
-		end
-		if t >= XC.outro then
 			finish(true)
-			TweenService:Create(black, TweenInfo.new(0.8), { BackgroundTransparency = 1 }):Play()
+			holdHeli(heliPos, P(2, 18, 38))
 		end
 	end)
 	-- Space: straight to the card
@@ -1255,6 +1310,7 @@ local function outro(a: Model)
 	r.onSkip = function()
 		finish(true)
 		black.BackgroundTransparency = 1
+		holdHeli(heliPos, P(2, 18, 38))
 		me:SetAttribute("ZmCardNow", true)
 	end
 end

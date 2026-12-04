@@ -372,6 +372,10 @@ ZM.X = {
 	news = { banner = 0.25, line = 0.8, zoom = { 3.0, 4.0 }, hit = 4.6, static = { 4.65, 5.2 }, school = { 5.2, 7.7 },
 		push = { 7.7, 8.9 }, close = { 8.9, 10.3 }, land = { 10.3, 11.3 } },
 	outro = 9.0, -- the extraction film, then the stats card
+	-- (4 Dec 2026, main: the reveal sits over the helicopter) under the reveal the film holds a shot of it, and its way
+	-- out runs at this fraction of its speed (ZmHeliHold: ZombieCine's hold, ZombieExtract.client's drawing)
+	holdSlow = 0.15,
+	holdAt = 2.6, -- (s after the lift: the slow-down starts as it tops out over the roof, still in the roof's light)
 	-- (27 Nov, the owner: "first person, helicopter door opens and there's a guy, he reaches out his hand, you take a
 	-- step forward then shot its an away shot of the helicopter flying off then boom displays your round"). s into the
 	-- film: the door slides back, the crew member reaches, your hand comes up, the step, the cut on contact

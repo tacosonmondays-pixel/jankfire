@@ -24,6 +24,7 @@ local okR, Roster = pcall(require, Shared:WaitForChild("Roster"))
 local okS, Shop = pcall(require, Shared:WaitForChild("Shop"))
 local okW, WeaponModels = pcall(require, Shared:WaitForChild("WeaponModels"))
 local okC, CardStyles = pcall(require, Shared:WaitForChild("CardStyles"))
+local okLT, LootTable = pcall(require, Shared:WaitForChild("LootTable"))
 local KS = require(script.Parent:WaitForChild("KitStyle")) :: any
 local okSfx, Sfx = pcall(require, script.Parent:WaitForChild("Sfx"))
 
@@ -41,7 +42,7 @@ Reveal.IMG = {
 -- turn comes back to rest on it. Tuned on Play photos
 Reveal.VIEW = {
 	wrap = { yaw = math.pi / 2 + 0.06, pitch = 0.1, zoom = 0.68 }, -- the side of the receiver and stock, the planks in the light (4 Dec: closer)
-	spray = { yaw = math.pi - 0.55, pitch = 0.7, zoom = 0.85 }, -- three-quarters from above: the cap and nozzle read
+	spray = { yaw = math.pi - 0.55, pitch = 0.85, zoom = 0.85 }, -- well from above (4 Dec: side-on read as a battery; the nozzle is under the cap)
 	bag = { yaw = math.pi - 0.55, pitch = 0.42, zoom = 0.95 },
 	crate = { yaw = math.pi - 0.55, pitch = 0.42, zoom = 0.95 },
 } :: { [string]: { yaw: number, pitch: number, zoom: number } }
@@ -346,7 +347,10 @@ function Reveal.show(parent: Instance, res: any, cb: { home: () -> (), open: ((s
 		end
 		local spin = if m then viewport(card, m, h.r.k, 54) else nil
 		local nm = if h.r.k == "wrap" and h.r.wrap and okR and Roster.wrapById[h.r.wrap] then Roster.wrapById[h.r.wrap].name else (ZM.XR.names[h.r.k] or h.r.k)
-		if h.r.k == "spray" then nm = "Spray Can" elseif h.r.k == "bag" then nm = "Duffel Bag" elseif h.r.k == "crate" then nm = "Crate" end
+		-- (a container: its own name, as the shop and the opening show it; shop-gui, 4 Dec: a spray set's id otherwise showed raw)
+		local cont = okLT and LootTable and LootTable.CONTAINERS and LootTable.CONTAINERS[h.r.k]
+		if cont and type(cont.name) == "string" then nm = cont.name
+		elseif h.r.k == "spray" then nm = "Spray Can" elseif h.r.k == "bag" then nm = "Duffel Bag" elseif h.r.k == "crate" then nm = "Crate" end
 		local name = text(card, string.upper(nm), 32, FONT_LBL, WHITE, Enum.TextXAlignment.Center)
 		name.AutomaticSize = Enum.AutomaticSize.None; name.Size = UDim2.new(1, -16, 0, 40); name.Position = UDim2.new(0, 8, 1, -60); name.ZIndex = 56
 		name.TextScaled = false; name.TextTruncate = Enum.TextTruncate.AtEnd

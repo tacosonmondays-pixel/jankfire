@@ -1029,3 +1029,34 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   LEVEL 6 (222 / 440), the spray can and Boarded Up on their cards with OPEN / EQUIP, and NEW TITLE EVAC VETERAN. The
   first run showed part of a second coin beside the counter (the 256 cell); fixed to 204.8. Not yet checked: the phone
   layout, tap-to-skip against BACK TO LOBBY's first press, the specials in a live round.
+
+### 4.26 The specials' outfits and sounds; the reveal over the held helicopter shot (4 Dec; place version 1802)
+- **Outfits imported** (tools/roblox/zm_special_models.py, uploaded as Model 100715542863007; critics stopped at their
+  plateau, 6-8, on main's word: further passes wait for the owner). `require(game.ServerStorage.PolishBackup.ZmKit)
+  .importSpecials(id)` (studio-tools/ZmKit.luau) puts them in JankfireZmKit.Specials.<type>: Bomber 17 pieces, Charger
+  14, Spitter 11. Each piece is named `<AttachPart>__<set>_<piece>__<kind>_<hex>`; the name gives its material (glass at
+  0.45 see-through, a little shine on drool and slop) and its Off from the R15 rest centre of the part it rides on.
+  ZombieSpecial2.wear welds them at the body's scale; `sp_skin` pieces take the zombie's own head colour.
+- **Sounds** (Pro Sound Effects, Roblox's licensed library; creature and material sounds only, no voices; store.json
+  targets, installed with store_sounds.mjs): zm_spit_wind 9120005520 (a throat gurgle), zm_spit 9120628323 (a juicy
+  splat), zm_bomb_wind 9114590010 (glass bottles rattling), zm_bomb 9114614830 (glass smashing), zm_charge_wind
+  9113634952 (goblin snorts), zm_charge 9113535048 (a body slam).
+- **The reveal sits over the helicopter** (main, from the approved mock: "the helicopter stays visible until BACK TO
+  LOBBY ... the right side of the frame"):
+  - ZombieCine's outro sets ZmHeliHold = XLift + XC.holdAt (2.6 s, as it tops out over the roof, still lit). From then
+    on its way out runs at XC.holdSlow (0.15) on both clocks (ZombieCine's heliCF, ZombieExtract.client's drawing).
+    A value older than this extraction's start is ignored.
+  - No fade to black at the end of the film: holdHeli keeps the camera on the roof (P(2, 18, 38), drifting up 0.1/s)
+    looking at it, offset so it sits on the right third. FOV 32 and Scriptable are set every frame (the default camera
+    puts its own back). A light rides near it (the film's key light goes with the film). It lets go when the reveal
+    closes, when you're home, or after 40 s.
+  - The reveal stays up till BACK TO LOBBY; left alone it closes at 28 s and takes you home. The server's end of an
+    all-out game moved from overT + 10 to overT + 28 (Zombies.stop 12 s after). In a squad, BACK TO LOBBY now sends you
+    home on your own (Zombies.release) instead of waiting for the others. Only tested solo.
+  - The container card's name comes from LootTable.CONTAINERS[k].name (the new cap-off spray can, shop-gui's v9 model,
+    seen from above at pitch 0.85).
+- Tested in Studio (Play, a real round-35 extraction into the Studio save; clip zombies-extract-reveal-hold-4dec in the
+  notes): the film, then the reveal with the helicopter on the right, lit at first and drifting off small, still in
+  frame 28 s in; no cut to the hub. At night it reads as a dark shape once it's away from the roof lights. Checked
+  earlier the same day: the phone (844x390) fits, and a tap skips without eating BACK TO LOBBY's press.
+  Not yet working: in a staged gym test the specials didn't attack (the wind-up never started; under investigation).

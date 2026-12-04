@@ -84,6 +84,10 @@ local function wear(z: any, ty: string, f: Folder, worn: { { p: BasePart, on: Ba
 		p.CollisionGroup = GROUP
 		p.Size = src.Size * k
 		p.CFrame = on.CFrame * (off - off.Position + off.Position * k)
+		if src.Name == "sp_skin" then -- (4 Dec 2026: the Spitter's goitre in the body's own skin)
+			local hd = z.m:FindFirstChild("Head")
+			if hd and hd:IsA("BasePart") then p.Color = hd.Color end
+		end
 		p.Parent = f
 		weld(on, p)
 		table.insert(worn, { p = p, on = on })
