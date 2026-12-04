@@ -181,12 +181,20 @@ local function nose(name, axis, a0, a1, y, c, dia)
 	if axis == "x" then return part(name, CF((a0 + a1) / 2, y, c), V3(math.abs(a1 - a0), dia, dia), P.trim, { cyl = true }) end
 	return part(name, CF(c, y, (a0 + a1) / 2) * CFrame.Angles(0, math.pi / 2, 0), V3(math.abs(a1 - a0), dia, dia), P.trim, { cyl = true })
 end
--- a kit model with a collision box (size, its middle over cf's floor point)
+-- a kit model with a collision box (size, its middle over cf's floor point). (4 Dec 2026, main: the bay's drum stood wider
+-- than its box, so you could walk your face into it: the head-room check's one thing within 0.6 of an eye) the box is
+-- at least the model's own footprint, so no prop's mesh stands outside its collision
 local function prop(tmpl, x, y, z, yaw, box, o)
 	local cf = CF(x, y, z) * CFrame.Angles(0, RAD(yaw or 0), 0)
 	local m = B.put(tmpl, cf, o)
 	if m then m.Parent = B.root.LotScenery end
-	if box then B.solid(tmpl .. "Box", cf * CF(0, box.Y / 2, 0), box) end
+	if box then
+		if m then
+			local _, bb = m:GetBoundingBox()
+			box = V3(math.max(box.X, bb.X), box.Y, math.max(box.Z, bb.Z))
+		end
+		B.solid(tmpl .. "Box", cf * CF(0, box.Y / 2, 0), box)
+	end
 	return m
 end
 local function sign(name, lines, w, h, x, y, z, faceTo, o)
