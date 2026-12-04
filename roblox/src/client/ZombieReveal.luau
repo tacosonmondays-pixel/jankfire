@@ -276,6 +276,30 @@ function Reveal.show(parent: Instance, res: any, cb: { home: () -> (), open: ((s
 		noLine = text(cv, if why ~= "" then ("No rewards: " .. why) else "No rewards", 40, FONT_LBL, LAV)
 		noLine.Position = UDim2.fromOffset(L, Y.coins + 30); noLine.ZIndex = 52
 	end
+	-- the Christmas event's Candy Canes (4 Dec 2026, shop-gui: res.canes = what this run paid, 0 or missing = none; never
+	-- in the top bar, the owner's rule): a red-and-white cane chip stamped in beside the coins once their count lands (or
+	-- under the "no rewards" line)
+	local canes = math.max(0, math.floor(tonumber(res.canes) or 0))
+	local caneRow = new("Frame", { BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0),
+		AnchorPoint = Vector2.new(0, 0.5), Visible = false, ZIndex = 53 }, if ok then coinRow else cv)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 12),
+		SortOrder = Enum.SortOrder.LayoutOrder }, caneRow)
+	local caneIcon = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(46, 46), LayoutOrder = 1, ZIndex = 54 }, caneRow)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, caneIcon)
+	new("UIStroke", { Color = Color3.fromRGB(120, 20, 30), Thickness = 2.5 }, caneIcon)
+	do
+		local ks = {}
+		for i = 0, 6 do
+			local col = if i % 2 == 0 then Color3.fromRGB(200, 44, 52) else Color3.fromRGB(250, 246, 240)
+			table.insert(ks, ColorSequenceKeypoint.new(i / 7, col))
+			table.insert(ks, ColorSequenceKeypoint.new(if i == 6 then 1 else (i + 1) / 7 - 0.001, col))
+		end
+		new("UIGradient", { Rotation = 45, Color = ColorSequence.new(ks) }, caneIcon)
+	end
+	local caneNum = text(caneRow, "+" .. commas(canes), 50, FONT_NUM); caneNum.LayoutOrder = 2; caneNum.ZIndex = 54
+	local caneLbl = text(caneRow, "CANDY CANES", 30, FONT_LBL, Color3.fromRGB(255, 216, 216)); caneLbl.LayoutOrder = 3; caneLbl.ZIndex = 54
+	new("UIPadding", { PaddingTop = UDim.new(0, 6) }, caneLbl)
+	local caneScale = new("UIScale", {}, caneRow)
 	-- the XP: what you had, the gain over it, a level up when it rolls over; the numbers add up
 	local xpAfter = tonumber(me:GetAttribute("Xp")) or 0
 	local gain = tonumber(res.xp) or 0
@@ -490,6 +514,13 @@ function Reveal.show(parent: Instance, res: any, cb: { home: () -> (), open: ((s
 		end
 		local tick = math.floor(c * 8)
 		if ok and c > 0 and c < 1 and tick ~= (fired.coinTick :: any) then (fired :: any).coinTick = tick; play("zm_credit") end
+		-- the canes (2.0): stamped in beside the landed count, a tick
+		local cq = p(2.0, 0.28)
+		caneRow.Visible = canes > 0 and cq > 0
+		caneScale.Scale = 1 + (1 - outBack(cq)) * 0.45
+		-- (the heavy italic count draws wider than its TextBounds: room by its characters too, 4 Dec photo)
+		caneRow.Position = if ok then UDim2.fromOffset(116 + math.max(cnum.TextBounds.X, 60 * #cnum.Text) + 56, 52) else UDim2.fromOffset(L, Y.coins + 104)
+		if canes > 0 then once("canes", 2.0, t, function() play("zm_credit") end) end
 		-- XP (1.9): over what you had; each level it passes flashes LEVEL UP
 		local xt = p(1.9, 0.5 + 0.35 * math.max(0, levelsUp))
 		local xNow = xp0 + gain * outCubic(xt)

@@ -254,7 +254,8 @@ local function bomb(g: any, z: any, at: Vector3)
 	local B = ZM.TYPES.bomber.bomb
 	local from = z.root.Position + Vector3.new(0, 2.2 * (z.k or 1), 0)
 	local to = floorUnder(g, at)
-	ringAt(g.model, to, B.r, Color3.fromHex("ff4a3a"), B.flight + 0.1, 0.55) -- (the tell: where it lands)
+	-- (4 Dec 2026, the owner: "I don't like the red marker where the explosion goes, I'd rather a sound cue": no ring. The
+	-- tell is now its sounds at the landing spot and the flask's shadow there, drawn by the clients: ZombieSpecialFx)
 	local Fight = X.fight()
 	fx("bombthrow", z.m, from, to, B.flight, 9, now())
 	lob(g, from, to, B.flight, 9, ZM.TYPES.bomber.color, 0.9, function(land: Vector3)

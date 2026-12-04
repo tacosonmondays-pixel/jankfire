@@ -1131,10 +1131,32 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   looped under the puddle).
 - **The reveal holds MenuCursor** (MenuCursor.set "ZmReveal" while it's up), and the held shot sets Finishing "zmhold":
   LoadoutOpen stays up for the reveal's buttons and the camera watchdog leaves the held shot alone. The held shot
-  also grades the 3D view blue (holdLook tint / bright / contrast) with a bluer haze and more clouds. Not filmed yet.
+  also grades the 3D view blue (holdLook tint / bright / contrast) with a bluer haze and more clouds (filmed: 4.29).
 - **Tested in Studio (Play):** no errors from the effects. Filmed: the Spitter's wind-up glow, the glob's droplet trail
   across the gym, the hit and a green puddle under the player; the Bomber's orange wind-up at the hand, the flask in
   flight and the hit (45). Not yet right: the new pictures were still "being generated" by Roblox during the test
   (the painted glob, splash and puddle couldn't draw), the Spitter's wind-up light is far too strong (a green
   floodlight), and the test camera framed badly (a test camera needs Finishing, not LoadoutOpen: the watchdog reset
   it). The side-on and first-person clips are the next turn.
+
+### 4.29 The reveal's Candy Canes; the Bomber's tell without a marker; its blast without feathers (4 Dec; place version 1866)
+- **Filmed since 4.28** (notes folder; ZTest, staged: the real ZmSp2 messages fired at anchored copies of live specials,
+  no damage): the Spitter's glob, splash and spreading puddle and the Bomber's throw and blast, side-on and first
+  person. The reveal's cursor fix is confirmed in a real extraction: the mouse is free (MouseBehavior Default),
+  LoadoutOpen held by ZmReveal, Finishing "zmhold", no camera-watchdog resets; the extraction warm holds 0.20 s.
+- **Candy Canes on the reveal** (the Christmas event, shop-gui: res.canes from ZR.extract / ZR.over, 0 or missing = none;
+  never in the top bar): a red-and-white cane chip, "+N CANDY CANES", stamped in beside the coin count at 2.0 s with a
+  tick (under the "no rewards" line when the checks failed). Its place is by the count's characters too: the heavy
+  italic count draws wider than its TextBounds. Photographed in a real extraction (+40, then +36 under the day's cap).
+- **The Bomber's tell** (the owner: "I don't like the red marker where the explosion goes, I'd rather a sound cue"): no
+  ring (the server's ringAt call is gone). ZombieSpecialFx, at the landing spot: zm_bomb_fizz (PSE "Rising Whoosh
+  Hissing Build Up", a rising hiss) as it's thrown, zm_bomb_fall (PSE "Web Whoosh Fast Heavy Swooshes") 0.62 s before
+  it lands, both heard ~45 studs off; and the flask's own soft black shadow there, 6.5 studs and faint at the throw to
+  2.2 studs and dark at the landing (no colour, no ring). The same 1 s wind-up and 1.2 s flight.
+- **No feathers** (the owner: "it shouldn't be feathers?"; main: feathers only on the Chicken Rocket). They're Fx.explosion's
+  own layer (the frag's too), thrown on the call, so the Bomber clears that blast rig's feather particles right after
+  it. The call already passes vfx-pipeline's coming options ({ tint, shake = false }); the clear goes once their
+  rework (feathers off by default) is live. In the swooshes' place: a brief heat shimmer (a see-through glass shell
+  swelling out, 0.4 s). The frag blast's own floor-dust ring stays.
+- Animation cycles (the victory session's rule, CineKit header): cycles loop the animation only, travel is continuous.
+  The ZOMBIES films use Roblox's in-place zombie clips and a held one-shot (the crew's reach): nothing jumps back.

@@ -436,13 +436,17 @@ end
 -- left), "bombland" (where, radius). The server's red ring still marks where it lands.
 --   the wind-up: the flask's brew in its hand glows brighter, its hand lights up, the cork sputters sparks and smoke
 --   the flask: its own hand flask (glass, brew, cork) flies, tumbling, a glowing core, a thin smoke streak and sparks
---   the landing: the frag's and the Chicken Rocket's own blast (Fx.explosion: the flash, the fireball, the shock ring,
---     the debris, the smoke, the scorch) with an orange flash and light on top, the flask's glass flying, the "boom",
---     and a light camera shake near it (none with a11y.reduceMotion)
+--   the tell where it lands (4 Dec 2026, the owner: no red marker, "I'd rather a sound cue"): a rising fizz there as it's
+--     thrown, a falling whistle there before it drops (both heard ~45 studs off), and the flask's own soft shadow on
+--     the ground, darker and tighter as it falls (no colour, no ring); the same ~1 s of warning
+--   the landing: the frag grenade's blast (Fx.explosion: the flash, the fireball, the shock ring, the debris, the smoke,
+--     the scorch) without its feathers (the owner: "it shouldn't be feathers?"), an orange flash and light on top, the
+--     flask's glass flying, the "boom", and a light camera shake near it (none with a11y.reduceMotion)
 local okFxm, FxMod = pcall(function() return require(script.Parent:WaitForChild("Fx", 5) :: ModuleScript) end)
 local ORANGE = Color3.fromRGB(255, 132, 40)
 local HOT = Color3.fromRGB(255, 214, 140)
 local TEXB = { shards = "rbxassetid://133042550606211", spark = "rbxassetid://73042129135061" }
+local FEATHER = "rbxassetid://92745845385867" -- (Fx's TEX.feather: the frag blast's feathers)
 local function calm(): boolean
 	if not okSet or not SettingsMod then return false end
 	local ok, v = pcall((SettingsMod :: any).get, "a11y.reduceMotion")
@@ -534,6 +538,26 @@ end
 
 local FLASKS: { any } = {}
 local flaskStep: RBXScriptConnection? = nil
+-- a recording at the landing spot, heard ~45 studs off (a copy of the library's, on a hidden part there)
+local function cue(name: string, at: Vector3, vol: number?)
+	local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
+	local src = lib and lib:FindFirstChild(name)
+	if not (src and src:IsA("Sound")) then return end
+	local p = Instance.new("Part")
+	p.Name = "Cue"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.CFrame = CFrame.new(at + Vector3.new(0, 2, 0))
+	local s = src:Clone()
+	s.Volume = s.Volume * (vol or 1)
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 8; s.RollOffMaxDistance = 45
+	s.Parent = p
+	p.Parent = root()
+	s:Play()
+	Debris:AddItem(p, 4)
+end
 local function stepFlasks()
 	local n = srv()
 	for i = #FLASKS, 1, -1 do
@@ -541,6 +565,7 @@ local function stepFlasks()
 		local u = (n - f.t0) / f.secs
 		if u >= 1 or not f.model.Parent then
 			f.model:Destroy()
+			if f.shadow then f.shadow:Destroy() end
 			table.remove(FLASKS, i)
 			continue
 		end
@@ -548,6 +573,13 @@ local function stepFlasks()
 		local p = f.from:Lerp(f.to, u) + Vector3.new(0, 4 * f.up * u * (1 - u), 0)
 		local t = os.clock() - f.c0
 		f.model:PivotTo(CFrame.new(p) * f.axis * CFrame.Angles(t * f.spin, t * f.spin * 0.37, 0))
+		-- its shadow where it'll land: wide and faint at the throw, tight and dark as it comes down
+		if f.shadow then
+			local k = u * u
+			local w = 6.5 + (2.2 - 6.5) * k
+			f.shadow.Size = Vector3.new(w, 0.05, w)
+			f.shadowDecal.Transparency = 0.94 + (0.32 - 0.94) * k
+		end
 	end
 	if #FLASKS == 0 and flaskStep then flaskStep:Disconnect(); flaskStep = nil end
 end
@@ -612,8 +644,24 @@ function M.bombThrow(m: Model, from: Vector3, to: Vector3, secs: number, up: num
 	sp.Parent = a0
 	model:PivotTo(CFrame.new(from))
 	model.Parent = f
+	-- the tell where it lands: its shadow (a soft dark blot, no colour) and its sounds there
+	local sh = Instance.new("Part")
+	sh.Name = "FlaskShadow"
+	sh.Anchored, sh.CanCollide, sh.CanQuery, sh.CanTouch, sh.CastShadow = true, false, false, false, false
+	sh.Transparency = 1
+	sh.Size = Vector3.new(6.5, 0.05, 6.5)
+	sh.CFrame = CFrame.new(to + Vector3.new(0, 0.06, 0))
+	local sd = Instance.new("Decal")
+	sd.Face = Enum.NormalId.Top
+	sd.Texture = TEX.glow
+	sd.Color3 = Color3.new(0, 0, 0)
+	sd.Transparency = 0.94
+	sd.Parent = sh
+	sh.Parent = f
+	cue("zm_bomb_fizz", to)
+	task.delay(math.max(0, secs - 0.62), function() cue("zm_bomb_fall", to) end)
 	local ax = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
-	table.insert(FLASKS, { model = model, from = from, to = to, secs = secs, up = up, t0 = t0, c0 = os.clock(),
+	table.insert(FLASKS, { model = model, from = from, to = to, secs = secs, up = up, t0 = t0, c0 = os.clock(), shadow = sh, shadowDecal = sd,
 		axis = CFrame.fromAxisAngle(if ax.Magnitude > 1e-3 then ax.Unit else Vector3.xAxis, math.random() * 6), spin = 9 + math.random() * 5 })
 	if not flaskStep then flaskStep = RunService.RenderStepped:Connect(stepFlasks) end
 end
@@ -643,8 +691,23 @@ function M.bombLand(at: Vector3, r: number)
 	r = math.clamp(tonumber(r) or 10, 2, 30)
 	local k = amount()
 	root()
-	-- the frag's and the Chicken Rocket's own blast
-	if okFxm and FxMod then pcall((FxMod :: any).explosion, at, r) end
+	-- the frag grenade's blast, without its feathers (the owner: "it shouldn't be feathers?"). vfx-pipeline's rework takes
+	-- a third argument (tint, shake, feathers: off by default) and the shake here stays ours (ZmBombShake); until that's
+	-- live the older Fx.explosion ignores it and throws its 25 feathers on the call, so they're cleared from that blast's
+	-- rig at once (Fx's own file untouched; the clear finds nothing once feathers are off)
+	if okFxm and FxMod then
+		pcall((FxMod :: any).explosion, at, r, { tint = Color3.fromRGB(255, 150, 70), shake = false })
+		local fxf = workspace:FindFirstChild("JankfireFx")
+		if fxf then
+			for _, part in fxf:GetChildren() do
+				if part.Name == "FxBlast" and part:IsA("BasePart") and (part.Position - at).Magnitude < r * 0.5 + 2 then
+					for _, e in part:GetDescendants() do
+						if e:IsA("ParticleEmitter") and e.Texture == FEATHER then e:Clear() end
+					end
+				end
+			end
+		end
+	end
 	-- the Bomber's orange on top: a flash and its light
 	local fl = Instance.new("Part")
 	fl.Name = "BombFlash"
@@ -672,6 +735,20 @@ function M.bombLand(at: Vector3, r: number)
 	TweenService:Create(img, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1), ImageTransparency = 1 }):Play()
 	TweenService:Create(pl, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
 	Debris:AddItem(fl, 0.7)
+	-- a heat shimmer (the owner: no white swooshes; main: "if anything, a low ground dust ring ... and a brief heat shimmer";
+	-- the frag's blast already kicks its dust ring out along the floor): a see-through glass shell swelling out and gone
+	local hs = Instance.new("Part")
+	hs.Name = "Shimmer"
+	hs.Shape = Enum.PartType.Ball
+	hs.Anchored, hs.CanCollide, hs.CanQuery, hs.CanTouch, hs.CastShadow = true, false, false, false, false
+	hs.Material = Enum.Material.Glass
+	hs.Color = Color3.fromRGB(255, 236, 214)
+	hs.Transparency = 0.9
+	hs.Size = Vector3.new(2, 2, 2)
+	hs.CFrame = CFrame.new(at + Vector3.new(0, 1.2, 0))
+	hs.Parent = root()
+	TweenService:Create(hs, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * r * 1.3, Transparency = 1 }):Play()
+	Debris:AddItem(hs, 0.45)
 	-- the flask's glass
 	burst("shards", at + Vector3.new(0, 0.6, 0), math.floor(16 * k + 0.5))
 	if okSfx and Sfx then pcall((Sfx :: any).play, "boom", at, 0.85) end

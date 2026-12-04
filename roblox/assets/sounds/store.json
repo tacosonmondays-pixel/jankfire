@@ -4326,6 +4326,30 @@
     ],
     "L": -21
    }
+  ],
+  "zm_bomb_fizz": [
+   {
+    "id": 9125805781,
+    "title": "Rising Whoosh Hissing Build Up Ascending Swo (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.05,
+     1.65
+    ],
+    "L": -19
+   }
+  ],
+  "zm_bomb_fall": [
+   {
+    "id": 9120629728,
+    "title": "Web Whoosh Fast Heavy Swooshes 4 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.1,
+     0.9
+    ],
+    "L": -14
+   }
   ]
  },
  "vol": {
@@ -4600,7 +4624,9 @@
   "golf_tp": -26,
   "golf_fan": -32,
   "zm_spit_fizz": -26,
-  "zm_spit_bubble": -34
+  "zm_spit_bubble": -34,
+  "zm_bomb_fizz": -26,
+  "zm_bomb_fall": -23
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,
