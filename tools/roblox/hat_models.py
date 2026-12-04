@@ -24,13 +24,20 @@ from gunkit import Gun, P, lin, hex_rgb
 HERE = os.path.dirname(os.path.abspath(__file__))
 UNIT = 10.0  # the upload is 10 x the hat's size: one stud in the template = 0.1 m (no tiny MeshParts)
 
-HATS = ['party', 'cone', 'cowboy', 'chef', 'propeller', 'eyes', 'tophat', 'halo', 'crown', 'duck', 'royalduck', 'tricorne']
+HATS = ['party', 'cone', 'cowboy', 'chef', 'propeller', 'eyes', 'tophat', 'halo', 'crown', 'duck', 'royalduck', 'tricorne',
+        'bauble', 'elfhat', 'santa']
+# (4 Dec 2026: 'antlers' is built below but not shipped: seven critic rounds at 4-5/10, it doesn't read yet. Santa, elf
+# and bauble passed at 8)
 NAMES = {'party': 'Party Hat', 'cone': 'Traffic Cone', 'cowboy': 'Cowboy Hat', 'chef': 'Chef Hat',
          'propeller': 'Propeller Cap', 'eyes': 'Googly Eyes', 'tophat': 'Top Hat', 'halo': 'Halo', 'crown': 'Crown',
-         'duck': 'Tiny Duck', 'royalduck': 'Royal Duck', 'tricorne': 'Star Tricorne'}
+         'duck': 'Tiny Duck', 'royalduck': 'Royal Duck', 'tricorne': 'Star Tricorne',
+         'bauble': 'Bauble', 'elfhat': 'Elf Hat', 'antlers': 'Reindeer Antlers', 'santa': 'Santa Hat'}
 RARITY = {'party': 'free', 'cone': 'free', 'cowboy': 'common', 'chef': 'common', 'propeller': 'rare', 'eyes': 'rare',
           'tophat': 'epic', 'halo': 'epic', 'crown': 'legendary', 'duck': 'legendary', 'royalduck': 'legendary',
-          'tricorne': 'legendary'}
+          'tricorne': 'legendary', 'bauble': 'common', 'elfhat': 'rare', 'antlers': 'epic', 'santa': 'legendary'}
+# an event's own (4 Dec 2026, the Christmas event shop, shop-gui): only from that event's container (the Christmas
+# Duffel Bag), never the regular bag or the shop's singles. GunHatData marks the hat event = "xmas"; LootTable.eventOf
+EVENT = {'bauble': 'xmas', 'elfhat': 'xmas', 'antlers': 'xmas', 'santa': 'xmas'}
 # VIP only (the shop session's VIP pack, 16 Nov 2026): in no container and no shop rotation, worn on every gun once
 # owned. GunHatData marks the hat vip = true; LootTable.vipOnly reads it. (NOT the Star Tricorne: it is the VIP daily
 # reward's, and the VIP pack hands out every vip thing; its daily-only mark is the shop's VipDailyData.EXCLUSIVE)
@@ -259,10 +266,11 @@ SLATE = '3c4048'   # the foot every hat stands on
 FOOT_H = 0.0045    # the foot's height: every hat stands this much higher than it is built
 # each hat's size against how it is built (applied round the foot), a turn round its up axis, its foot
 SIZE = {'crown': 1.3, 'duck': 1.12, 'halo': 1.0, 'cone': 1.05, 'chef': 0.95, 'royalduck': 1.05, 'tricorne': 0.85}
-TURN = {'duck': 35}  # degrees, the face toward the gun's left: the side the player sees in first person
+TURN = {'duck': 35, 'antlers': 40}  # (the antlers turned so the two stay apart from the eye and from the side)  # degrees, the face toward the gun's left: the side the player sees in first person
 # (round 13: not the googly eyes, which stand on the gun themselves)
 FOOT = {'party': 0.031, 'cowboy': 0.0255, 'chef': 0.0275, 'propeller': 0.0325, 'tophat': 0.025, 'halo': 0.016,
-        'crown': 0.0315, 'duck': 0.026, 'cone': 0.029, 'royalduck': 0.0235, 'tricorne': 0.0235}
+        'crown': 0.0315, 'duck': 0.026, 'cone': 0.029, 'royalduck': 0.0235, 'tricorne': 0.0235,
+        'bauble': 0.0245, 'elfhat': 0.0255, 'antlers': 0.0245, 'santa': 0.0315}
 
 
 @hat
@@ -661,6 +669,189 @@ def tricorne():
         for extra in (0.0, 90.0):
             slab(g, '%s__star' % node, sparkle(r), 0.0018, at @ RY(math.pi - math.radians(th) + math.radians(extra)),
                  bev=0.0003)
+    return g
+
+
+# ------------------------------------------------------------------ CHRISTMAS (4 Dec 2026, the event shop)
+# four hats for the Christmas Duffel Bag (main: "a Santa-style hat, reindeer antlers, an elf hat, maybe a tiny wreath or
+# bauble topper"), in the set's calm palette and on its shared foot: a red a step greyer than it looks, a deep green,
+# the set's brass, a warm off-white for fur
+XR, XG, XFUR, XBROWN = '81282e', '35583f', 'd6cfc2', '6e5238'  # (the red a step toward the crown's maroon)
+
+
+def tube(g, piece, spine, radii, sides=20, M=I4, deg=55, cap0=True):
+    """a round tube along a bent line (points in the hat frame), its radius at each point; a radius of 0 closes it to a
+       point. the rings carry their frame along the line (no twist). M (hat frame) last"""
+    bm = bmesh.new()
+    pts = [Vector(p) for p in spine]
+    n = len(pts)
+    tans = []
+    for i in range(n):
+        a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+        tans.append((b - a).normalized())
+    ref = Vector((0, 0, 1)) if abs(tans[0].z) < 0.9 else Vector((1, 0, 0))
+    u = tans[0].cross(ref).normalized()
+    rings = []
+    for i in range(n):
+        t_ = tans[i]
+        u = (u - t_ * u.dot(t_)).normalized()
+        v = t_.cross(u).normalized()
+        r = radii[i]
+        if r < 1e-7:
+            rings.append([V(bm, M, *pts[i])])
+            continue
+        rings.append([V(bm, M, *(pts[i] + (u * math.cos(2 * math.pi * k / sides) + v * math.sin(2 * math.pi * k / sides)) * r)) for k in range(sides)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            if len(a) == 1: bm.faces.new([a[0], b[k], b[k2]])
+            elif len(b) == 1: bm.faces.new([a[k], a[k2], b[0]])
+            else: bm.faces.new([a[k], a[k2], b[k2], b[k]])
+    if cap0 and len(rings[0]) > 1: bm.faces.new(rings[0][::-1])
+    if len(rings[-1]) > 1: bm.faces.new(rings[-1])
+    put(g, piece, bm, deg)
+
+
+def bend(pts, n=16):
+    """a smooth line through a few points (Catmull-Rom), n steps between each pair"""
+    P_ = [Vector(p) for p in pts]
+    P_ = [P_[0] * 2 - P_[1]] + P_ + [P_[-1] * 2 - P_[-2]]
+    out = []
+    for i in range(1, len(P_) - 2):
+        p0, p1, p2, p3 = P_[i - 1], P_[i], P_[i + 1], P_[i + 2]
+        for k in range(n):
+            s = k / n
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (-p0 + 3 * p1 - 3 * p2 + p3) * s * s * s))
+    out.append(P_[-2])
+    return [tuple(v) for v in out]
+
+
+@hat
+def santa():
+    """SANTA HAT: a red cap rising from a fur cuff (one fat roll, eight even soft bulges, inside the foot's rim), its top
+       folding right over toward the muzzle and the gun's left so the fur pom-pom hangs below the bend"""
+    g = Gun('hat_santa')
+    g.slot('cap', XR); g.slot('fur', XFUR)
+    d = Vector((-0.72, 0, -0.69))
+    def at(out, y): return (d.x * out, y, d.z * out)
+    line = bend([at(0, 0.006), at(0.001, 0.028), at(0.006, 0.046), at(0.02, 0.056), at(0.032, 0.05), at(0.036, 0.038)], 10)
+    n = len(line)
+    radii = [0.0235 * (1 - (i / (n - 1)) ** 1.1) + 0.0028 for i in range(n)]
+    tube(g, 'cap__cap', line, radii, sides=28)
+    r = 0.0078
+    sweep(g, 'cuff__fur', [(0.0222 + r * math.cos(2 * math.pi * k / 14), 0.0088 + 1.1 * r * math.sin(2 * math.pi * k / 14)) for k in range(14)], 64,
+          rfun=lambda th: 1.0 + 0.04 * math.cos(8 * th) ** 2)
+    blob(g, 'pom__fur', tuple(Vector(line[-1]) + Vector((0, -0.004, 0))), (0.0098, 0.0094, 0.0098))
+    return g
+
+
+def bellshape(g, piece, slotp, c, s):
+    """a small bell, mouth down at c (its rim), s its height: a domed crown flaring to a lipped skirt, a dark slot round
+       its waist and a clapper ball in its mouth"""
+    prof = [(0, s), (0.22 * s, s * 0.98), (0.34 * s, s * 0.86), (0.38 * s, s * 0.62), (0.44 * s, s * 0.3), (0.56 * s, s * 0.08),
+            (0.6 * s, 0.0), (0.5 * s, 0.0), (0.0, s * 0.15)]
+    lathe(g, piece, prof, 24, T(*c))
+    torus(g, slotp, 0.4 * s, 0.035 * s, T(c[0], c[1] + 0.48 * s, c[2]), sides=24, minor=6)
+    blob(g, slotp, (c[0], c[1] - 0.06 * s, c[2]), (0.18 * s, 0.18 * s, 0.18 * s))
+
+
+@hat
+def elfhat():
+    """ELF HAT: a deep-green cone tapering hard, its tip rolling into a one-and-a-half-turn spiral that tapers to a third
+       of its thickness, the spiral's plane turned 40 degrees between the gun's left and the muzzle so the player's eye
+       and the side both see it; a brass bell hanging free off the spiral's end, clear of the cone; a red cuff of five
+       deep points hanging over the rim"""
+    g = Gun('hat_elf')
+    g.slot('cap', '2c5236'); g.slot('cuff', XR); g.slot('gold', GOLD); g.slot('slot', '2a2620')
+    ytop = 0.048
+    h = Vector((-math.cos(math.radians(40)), 0.0, -math.sin(math.radians(40))))  # (the spiral's sideways axis)
+    up = Vector((0, 1, 0))
+    r0 = 0.0165
+    top = Vector((0, ytop, 0))
+    C = top + h * r0 + up * 0.004
+    pts = [(0, 0.008, 0), (0, 0.022, 0), (0, 0.036, 0), tuple(top)]
+    N = 26
+    for k in range(1, N + 1):
+        s = k / N
+        th = math.pi - 3 * math.pi * s
+        rr = r0 * (1 - 0.62 * s)
+        pts.append(tuple(C + h * (rr * math.cos(th)) + up * (rr * math.sin(th))))
+    line = bend(pts, 3)
+    n = len(line)
+    R0 = 0.0186
+    k_top = int(n * 0.14)
+    def rad(i):
+        if i <= k_top:
+            return R0 * (1 - 0.68 * i / max(1, k_top))
+        s = (i - k_top) / (n - 1 - k_top)
+        return R0 * 0.32 * (1 - 0.65 * s)
+    tube(g, 'cap__cap', line, [rad(i) for i in range(n)], sides=22)
+    blob(g, 'cap__cap', line[-1], (R0 * 0.12, R0 * 0.12, R0 * 0.12))
+    def tooth(th):
+        f = (th * 5 / (2 * math.pi)) % 1.0
+        return 1.0 - abs(f * 2 - 1)
+    lathe(g, 'cuff__cuff', [(0.0, 0.006), (0.0215, 0.006), (0.0198, 0.0165), (0.0, 0.0165)], 60,
+          yfun=lambda th, r, y: (-0.0068 * tooth(th) if y < 0.007 and r > 0.01 else 0.0))
+    tip = Vector(line[-1])
+    bc = (tip.x + h.x * 0.004, tip.y - 0.026, tip.z + h.z * 0.004)
+    bellshape(g, 'bell__gold', 'bell__slot', bc, 0.0205)
+    tube(g, 'bell__gold', [tuple(tip), (bc[0], bc[1] + 0.0205, bc[2])], [0.0015, 0.0015], sides=10)
+    return g
+
+
+@hat
+def antlers():
+    """REINDEER ANTLERS (the headband people wear): a dark-red arched band, each antler a thick tan beam leaning out 25
+       degrees and swept back, one tine forward and two back, every tip tapering to a point; dark brown ears with red
+       pads pointing out sideways at each antler's foot; a big red nose on the shooter's side of the arch. The whole
+       piece turns 40 degrees on the foot (TURN), so the two antlers stay apart from the eye and from the side"""
+    g = Gun('hat_antlers')
+    g.slot('horn', 'a8835a'); g.slot('band', '5e1f25'); g.slot('ear', '4e3828'); g.slot('earin', XR); g.slot('nose', XR)
+    arc_ = [(0.0215 * math.cos(math.pi * k / 16), 0.0215 * math.sin(math.pi * k / 16) + 0.003, 0.0) for k in range(17)]
+    tube(g, 'band__band', arc_, [0.0058] * 17, sides=16)
+    for sx in (-1, 1):
+        blob(g, 'band__band', (sx * 0.0215, 0.0035, 0), (0.0068, 0.0035, 0.0068))
+    blob(g, 'nose__nose', (0, 0.0236, 0.0088), (0.0145, 0.0145, 0.0145))
+    sp = math.radians(25)
+    for sx in (-1, 1):
+        sh = Vector((sx * 0.0152, 0.0183, 0.0))
+        outd = Vector((sx * math.sin(sp), math.cos(sp), 0.0))
+        back = Vector((0, 0, 1))
+        beam = bend([tuple(sh), tuple(sh + outd * 0.016 + back * 0.002), tuple(sh + outd * 0.031 + back * 0.008), tuple(sh + outd * 0.045 + back * 0.017)], 8)
+        nb = len(beam)
+        tube(g, 'horn__horn', beam, [0.0078 * (1 - 0.8 * (i / (nb - 1)) ** 1.6) for i in range(nb)], sides=16)
+        for (s0, d_, r0) in ((0.42, Vector((sx * 0.004, 0.01, -0.017)), 0.0058),
+                             (0.6, Vector((sx * 0.007, 0.012, 0.013)), 0.0052),
+                             (0.8, Vector((sx * 0.006, 0.009, 0.013)), 0.0046)):
+            st = Vector(beam[int(s0 * (nb - 1))])
+            e = st + d_
+            tine = bend([tuple(st), tuple((st + e) / 2 + Vector((0, 0.002, 0))), tuple(e)], 6)
+            nt = len(tine)
+            tube(g, 'horn__horn', tine, [r0 * (1 - 0.82 * (i / (nt - 1)) ** 1.4) for i in range(nt)], sides=14)
+        M = T(sx * 0.029, 0.012, 0.0) @ RZ(sx * -1.15)
+        blob(g, 'ear__ear', (0, 0, 0), (0.0055, 0.0118, 0.0036), M)
+        blob(g, 'ear__earin', (0, 0, 0), (0.0036, 0.0082, 0.0018), M @ T(0, 0.0006, 0.0024))
+    return g
+
+
+@hat
+def bauble():
+    """BAUBLE: a glossy red Christmas ornament with a ring of small cream dots round its middle, a fluted brass cap and
+       a fat brass hanging loop, standing in a thin brass collar"""
+    g = Gun('hat_bauble')
+    g.slot('ball', XR); g.slot('gold', GOLD); g.slot('dots', XFUR)
+    R_ = 0.0265
+    cy = R_ + 0.0012
+    blob(g, 'ball__ball', (0, cy, 0), (R_, R_, R_), sides=36, rings=20)
+    torus(g, 'dots__dots', R_ * 0.975, 0.0031, T(0, cy, 0) @ S(1.0, 1.0, 1.0), sides=56, minor=10)  # (barely proud: a painted band)
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + math.pi / 8
+        blob(g, 'collar__gold', (R_ * 1.035 * math.sin(a), cy, -R_ * 1.035 * math.cos(a)), (0.0026, 0.0026, 0.0026))
+    lathe(g, 'collar__gold', rounded([(0.0, 0.0), (0.0098, 0.0), (0.0088, 0.0052), (0.0, 0.0052)], [0, 0.0012, 0.0015, 0]), 32)
+    top = cy + R_
+    lathe(g, 'cap__gold', rounded([(0, top - 0.005), (0.0122, top - 0.005), (0.0108, top + 0.0058), (0, top + 0.0058)],
+                                  [0, 0.0015, 0.002, 0]), 36, rfun=lambda th: 1.0 + 0.07 * math.cos(10 * th))
+    torus(g, 'loop__gold', 0.0058, 0.0033, T(0, top + 0.0108, 0) @ RX(math.pi / 2), sides=28, minor=12)
     return g
 
 

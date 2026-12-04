@@ -130,6 +130,11 @@ function ZR.extract(g: any, m: any): any
 		local okB, whyB = Q.grant(p, res.brass, "zombies extraction", rid(g, m, "brass"), true)
 		if not okB then res.brass = 0; table.insert(res.notes, "brass " .. tostring(whyB)) end
 	end
+	-- (4 Dec 2026, the Christmas event, shop-gui: the game's Candy Canes while it's on, once, receipted. res.canes = paid)
+	if Q and type(Q.zombieCanes) == "function" then
+		local okC, paid = pcall(Q.zombieCanes, p, n, true, rid(g, m, "canes"))
+		res.canes = if okC and type(paid) == "number" then paid else 0
+	end
 	if St and type(St.gift) == "function" then
 		local okX, whyX = St.gift(p, { xp = b.xp }, rid(g, m, "xp"))
 		if not okX then res.xp = 0; table.insert(res.notes, "xp " .. tostring(whyX)) end
@@ -159,6 +164,11 @@ function ZR.over(g: any, m: any): any
 	if ZR.REAL and St and type(St.gift) == "function" and m.p then
 		local okX = St.gift(m.p, { xp = res.xp }, "zmo:" .. tostring(g.guid) .. ":" .. tostring(m.p.UserId))
 		if not okX then res.xp = 0 end
+	end
+	-- (4 Dec 2026, the Christmas event, shop-gui: the rounds' Candy Canes, once, receipted. res.canes = paid)
+	if ZR.REAL and Q and type(Q.zombieCanes) == "function" and m.p then
+		local okC, paid = pcall(Q.zombieCanes, m.p, g.n, false, "zmo:" .. tostring(g.guid) .. ":" .. tostring(m.p.UserId) .. ":canes")
+		res.canes = if okC and type(paid) == "number" then paid else 0
 	end
 	return res
 end

@@ -5,7 +5,7 @@ local D = {}
 
 -- the hats, in the loadout's order (shared/cosmetics.js COSMETICS.hat). "none" = no hat. vip = VIP only: in no
 -- container and no shop rotation, worn on every gun once owned (LootTable.vipOnly)
-D.ORDER = { "none", "party", "cone", "cowboy", "chef", "propeller", "eyes", "tophat", "halo", "crown", "duck", "royalduck", "tricorne" }
+D.ORDER = { "none", "party", "cone", "cowboy", "chef", "propeller", "eyes", "tophat", "halo", "crown", "duck", "royalduck", "tricorne", "bauble", "elfhat", "santa" }
 D.HATS = {
 	none = { name = "None", rarity = "free" },
 	party = { name = "Party Hat", rarity = "free", lo = Vector3.new(-0.0324, -0, -0.0324), hi = Vector3.new(0.0324, 0.1042, 0.0324) },
@@ -20,9 +20,14 @@ D.HATS = {
 	duck = { name = "Tiny Duck", rarity = "legendary", lo = Vector3.new(-0.032, -0, -0.0404), hi = Vector3.new(0.0335, 0.0713, 0.0352) },
 	royalduck = { name = "Royal Duck", rarity = "legendary", vip = true, lo = Vector3.new(-0.0282, -0, -0.0326), hi = Vector3.new(0.0282, 0.0742, 0.0283) },
 	tricorne = { name = "Star Tricorne", rarity = "legendary", lo = Vector3.new(-0.0411, -0, -0.0507), hi = Vector3.new(0.0393, 0.0276, 0.0336) },
+	-- (4 Dec 2026, the Christmas event, shop-gui: only from the Christmas Duffel Bag; their own upload, D.ASSET_XMAS)
+	bauble = { name = "Bauble", rarity = "common", event = "xmas", lo = Vector3.new(-0.0289, -0, -0.0289), hi = Vector3.new(0.0289, 0.0781, 0.0289) },
+	elfhat = { name = "Elf Hat", rarity = "rare", event = "xmas", lo = Vector3.new(-0.0328, -0, -0.0295), hi = Vector3.new(0.0269, 0.0763, 0.0269) },
+	santa = { name = "Santa Hat", rarity = "legendary", event = "xmas", lo = Vector3.new(-0.0357, -0, -0.0346), hi = Vector3.new(0.0329, 0.0727, 0.0329) },
 }
 -- the upload (every hat in one model, 10 x size: one template stud = UNIT metres)
 D.ASSET = 123597118644451
+D.ASSET_XMAS = 110597648134181 -- (the Christmas hats alone, 4 Dec 2026: HatImport.load(D.ASSET_XMAS) adds just them)
 D.UNIT = 0.1
 -- a hat drawn bigger than its seat's size on every gun (the googly eyes, 18 Nov 2026: "googly eyes need to be
 -- larger too"); ey / ey3 below are their rest heights at that size (hat_models.EYES_GROW)

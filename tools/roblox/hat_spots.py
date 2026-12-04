@@ -88,11 +88,15 @@ def main():
     for h in hat_models.HATS:
         b = hats.get(h)
         vip = ', vip = true' if h in getattr(hat_models, 'VIP', ()) else ''
+        ev = getattr(hat_models, 'EVENT', {}).get(h)  # (4 Dec 2026: an event's own hat, its container only)
+        if ev: vip += ', event = "%s"' % ev
         w('\t%s = { name = "%s", rarity = "%s"%s, lo = %s, hi = %s },' % (h, hat_models.NAMES[h], hat_models.RARITY[h], vip,
           lua_vec(b['lo']) if b else 'nil', lua_vec(b['hi']) if b else 'nil'))
     w('}')
     w('-- the upload (every hat in one model, 10 x size: one template stud = UNIT metres)')
     w('D.ASSET = %s' % (assets.get('hats') or 0))
+    if assets.get('xmas'):  # (4 Dec 2026: the Christmas hats' own upload; HatImport.load(D.ASSET_XMAS) adds just them)
+        w('D.ASSET_XMAS = %s -- (the Christmas hats alone, 4 Dec 2026: HatImport.load(D.ASSET_XMAS) adds just them)' % assets['xmas'])
     w('D.UNIT = %g' % (1.0 / hat_models.UNIT))
     w("-- a hat drawn bigger than its seat's size on every gun (the googly eyes, 18 Nov 2026: \"googly eyes need to be")
     w('-- larger too"); ey / ey3 below are their rest heights at that size (hat_models.EYES_GROW)')

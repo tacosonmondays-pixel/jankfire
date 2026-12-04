@@ -18,12 +18,16 @@
 --   ("state")                -> the state (below)
 --   ("reroll", slot)         -> swap that quest (not done) for another of its tier: once a day, free
 --   ("redeem", kind, cur)    -> kind "crate"|"bag"|"spray", cur "tix"|"brass": { ok, why?, stock, state }
+--                               (4 Dec 2026: cur "canes" for the event's containers, EventConfig.XMAS.prices, while
+--                               it's on. canes are only earned, so it's open to a player Roblox's policy restricts)
 --   ("seen")                 -> the panel was opened (QuestNews goes off)
 -- the state: { brass, tix, owed?, list = { { slot, id, tier, text, goal, n, done } x3 }, rerolls (left today), pts,
 --   got (steps paid), dayLeft, weekLeft (s), save, frozen }
 -- JankfireRemotes.QuestPush (RemoteEvent) to the client: { t = "done", id, text, tier, brass, pts } (a quest finished),
 -- { t = "step", i, at, brass?, tix? } (a weekly step paid), { t = "state", state } (progress moved)
 -- player attributes: Brass, CrateTickets, QuestsDone (today's, 0-3), QuestSave ("loading"|"cloud"|"off"|"lost"),
+-- Canes (the event's Candy Canes, only while it's on; pushes { t = "canes", n, why, canes } when some are paid and
+-- { t = "evdone", id, text, tier, canes } for a finished event quest; the state's ev = the event's part),
 -- QuestNews (true: something new since the panel was last opened: today's quests not looked at, a quest finished or a
 -- weekly step paid since. rewards pay themselves, so there's never anything to claim: this is the badge over Dune)
 -- Studio play tests: ServerStorage.JankQuestTest (BindableFunction), Quests.test at the end.
@@ -40,6 +44,9 @@ local Roster = require(Shared:WaitForChild("Roster"))
 local Config = require(Shared:WaitForChild("Config"))
 local Profiles = require(script.Parent:WaitForChild("Profiles"))
 local Loot = require(script.Parent:WaitForChild("Loot"))
+-- (4 Dec 2026, the Christmas event: its Candy Canes live in this save too, d.ev[<event id>]. Shared.EventConfig)
+local okEV, EVmod = pcall(function() return require(Shared:WaitForChild("EventConfig", 10) :: ModuleScript) end)
+local EV: any = if okEV then EVmod else nil
 
 -- the remotes (in the saved place and default.project.json; made here too if missing)
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
@@ -151,12 +158,47 @@ local function credit(d: any, b: number, x: number, track: boolean)
 	for k in d.earned do if (tonumber(k) or 0) < today - EARN_DAYS then d.earned[k] = nil end end
 end
 
+-- ------------------------------------------------------------------ THE EVENT'S CANES (4 Dec 2026, Christmas)
+-- an event's ledger in this save: d.ev[<id>] = { canes, total, day, play (today's canes from games, for the cap),
+-- ids (the last receipts paid), q (today's three event quests: { id, tier, n, done }), conv (the end's coins, paid) }
+local function evLive(): boolean return EV ~= nil and EV.live("xmas") end
+local function evOf(d: any): any
+	if not EV or type(d) ~= "table" then return nil end
+	if type(d.ev) ~= "table" then d.ev = {} end
+	local e = d.ev[EV.XMAS.id]
+	if type(e) ~= "table" then
+		e = { canes = 0, total = 0, day = -1, play = 0, ids = {}, q = {} }
+		d.ev[EV.XMAS.id] = e
+	end
+	if type(e.ids) ~= "table" then e.ids = {} end
+	if type(e.q) ~= "table" then e.q = {} end
+	return e
+end
+-- a new UTC day: the games' cap starts again, and three event quests (the same ones for this player and day every time)
+local function evDay(uid: number, e: any): boolean
+	local day = QD.day(EV.now())
+	if e.day == day then return false end
+	e.day, e.play, e.q = day, 0, {}
+	for i, tier in EV.TIERS do
+		local q = EV.questFor("xmas", uid, day, tier)
+		if q then e.q[i] = { id = q.id, tier = tier, n = 0, done = false } end
+	end
+	return true
+end
+local function evQuest(id: any): any
+	for _, list in EV.XMAS.quests.pool do for _, q in list do if q.id == id then return q end end end
+	return nil
+end
+
 local function publish(s: State)
 	local p = s.p
 	if not p.Parent then return end
 	local d = dataOf(s)
 	p:SetAttribute("Brass", if d then math.floor(num(d.brass)) else 0)
 	p:SetAttribute("CrateTickets", if d then math.floor(num(d.tix)) else 0)
+	-- (the event's canes, only while it's on: never in the top bar, the CHRISTMAS tab and the results show it)
+	local ev = if d and evLive() then evOf(d) else nil
+	p:SetAttribute("Canes", if ev then math.floor(num(ev.canes)) else nil)
 	local done = 0
 	if d and d.day == QD.day(now()) then for _, e in d.list do if e.done then done += 1 end end end
 	p:SetAttribute("QuestsDone", done)
@@ -175,10 +217,25 @@ local function stateFor(s: State): any
 	end
 	local t = now()
 	local owed = if num(d.owed.b) > 0 or num(d.owed.x) > 0 then { b = num(d.owed.b), x = num(d.owed.x) } else nil
+	-- (4 Dec 2026) the event's part: its canes, today's games cap and its three quests (nil when it isn't on)
+	local ev = nil
+	if evLive() then
+		local e = evOf(d)
+		if evDay(s.p.UserId, e) then dirty(s) end
+		local el = {}
+		for i, x in e.q do
+			local q = evQuest(x.id)
+			if q then
+				table.insert(el, { slot = i, id = q.id, tier = x.tier, text = q.text, goal = q.goal, n = math.min(q.goal, math.floor(num(x.n))),
+					done = x.done == true, canes = EV.XMAS.quests.pay[x.tier] })
+			end
+		end
+		ev = { id = EV.XMAS.id, canes = math.floor(num(e.canes)), play = num(e.play), cap = EV.XMAS.playDay, left = EV.left("xmas"), list = el }
+	end
 	return { ok = true, brass = math.floor(num(d.brass)), tix = math.floor(num(d.tix)), owed = owed, list = list,
 		rerolls = math.max(0, QD.REROLLS - num(d.rolls)), pts = num(d.pts), got = num(d.got),
 		dayLeft = QD.dayLeft(t), weekLeft = QD.weekLeft(t), save = if s.prof then s.prof.state else "off",
-		frozen = watched[s.p.UserId] ~= nil }
+		frozen = watched[s.p.UserId] ~= nil, ev = ev }
 end
 -- progress moved: the client gets the state again (at most every 0.4 s: the loop below sends it)
 local function soon(s: State)
@@ -208,12 +265,65 @@ local function complete(s: State, q: QD.Quest)
 	if s.prof and s.prof.state == "cloud" then task.spawn(Profiles.save, store, s.prof) end
 end
 
+-- (4 Dec 2026) pay canes while the event is on. play = from a game (inside the day's cap, EventConfig playDay); id = a
+-- receipt (the same id pays once). returns what it paid
+local function evGive(s: State, n: number, why: string, id: string?, play: boolean): number
+	local d = dataOf(s)
+	if not d or not evLive() or watched[s.p.UserId] then return 0 end
+	local e = evOf(d)
+	evDay(s.p.UserId, e)
+	if id then
+		if table.find(e.ids, id) then return 0 end
+		table.insert(e.ids, id)
+		while #e.ids > 60 do table.remove(e.ids, 1) end
+	end
+	n = math.floor(n)
+	if play then
+		n = math.min(n, math.max(0, EV.XMAS.playDay - num(e.play)))
+		e.play = num(e.play) + math.max(0, n)
+	end
+	if n <= 0 then return 0 end
+	e.canes = num(e.canes) + n
+	e.total = num(e.total) + n
+	dirty(s)
+	publish(s)
+	push(s, { t = "canes", n = n, why = why, canes = math.floor(num(e.canes)) })
+	soon(s)
+	return n
+end
+-- a counted stat: what a game pays (EventConfig earn) and the event quests it moves (EventConfig feeds)
+local function evBump(s: State, stat: string, n: number)
+	if not evLive() then return end
+	local cfg = EV.XMAS
+	local pay = cfg.earn[stat]
+	if type(pay) == "number" then evGive(s, pay, stat, nil, true) end
+	local feed = cfg.feeds[stat]
+	if not feed then return end
+	local e = evOf(dataOf(s))
+	if evDay(s.p.UserId, e) then dirty(s) end
+	for _, x in e.q do
+		local q = evQuest(x.id)
+		if q and not x.done and q.stat == feed then
+			x.n = num(x.n) + math.max(1, math.floor(n))
+			if x.n >= q.goal then
+				x.n, x.done = q.goal, true
+				local c = cfg.quests.pay[x.tier] or 0
+				push(s, { t = "evdone", id = q.id, text = q.text, tier = x.tier, canes = c })
+				evGive(s, c, "quest", "evq:" .. q.id .. ":" .. tostring(e.day), false)
+			end
+			dirty(s)
+			soon(s)
+		end
+	end
+end
+
 -- n more of `stat` (or, for a "best of" quest, a value of n). today's quests that count it move
 local function bump(s: State?, stat: string, n: number)
 	if not s or not s.ready or n <= 0 or watched[s.p.UserId] then return end
 	local d = dataOf(s)
 	if not d then return end
 	fresh(s)
+	evBump(s, stat, n)
 	local moved = false
 	-- (a counted HOUSE HUNT round: tomorrow's easy quest is a HOUSE HUNT one, QD.roll's mode)
 	if stat == "huntplay" then
@@ -239,6 +349,21 @@ local function bump(s: State?, stat: string, n: number)
 	end
 end
 Quests.bump = function(p: Player, stat: string, n: number) bump(st[p], stat, n) end
+-- (4 Dec 2026) a zombies game's canes, paid once at its end (ZombieRewards: an extraction or a game over, with its
+-- receipt id): EventConfig zombies.round for each round reached (zombies.rounds at most), zombies.extract for getting
+-- out. inside the day's cap like any game. moves the event quests (a game; a win if extracted). returns what it paid
+function Quests.zombieCanes(p: Player, rounds: number, extracted: boolean, id: string): number
+	local s = st[p]
+	if not s or not s.ready or not evLive() or type(id) ~= "string" then return 0 end
+	local z = EV.XMAS.zombies
+	local n = z.round * math.clamp(math.floor(tonumber(rounds) or 0), 0, z.rounds) + (if extracted then z.extract else 0)
+	local paid = evGive(s, n, "zombies", id, true)
+	if paid > 0 or n == 0 then
+		bump(s, "zmgame", 1)
+		if extracted then bump(s, "zmextract", 1) end
+	end
+	return paid
+end
 
 -- ------------------------------------------------------------------ Brass from other modules (the VIP daily reward)
 -- Quests.grant(player, amount, reason, id?) -> (ok, why?): Brass only (Crate Tickets come from the weekly track and
@@ -568,15 +693,24 @@ local function redeem(s: State, kind: unknown, cur: unknown): any
 	local d = dataOf(s)
 	if not d then return { ok = false, why = "your quests are still loading" } end
 	local price = if type(kind) == "string" then QD.PRICES[kind] else nil
+	-- (4 Dec 2026) the event's containers: canes, while it's on (EventConfig.XMAS.prices)
+	local ev = nil
+	if cur == "canes" then
+		local c = if EV and type(kind) == "string" then EV.XMAS.prices[kind] else nil
+		if not c then return { ok = false, why = "canes can't buy that" } end
+		if not evLive() then return { ok = false, why = "the event is over" } end
+		price = { canes = c }
+		ev = evOf(d)
+	end
 	if not price then return { ok = false, why = "no such container" } end
-	if cur ~= "tix" and cur ~= "brass" then return { ok = false, why = "nope" } end
+	if cur ~= "tix" and cur ~= "brass" and cur ~= "canes" then return { ok = false, why = "nope" } end
 	-- (coins can be bought with Robux, so a container redeemed with them is a paid random item: refused where Roblox's
 	-- policy keeps the player from those, before anything is spent. tickets are only earned. the shop session, 18 Nov)
 	if cur == "brass" and Loot.restricted(p) then return { ok = false, why = "not available where you are" } end
 	local cost = (price :: any)[cur]
 	if type(cost) ~= "number" then return { ok = false, why = if cur == "brass" then "coins can't buy that" else "tickets can't buy that" } end
-	local have = if cur == "tix" then num(d.tix) else num(d.brass)
-	if have < cost then return { ok = false, why = if cur == "tix" then "not enough Crate Tickets" else "not enough coins" } end
+	local have = if cur == "tix" then num(d.tix) elseif ev then num(ev.canes) else num(d.brass)
+	if have < cost then return { ok = false, why = if cur == "tix" then "not enough Crate Tickets" elseif ev then "not enough Candy Canes" else "not enough coins" } end
 	if watched[p.UserId] then return { ok = false, why = "your rewards are on hold" } end
 	if not Loot.ready(p) then return { ok = false, why = "your inventory is still loading" } end
 	if Config.LOOT_FREE and (stockOf(p)[kind :: string] or 0) >= LOOT_FREE_CAP then return { ok = false, why = "you have 10 of those: open some first" } end
@@ -584,15 +718,15 @@ local function redeem(s: State, kind: unknown, cur: unknown): any
 	s.busy = true
 	local id = ("q%d-%d"):format(p.UserId, num(d.nextId))
 	d.nextId = num(d.nextId) + 1
-	if cur == "tix" then d.tix -= cost else d.brass -= cost end
-	d.pending[id] = { kind = kind, cur = cur, price = cost, t = now() }
+	if cur == "tix" then d.tix -= cost elseif ev then ev.canes -= cost else d.brass -= cost end
+	d.pending[id] = { kind = kind, cur = cur, price = cost, t = now(), ev = if ev then EV.XMAS.id else nil }
 	dirty(s)
 	local prof = s.prof :: Profiles.Profile
 	local saved = if prof.state == "cloud" then Profiles.save(store, prof) else prof.state == "off"
 	local granted = saved and grantNow(p, kind :: string, id)
 	if not granted then
 		-- (not written, or loot said no: the price comes back)
-		if cur == "tix" then d.tix += cost else d.brass += cost end
+		if cur == "tix" then d.tix += cost elseif ev then ev.canes += cost else d.brass += cost end
 	end
 	d.pending[id] = nil
 	dirty(s)
@@ -615,12 +749,35 @@ local function settle(s: State)
 		if type(e) == "table" and grantNow(s.p, tostring(e.kind), id) then
 			d.pending[id] = nil
 		elseif type(e) == "table" then
-			if e.cur == "tix" then d.tix = num(d.tix) + num(e.price) else d.brass = num(d.brass) + num(e.price) end
+			if e.cur == "tix" then d.tix = num(d.tix) + num(e.price)
+			elseif e.cur == "canes" then
+				-- (the canes back into their event's ledger, even if it has ended: the end's coins then take them)
+				local led = if type(d.ev) == "table" and type(e.ev) == "string" then d.ev[e.ev] else nil
+				if type(led) == "table" then led.canes = num(led.canes) + num(e.price) end
+			else d.brass = num(d.brass) + num(e.price) end
 			d.pending[id] = nil
 		end
 	end
 	dirty(s)
 	publish(s)
+end
+
+-- (4 Dec 2026) the event over: the canes left turn into coins, once (EventConfig convert a cane). all in this one save
+local function evConvert(s: State)
+	local d = dataOf(s)
+	if not d or not EV or not EV.ended("xmas") or watched[s.p.UserId] or type(d.ev) ~= "table" then return end
+	if next(d.pending) ~= nil then return end -- (a redeem a crash cut in half settles first)
+	local e = d.ev[EV.XMAS.id]
+	if type(e) ~= "table" or e.conv or num(e.canes) <= 0 then return end
+	local canes = math.floor(num(e.canes))
+	local coins = math.floor(canes * EV.XMAS.convert)
+	e.conv = { canes = canes, coins = coins, t = os.time() }
+	e.canes = 0
+	credit(d, coins, 0, true)
+	dirty(s)
+	publish(s)
+	push(s, { t = "canesconv", canes = canes, coins = coins })
+	if s.prof and s.prof.state == "cloud" then task.spawn(Profiles.save, store, s.prof) end
 end
 
 -- ------------------------------------------------------------------ the remote
@@ -848,7 +1005,7 @@ local function added(p: Player)
 	publish(s)
 	push(s, { t = "state", state = stateFor(s) })
 	task.spawn(pull, p.UserId) -- (a cheat restore left for them while they were away)
-	task.spawn(settle, s) -- (a redeem a crash cut in half)
+	task.spawn(function() settle(s); evConvert(s) end) -- (a redeem a crash cut in half; the event's canes once it's over)
 end
 
 function Quests.init(fight: any, matches: any)
@@ -910,12 +1067,16 @@ function Quests.init(fight: any, matches: any)
 		end)
 	end)
 	-- the clock: a new day / week rolls for everyone here; progress goes out to the clients
-	local acc = 0
+	local acc, evAt = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
 		if acc < 0.2 then return end
 		acc = 0
 		local t = clock()
+		if EV and t >= evAt then
+			evAt = t + 15
+			if EV.ended("xmas") then for _, s in st do if s.ready then task.spawn(evConvert, s) end end end
+		end
 		for _, s in st do
 			if s.ready then
 				if (s.pushAt == nil or s.pushAt <= t) and fresh(s) then publish(s); soon(s) end
@@ -947,6 +1108,8 @@ end
 --   ("clock", secs)                     move the quest clock (day and week resets)
 --   ("restore", uid, since) / ("undo", uid)   the cheat calls
 --   ("cur", player)                     the match as quests see it
+--   ("canes", player, n)                (4 Dec) n canes now, past the day's cap; ("evclock", secs) the event clock
+--   ("zmcanes", player, rounds, out)    a zombies game's canes (a fresh receipt each call)
 function Quests.test(op: string, a: any, b: any, c: any, d: any, e: any): any
 	if not STUDIO then return nil end
 	if op == "count" then
@@ -961,6 +1124,9 @@ function Quests.test(op: string, a: any, b: any, c: any, d: any, e: any): any
 	elseif op == "clock" then
 		offset = tonumber(a) or 0
 		return now()
+	elseif op == "evclock" then
+		workspace:SetAttribute("JankEventClock", if tonumber(a) and tonumber(a) ~= 0 then tonumber(a) else nil)
+		return if EV then { now = EV.now(), live = EV.live("xmas"), ended = EV.ended("xmas") } else false
 	elseif op == "restore" then
 		return Quests.restoreFor(a, b)
 	elseif op == "undo" then
@@ -1012,6 +1178,13 @@ function Quests.test(op: string, a: any, b: any, c: any, d: any, e: any): any
 	elseif op == "grant" then
 		local ok, why = Quests.grant(p, b, c, d)
 		return { ok = ok, why = why }
+	elseif op == "canes" then
+		return { paid = evGive(s, tonumber(b) or 0, "test", nil, false), state = stateFor(s) }
+	elseif op == "zmcanes" then
+		return Quests.zombieCanes(p, tonumber(b) or 0, c == true, "zmtest:" .. tostring(os.clock()))
+	elseif op == "evconvert" then
+		evConvert(s)
+		return data and data.ev
 	elseif op == "cur" then
 		local cu = s.cur
 		return if cu then { id = cu.id, team = cu.team, act = cu.act, ract = cu.ract, streak = cu.streak, ranked = cu.ranked, party = cu.party, ghost = isGhost(cu), live = live(s) } else false

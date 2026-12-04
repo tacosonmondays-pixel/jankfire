@@ -146,6 +146,9 @@ Shop.MONEY = {
 	-- direct Robux price is what its coins cost in the smallest pack, 12 a Robux, rounded down to end in 9. the Crate is
 	-- the one exception, by the owner's choice: 900 coins, about 75 Robux of coins, against 120 direct)
 	containers = { crate = 120, bag = 49, spray = 39 },
+	-- (4 Dec 2026) an event's containers' Robux prices, once the owner approves them (the event plan's table): until
+	-- then they're Candy Canes only (EventConfig prices) and the Christmas Case isn't for sale
+	events = {} :: { [string]: number },
 	-- one item, by kind and rarity (singles share one product per kind and rarity: "wrap:epic")
 	singles = {
 		wrap = { free = 0, common = 75, rare = 150, epic = 300, legendary = 600 },
@@ -459,6 +462,24 @@ function Shop.singleId(it: Item): string
 	if Shop.gunless(it.kind) or not it.weapon then return it.kind .. ":" .. it.id end
 	return it.kind .. ":" .. it.id .. "@" .. it.weapon
 end
+-- (4 Dec 2026) an event's own weapon skins as single offers, rarest first (the CHRISTMAS tab's row; each at the
+-- standard skin price of its rarity, the shared "skin:<rarity>" products)
+function Shop.eventSkins(key: string): { Offer }
+	local out = {}
+	if not (LootTable and type(LootTable.eventOf) == "function") then return out end
+	for _, sid in Shop.liveSkins() do
+		if LootTable.eventOf("skin", sid) == key then
+			local o = Shop.offer("skin:" .. sid)
+			if o then table.insert(out, o) end
+		end
+	end
+	table.sort(out, function(a, b)
+		local ra, rb = Shop.rank(a.rarity), Shop.rank(b.rarity)
+		if ra ~= rb then return ra > rb end
+		return a.name < b.name
+	end)
+	return out
+end
 function Shop.singlePrice(kind: string, id: string): number
 	local _, r = Shop.itemInfo(kind, id)
 	local t = (Shop.PRICE :: any)[kind]
@@ -491,6 +512,36 @@ for _, o in Shop.containers do
 	local x = o :: any
 	if c then x.boxSet = c.set; x.label = c.label end
 end
+-- (4 Dec 2026) an event's containers (LootTable.EVENTS, Shared.EventConfig): on that event's own tab only, never in
+-- Shop.containers (CRATES). canes = the Candy Cane price (EventConfig prices; nil = not for canes: the Christmas Case),
+-- robux = Shop.MONEY.events (nil until the owner approves a price: no Robux BUY till then). Shop.Event = EventConfig
+Shop.eventBoxes = {} :: { [string]: { Offer } }
+do
+	local em = script.Parent:FindFirstChild("EventConfig")
+	local okE, EV = false, nil
+	if em and em:IsA("ModuleScript") then okE, EV = pcall(require, em) end
+	Shop.Event = if okE then EV else nil
+	local BLURB = {
+		crate = "One Christmas weapon skin you don't have yet.",
+		bag = "One Christmas hat for one gun, or a Christmas card look, you don't have yet.",
+		spray = "One Christmas wrap you don't have yet, for one gun.",
+	}
+	local RAR = { crate = "epic", bag = "rare", spray = "common" }
+	for key, list in (if LootTable and type(LootTable.EVENTS) == "table" then LootTable.EVENTS else {}) :: any do
+		local cfg = if okE and EV then (EV :: any).get(key) else nil
+		local out = {}
+		for _, id in list do
+			local c = LootTable.CONTAINERS[id]
+			if not c then continue end
+			local r = Shop.MONEY.events[id]
+			table.insert(out, { id = id, type = "container", name = c.name, rarity = RAR[c.base] or "common",
+				robux = if type(r) == "number" and r > 0 then r else nil, productId = nil, event = key,
+				canes = if cfg and cfg.prices then cfg.prices[id] else nil,
+				blurb = BLURB[c.base] or "", pool = c.desc, spray = c.base == "spray", boxSet = c.set, label = c.label } :: any)
+		end
+		Shop.eventBoxes[key] = out
+	end
+end
 -- (the Duffel Bag also holds the player card's looks and the kill effects and emotes, once the loot module keeps them)
 do
 	local kept: { [string]: boolean } = {}
@@ -522,7 +573,12 @@ do
 		if ok and type(Q) == "table" and type((Q :: any).PRICES) == "table" then Shop.QuestData = Q end
 	end
 end
-function Shop.redeemPrice(cid: string): { tix: number?, brass: number? }?
+function Shop.redeemPrice(cid: string): { tix: number?, brass: number?, canes: number? }?
+	-- (4 Dec 2026) an event's container: its Candy Cane price while the event is on (Quests "redeem" with "canes")
+	local eo = Shop.byId[cid] :: any
+	if eo and eo.event then
+		return if eo.canes and Shop.Event and Shop.Event.live(eo.event) then { canes = eo.canes } else nil
+	end
 	local Q = Shop.QuestData :: any
 	local p = Q and Q.PRICES[cid]
 	if type(p) ~= "table" then return nil end
@@ -632,6 +688,7 @@ end
 -- ---------------------------------------------------------------- lookups
 Shop.byId = {} :: { [string]: Offer }
 for _, o in Shop.containers do Shop.byId[o.id] = o end
+for _, list in Shop.eventBoxes do for _, o in list do Shop.byId[o.id] = o end end
 for _, b in Shop.bundles do
 	local worth = 0
 	for _, it in b.items :: { Item } do worth += Shop.singlePrice(it.kind, it.id) end
@@ -732,11 +789,12 @@ end
 -- the singles the rotation can show (wraps and hats that are not free, not held back and not VIP)
 Shop.singlesPool = {} :: { Item }
 for _, w in Roster.wraps do
-	if w.rarity ~= "free" and not Shop.HELD_BACK[w.id] and w.id ~= Shop.PACK_GOLD and not Shop.vipOnly("wrap", w.id) and not Shop.dailyOnly("wrap", w.id) then table.insert(Shop.singlesPool, W(w.id)) end
+	-- (4 Dec 2026: never an event's wrap or hat, event = "xmas": they come only from that event's containers)
+	if w.rarity ~= "free" and not Shop.HELD_BACK[w.id] and w.id ~= Shop.PACK_GOLD and not Shop.vipOnly("wrap", w.id) and not Shop.dailyOnly("wrap", w.id) and not (w :: any).event then table.insert(Shop.singlesPool, W(w.id)) end
 end
 for _, id in GunHatData.ORDER do
 	local h = GunHatData.HATS[id]
-	if id ~= "none" and h and h.rarity ~= "free" and not Shop.vipOnly("hat", id) and not Shop.dailyOnly("hat", id) then table.insert(Shop.singlesPool, H(id)) end
+	if id ~= "none" and h and h.rarity ~= "free" and not Shop.vipOnly("hat", id) and not Shop.dailyOnly("hat", id) and not (h :: any).event then table.insert(Shop.singlesPool, H(id)) end
 end
 
 -- ---------------------------------------------------------------- VIP (a game pass; Vip.luau decides who has it)
@@ -957,7 +1015,8 @@ function Shop.rotation(day: number?): { hero: string, daily: { string } }
 	local skins = {}
 	for _, sid in Shop.liveSkins() do
 		local _, r = Shop.itemInfo("skin", sid)
-		if r ~= "free" then table.insert(skins, "skin:" .. sid) end
+		local evk = if LootTable and type(LootTable.eventOf) == "function" then LootTable.eventOf("skin", sid) else nil -- (4 Dec 2026: never an event's)
+		if r ~= "free" and not evk then table.insert(skins, "skin:" .. sid) end
 	end
 	-- (with kill effects and emotes in the place, one of the six is one of them, in a hat's place)
 	local flair = {}
@@ -1016,8 +1075,12 @@ function Shop.onSale(id: string, t: number?): boolean
 	if (o :: any).weapons and (not Shop.weaponBundlesOn() or Shop.coinsOnly()) then return false end -- (the weapon bundles: coins in the armory now, never the shop's Robux)
 	if o.type == "vipgift" and not Shop.giftsOn() then return false end -- (VIP as a gift: the gifts' switch)
 	if (o :: any).legacy then return false end -- (the first Spray Can: not sold any more, 20 Nov)
+	if (o :: any).event then return Shop.Event ~= nil and Shop.Event.live((o :: any).event) end -- (4 Dec 2026: an event's, while it's on)
 	if o.type == "hunt" then return ((o :: any).robux or 0) > 0 end -- (HOUSE HUNT: a Robux unlock with its price set)
 	if o.type ~= "single" then return true end
+	-- (4 Dec 2026: an event's single, a Christmas skin, on its tab while the event is on; never the rotation's)
+	local evk = if LootTable and type(LootTable.eventOf) == "function" then LootTable.eventOf((o :: any).kind, (o :: any).item) else nil
+	if evk then return Shop.Event ~= nil and Shop.Event.live(evk) end
 	local now = t or os.time()
 	if table.find(Shop.rotation(Shop.day(now)).daily, id) then return true end
 	if now % Shop.ROTATE < 300 and table.find(Shop.rotation(Shop.day(now) - 1).daily, id) then return true end

@@ -51,6 +51,19 @@ UI.comma = comma
 UI.PICTURES = {} :: { [string]: string } -- (27 Nov, ui-mocks: the flat drawn coin and ticket below; the uploaded pictures, coin 140006087004657 and ticket 93857045911579, were shaded and read as another icon family)
 function UI.icon(kind: string, parent: Instance?, size: number?): Frame
 	local s = size or 16
+	if kind == "canes" then -- (4 Dec 2026, the Christmas event's Candy Canes: red and white stripes on a round tag)
+		local c = new("Frame", { Name = "CaneIcon", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(s, s) })
+		T.corner(c, 999)
+		local ks = {}
+		for i = 0, 6 do
+			local col = if i % 2 == 0 then Color3.fromRGB(200, 44, 52) else Color3.fromRGB(250, 246, 240)
+			table.insert(ks, ColorSequenceKeypoint.new(i / 7, col))
+			table.insert(ks, ColorSequenceKeypoint.new(if i == 6 then 1 else (i + 1) / 7 - 0.001, col))
+		end
+		new("UIGradient", { Rotation = 45, Color = ColorSequence.new(ks) }, c)
+		if parent then c.Parent = parent end
+		return c
+	end
 	local f = new("Frame", { Name = if kind == "tix" then "TicketIcon" else "BrassIcon", BackgroundTransparency = 1, Size = UDim2.fromOffset(s, s) })
 	local pic = UI.PICTURES[if kind == "tix" then "tix" else "brass"]
 	if pic then
@@ -268,12 +281,16 @@ local function questCard(parent: Instance, q: any, x: number, y: number, w: numb
 	T.corner(fill, 3)
 	-- the reward, and the reroll or DONE
 	local ry = h - 40
-	row(c, p, ry, 24, { { icon = "brass", s = 18 }, { text = comma(tier and tier.brass or 0), size = 14 }, { gap = 6 },
-		{ text = ("+%d WEEKLY"):format(tier and tier.pts or 0), size = 11, color = T.MUTED } })
+	if q.canes then -- (4 Dec 2026: an event quest pays Candy Canes and counts for nothing weekly)
+		row(c, p, ry, 24, { { icon = "canes", s = 18 }, { text = comma(q.canes), size = 14 } })
+	else
+		row(c, p, ry, 24, { { icon = "brass", s = 18 }, { text = comma(tier and tier.brass or 0), size = 14 }, { gap = 6 },
+			{ text = ("+%d WEEKLY"):format(tier and tier.pts or 0), size = 11, color = T.MUTED } })
+	end
 	if q.done then
 		tick(c, w - p - 64, ry + 3, 18, T.ACCENT)
 		at(txt(c, "DONE", 13, T.ACCENT, T.FONT_HEAVY, Enum.TextXAlignment.Right), w - p - 44, ry, 44, 24)
-	elseif state and (state.rerolls or 0) > 0 then
+	elseif not q.canes and state and (state.rerolls or 0) > 0 then
 		local bw = 80
 		local b = button(c, "REROLL", w - p - bw, ry - math.floor((L.btn - 24) / 2), bw, math.max(24, L.btn - 6))
 		b.TextSize = 12
@@ -386,6 +403,22 @@ local function draw()
 		at(txt(sc, why, 12, T.DANGER, T.FONT_BOLD), pad, y, cw, 16)
 	end
 	y += 20
+	-- (4 Dec 2026) THE EVENT's three quests while it's on, paid in Candy Canes (Shared.EventConfig)
+	local ev = state.ev
+	if type(ev) == "table" and type(ev.list) == "table" and #ev.list > 0 then
+		sectionTitle(sc, "CHRISTMAS", pad, y, 200)
+		rightNote(sc, ("%s CANDY CANES  ·  ENDS IN %s"):format(comma(tonumber(ev.canes) or 0), QD.left(tonumber(ev.left) or 0)), pad, y, cw)
+		y += 22
+		if L.compact then
+			for _, q in ev.list do questCard(sc, q, pad, y, cw, 128); y += 128 + 10 end
+		else
+			local gap = 14
+			local qw = math.floor((cw - gap * 2) / 3)
+			for i, q in ev.list do questCard(sc, q, pad + (i - 1) * (qw + gap), y, qw, 170) end
+			y += 170 + 10
+		end
+		y += 14
+	end
 	-- WEEKLY
 	sectionTitle(sc, "WEEKLY", pad, y, 200)
 	rightNote(sc, "RESETS IN " .. QD.left(state.weekLeft or 0), pad, y, cw)
@@ -529,10 +562,33 @@ local function showNext()
 	end)
 end
 UI.TOAST_SOUND = "click"
+-- (4 Dec 2026) canes from games come in bits (each kill, then the match's end): gathered and shown as one, once the
+-- match is over (not mid-fight) and nothing more came for a second
+local caneSum, caneAt = 0, 0
+local function caneFlush()
+	if caneSum <= 0 then return end
+	if me:GetAttribute("Zone") == "match" and os.clock() - caneAt < 30 then task.delay(2, caneFlush); return end
+	if os.clock() - caneAt < 1 then task.delay(1, caneFlush); return end
+	local n = caneSum
+	caneSum = 0
+	table.insert(queue, { head = "CHRISTMAS", line = comma(n) .. (if n == 1 then " Candy Cane" else " Candy Canes"), rewards = { { kind = "canes", n = comma(n) } } })
+	showNext()
+end
 -- a push from the server (QuestPush): { t = "done", text, brass, pts } or { t = "step", brass?, tix? }
+-- (4 Dec 2026: { t = "canes", n, why } canes paid, { t = "evdone", text, canes } an event quest, { t = "canesconv", canes, coins })
 function UI.toast(msg: any)
 	if type(msg) ~= "table" then return end
-	if msg.t == "done" then
+	if msg.t == "canes" then
+		if msg.why == "quest" then return end -- (its own toast: evdone)
+		caneSum += math.max(0, math.floor(tonumber(msg.n) or 0))
+		caneAt = os.clock()
+		task.delay(1.2, caneFlush)
+		return
+	elseif msg.t == "evdone" then
+		table.insert(queue, { head = "EVENT QUEST COMPLETE", line = tostring(msg.text or ""), rewards = { { kind = "canes", n = comma(tonumber(msg.canes) or 0) } } })
+	elseif msg.t == "canesconv" then
+		table.insert(queue, { head = "CHRISTMAS IS OVER", line = comma(tonumber(msg.canes) or 0) .. " Candy Canes became coins", rewards = { { kind = "brass", n = comma(tonumber(msg.coins) or 0) } }, secs = 5 })
+	elseif msg.t == "done" then
 		table.insert(queue, { head = "QUEST COMPLETE", line = tostring(msg.text or ""), rewards = { { kind = "brass", n = comma(tonumber(msg.brass) or 0) } } })
 	elseif msg.t == "step" then
 		local r = {}

@@ -576,7 +576,7 @@ function M.build(C: any, X: any)
 
 	-- ---------------------------------------------------------------- the pages
 	local pages = {}
-	for _, id in { "home", "sets", "daily", "hunt", "packs" } do
+	for _, id in { "home", "sets", "daily", "hunt", "packs", "xmas" } do -- (xmas: the Christmas event's tab, 4 Dec 2026)
 		if not UI.pages[id] then
 			UI.pages[id] = new("Frame", { Name = id, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, UI.body)
 		end
@@ -1039,11 +1039,316 @@ function M.build(C: any, X: any)
 		sc.CanvasSize = UDim2.fromOffset(0, y)
 	end
 
+	-- ---------------------------------------------------------------- CHRISTMAS (4 Dec 2026; Shared.EventConfig, the plan
+	-- side-session-notes .../event-xmas/PLAN.md). the owner: "Christmas skin bundle, custom case and spray and duffel bag
+	-- stuff for an event shop! You earn candy canes as an extra currency?". the tab is in the row only while the event
+	-- is on. its own look inside the kit: a night-blue wash with a light snowfall over the header, the cane chip in the
+	-- event's red; then the Christmas set, the three containers (canes or Robux; the case Robux only), and how canes
+	-- are earned with today's three event quests. canes never go in the top bar (the owner's rule: coins and tickets)
+	local XR = rgb(200, 44, 52) -- (the event's red: the cane chip, the containers' band)
+	local NIGHT = { rgb(34, 52, 96), rgb(14, 20, 44) }
+	-- a small candy cane drawn from frames (no picture yet): a red and white striped round tag
+	local function caneIcon(parent: Instance, size: number, z: number): Frame
+		local f = new("Frame", { Name = "Cane", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(size, size), ZIndex = z }, parent)
+		corner(f, size / 2)
+		local ks = {}
+		local n = 7
+		for i = 0, n - 1 do
+			local c = if i % 2 == 0 then XR else rgb(250, 246, 240)
+			table.insert(ks, ColorSequenceKeypoint.new(i / n, c))
+			table.insert(ks, ColorSequenceKeypoint.new(math.min(1, (i + 1) / n - 0.001), c))
+		end
+		ks[#ks] = ColorSequenceKeypoint.new(1, ks[#ks].Value)
+		new("UIGradient", { Rotation = 45, Color = ColorSequence.new(ks) }, f)
+		stroke(f, Color3.new(1, 1, 1), 0.55, math.max(1, size / 14))
+		return f
+	end
+	X.caneIcon = caneIcon
+	-- a light snowfall inside a frame (stops when the frame leaves the screen)
+	local function snow(host: GuiObject, count: number)
+		local flakes = {}
+		local rng = Random.new(7)
+		for i = 1, count do
+			local s = rng:NextNumber(px(3), px(7))
+			local fl = new("Frame", { Name = "Flake", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = rng:NextNumber(0.35, 0.75),
+				AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s, s), ZIndex = host.ZIndex + 1 }, host)
+			corner(fl, s / 2)
+			table.insert(flakes, { f = fl, x = rng:NextNumber(), y = rng:NextNumber(), v = rng:NextNumber(0.05, 0.12), w = rng:NextNumber(0, math.pi * 2) })
+		end
+		local con: RBXScriptConnection? = nil
+		con = RunService.RenderStepped:Connect(function(dt)
+			if not host.Parent then if con then con:Disconnect() end; return end
+			if not host.Visible then return end
+			local t = os.clock()
+			for _, e in flakes do
+				e.y += e.v * dt
+				if e.y > 1.05 then e.y = -0.05; e.x = rng:NextNumber() end
+				e.f.Position = UDim2.fromScale(e.x + math.sin(t * 0.6 + e.w) * 0.01, e.y)
+			end
+		end)
+	end
+	local function questsRemote(): RemoteFunction?
+		local f = ReplicatedStorage:FindFirstChild("JankfireRemotes")
+		local r = f and f:FindFirstChild("Quests")
+		return if r and r:IsA("RemoteFunction") then r else nil
+	end
+	local xmasGen = 0
+	local function fillXmas()
+		xmasGen += 1
+		local gen = xmasGen
+		local sc = scroller(pages.xmas)
+		local W, k = bw(), S.compact
+		local EVC = Shop.Event
+		local cfg = EVC and EVC.get("xmas")
+		local y = TOP
+		-- the header: the event's name, how canes come and the time left; the canes you have
+		local hh = if k then px(110) else px(132)
+		local head = new("Frame", { Name = "XmasHead", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(W, hh), ClipsDescendants = true }, sc)
+		corner(head, px(22))
+		head.BackgroundColor3 = Color3.new(1, 1, 1)
+		head.BackgroundTransparency = see() * 0.7
+		grad(head, NIGHT[1], NIGHT[2], 100)
+		stroke(head, Color3.new(1, 1, 1), 0.9, px(2))
+		snow(head, if k then 16 else 26)
+		local title = label(head, "CHRISTMAS", if k then px(34) else px(46), K.WHITE, M.BLACK)
+		edge(title)
+		title.Position = UDim2.fromOffset(px(30), px(18)); title.Size = UDim2.new(0.6, 0, 0, px(52)); title.ZIndex = 4
+		local sub = label(head, "", px(17), rgb(206, 216, 240), M.SANS)
+		sub.Position = UDim2.fromOffset(px(32), hh - px(48)); sub.Size = UDim2.new(0.62, 0, 0, px(26)); sub.ZIndex = 4
+		local function subText()
+			if not (EVC and EVC.live("xmas")) then return "the event is over" end
+			return "earn Candy Canes by playing  ·  ends in " .. EVC.leftText("xmas")
+		end
+		sub.Text = subText()
+		-- the cane chip (right)
+		local cc = new("Frame", { Name = "Canes", BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -px(26), 0.5, 0),
+			Size = UDim2.fromOffset(0, px(64)), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4 }, head)
+		corner(cc, px(32))
+		cc.BackgroundColor3 = rgb(20, 24, 44); cc.BackgroundTransparency = 0.25
+		stroke(cc, Color3.new(1, 1, 1), 0.8, px(2))
+		new("UIPadding", { PaddingLeft = UDim.new(0, px(10)), PaddingRight = UDim.new(0, px(24)) }, cc)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, px(12)),
+			SortOrder = Enum.SortOrder.LayoutOrder }, cc)
+		local ic = caneIcon(cc, px(44), 5); ic.LayoutOrder = 1
+		local cn = label(cc, commas(tonumber(me:GetAttribute("Canes")) or 0), px(32), K.WHITE, M.BLACK)
+		cn.AutomaticSize = Enum.AutomaticSize.X; cn.Size = UDim2.fromOffset(0, px(64)); cn.LayoutOrder = 2; cn.ZIndex = 5; cn.TextTruncate = Enum.TextTruncate.None
+		local cw = label(cc, "CANDY CANES", px(15), rgb(206, 216, 240), M.BLACK)
+		cw.AutomaticSize = Enum.AutomaticSize.X; cw.Size = UDim2.fromOffset(0, px(64)); cw.LayoutOrder = 3; cw.ZIndex = 5; cw.TextTruncate = Enum.TextTruncate.None
+		y += hh + px(30)
+
+		-- the Christmas skins (guns-remodel; the owner, 4 Dec: "various skins instead of a set"): the Legendary ones take
+		-- turns in a big showcase (the Epics till there's a Legendary); then every one as a tile, each its own Robux buy
+		local skins = if type(Shop.eventSkins) == "function" then Shop.eventSkins("xmas") else {}
+		local legs = {}
+		for _, o in skins do if o.rarity == "legendary" then table.insert(legs, o) end end
+		if #legs == 0 then for _, o in skins do if o.rarity == "epic" then table.insert(legs, o) end end end
+		local fx = W / px(1260)
+		local hh2 = if k then px(230) else px(300)
+		local hero = new("TextButton", { Name = "XmasHero", AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y),
+			Size = UDim2.fromOffset(W, hh2) }, sc)
+		corner(hero, px(22))
+		hero.BackgroundColor3 = Color3.new(1, 1, 1); hero.BackgroundTransparency = see() * 0.6
+		grad(hero, rgb(118, 30, 40), rgb(38, 12, 22), 20)
+		stroke(hero, Color3.new(1, 1, 1), 0.9, px(2))
+		snow(hero, if k then 10 else 16)
+		local stage = new("Frame", { Name = "Gun", BackgroundTransparency = 1, Position = UDim2.fromOffset(-px(30) * fx, -px(80)), Size = UDim2.fromOffset(W * 0.64, hh2 + px(110)), ZIndex = 3 }, hero)
+		grow(hero, stage)
+		local hn = label(hero, "", if k then px(40) else px(58), K.WHITE, M.BLACK, Enum.TextXAlignment.Right)
+		edge(hn)
+		hn.AnchorPoint = Vector2.new(1, 0); hn.Position = UDim2.new(1, -px(30), 0, px(30)); hn.Size = UDim2.new(0.52, 0, 0, px(70)); hn.ZIndex = 4
+		local hs = label(hero, "", px(17), rgb(240, 210, 214), M.BLACK, Enum.TextXAlignment.Right)
+		hs.AnchorPoint = Vector2.new(1, 0); hs.Position = UDim2.new(1, -px(32), 0, px(100)); hs.Size = UDim2.new(0.52, 0, 0, px(24)); hs.ZIndex = 4
+		local dots = new("Frame", { Name = "Dots", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, px(30), 1, -px(24)),
+			Size = UDim2.fromOffset(px(200), px(12)), ZIndex = 4 }, hero)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, px(8)), SortOrder = Enum.SortOrder.LayoutOrder }, dots)
+		local dl = {}
+		for i = 1, if #legs > 1 then #legs else 0 do
+			local d = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = K.WHITE, Size = UDim2.fromOffset(px(10), px(10)), LayoutOrder = i, ZIndex = 5 }, dots)
+			corner(d, px(5))
+			dl[i] = d
+		end
+		local heroBtn: TextButton? = nil
+		local cur = 0
+		local function showHero(i: number)
+			cur = i
+			local o = legs[i]
+			if heroBtn and heroBtn.Parent then (heroBtn.Parent :: Instance):Destroy() end
+			heroBtn = nil
+			for j, d in dl do d.BackgroundTransparency = if j == i then 0 else 0.7 end
+			if not o then
+				hn.Text = "CHRISTMAS SKINS"; hs.Text = "COMING SOON"
+				return
+			end
+			hn.Text = string.upper(o.name)
+			hs.Text = string.upper(o.rarity) .. "  ·  " .. string.upper(Shop.weaponName(o.weapon))
+			V.show(stage, V.gun(o.weapon or "ar", nil, nil, nil, o.item), SPIN, 0.95)
+			heroBtn = priceFor(hero, o, { pos = UDim2.new(1, -px(30), 1, -px(26)), anchor = Vector2.new(1, 1), z = 6 })
+		end
+		showHero(1)
+		hero.MouseButton1Click:Connect(function() local o = legs[cur]; if o then ShopUI.inspect(o.id) end end)
+		if #legs > 1 then
+			task.spawn(function()
+				while gen == xmasGen and hero.Parent do
+					task.wait(5)
+					if gen ~= xmasGen or not hero.Parent then break end
+					if hero.Visible and pages.xmas.Visible then showHero(cur % #legs + 1) end
+				end
+			end)
+		end
+		y += hh2 + px(44)
+		if #skins > 0 then
+			y = heading(sc, "CHRISTMAS SKINS", "each one on its own  ·  they're in the case too", y)
+			local per = if k then 3 else 4
+			local g2 = px(14)
+			local tw = (W - (per - 1) * g2) / per
+			local th = if k then px(200) else px(236)
+			for i, o in skins do
+				local col = (i - 1) % per
+				if i > 1 and col == 0 then y += th + g2 end
+				local c = new("TextButton", { Name = "S_" .. o.item, AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(col * (tw + g2), y),
+					Size = UDim2.fromOffset(tw, th) }, sc)
+				corner(c, px(18))
+				dark(c)
+				tint(c, o.rarity)
+				local view = new("Frame", { Name = "View", BackgroundTransparency = 1, Position = UDim2.fromOffset(px(8), px(6)), Size = UDim2.new(1, -px(16), 0, th * 0.56), ZIndex = 2 }, c)
+				lazy(view, function() V.show(view, V.gun(o.weapon or "ar", nil, nil, nil, o.item), SPIN, 0.9) end)
+				grow(c, view)
+				local nm2 = label(c, string.upper(o.name), px(18), K.WHITE, M.BLACK)
+				edge(nm2)
+				nm2.Position = UDim2.fromOffset(px(16), th * 0.58); nm2.Size = UDim2.new(1, -px(32), 0, px(24)); nm2.ZIndex = 3
+				local r2 = label(c, string.upper(o.rarity), px(13), rarityCol(o.rarity), M.BLACK)
+				r2.Position = UDim2.fromOffset(px(16), th * 0.58 + px(26)); r2.Size = UDim2.new(1, -px(32), 0, px(18)); r2.ZIndex = 3
+				priceFor(c, o, { h = px(40), fs = px(17), pad = px(14), pos = UDim2.new(1, -px(14), 1, -px(14)), anchor = Vector2.new(1, 1), z = 5 })
+				c.MouseButton1Click:Connect(function() ShopUI.inspect(o.id) end)
+			end
+			y += th + px(40)
+		end
+
+		-- the three containers
+		y = heading(sc, "CHRISTMAS CRATES", "candy canes or Robux  ·  the case Robux only", y, "shop")
+		local list = Shop.eventBoxes and Shop.eventBoxes.xmas or {}
+		local gap = px(14)
+		local per = math.max(1, #list)
+		local cwid = (W - (per - 1) * gap) / per
+		local ch = if k then px(300) else px(380)
+		for i, o in list do
+			local x = (i - 1) * (cwid + gap)
+			local c = new("TextButton", { Name = "X_" .. o.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(cwid, ch) }, sc)
+			corner(c, px(20))
+			dark(c)
+			tint(c, o.rarity)
+			local view = new("Frame", { Name = "View", BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), px(12)), Size = UDim2.new(1, -px(20), 0, ch * 0.46), ZIndex = 2 }, c)
+			lazy(view, function() V.show(view, V.container(o.id), SPIN, if o.spray then 0.96 else 0.8) end)
+			grow(c, view)
+			local soon = Shop.soon(o.id)
+			local nm = label(c, string.upper(o.name), if k then px(20) else px(24), K.WHITE, M.BLACK)
+			edge(nm)
+			nm.Position = UDim2.fromOffset(px(20), ch * 0.46 + px(16)); nm.Size = UDim2.new(1, -px(40), 0, px(30)); nm.ZIndex = 3
+			local bl = label(c, o.blurb or "", px(15), K.MUTED, M.SANS)
+			bl.Position = UDim2.fromOffset(px(20), ch * 0.46 + px(50)); bl.Size = UDim2.new(1, -px(40), 0, px(40)); bl.ZIndex = 3
+			bl.TextWrapped = true; bl.TextYAlignment = Enum.TextYAlignment.Top; bl.TextTruncate = Enum.TextTruncate.None
+			if soon then
+				chip(c, "COMING SOON", true, UDim2.new(0, px(20), 1, -px(24)), Vector2.new(0, 1), 6)
+			else
+				local od = buy(c, "dark", "ODDS", { h = px(42), fs = px(17), pad = px(16), pos = UDim2.new(0, px(20), 1, -px(22)), anchor = Vector2.new(0, 1), z = 5 })
+				od.MouseButton1Click:Connect(function() ShopUI.odds(o.id) end)
+				local rx = px(20)
+				if o.robux and Shop.containerProduct(o.id) then
+					local rb = buy(c, "robux", commas(o.robux), { h = px(42), fs = px(17), pad = px(16), pos = UDim2.new(1, -rx, 1, -px(22)), z = 5 })
+					rb.MouseButton1Click:Connect(function() ShopUI.ask(o.id) end)
+					rx += px(120)
+				end
+				if o.canes then
+					local have = (tonumber(me:GetAttribute("Canes")) or 0) >= o.canes
+					local cb = buy(c, "dark", commas(o.canes), { h = px(42), fs = px(17), pad = px(16), pos = UDim2.new(1, -rx, 1, -px(22)), z = 5 })
+					local row = cb:FindFirstChild("Row")
+					if row then local ci = caneIcon(row, px(22), 8); ci.LayoutOrder = 0 end
+					if not have then cb.BackgroundTransparency = 0.35 end
+					cb.MouseButton1Click:Connect(function() ShopUI.ask(o.id) end)
+				elseif not o.robux then
+					chip(c, "ROBUX SOON", false, UDim2.new(1, -px(20), 1, -px(24)), Vector2.new(1, 1), 6)
+				end
+			end
+			c.MouseButton1Click:Connect(function() if not soon then ShopUI.ask(o.id) end end)
+		end
+		y += ch + px(40)
+
+		-- how canes are earned, and today's event quests
+		y = heading(sc, "EARN CANDY CANES", "while the event is on", y)
+		local ph = if k then px(300) else px(330)
+		local panel = new("Frame", { Name = "Earn", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(W, ph) }, sc)
+		corner(panel, px(20))
+		dark(panel)
+		local earn = cfg and cfg.earn or {}
+		local z = cfg and cfg.zombies or {}
+		local rows = {
+			{ "WIN A MATCH", (earn.play or 0) + (earn.win or 0) }, { "LOSE A MATCH", earn.play or 0 }, { "ELIMINATION", earn.kill or 0 },
+			{ "HOUSE HUNT ROUND", earn.huntplay or 0 }, { "ZOMBIES ROUND", z.round or 0 }, { "ZOMBIES EXTRACTION", z.extract or 0 },
+		}
+		local colW = (W - px(60)) / 2
+		local ry = px(22)
+		local rh = if k then px(30) else px(34)
+		for _, r in rows do
+			local a = label(panel, r[1], px(17), K.WHITE, M.BLACK)
+			a.Position = UDim2.fromOffset(px(26), ry); a.Size = UDim2.fromOffset(colW * 0.7, rh); a.ZIndex = 3
+			local b = label(panel, "+" .. r[2], px(17), rgb(255, 170, 170), M.BLACK, Enum.TextXAlignment.Right)
+			b.Position = UDim2.fromOffset(px(26) + colW * 0.7, ry); b.Size = UDim2.fromOffset(colW * 0.3 - px(10), rh); b.ZIndex = 3
+			ry += rh
+		end
+		local capL = label(panel, "", px(15), K.MUTED, M.SANS)
+		capL.Position = UDim2.fromOffset(px(26), ry + px(6)); capL.Size = UDim2.fromOffset(colW, px(22)); capL.ZIndex = 3
+		-- today's event quests (right): from the quests server
+		local qx = px(40) + colW
+		local qt = label(panel, "TODAY'S EVENT QUESTS", px(17), K.WHITE, M.BLACK)
+		qt.Position = UDim2.fromOffset(qx, px(22)); qt.Size = UDim2.fromOffset(colW, rh); qt.ZIndex = 3
+		local qbox = new("Frame", { Name = "Quests", BackgroundTransparency = 1, Position = UDim2.fromOffset(qx, px(22) + rh + px(6)), Size = UDim2.fromOffset(colW - px(10), ph - px(120)), ZIndex = 3 }, panel)
+		new("UIListLayout", { Padding = UDim.new(0, px(10)), SortOrder = Enum.SortOrder.LayoutOrder }, qbox)
+		local conv = label(panel, ("when the event ends, canes left turn into coins: 1 cane = %d coin%s"):format(cfg and cfg.convert or 1, if (cfg and cfg.convert or 1) == 1 then "" else "s"),
+			px(14), K.MUTED, M.SANS)
+		conv.Position = UDim2.fromOffset(px(26), ph - px(34)); conv.Size = UDim2.new(1, -px(52), 0, px(22)); conv.ZIndex = 3
+		local function quests(ev: any)
+			for _, ch2 in qbox:GetChildren() do if ch2:IsA("GuiObject") then ch2:Destroy() end end
+			if type(ev) ~= "table" then return end
+			capL.Text = ("from games today: %d / %d"):format(math.floor(tonumber(ev.play) or 0), math.floor(tonumber(ev.cap) or 0))
+			for i, q in (if type(ev.list) == "table" then ev.list else {}) :: { any } do
+				local r = new("Frame", { Name = "Q" .. i, BorderSizePixel = 0, BackgroundColor3 = K.TAB2, BackgroundTransparency = 0.3, Size = UDim2.new(1, 0, 0, px(52)), LayoutOrder = i, ZIndex = 3 }, qbox)
+				corner(r, px(12))
+				local t1 = label(r, tostring(q.text), px(16), if q.done then K.MUTED else K.WHITE, M.BLACK)
+				t1.Position = UDim2.fromOffset(px(14), px(4)); t1.Size = UDim2.new(0.7, 0, 0, px(24)); t1.ZIndex = 4
+				local t2 = label(r, if q.done then "DONE" else (tostring(q.n) .. " / " .. tostring(q.goal)), px(14), K.MUTED, M.SANS)
+				t2.Position = UDim2.fromOffset(px(14), px(26)); t2.Size = UDim2.new(0.7, 0, 0, px(20)); t2.ZIndex = 4
+				local t3 = label(r, "+" .. tostring(q.canes or 0), px(18), if q.done then K.MUTED else rgb(255, 170, 170), M.BLACK, Enum.TextXAlignment.Right)
+				t3.AnchorPoint = Vector2.new(1, 0); t3.Position = UDim2.new(1, -px(14), 0, 0); t3.Size = UDim2.new(0.3, 0, 1, 0); t3.ZIndex = 4
+			end
+		end
+		task.spawn(function()
+			local rf = questsRemote()
+			if not rf then return end
+			local ok, st = pcall(function() return (rf :: RemoteFunction):InvokeServer("state") end)
+			if gen ~= xmasGen or not panel.Parent then return end
+			if ok and type(st) == "table" and st.ok then quests(st.ev) end
+		end)
+		y += ph + px(30)
+		sc.CanvasSize = UDim2.fromOffset(0, y)
+		-- the numbers keep up: the canes as they're paid, the countdown each 20 s
+		local con = me:GetAttributeChangedSignal("Canes"):Connect(function() cn.Text = commas(tonumber(me:GetAttribute("Canes")) or 0) end)
+		task.spawn(function()
+			while gen == xmasGen and head.Parent do
+				sub.Text = subText()
+				task.wait(20)
+			end
+			con:Disconnect()
+		end)
+	end
+
 	-- ---------------------------------------------------------------- the tab row, the wallet, the close button
 	local TABS3 = {
 		{ id = "home", word = "HOME" }, { id = "sets", word = "BUNDLES" }, { id = "daily", word = "DAILY" }, { id = "containers", word = "CRATES" },
 		{ id = "hunt", word = "HOUSE HUNT" }, { id = "packs", word = "COINS" }, { id = "inventory", word = "MORE" },
 	}
+	-- (4 Dec 2026) the event's tab, second, while it's on
+	if Shop.Event and Shop.Event.live("xmas") then table.insert(TABS3, 2, { id = "xmas", word = "CHRISTMAS" }) end
 	local row = new("Frame", { Name = "V3Tabs", BackgroundTransparency = 1, ZIndex = 5 }, UI.stage)
 	-- the open tab's glow (the mock's 0 0 22px rgba(150,112,255,.55)): two soft rims round it
 	local glow1 = new("Frame", { Name = "Glow1", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
@@ -1107,6 +1412,7 @@ function M.build(C: any, X: any)
 		end)
 		pcall(icon, "packs", "coin", 52, 10)
 		pcall(icon, "inventory", "grid", 46, 16)
+		pcall(function() if tabs.xmas then view("xmas", V.container("cratexmas")) end end) -- (the Christmas Case, till the event has its own art)
 	end
 	-- the wallet: the kit's dark pills (coins with a "+" to COINS, tickets), the mock's sizes
 	local wallet = new("Frame", { Name = "V3Wallet", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, px(46)),
@@ -1185,6 +1491,7 @@ function M.build(C: any, X: any)
 		if t == "daily" then fillDaily(); return true end
 		if t == "hunt" then fillHunt(); return true end
 		if t == "packs" then fillPacks(); return true end
+		if t == "xmas" then fillXmas(); return true end
 		return false
 	end
 	function X.v3layout(topL: number, topY: number, side: number)
@@ -1215,7 +1522,7 @@ function M.build(C: any, X: any)
 			tb.art.Size = UDim2.fromOffset(math.min(tw * 0.9, if k then 60 else px(160)), ah); tb.art.Position = UDim2.new(0.5, 0, 1, -(if k then 16 else px(22)))
 			tb.word.Position = UDim2.new(0, 0, 1, -(if k then 3 else px(6))); tb.word.Size = UDim2.new(1, 0, 0, ws * 1.3)
 			tb.word.TextSize = ws
-			tb.word.Text = if k and d.id == "hunt" then "HUNT" else d.word
+			tb.word.Text = if k and d.id == "hunt" then "HUNT" elseif k and d.id == "xmas" then "XMAS" else d.word
 		end
 		local cf = UI.close.face
 		cf.Parent = row

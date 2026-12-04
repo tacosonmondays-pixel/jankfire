@@ -21,6 +21,14 @@ L.ASSET = 98609732244394 -- jf_loot_containers_1 (16 Nov 2026)
 -- (3 Dec 2026: the new cap-off Spray Can alone, loot_models.py --only=spray: load it with L.DATA = { spray = L.DATA.spray } so
 -- the crate and bag stay as they are)
 L.SPRAY_ASSET = 122989228148235 -- loot_spray_can_2
+-- (4 Dec 2026, the Christmas event: its three containers alone, loot_models.py --only=cratexmas,bagxmas,sprayxmas.
+-- load with L.DATA = L.XMAS so the regular three stay as they are)
+L.XMAS_ASSET = 102333538524621 -- loot_event_containers_1
+L.XMAS = {
+	cratexmas = { lo = { -2.02, 0, -1.4615 }, hi = { 2.02, 3.1123, 1.3581 }, height = 3.11, open = "hinge", groups = { Lid = { hinge = { 0.0000, 1.7800, 1.2600 }, angle = 108 } } },
+	bagxmas = { lo = { -2.05, -0.207, -1.1519 }, hi = { 2.05, 2, 1.147 }, height = 2.21, open = "flap", run = 2.18, groups = { FlapL = { hinge = { 0.0000, 1.2200, -0.8840 }, angle = -80 }, FlapR = { hinge = { 0.0000, 1.2200, 0.8840 }, angle = 80 }, Zip = {} } },
+	sprayxmas = { lo = { -0.7917, -0.002, -0.6626 }, hi = { 0.6626, 3.6678, 0.6626 }, height = 3.67, open = "pop", groups = { Cap = { hinge = { 0.0000, 3.4459, 0.0000 } } } },
+}
 
 local function look(p: BasePart, code: string)
 	local kind, hex = string.sub(code, 1, 1), string.sub(code, 2, 7)

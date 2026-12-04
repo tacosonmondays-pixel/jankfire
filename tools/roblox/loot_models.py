@@ -149,7 +149,7 @@ def ccw(poly):
     return poly if s > 0 else poly[::-1]
 
 
-def bag():
+def bag(seg=9, strapw=0.26):
     """a barrel duffel: olive canvas round on top, flat underneath, darker round end panels, two dark straps under
        it, a handle on each top flap, a steel zip track along the top with the amber pull. it opens down the zip:
        the pull runs end to end, then the two top flaps fall open to either side; hollow, lit inside"""
@@ -157,7 +157,7 @@ def bag():
     L, ZH, H = 1.85, 0.95, 1.8    # half length (x), half depth (z), height
     CUT = 1.22                    # where the flaps hinge (the top opens above this)
     WALL = 0.2
-    sec = loaf(ZH, H, 0.92, 0.36)
+    sec = loaf(ZH, H, 0.92, 0.36, n=seg)
     top = clip(sec, lambda p: p[1] - CUT)
     front = ccw(clip(top, lambda p: -p[0] - 0.02))    # z < 0: the front flap (FlapL)
     back = ccw(clip(top, lambda p: p[0] - 0.02))      # z > 0: the back flap (FlapR)
@@ -184,7 +184,7 @@ def bag():
     # two dark straps round the underside, up to the seam
     strap = ccw([(z * 1.045, y * 1.02 - 0.015) for z, y in clip(sec, lambda p: (CUT - 0.04) - p[1])])
     for x in (-0.98, 0.98):
-        g.prism('strap__dark', strap, 0.26, x=x, bev=0.03)
+        g.prism('strap__dark', strap, strapw, x=x, bev=0.03)
     # a pale scuff band round the bottom
     base = ccw([(z * 1.03, y - 0.005) for z, y in clip(sec, lambda p: 0.3 - p[1])])
     g.prism('band__pale', base, LEN - 0.04, bev=0.03)
@@ -288,7 +288,7 @@ def cut(g, piece, solid, cutter):
     g._add(piece, bm, smooth=lambda f: abs(f.normal.dot(up)) < 0.97)
 
 
-def spray():
+def spray(xmas=False):
     """an aerosol can that reads as one at card size (3 Dec 2026, main: the capped can read as a battery, its nozzle
        hidden under the cap). CAP OFF: a charcoal body turned in one piece with a rolled bottom rim, a steel domed
        shoulder narrowing to a rolled bead and the valve cup, and on top the actuator in the house amber (each spray
@@ -329,19 +329,22 @@ def spray():
     g.cyl('glow__glow', 0.17, *up(CT - 0.04, CT - 0.034), sides=24, bev=0.0)
     # the stripes, almost flush like a label: the set's colour as a broad band up top edged right on by two pale
     # stripes, and a thin band low down
-    band('band__amber', R + 0.006, 0.80, 0.90, e=0.006)
-    band('trim__pale', R + 0.004, 1.94, 2.01, e=0.005)
-    band('band__amber', R + 0.006, 2.01, 2.41, e=0.006)
-    band('trim__pale', R + 0.004, 2.41, 2.48, e=0.005)
+    if xmas:
+        pass  # (the Christmas can has no bands: its candy-cane stripes run the whole body, rim to shoulder: sprayxmas)
+    else:
+        band('band__amber', R + 0.006, 0.80, 0.90, e=0.006)
+        band('trim__pale', R + 0.004, 1.94, 2.01, e=0.005)
+        band('band__amber', R + 0.006, 2.01, 2.41, e=0.006)
+        band('trim__pale', R + 0.004, 2.41, 2.48, e=0.005)
     # THE ACTUATOR (group Cap): a round button on the cup (a third of the can's width), a dished finger pad on top
     # sloping down to the nozzle; the orifice a near-black hole cut flush into its wall with a small chamfered mouth.
     # It faces the front (-z) turned 28 degrees toward -x: the shop and the reveal show the can from the front-left
     # (yaw pi - 0.55, the camera 31.5 degrees round), so you look straight into the hole
     A0 = CT - 0.04
-    AH = 0.33
+    AH = 0.33 * (1.3 if xmas else 1.0)
     th = math.radians(-28)
     dx, dz = math.sin(th), -math.cos(th)
-    AR = 0.198
+    AR = 0.198 * (1.38 if xmas else 1.0)  # (the Christmas can's green button a size up)
     act = lathe(g, 'Cap-act__amber', [(0, A0), (AR - 0.018, A0), (AR - 0.004, A0 + 0.012), (AR, A0 + 0.036), (AR, A0 + AH - 0.04),
                                       (AR - 0.005, A0 + AH - 0.016), (AR - 0.02, A0 + AH - 0.002), (AR - 0.05, A0 + AH + 0.002),
                                       (0.11, A0 + AH - 0.022), (0.05, A0 + AH - 0.034), (0, A0 + AH - 0.037)],
@@ -357,7 +360,363 @@ def spray():
     return g, info
 
 
-BUILD = {'crate': crate, 'bag': bag, 'spray': spray}
+# ------------------------------------------------------------------------------------------------- Christmas (4 Dec 2026)
+# The event shop's three (the owner: "custom case and spray and duffel bag stuff for an event shop!"; the plan:
+# side-session-notes .../event-xmas/PLAN.md). Each is its family's model in the event's colours plus one festive mark:
+# the case wrapped as a present (a ribbon both ways, a bow that lifts with the lid), the bag in red canvas with green
+# ends and white trim, the can white with candy-cane spirals and a green button. No amber anywhere: LootTable.tint
+# would turn it the event's red
+XRED, XGREEN, XGREEN_D, XWHITE = 'a8282f', '2f7048', '245a39', 'ece8e0'  # (one red, one green (and a darker), one off-white across the three)
+
+
+def reslot(g, node, old, new):
+    """move one node's piece to another colour slot (a piece shares its slot with others: recolour would change all)"""
+    key = (node, old)
+    if key not in g.pieces: return
+    bm = g.pieces.pop(key)
+    if (node, new) in g.pieces:
+        me = bpy.data.meshes.new('tmp'); bm.to_mesh(me); bm.free()
+        g.pieces[(node, new)].from_mesh(me); bpy.data.meshes.remove(me)
+    else:
+        g.pieces[(node, new)] = bm
+
+
+def teardrop(g, piece, c, n, length, width, flat, side):
+    """a bow's loop, closed: a teardrop from the knot c out along n (length), round across (width), squashed to `flat`
+       of that toward `side` (the depth)"""
+    n = Vector(n).normalized()
+    v = Vector(side)
+    v = (v - n * v.dot(n)).normalized()
+    u = n.cross(v).normalized()
+    bm = bmesh.new()
+    rings = []
+    K, S_ = 12, 24
+    for k in range(K + 1):
+        s = k / K
+        r = width * math.sin(math.pi * s) ** 0.5 * (0.4 + 0.6 * s ** 0.5)  # (full and round at the far end, pinched at the knot)
+        d = length * s
+        if k == 0 or k == K:
+            rings.append([bm.verts.new(gunkit.P(*(Vector(c) + n * d)))])
+            continue
+        rings.append([bm.verts.new(gunkit.P(*(Vector(c) + n * d + (u * math.cos(2 * math.pi * j / S_) * r + v * math.sin(2 * math.pi * j / S_) * r * flat))))
+                      for j in range(S_)])
+    for a, b in zip(rings, rings[1:]):
+        for j in range(S_):
+            j2 = (j + 1) % S_
+            if len(a) == 1: bm.faces.new([a[0], b[j], b[j2]])
+            elif len(b) == 1: bm.faces.new([a[j], a[j2], b[0]])
+            else: bm.faces.new([a[j], a[j2], b[j2], b[j]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    g._add(piece, bm, smooth=lambda f: True)
+
+
+def bend_line(pts, n=8):
+    P_ = [Vector(p) for p in pts]
+    P_ = [P_[0] * 2 - P_[1]] + P_ + [P_[-1] * 2 - P_[-2]]
+    out = []
+    for i in range(1, len(P_) - 2):
+        p0, p1, p2, p3 = P_[i - 1], P_[i], P_[i + 1], P_[i + 2]
+        for k in range(n):
+            s = k / n
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (-p0 + 3 * p1 - 3 * p2 + p3) * s * s * s))
+    out.append(P_[-2])
+    return [tuple(v) for v in out]
+
+
+def flatband(g, piece, centres, acr_of, w, thick, closed):
+    """a flat ribbon band along a line of centres: w wide (along acr_of(k)) and thick thick; each of its four sides
+       its own strip, so it shades smooth along its length and stays crisp at its edges (a ribbon, not a tube)"""
+    n = len(centres)
+    cs = []
+    for k in range(n):
+        p0 = centres[k - 1] if (closed or k > 0) else centres[k]
+        p1 = centres[(k + 1) % n] if (closed or k < n - 1) else centres[k]
+        tg = (p1 - p0).normalized()
+        a = acr_of(k)
+        a = (a - tg * a.dot(tg)).normalized()
+        nr = tg.cross(a).normalized()
+        q = centres[k]
+        cs.append([q + a * sa * w / 2 + nr * sb * thick / 2 for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    bm = bmesh.new()
+    m = n if closed else n - 1
+    for j in range(4):
+        j2 = (j + 1) % 4
+        col = [(bm.verts.new(gunkit.P(*cs[k][j])), bm.verts.new(gunkit.P(*cs[k][j2]))) for k in range(n)]
+        for k in range(m):
+            a_, b_ = col[k], col[(k + 1) % n]
+            bm.faces.new([a_[0], a_[1], b_[1], b_[0]])
+    if not closed:
+        for k in (0, n - 1):
+            vs = [bm.verts.new(gunkit.P(*c)) for c in cs[k]]
+            bm.faces.new(vs if k == 0 else vs[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    g._add(piece, bm, smooth=lambda f: True)
+
+
+def bandloop(g, piece, c, out, up_, length, height, w, thick, n=36):
+    """a bow's loop: a flat ribbon band bent round a teardrop from the knot c, reaching `length` along `out` and
+       `height` toward up_ (the loop's plane holds out and up_; the band's width is across it)"""
+    o = Vector(out).normalized(); u = Vector(up_); u = (u - o * u.dot(o)).normalized()
+    acr = o.cross(u).normalized()
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        x = length * 0.5 * (1 - math.cos(a))
+        y = height * 0.5 * math.sin(a) * (0.35 + 0.65 * (1 - math.cos(a)) / 2)
+        pts.append(Vector(c) + o * x + u * y)
+    flatband(g, piece, pts, lambda k: acr, w, thick, True)
+
+
+def ribbon_tail(g, piece, path, w, thick, notch=0.12):
+    """a ribbon tail: a flat band lying face up along a path, a single clean V cut into its far end"""
+    P_ = [Vector(p) for p in bend_line(path, 8)]
+    flatband(g, piece, P_[:-1], lambda k: (P_[min(len(P_) - 1, k + 1)] - P_[max(0, k - 1)]).normalized().cross(Vector((0, 1, 0))), w, thick, False)
+    # the V: two short prongs past the band's end
+    pa, pb = P_[-2], P_[-1]
+    tg = (pb - pa).normalized()
+    side = tg.cross(Vector((0, 1, 0))).normalized()
+    up = side.cross(tg).normalized()
+    if up.y < 0: up = -up
+    bm = bmesh.new()
+    for s_ in (-1, 1):
+        base0 = pa + side * s_ * w / 2
+        base1 = pa + side * s_ * 0.02
+        tip = pb + side * s_ * w / 2 + tg * 0.04
+        vs = [bm.verts.new(gunkit.P(*(q + up * dz))) for q in (base0, base1, tip) for dz in (-thick / 2, thick / 2)]
+        bmesh.ops.convex_hull(bm, input=vs)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    g._add(piece, bm, smooth=None)
+
+
+def cratexmas():
+    """the Christmas Case: the crate wrapped as a present. a red box, a green lid (its inset a darker green), an
+       off-white ribbon round it front to back and over the lid both ways (no latch: the ribbon runs on unbroken), a
+       bow of two ribbon loops and two tails. the lid's ribbon and the bow are the Lid group: they lift with it"""
+    g, info = crate()
+    g.slot('xred', XRED); g.slot('xgreen', XGREEN); g.slot('xgreend', XGREEN_D); g.slot('xwhite', XWHITE)
+    reslot(g, 'panel', 'slate', 'xred')
+    reslot(g, 'Lid-top', 'slate', 'xgreend')
+    reslot(g, 'Lid-lining', 'slate', 'xred')
+    reslot(g, 'Lid-shell', 'frame', 'xgreen')
+    reslot(g, 'Lid-guard', 'steel', 'xgreen')
+    g.drop('Lid-latch', 'Lid-latchbar', 'catch')  # (a present has no latch: the ribbon is what you undo)
+    W, H, D, LH = CRATE['w'] / 2, CRATE['h'], CRATE['d'] / 2, CRATE['lid']
+    y1 = H + LH
+    RW = 0.38
+    # the ribbon on the body: down the front and the back, flush on the panels and round under the skid's top
+    box(g, 'ribbon__xwhite', (-RW / 2, RW / 2), (0.22, H), (-D - 0.07, -D - 0.02), bev=0.025)
+    box(g, 'ribbon__xwhite', (-RW / 2, RW / 2), (0.22, H), (D + 0.02, D + 0.07), bev=0.025)
+    # down both end faces too (the lid's side-to-side band carries on to the base), split round the side handle
+    for x0, x1 in ((-W - 0.07, -W - 0.02), (W + 0.02, W + 0.07)):
+        box(g, 'ribbon__xwhite', (x0, x1), (0.22, 0.84), (-RW / 2, RW / 2), bev=0.025)
+        box(g, 'ribbon__xwhite', (x0, x1), (1.16, H), (-RW / 2, RW / 2), bev=0.025)
+    # on the lid: over the top both ways, each end bent down over the lid's rim to its bottom edge
+    box(g, 'Lid-ribbon__xwhite', (-W - 0.08, W + 0.08), (y1 + 0.01, y1 + 0.07), (-RW / 2, RW / 2), bev=0.03)
+    box(g, 'Lid-ribbon__xwhite', (-RW / 2, RW / 2), (y1 + 0.01, y1 + 0.07), (-D - 0.08, D + 0.08), bev=0.03)
+    for x0, x1 in ((-W - 0.09, -W - 0.03), (W + 0.03, W + 0.09)):
+        box(g, 'Lid-ribbon__xwhite', (x0, x1), (H + 0.01, y1 + 0.06), (-RW / 2, RW / 2), bev=0.03)
+    for z0, z1 in ((-D - 0.09, -D - 0.03), (D + 0.03, D + 0.09)):
+        box(g, 'Lid-ribbon__xwhite', (-RW / 2, RW / 2), (H + 0.01, y1 + 0.06), (z0, z1), bev=0.03)
+    # the bow: a knot block, two ribbon loops tipped back 40 degrees and splayed 25 out, two smooth tails with one S
+    # each toward the front-left, notched
+    yb = y1 + 0.07
+    kc = Vector((0, yb + 0.16, 0))
+    box(g, 'Lid-bow__xwhite', (-0.23, 0.23), (yb - 0.01, yb + 0.33), (-0.2, 0.2), bev=0.07)
+    for sx in (-1, 1):
+        out = Vector((sx * math.cos(math.radians(25)), 0.42, 0.3))
+        upv = Vector((0, math.cos(math.radians(40)), math.sin(math.radians(40))))
+        bandloop(g, 'Lid-bow__xwhite', kc + Vector((sx * 0.18, 0, 0)), out, upv, 0.86, 0.62, 0.31, 0.07)
+    for (end, w) in (((-0.92, y1 - 0.25, -D - 0.12), 0.3), ((-0.36, y1 - 0.3, -D - 0.12), 0.28)):
+        ribbon_tail(g, 'Lid-bow__xwhite', [tuple(kc + Vector((0, -0.12, -0.12))), (end[0] * 0.35, yb + 0.05, -D * 0.45),
+                                         (end[0] * 0.75, yb + 0.01, -D + 0.1), end], w, 0.05)
+    info = dict(info)
+    info['height'] = round(yb + 0.95, 2)
+    return g, info
+
+
+def ringtube(g, piece, path, r, bumps=0, amp=0.0, sides=16):
+    """a round tube round a closed loop of points (x, y, z), its radius swelling `bumps` times round by `amp`"""
+    bm = bmesh.new()
+    P_ = [Vector(p) for p in path]
+    N = len(P_)
+    ctr = sum(P_, Vector()) / N
+    rings = []
+    for i in range(N):
+        t_ = (P_[(i + 1) % N] - P_[i - 1]).normalized()
+        out = (P_[i] - ctr); out = (out - t_ * out.dot(t_)).normalized()
+        b = t_.cross(out).normalized()
+        rr = r * (1 + amp * math.cos(bumps * 2 * math.pi * i / N))
+        rings.append([bm.verts.new(gunkit.P(*(P_[i] + (out * math.cos(2 * math.pi * k / sides) + b * math.sin(2 * math.pi * k / sides)) * rr))) for k in range(sides)])
+    for i in range(N):
+        a, c = rings[i], rings[(i + 1) % N]
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            bm.faces.new([a[k], a[k2], c[k2], c[k]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    g._add(piece, bm, smooth=lambda f: True)
+
+
+def bagxmas():
+    """the Christmas Duffel Bag: red canvas (finer, so it shades round), green domed ends sitting inside fat off-white
+       fur cuffs with soft bumps, green handles, the straps, bottom trim and zip pull off-white"""
+    g, info = bag(seg=18, strapw=0.34)
+    g.recolour(olive=XRED, olived=XGREEN, pale=XWHITE, amber=XWHITE)
+    g.slot('xwhite', XWHITE); g.slot('xgreen', XGREEN)
+    reslot(g, 'strap', 'dark', 'xwhite')
+    g.drop('ring')
+    reslot(g, 'track', 'steel', 'xwhite')
+    # the end buttons twice the size, on the domes' crowns
+    for sx in (-1, 1):
+        g.cyl('ring__xwhite', 0.3, (sx * 1.93, 0.98, 0), (sx * 2.05, 0.98, 0), sides=20, bev=0.04)
+    # a Santa pom-pom hanging off the zip pull on a short cord (the Zip group: it runs with it)
+    px_, py_, pz_ = -1.85 + 0.38, 1.8 - 0.22, -0.42
+    g.box('Zip-cord__xwhite', (px_ - 0.025, px_ + 0.025), (py_ + 0.05, 1.8 + 0.08), (-0.2, -0.13), bev=0.01)
+    g.box('Zip-cord__xwhite', (px_ - 0.025, px_ + 0.025), (py_ + 0.05, py_ + 0.1), (pz_, -0.13), bev=0.01)
+    for (dx, dy, dz, r_) in ((0, 0, 0, 0.17), (0.07, 0.05, -0.04, 0.12), (-0.07, 0.04, -0.05, 0.12), (0.02, -0.07, -0.05, 0.12), (-0.03, 0.08, 0.04, 0.11)):
+        g.ball('Zip-pom__xwhite', r_, (px_ + dx, py_ + dy, pz_ + dz), sub=2)
+    # (the zip starts clear of the fat cuff, so the pull and its tag show: the whole Zip group in by ZIN, its run
+    # shorter by twice that)
+    ZIN = 0.38
+    for (node, slot), bm_ in g.pieces.items():
+        if node.startswith('Zip-'):
+            bmesh.ops.translate(bm_, vec=gunkit.P(ZIN, 0, 0), verts=bm_.verts)
+    info = dict(info)
+    info['run'] = round(info['run'] - 2 * ZIN, 3)
+    for flap in ('FlapL', 'FlapR'):
+        reslot(g, flap + '-handle', 'dark', 'xgreen')
+    g.drop('end')
+    L, ZH, H = 1.85, 0.95, 1.8
+    sec = loaf(ZH, H, 0.92, 0.36, n=18)
+    cy = H / 2
+    for sx in (-1, 1):
+        # the end: the section a little smaller, a slab and a dome pushed out from it
+        x0 = sx * (L - 0.16)
+        small = [(z * 0.95, cy + (y - cy) * 0.95) for z, y in sec]
+        g.prism('end__olived', ccw(small), 0.2, x=x0, bev=0.05)
+        bm = bmesh.new()
+        rings = []
+        for k, (s, d) in enumerate(((1.0, 0.0), (0.86, 0.08), (0.62, 0.15), (0.32, 0.19), (0.0, 0.2))):
+            xx = x0 + sx * (0.1 + d)
+            if s == 0.0:
+                rings.append([bm.verts.new(gunkit.P(xx, cy, 0.0))]); continue
+            rings.append([bm.verts.new(gunkit.P(xx, cy + (y - cy) * s, z * s)) for z, y in small])
+        M_ = len(small)
+        for a, b in zip(rings, rings[1:]):
+            for j in range(M_):
+                j2 = (j + 1) % M_
+                if len(b) == 1: bm.faces.new([a[j], a[j2], b[0]])
+                else: bm.faces.new([a[j], a[j2], b[j2], b[j]])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        g._add('end__olived', bm, smooth=lambda f: True)
+        # the fur cuff: a fat bumpy ring round the bag where the red meets the end
+        path = [(sx * (L - 0.3), cy + (y - cy) * 1.0, z * 1.0) for z, y in sec]
+        ringtube(g, 'cuff__xwhite', path, 0.18, bumps=11, amp=0.15, sides=20)
+    return g, info
+
+
+def helix(g, piece, r_in, r_out, y0, y1, turns, w, phase, steps=160):
+    """a stripe wound round the can's axis from y0 to y1 (its bottom edge), w tall, standing between r_in and r_out"""
+    bm = bmesh.new()
+    rows = []
+    for i in range(steps + 1):
+        t = i / steps
+        a = phase + turns * 2 * math.pi * t
+        y = y0 + (y1 - y0 - w) * t
+        rows.append([bm.verts.new(gunkit.P(r * math.cos(a), y + dy, r * math.sin(a))) for r, dy in ((r_out, 0), (r_out, w), (r_in, w), (r_in, 0))])
+    for a_, b_ in zip(rows, rows[1:]):
+        for k in range(4):
+            k2 = (k + 1) % 4
+            bm.faces.new([a_[k], b_[k], b_[k2], a_[k2]])
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    up = Vector(gunkit.P(0, 1, 0)).normalized()
+    # (only the outer face shades smooth: the stripe's thin edges stay crisp, or they smear into the white)
+    g._add(piece, bm, smooth=lambda f: abs(f.normal.dot(up)) < 0.45)
+
+
+def helix_bm(r_in, r_out, y0, y1, turns, w, phase, steps=200):
+    """helix()'s stripe as a bmesh, to cut before it's added"""
+    bm = bmesh.new()
+    rows = []
+    for i in range(steps + 1):
+        tt = i / steps
+        a = phase + turns * 2 * math.pi * tt
+        y = y0 + (y1 - y0 - w) * tt
+        rows.append([bm.verts.new(gunkit.P(r * math.cos(a), y + dy, r * math.sin(a))) for r, dy in ((r_out, 0), (r_out, w), (r_in, w), (r_in, 0))])
+    for a_, b_ in zip(rows, rows[1:]):
+        for k in range(4):
+            k2 = (k + 1) % 4
+            bm.faces.new([a_[k], b_[k], b_[k2], a_[k2]])
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def sprayxmas():
+    """the Christmas Spray Can: white, three broad red candy-cane stripes wound between two broad red bands, a bigger
+       green button and a green ring at the shoulder seam"""
+    g, info = spray(xmas=True)
+    g.slot('xred', XRED); g.slot('xgreen', XGREEN); g.slot('xwhite', XWHITE)
+    reslot(g, 'body', 'dark', 'xwhite')
+    reslot(g, 'band', 'amber', 'xred')
+    reslot(g, 'Cap-act', 'amber', 'xgreen')
+    g.recolour(steel='d9d4c9')  # (the dome and foot a warm light grey, near the family's off-white)
+    for i in range(4):
+        ph = i * math.pi / 2
+        # (a true candy cane: four red stripes at about 35 degrees, red as wide as white, a thin green pin on each one's
+        # lower edge, running the whole body; their ends hidden under the green rim and the green shoulder ring)
+        for piece, y0, w in (('band__xred', -0.8, 0.29), ('pin__xgreen', -0.84, 0.04)):
+            stripe = helix_bm(0.5985, 0.6025, y0, y0 + 2.64 * 1.7 + w, 1.7, w, ph)
+            for co, keep in ((0.12, 'below'), (2.76, 'above')):
+                geom = stripe.verts[:] + stripe.edges[:] + stripe.faces[:]
+                bmesh.ops.bisect_plane(stripe, geom=geom, plane_co=gunkit.P(0, co, 0), plane_no=gunkit.P(0, 1, 0),
+                                       clear_inner=(keep == 'below'), clear_outer=(keep == 'above'))
+            up = Vector(gunkit.P(0, 1, 0)).normalized()
+            g._add(piece, stripe, smooth=lambda f: abs(f.normal.dot(up)) < 0.45)
+    # the bottom rim green (the foot under its own green skin), so the stripes end on green at both ends
+    lathe(g, 'rim__xgreen', [(0, -0.002), (0.545, -0.002), (0.595, 0.004), (0.617, 0.021), (0.626, 0.04), (0.626, 0.104), (0.62, 0.124),
+                             (0.603, 0.136), (0, 0.136)], sides=48)
+    # the shoulder ring: a fat rolled bead seated on the seam, no gap
+    lathe(g, 'seam__xgreen', [(0.59, 2.715), (0.632, 2.715), (0.655, 2.735), (0.664, 2.8), (0.655, 2.865), (0.632, 2.885), (0.59, 2.885)], sides=48)
+    # the holly: two flat pointed leaves (three points a side) lying on the dome in a V, three berries at their foot;
+    # off the nozzle's line toward the left, facing the shop's camera
+    a0 = math.radians(-150)
+    radial = Vector((math.cos(a0), 0.0, math.sin(a0)))
+    tang = Vector((-math.sin(a0), 0.0, math.cos(a0)))
+    base = Vector((0.36 * math.cos(a0), 3.075, 0.36 * math.sin(a0)))
+    nrm = (radial * 0.62 + Vector((0, 0.78, 0))).normalized()  # (the dome's normal there)
+    downhill = (radial - nrm * radial.dot(nrm)).normalized()
+    for sgn in (-1, 1):
+        ang = math.radians(42) * sgn
+        dirv = (downhill * math.cos(ang) + tang * math.sin(ang)).normalized()
+        dirv = (dirv - nrm * dirv.dot(nrm)).normalized()
+        side = nrm.cross(dirv).normalized()
+        L_, W_ = 0.5, 0.11
+        one = []
+        for k in range(13):
+            s_ = k / 12
+            spike = 1.0 + 0.32 * max(0.0, math.cos(2 * math.pi * (s_ * 3.0 - 0.75))) if 0.12 < s_ < 0.9 else 1.0
+            one.append((s_ * L_, W_ * math.sin(math.pi * s_) ** 0.85 * spike))
+        outline = one + [(x, -y) for x, y in one[-2:0:-1]]
+        bm = bmesh.new()
+        def pt(x, y, dz): return gunkit.P(*(base + dirv * (x + 0.03) + side * y + nrm * (dz + 0.012 + 0.03 * (x / L_) ** 2)))
+        top = [bm.verts.new(pt(x, y, 0.024)) for x, y in outline]
+        bot = [bm.verts.new(pt(x, y, -0.024)) for x, y in outline]
+        bm.faces.new(top); bm.faces.new(bot[::-1])
+        m_ = len(outline)
+        for k in range(m_):
+            k2 = (k + 1) % m_
+            bm.faces.new([top[k], bot[k], bot[k2], top[k2]])
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        g._add('holly__xgreen', bm, smooth=None)
+    for off in ((0.0, 0.0), (0.075, 0.05), (-0.075, 0.05)):
+        c_ = base + tang * off[0] + downhill * off[1] + nrm * 0.06
+        g.ball('holly__xred', 0.062, tuple(c_), sub=2)
+    return g, info
+
+
+BUILD = {'crate': crate, 'bag': bag, 'spray': spray, 'cratexmas': cratexmas, 'bagxmas': bagxmas, 'sprayxmas': sprayxmas}
 
 
 # ------------------------------------------------------------------------------------------------- out

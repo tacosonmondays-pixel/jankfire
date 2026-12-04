@@ -250,5 +250,68 @@
    "foot__foot",
    "foot__gold"
   ]
+ },
+ "santa": {
+  "lo": [
+   -0.0357,
+   -0.0,
+   -0.0346
+  ],
+  "hi": [
+   0.0329,
+   0.0727,
+   0.0329
+  ],
+  "tris": 6444,
+  "pieces": [
+   "cap__cap",
+   "cuff__fur",
+   "pom__fur",
+   "foot__foot",
+   "foot__gold"
+  ]
+ },
+ "elfhat": {
+  "lo": [
+   -0.0328,
+   -0.0,
+   -0.0295
+  ],
+  "hi": [
+   0.0269,
+   0.0763,
+   0.0269
+  ],
+  "tris": 6416,
+  "pieces": [
+   "cap__cap",
+   "cuff__cuff",
+   "bell__gold",
+   "bell__slot",
+   "foot__foot",
+   "foot__gold"
+  ]
+ },
+ "bauble": {
+  "lo": [
+   -0.0289,
+   -0.0,
+   -0.0289
+  ],
+  "hi": [
+   0.0289,
+   0.0781,
+   0.0289
+  ],
+  "tris": 7032,
+  "pieces": [
+   "ball__ball",
+   "dots__dots",
+   "collar__gold",
+   "cap__gold",
+   "loop__gold",
+   "foot__foot",
+   "foot__gold"
+  ]
  }
 }

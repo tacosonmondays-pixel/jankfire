@@ -153,11 +153,30 @@ for _, id in L.SPRAY_SETS do
 		desc = "wraps", types = { "wrap" }, base = "spray", band = s[2], wraps = s[3] }
 	for _, w in s[3] do L.SPRAY_OF[w] = id end
 end
+-- ------------------------------------------------------------------ an event's containers (4 Dec 2026, Christmas)
+-- (the owner: "custom case and spray and duffel bag stuff for an event shop!"; Shared.EventConfig, shop-gui). each
+-- has event = its EventConfig key: the shop sells it only on that event's tab while the event is on (never on CRATES);
+-- what rolls in it is only that event's things (L.eventOf), and those roll nowhere else. its model is JankfireLoot.<id>
+-- (else its family's, base, tinted with band). stock already won opens any time, the event over or not
+L.EVENTS = { xmas = { "cratexmas", "bagxmas", "sprayxmas" } } :: { [string]: { string } }
+local XMAS_RED = Color3.fromRGB(200, 44, 52)
+L.CONTAINERS.cratexmas = { name = "Christmas Case", plural = "Christmas Cases", set = "Christmas", label = "Christmas Case",
+	desc = "Christmas weapon skins", types = { "skin" }, base = "crate", event = "xmas", band = XMAS_RED }
+L.CONTAINERS.bagxmas = { name = "Christmas Duffel Bag", plural = "Christmas Duffel Bags", set = "Christmas", label = "Christmas Duffel Bag",
+	desc = "Christmas hats and card looks", types = { "hat", "effect", "kill", "emote", "grapple" }, base = "bag", event = "xmas", band = XMAS_RED }
+L.CONTAINERS.sprayxmas = { name = "Christmas Spray Can", plural = "Christmas Spray Cans", set = "Christmas Set", label = "Christmas Spray Can",
+	desc = "Christmas wraps", types = { "wrap" }, base = "spray", event = "xmas", band = XMAS_RED }
+-- an event's things beyond their own data's event = key (a Roster wrap or a GunHats hat with event = "xmas", a skin of
+-- a SkinSets set with event = "xmas", a skin row with case = "cratexmas"): ids by type, for the modules that hold
+-- the rest (card looks, kill effects, emotes, grapples)
+L.EVENT_ITEMS = { xmas = {} } :: { [string]: { [string]: { string } } }
+
 L.KINDS = { "crate", "bag" }
 for _, id in L.SPRAY_SETS do table.insert(L.KINDS, id) end
 table.insert(L.KINDS, "spray")
-L.SOLD = {} :: { string } -- (what the shop sells: every kind but the first Spray Can)
-for _, k in L.KINDS do if not L.CONTAINERS[k].legacy then table.insert(L.SOLD, k) end end
+for _, list in L.EVENTS do for _, id in list do table.insert(L.KINDS, id) end end
+L.SOLD = {} :: { string } -- (what the shop sells on CRATES: every kind but the first Spray Can and the events')
+for _, k in L.KINDS do if not L.CONTAINERS[k].legacy and not L.CONTAINERS[k].event then table.insert(L.SOLD, k) end end
 
 -- a container's family: "spray" for every Spray Can (its model, its size on the floor, how it opens), else its own id
 function L.base(kind: any): string
@@ -392,6 +411,36 @@ function L.setOnly(t: string, id: string): boolean
 	return false
 end
 
+-- (4 Dec 2026) the event a thing belongs to, or nil: it rolls only in that event's containers (L.EVENTS) and in no
+-- other, and the shop's singles never show it
+function L.eventOf(t: string, id: string): string?
+	for key, byType in L.EVENT_ITEMS do
+		local list = byType[t]
+		if list and table.find(list, id) then return key end
+	end
+	local e: any = nil
+	if t == "wrap" then
+		local w = Roster.wrapById[id]
+		e = w and (w :: any).event
+	elseif t == "hat" then
+		local h = GunHats.HATS[id]
+		e = h and (h :: any).event
+	elseif t == "skin" then
+		-- (its own row: event = "xmas" in LootTable.SKINS or SkinSets.SKINS (the Christmas skins, singles); or its set's;
+		-- or case = "cratexmas")
+		local lr = L.SKINS[id]
+		if type(lr) == "table" then e = (lr :: any).event end
+		local row = if skinSets and type(skinSets.SKINS) == "table" then skinSets.SKINS[id] else nil
+		if e == nil and type(row) == "table" then e = (row :: any).event end
+		local sid = if type(row) == "table" then row[4] else nil
+		local s = if type(sid) == "string" and skinSets and type(skinSets.SETS) == "table" then skinSets.SETS[sid] else nil
+		if e == nil and type(s) == "table" then e = s.event end
+		local case = if type(row) == "table" then (row :: any).case else nil
+		if e == nil and type(case) == "string" and L.CONTAINERS[case] then e = L.CONTAINERS[case].event end
+	end
+	return if type(e) == "string" then e else nil
+end
+
 local function skinsLive(): { [string]: boolean }
 	local lib = ReplicatedStorage:FindFirstChild("JankfireSkins")
 	local out = {}
@@ -498,7 +547,7 @@ function L.cosmetics(kind: string): { Item }
 	-- (the hooks' types, in the container their module names: what its forSale says may roll, else every id of ORDER;
 	-- never a free one or a VIP one)
 	for _, cm in hookList() do
-		if cm.CONTAINER == kind then
+		if cm.CONTAINER == kind or (c.event ~= nil and cm.CONTAINER == c.base) then -- (an event's bag: the bag's hooks, its own things only, below)
 			for _, t in cm.TYPES do
 				local ids = {}
 				if type(cm.forSale) == "function" then
@@ -517,8 +566,17 @@ function L.cosmetics(kind: string): { Item }
 		end
 	end
 	-- (never one of the VIP daily reward's exclusives, and never a skin set's piece: L.setOnly)
+	-- (4 Dec 2026: an event's container keeps only that event's things, a set's skins too (the Christmas Case rolls
+	-- its set's); any other container never rolls an event's)
 	local kept = {}
-	for _, i in out do if not L.exclusive(i.type, i.id) and not L.setOnly(i.type, i.id) then table.insert(kept, i) end end
+	for _, i in out do
+		local ev = L.eventOf(i.type, i.id)
+		if c.event then
+			if ev == c.event and not L.exclusive(i.type, i.id) then table.insert(kept, i) end
+		elseif ev == nil and not L.exclusive(i.type, i.id) and not L.setOnly(i.type, i.id) then
+			table.insert(kept, i)
+		end
+	end
 	return kept
 end
 -- the guns a cosmetic can be won for
@@ -712,7 +770,7 @@ if game:GetService("RunService"):IsStudio() then
 	task.defer(function()
 		local loose = {}
 		for _, w in Roster.wraps do
-			if w.rarity ~= "free" and L.RARITY[w.rarity] and not L.SPRAY_OF[w.id] and not L.vipOnly("wrap", w.id) and not L.exclusive("wrap", w.id) then table.insert(loose, w.id) end
+			if w.rarity ~= "free" and L.RARITY[w.rarity] and not L.SPRAY_OF[w.id] and not L.vipOnly("wrap", w.id) and not L.exclusive("wrap", w.id) and not L.eventOf("wrap", w.id) then table.insert(loose, w.id) end
 		end
 		if #loose > 0 then warn("[jankfire] loot: wraps in no spray set (the " .. L.CONTAINERS[L.SPRAY_LOOSE].set .. " holds them for now): " .. table.concat(loose, ", ")) end
 	end)

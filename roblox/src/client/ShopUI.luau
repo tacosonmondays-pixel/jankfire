@@ -811,7 +811,7 @@ UI.close.face.MouseButton1Click:Connect(function() ShopUI.close() end)
 -- (Shop.redeemPrice; JankfireRemotes.Quests "redeem" puts one in stock, then it opens as usual)
 local Purse = {}
 function Purse.has(): boolean return me:GetAttribute("Brass") ~= nil or me:GetAttribute("CrateTickets") ~= nil end
-function Purse.of(cur: string): number return tonumber(me:GetAttribute(if cur == "tix" then "CrateTickets" else "Brass")) or 0 end
+function Purse.of(cur: string): number return tonumber(me:GetAttribute(if cur == "tix" then "CrateTickets" elseif cur == "canes" then "Canes" else "Brass")) or 0 end
 function Purse.remote(): RemoteFunction?
 	local f = ReplicatedStorage:FindFirstChild("JankfireRemotes")
 	local r = f and f:FindFirstChild("Quests")
@@ -823,12 +823,13 @@ function Purse.price(cid: string): { tix: number?, brass: number? }?
 	local p = Shop.redeemPrice(cid)
 	-- (where Roblox's policy keeps a player from paid random items, coins don't redeem a container: coins can be bought
 	-- with Robux. tickets are only ever earned, so they still do. the server refuses it too: Quests "redeem". 18 Nov)
-	if p and (S.restricted or (Shop.coinsOnly() and not Shop.free())) then p = if p.tix then { tix = p.tix } else nil end -- (coins-only: BUY is the coins)
+	if p and (S.restricted or (Shop.coinsOnly() and not Shop.free())) then p = if p.tix or p.canes then { tix = p.tix, canes = p.canes } else nil end -- (coins-only: BUY is the coins)
 	return p
 end
 -- "12 TICKETS" / "1 TICKET" / "2,500 COINS" (Brass in the code is Coins on screen, 18 Nov)
 function Purse.words(cur: string, n: number): string
 	if cur == "tix" then return commas(n) .. (if n == 1 then " TICKET" else " TICKETS") end
+	if cur == "canes" then return commas(n) .. (if n == 1 then " CANDY CANE" else " CANDY CANES") end
 	return commas(n) .. (if n == 1 then " COIN" else " COINS")
 end
 -- the coins-only shop (Shop.coinsOnly, 18 Nov): what an offer costs in coins (n containers), or nil when it's Robux
@@ -2374,7 +2375,7 @@ do
 	UI.cYes.face.MouseButton1Click:Connect(function() ShopUI.commit() end)
 	-- a container: REDEEM with Crate Tickets / Brass, a row over CANCEL and BUY (only with the quests' wallet)
 	UI.cRedeem = {}
-	for _, cur in { "tix", "brass" } do
+	for _, cur in { "tix", "brass", "canes" } do
 		local b = button(UI.confirm, "", "dark", UDim2.new(0.5, -27, 0, 44), UDim2.new(0, 22, 1, -114))
 		b.face.ZIndex = 41; b.face.TextSize = 14; b.face.Visible = false
 		b.face.MouseButton1Click:Connect(function() if b.enabled then ShopUI.redeem(cur) end end)
@@ -2398,7 +2399,7 @@ function Purse.row(cid: string, n: number): number
 	local shown = {}
 	-- (coins, where Roblox's policy keeps a player from paid random items: the option shows, greyed. 18 Nov)
 	local all = if cid ~= "" and S.restricted and not Shop.coinsOnly() and Purse.remote() and Purse.has() then Shop.redeemPrice(cid) else nil
-	for _, cur in { "tix", "brass" } do
+	for _, cur in { "tix", "brass", "canes" } do
 		local b = UI.cRedeem[cur]
 		local cost = p and (p :: any)[cur]
 		local barred = cost == nil and cur == "brass" and all ~= nil and all.brass ~= nil
@@ -2727,7 +2728,7 @@ function ShopUI.ask(id: string, pay: string?)
 	else
 		UI.cBody.Text = "this " .. string.lower(Shop.KIND_NAMES[o.kind] or "item") .. " goes into your inventory."
 	end
-	local price = if o.type == "bundle" then bundlePrice(o, Till.missing(o)) else o.robux * n
+	local price = if o.type == "bundle" then bundlePrice(o, Till.missing(o)) else (o.robux or 0) * n
 	if free then UI.cBody.Text ..= string.format('<br/><font color="%s">free while we test. later: %s %s</font>', T.hex(T.MUTED), ROBUX, commas(price)) end
 	-- (a container: the REDEEM row, with the quests' wallet)
 	h += Purse.row(if o.type == "container" then o.id else "", n)
@@ -2740,6 +2741,7 @@ function ShopUI.ask(id: string, pay: string?)
 	if o.type == "container" and S.restricted and not free then UI.cYes.set("NOT AVAILABLE HERE", false)
 	elseif S.payCoins then UI.cYes.set("BUY  " .. Purse.words("brass", coinsN :: number), canGo)
 	else UI.cYes.set(if free then (if n > 1 then "CLAIM  x" .. n else "CLAIM") else "BUY  " .. ROBUX .. " " .. commas(price), canGo) end
+	UI.cYes.face.Visible = not (o.canes and not o.robux)
 	UI.cAlt.face.Visible = rFirst and coinsN ~= nil and not free
 	if UI.cAlt.face.Visible then
 		local above = if UI.cRedeem.tix.face.Visible or UI.cRedeem.brass.face.Visible then 52 else 0
