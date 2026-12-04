@@ -1490,13 +1490,18 @@ local function prewarmScene(sid: string, d: any, ex: any, stage: Instance): any
 		end
 	end
 	for _, b in ex.audio or {} do if b.id then table.insert(sounds, "rbxassetid://" .. tostring(b.id)) end end
-	if CineKit and CineKit.prewarm then
-		local ok, wm = pcall(CineKit.prewarm, nil, { key = "FinisherScene_" .. sid, sets = sets, anims = anims, sounds = sounds, timeout = 20, keepFor = 1 })
+	-- (3 Dec: in the background - CineKit.prewarmStart - and handed to the scene, which holds on black at its first frame
+	-- until it's done, at most 2.5 s: Finisher.luau, Scene.ready)
+	if CineKit and CineKit.prewarmStart then
+		local ok, wm = pcall(CineKit.prewarmStart, { key = "FinisherScene_" .. sid, sets = sets, anims = anims, sounds = sounds, budget = 20, keepFor = 1 })
 		if ok and wm then
-			pcall(wm.release)
-			if game:GetService("RunService"):IsStudio() then
-				workspace:SetAttribute("FinisherPrewarm", ("%s: %d assets, %.2f s%s"):format(sid, wm.assets, wm.waited, if wm.ok then "" else " (timed out)"))
-			end
+			task.spawn(function()
+				while not wm.done do task.wait() end
+				pcall(wm.release)
+				if game:GetService("RunService"):IsStudio() then
+					workspace:SetAttribute("FinisherPrewarm", ("%s: %d assets, %.2f s%s"):format(sid, wm.assets, os.clock() - wm.t0, if wm.allIn then "" else " (timed out)"))
+				end
+			end)
 			return wm
 		end
 	end
@@ -1541,9 +1546,17 @@ function Scene.warm(sid: string): boolean
 		if game:GetService("RunService"):IsStudio() then
 			workspace:SetAttribute("FinisherWarm", ("%s %s ready: %d frames, %.1f s"):format(sid, tostring(key), frames, os.clock() - t0))
 		end
-		prewarmScene(sid, d, ex, stage)
+		nw.pre = prewarmScene(sid, d, ex, stage)
 	end)
 	return true
+end
+
+-- the scene's assets are in, or it had none to wait for (Finisher.luau holds its first frame on black until then, at
+-- most 2.5 s)
+function Scene.ready(s: any): boolean
+	if s.scene and s.scene.pro then return Pro.ready(s) end
+	local sc = s.scene
+	return not (sc and sc.pre) or sc.pre.done == true
 end
 
 -- ------------------------------------------------------------------ the scene
@@ -1588,7 +1601,7 @@ function Scene.start(s: any, kind: string): any
 	local w = warm[s.row.scene]
 	warm[s.row.scene] = nil
 	if w and w.ready and not w.dead and w.key == townKey and w.folder.Parent then
-		sc.folder, sc.stage, sc.setParts, sc.town, sc.warm = w.folder, w.stage, w.setParts, w.town, true
+		sc.folder, sc.stage, sc.setParts, sc.town, sc.warm, sc.pre = w.folder, w.stage, w.setParts, w.town, true, w.pre
 	else
 		-- (one half built, or for the other town: dropped)
 		if w then w.dead = true; w.folder:Destroy() end
@@ -1601,9 +1614,9 @@ function Scene.start(s: any, kind: string): any
 		sc.folder, sc.stage = folder, stage
 		sc.setParts, sc.town = buildSet(s.row.scene, d, ex, townKey, stage, nil)
 		sc.setParts = sc.setParts or {}
-		-- (not built ahead - a Studio preview, a scene no warning named: its assets fetched behind the film, never a
-		-- frozen frame in it)
-		task.spawn(prewarmScene, s.row.scene, d, ex, stage)
+		-- (not built ahead - a Studio preview, a scene no warning named: its assets fetched now, the scene held on black
+		-- at its first frame until they're in, at most 2.5 s; Scene.ready)
+		sc.pre = prewarmScene(s.row.scene, d, ex, stage)
 	end
 	local c1 = os.clock()
 	-- (the scene's own light, as its video: the place's Lighting saved first and put back by Scene.stop)

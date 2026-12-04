@@ -262,13 +262,18 @@ local function prewarmScene(sid: string, d: any, set: Instance?): any
 	for _, id in d.anims or {} do table.insert(anims, "rbxassetid://" .. tostring(id)) end
 	local sounds: { string } = {}
 	if d.bed and d.bed.id then table.insert(sounds, "rbxassetid://" .. tostring(d.bed.id)) end
-	if CineKit and CineKit.prewarm then
-		local ok, wm = pcall(CineKit.prewarm, nil, { key = "FinisherPro_" .. sid, sets = sets, anims = anims, sounds = sounds, timeout = 20, keepFor = 1 })
+	-- (3 Dec: in the background - CineKit.prewarmStart - and handed to the scene, which holds on black at its first frame
+	-- until it's done, at most 2.5 s, when a slow client hasn't finished it by the start: Finisher.luau, Pro.ready)
+	if CineKit and CineKit.prewarmStart then
+		local ok, wm = pcall(CineKit.prewarmStart, { key = "FinisherPro_" .. sid, sets = sets, anims = anims, sounds = sounds, budget = 20, keepFor = 1 })
 		if ok and wm then
-			pcall(wm.release)
-			if RunService:IsStudio() then
-				workspace:SetAttribute("FinisherPrewarm", ("%s: %d assets, %.2f s%s"):format(sid, wm.assets, wm.waited, if wm.ok then "" else " (timed out)"))
-			end
+			task.spawn(function()
+				while not wm.done do task.wait() end
+				pcall(wm.release)
+				if RunService:IsStudio() then
+					workspace:SetAttribute("FinisherPrewarm", ("%s: %d assets, %.2f s%s"):format(sid, wm.assets, os.clock() - wm.t0, if wm.allIn then "" else " (timed out)"))
+				end
+			end)
 			return wm
 		end
 	end
@@ -329,9 +334,16 @@ function Pro.warm(sid: string): boolean
 		if RunService:IsStudio() then
 			workspace:SetAttribute("FinisherWarm", ("%s pro ready: %d frames, %.1f s"):format(sid, frames, os.clock() - t0))
 		end
-		prewarmScene(sid, d, set)
+		nw.pre = prewarmScene(sid, d, set)
 	end)
 	return true
+end
+
+-- the scene's assets are in (its prewarm done), or it had none to wait for: Finisher.luau holds the scene's first
+-- frame on black until then (at most 2.5 s)
+function Pro.ready(s: any): boolean
+	local sc = s.scene
+	return not (sc and sc.pre) or sc.pre.done == true
 end
 
 -- ------------------------------------------------------------------ the bodies and the props
@@ -499,7 +511,7 @@ function Pro.start(s: any, kind: string, sid: string): any
 	local w = warm[sid]
 	warm[sid] = nil
 	if w and w.ready and not w.dead and w.folder.Parent then
-		sc.folder, sc.set, sc.warm = w.folder, w.set, true
+		sc.folder, sc.set, sc.warm, sc.pre = w.folder, w.set, true, w.pre
 	else
 		if w then w.dead = true; w.folder:Destroy() end
 		local folder = Instance.new("Folder")
@@ -507,9 +519,9 @@ function Pro.start(s: any, kind: string, sid: string): any
 		folder.Parent = workspace
 		sc.folder = folder
 		sc.set = buildSet(d, folder, nil)
-		-- (not built ahead - a Studio preview, a scene no warning named: its assets fetched behind the film, never a
-		-- frozen frame in it)
-		task.spawn(prewarmScene, sid, d, sc.set)
+		-- (not built ahead - a Studio preview, a scene no warning named: its assets fetched now, the scene held on black
+		-- at its first frame until they're in, at most 2.5 s; Pro.ready)
+		sc.pre = prewarmScene(sid, d, sc.set)
 	end
 	local c1 = os.clock()
 	applyLook(sc, d.look or {})

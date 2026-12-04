@@ -34,6 +34,29 @@
 --     warm: { ok (all in before the timeout), waited (s), assets (n instances preloaded), pieces ({ Instance }),
 --             release() (the keep ends) }
 --     Hand it to play as opts.pre and play releases it at stop.
+--   THE SPEC FORM (3 Dec, the owner: "Certain things don't render before the start of the cutscene like the helicopter
+--   renders after the guy spawned ... In the winning cinematic for hunters sometimes stuff pops in too"). In a live server
+--   a film's clock can start before what the server makes for it has reached this client, or before its meshes and
+--   textures are drawn once. StreamingEnabled is off in this place, so it's latency and first draws, not streaming:
+--   CineKit.prewarmStart(spec) -> warm   at once; the work runs in the background (start it as early as the film is
+--     known: the round's end, the server's "film coming" message)
+--   warm.await({ hold = true, draw = true, timeout = 2.5 }) -> warm   YIELDS: with hold, a black cover (CineCover,
+--     DisplayOrder 60, over everything) from now; waits until the work is done or the timeout; with hold + draw, the
+--     camera visits every view for 2 frames under the cover, so each mesh, texture and decal a shot sees has been drawn
+--     once. Then start the film: CineKit.play(shots, { pre = warm }) draws its first 3 frames under the cover and lifts
+--     it (a film with its own camera: place its first frame, then warm.reveal(3)). The cover lifts itself 3 s after
+--     await returns if nothing reveals it
+--   CineKit.prewarm(spec) -> warm        both in one call (spec.hold, spec.draw, spec.timeout go to await)
+--     spec: shots (CineKit shots: their spots and views), views ({ CFrame | { cf, fov } }, films with their own lens),
+--       points, names, sets, anims, sounds, keep, keepFor, key (as above),
+--       need = { Instance | "Workspace/Path/To" | () -> Instance? }  what the server makes for the film: waited for until
+--         it's on this client and has stopped growing, then preloaded with the sets (missing ones: warm.missing),
+--       images = { asset ids | ImageLabel/ImageButton/ScreenGui }  GUI pictures, preloaded and drawn once almost clear,
+--       stream = true  if StreamingEnabled is ever turned on: RequestStreamAroundAsync at every spot, first shot first
+--         (and a Studio warning for a needed Model that isn't ModelStreamingMode Persistent - the server sets that),
+--       budget = s (the background work's limit, default 30)
+--     warm adds: done, allIn, needed ({ Instance }), missing ({ string }), streamed (n), views, held (s the cover was up
+--       in await), await(o), reveal(frames?)
 --     Mesh detail: a game script can't change a MeshPart's RenderFidelity ("Cannot change SolidModel RenderFidelity
 --     during Run-Time"), so a film's hero meshes are set Precise in Edit, on the kit (the zombies helicopters are).
 --   CineKit.gameplay(look?) -> (CFrame, fov)   where the game's camera will sit: first person at the head; third person
@@ -158,8 +181,8 @@ local function gather(roots: { Instance }): { Instance }
 	end
 	return list
 end
--- where a shot's camera is and what it looks at, at u
-local function spots(s: any, u: number, out: { Vector3 })
+-- where a shot's camera is, at u (nil when it can't be worked out yet)
+local function shotCF(s: any, u: number): (CFrame?, number?)
 	local ok, cf = pcall(function(): CFrame?
 		if s.cam then return s.cam(u) end
 		local a, b = s.from, s.to
@@ -171,46 +194,271 @@ local function spots(s: any, u: number, out: { Vector3 })
 		end
 		return CFrame.lookAt(fa:Lerp(val(b.at), u), la:Lerp(val(b.look), u))
 	end)
-	if ok and typeof(cf) == "CFrame" then
-		table.insert(out, cf.Position)
-		table.insert(out, cf.Position + cf.LookVector * 80) -- (a long lens sees past the margin round the lens itself)
-	end
-end
-local warmN = 0
-function K.prewarm(shots: { any }?, opts: any?): any
-	opts = opts or {}
-	warmN += 1
-	local key = opts.key or ("CineKitWarm" .. warmN)
-	local t0 = os.clock()
-	local pts: { Vector3 } = table.clone(opts.points or {})
-	for _, s in shots or {} do for _, u in { 0, 0.5, 1 } do spots(s, u, pts) end end
-	local warm: any = { ok = false, waited = 0, assets = 0, pieces = {}, key = key }
-	if CullKeep then
-		if opts.keep ~= false then
-			(CullKeep :: any).keep(key, { names = opts.names, points = pts, seconds = opts.keepFor or 120 })
-			RunService.PreRender:Wait(); RunService.PreRender:Wait() -- (ZoneCull steps in PreRender: the pieces are back)
-		end
-		warm.pieces = (CullKeep :: any).pieces(pts, opts.names)
-	end
-	local roots: { Instance } = table.clone(warm.pieces)
-	for _, x in opts.sets or {} do table.insert(roots, x) end
-	for _, id in opts.anims or {} do local a = Instance.new("Animation"); a.AnimationId = id; table.insert(roots, a) end
-	for _, id in opts.sounds or {} do local a = Instance.new("Sound"); a.SoundId = id; table.insert(roots, a) end
-	local list = gather(roots)
-	warm.assets = #list
-	local done = false
-	task.spawn(function()
-		pcall(function() ContentProvider:PreloadAsync(list) end)
-		done = true
+	if not (ok and typeof(cf) == "CFrame") then return nil, nil end
+	local fov: number? = nil
+	pcall(function()
+		if type(s.fov) == "function" then fov = s.fov(u) elseif type(s.fov) == "number" then fov = s.fov
+		elseif s.from and s.from.fov then fov = s.from.fov end
 	end)
-	local timeout = opts.timeout or 4
-	while not done and os.clock() - t0 < timeout do RunService.Heartbeat:Wait() end
-	warm.ok = done
-	warm.waited = os.clock() - t0
+	return cf, fov
+end
+local function spots(cf: CFrame, out: { Vector3 })
+	table.insert(out, cf.Position)
+	table.insert(out, cf.Position + cf.LookVector * 80) -- (a long lens sees past the margin round the lens itself)
+end
+
+-- the cover: one black screen over everything (bars, HUD, the finishers' overlay) while a film loads or draws ahead
+local coverG: ScreenGui? = nil
+function K.cover(on: boolean)
+	if not (coverG and coverG.Parent) then
+		local g = Instance.new("ScreenGui")
+		g.Name = "CineCover"; g.IgnoreGuiInset = true; g.ResetOnSpawn = false; g.DisplayOrder = 60; g.Enabled = false
+		local f = Instance.new("Frame")
+		f.Name = "Black"; f.BackgroundColor3 = Color3.new(0, 0, 0); f.BorderSizePixel = 0; f.Size = UDim2.fromScale(1, 1)
+		f.Parent = g
+		g.Parent = me:WaitForChild("PlayerGui")
+		coverG = g
+	end
+	(coverG :: ScreenGui).Enabled = on
+end
+
+-- an instance the film needs, from the server: the instance, a path from game ("Workspace/ZmHeli"), or a function
+local function resolve(x: any): Instance?
+	if typeof(x) == "Instance" then return if x:IsDescendantOf(game) then x else nil end
+	if type(x) == "function" then
+		local ok, r = pcall(x)
+		return if ok and typeof(r) == "Instance" then r else nil
+	end
+	if type(x) == "string" then
+		local cur: Instance? = game
+		for seg in string.gmatch(x, "[^/]+") do
+			if not cur then return nil end
+			cur = (cur :: Instance):FindFirstChild(seg)
+		end
+		return if cur ~= game then cur else nil
+	end
+	return nil
+end
+
+-- the draw pass: the camera visits each view for a frame or two under the cover, so every mesh, texture and decal a shot
+-- sees has been drawn once before the film's first frame (27 Nov: "fetched is not drawn" - a fetched mesh still came in
+-- frames late the first time it was on screen)
+local drawN = 0
+local function drawPass(views: { any }, perView: number)
+	if #views == 0 then return end
+	drawN += 1
+	local key = "CineKitDraw" .. drawN
+	local cam = workspace.CurrentCamera
+	local was = { t = cam.CameraType, cf = cam.CFrame, fov = cam.FieldOfView, mode = cam.FieldOfViewMode, open = me:GetAttribute("LoadoutOpen") }
+	me:SetAttribute("LoadoutOpen", true) -- (ShoulderCam and its watchdog let go of the camera, as in play)
+	local i, k, fin = 1, 0, false
+	RunService:BindToRenderStep(key, Enum.RenderPriority.Last.Value + 90, function()
+		local v = views[i]
+		if not v then fin = true; return end
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
+		cam.CFrame = v.cf
+		cam.FieldOfView = v.fov or was.fov
+		k += 1
+		if k >= perView then k = 0; i += 1 end
+	end)
+	local t0 = os.clock()
+	while not fin and os.clock() - t0 < 3 do RunService.RenderStepped:Wait() end
+	pcall(function() RunService:UnbindFromRenderStep(key) end)
+	cam.FieldOfViewMode = was.mode
+	cam.FieldOfView = was.fov
+	cam.CameraType = was.t
+	cam.CFrame = was.cf
+	me:SetAttribute("LoadoutOpen", was.open)
+end
+
+-- GUI pictures: preloaded isn't drawn (HOUSE HUNT, 28 Nov: the static showed plain grey for 0.3 s the first time) -
+-- each drawn once, 2 px and almost clear, for a few frames
+local function drawImages(ids: { string })
+	if #ids == 0 then return end
+	local g = Instance.new("ScreenGui")
+	g.Name = "CineKitImages"; g.IgnoreGuiInset = true; g.ResetOnSpawn = false; g.DisplayOrder = 1
+	for i, id in ids do
+		local l = Instance.new("ImageLabel")
+		l.Size = UDim2.fromOffset(2, 2); l.Position = UDim2.fromOffset((i % 200) * 3, 0); l.BackgroundTransparency = 1
+		l.ImageTransparency = 0.97; l.Image = id; l.Parent = g
+	end
+	g.Parent = me:WaitForChild("PlayerGui")
+	for _ = 1, 4 do RunService.RenderStepped:Wait() end
+	g:Destroy()
+end
+local function imageId(x: any): string?
+	if type(x) == "number" then return "rbxassetid://" .. tostring(x) end
+	if type(x) == "string" and x ~= "" then return if string.match(x, "^%d+$") then "rbxassetid://" .. x else x end
+	return nil
+end
+
+local warmN = 0
+-- the work, in the background; the handle is returned at once
+function K.prewarmStart(spec: any): any
+	spec = spec or {}
+	warmN += 1
+	local key = spec.key or ("CineKitWarm" .. warmN)
+	local t0 = os.clock()
+	local budget = spec.budget or 30
+	local warm: any = { ok = false, done = false, allIn = false, waited = 0, assets = 0, pieces = {}, key = key, views = {},
+		needed = {}, missing = {}, streamed = 0, covered = false, t0 = t0 }
+	local released = false
 	warm.release = function()
+		released = true
 		if CullKeep then (CullKeep :: any).release(key) end
 	end
+	-- the views the draw pass visits, and the spots the keep and the stream ask for
+	local pts: { Vector3 } = table.clone(spec.points or {})
+	for _, s in spec.shots or {} do
+		for _, u in { 0, 0.5, 1 } do
+			local cf, fov = shotCF(s, u)
+			if cf then
+				spots(cf, pts)
+				if u < 1 then table.insert(warm.views, { cf = cf, fov = fov }) end
+			end
+		end
+	end
+	for _, v in spec.views or {} do
+		local cf = if typeof(v) == "CFrame" then v else v.cf
+		if typeof(cf) == "CFrame" then
+			spots(cf, pts)
+			table.insert(warm.views, { cf = cf, fov = if typeof(v) == "CFrame" then nil else v.fov })
+		end
+	end
+	task.spawn(function()
+		local deadline = t0 + budget
+		-- 1. what the server makes for the film (a helicopter, a cast body) must be on this client first: waited for, and
+		-- until it stops growing (a model arrives or is built over a few frames)
+		local found: { Instance } = {}
+		if spec.need and #spec.need > 0 then
+			local left = table.clone(spec.need)
+			while #left > 0 and os.clock() < deadline do
+				for i = #left, 1, -1 do
+					local x = resolve(left[i])
+					if x then table.insert(found, x); table.remove(left, i) end
+				end
+				if #left > 0 then RunService.Heartbeat:Wait() end
+			end
+			local last, still = -1, 0
+			while still < 3 and os.clock() < deadline do
+				local c = 0
+				for _, x in found do c += #x:GetDescendants() end
+				if c == last then still += 1 else still = 0; last = c end
+				RunService.Heartbeat:Wait()
+			end
+			for _, x in left do table.insert(warm.missing, tostring(x)) end
+			for _, x in found do
+				local ok, cf = pcall(function() return if x:IsA("Model") then x:GetPivot() elseif x:IsA("BasePart") then x.CFrame else nil end)
+				if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position) end
+				if workspace.StreamingEnabled and x:IsA("Model") and (x :: any).ModelStreamingMode ~= Enum.ModelStreamingMode.Persistent and RunService:IsStudio() then
+					warn(("[CineKit] %s: set ModelStreamingMode = Persistent on the server (a film model can stream out mid-film)"):format(x:GetFullName()))
+				end
+			end
+		end
+		warm.needed = found
+		-- 2. streaming (only if StreamingEnabled is ever turned on; off in this place, 29 Nov): every spot, first shot first
+		local streams = 0
+		if spec.stream ~= false and workspace.StreamingEnabled then
+			for _, p in pts do
+				streams += 1
+				task.spawn(function()
+					pcall(function() me:RequestStreamAroundAsync(p, math.max(0.5, deadline - os.clock())) end)
+					warm.streamed += 1
+				end)
+			end
+		end
+		-- 3. ZoneCull keeps every map piece the views see
+		if CullKeep and not released then
+			if spec.keep ~= false then
+				(CullKeep :: any).keep(key, { names = spec.names, points = pts, seconds = spec.keepFor or 120 })
+				RunService.PreRender:Wait(); RunService.PreRender:Wait() -- (ZoneCull steps in PreRender: the pieces are back)
+			end
+			warm.pieces = (CullKeep :: any).pieces(pts, spec.names)
+		end
+		-- 4. the assets: everything those pieces, the sets and the needed instances use
+		local roots: { Instance } = table.clone(warm.pieces)
+		for _, x in spec.sets or {} do table.insert(roots, x) end
+		for _, x in found do table.insert(roots, x) end
+		for _, id in spec.anims or {} do local a = Instance.new("Animation"); a.AnimationId = id; table.insert(roots, a) end
+		for _, id in spec.sounds or {} do local a = Instance.new("Sound"); a.SoundId = id; table.insert(roots, a) end
+		local imgs: { string } = {}
+		for _, x in spec.images or {} do
+			if typeof(x) == "Instance" then
+				table.insert(roots, x)
+				local function one(d: Instance)
+					if d:IsA("ImageLabel") or d:IsA("ImageButton") then
+						local id = imageId((d :: any).Image)
+						if id then table.insert(imgs, id) end
+					end
+				end
+				one(x)
+				for _, d in x:GetDescendants() do one(d) end
+			else
+				local id = imageId(x)
+				if id then
+					table.insert(imgs, id)
+					local l = Instance.new("ImageLabel"); l.Image = id; table.insert(roots, l)
+				end
+			end
+		end
+		local list = gather(roots)
+		warm.assets = #list
+		local loaded = false
+		task.spawn(function()
+			pcall(function() ContentProvider:PreloadAsync(list) end)
+			loaded = true
+		end)
+		while not (loaded and warm.streamed >= streams) and os.clock() < deadline do RunService.Heartbeat:Wait() end
+		-- 5. the pictures, drawn once
+		pcall(drawImages, imgs)
+		warm.allIn = loaded and warm.streamed >= streams and #warm.missing == 0
+		warm.done = true
+	end)
+	-- yields until the work is done or timeout (default 2.5 s). With hold, a black cover is up from now until reveal (or
+	-- play's first frames); with hold and draw (default), the camera visits every view under it first
+	warm.await = function(o: any?): any
+		o = o or {}
+		local hold = o.hold == true
+		if hold and not warm.covered then K.cover(true); warm.covered = true end
+		local a0 = os.clock()
+		local tmo = o.timeout or 2.5
+		while not warm.done and os.clock() - a0 < tmo do RunService.Heartbeat:Wait() end
+		if hold and o.draw ~= false then pcall(drawPass, warm.views, o.perView or 2) end
+		warm.ok = warm.done and warm.allIn
+		warm.waited = os.clock() - t0
+		warm.held = if hold then os.clock() - a0 else 0
+		if hold then
+			-- (never left black: a film that doesn't reveal is uncovered by this)
+			task.delay(o.maxCover or 3, function() if warm.covered then warm.reveal(0) end end)
+		end
+		return warm
+	end
+	-- lifts the cover after the film's own first frames (default 3) have been drawn under it
+	warm.reveal = function(frames: number?)
+		if not warm.covered then return end
+		task.spawn(function()
+			for _ = 1, frames or 3 do RunService.RenderStepped:Wait() end
+			if warm.covered then warm.covered = false; K.cover(false) end
+		end)
+	end
 	return warm
+end
+
+function K.prewarm(a: any?, b: any?): any
+	-- (the spec form, prewarm({ ... }), or the first one, prewarm(shots, opts): the same work)
+	local isSpec = b == nil and type(a) == "table" and a[1] == nil and next(a) ~= nil
+	local spec: any
+	if isSpec then
+		spec = a
+	else
+		spec = table.clone(b or {})
+		spec.shots = a
+		spec.budget = spec.budget or spec.timeout or 4
+	end
+	local w = K.prewarmStart(spec)
+	return w.await({ hold = spec.hold == true, draw = spec.draw, timeout = if isSpec then spec.timeout or 2.5 else spec.budget,
+		perView = spec.perView, maxCover = spec.maxCover })
 end
 
 export type Run = { stop: (boolean?) -> (), kick: (number) -> (), shot: string?, done: boolean }
@@ -285,6 +533,8 @@ function K.play(shots: { any }, opts: any?): Run
 		cam.CFrame = cf
 		if fov then cam.FieldOfView = fov end
 	end)
+	-- (a prewarm that held the screen: the film's own first frames are drawn under the cover, then it lifts)
+	if opts.pre and opts.pre.covered and opts.pre.reveal then opts.pre.reveal(opts.revealFrames or 3) end
 	run.stop = function(handBack: boolean?)
 		if run.done then return end
 		run.done = true

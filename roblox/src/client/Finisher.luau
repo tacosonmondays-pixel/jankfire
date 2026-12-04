@@ -23,6 +23,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local STUDIO = RunService:IsStudio() -- (the test knobs below - FinisherSpeed, FinisherFreeze, FinisherStamp - read in Studio only)
+local HOLD_MAX = 2.5 -- (s a scene waits on black at its first frame for its set and assets: F._step, Scene.ready)
 local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -665,8 +666,8 @@ local function stepScene(s: any)
 	-- (27 Nov, the frame check: a scene's first frame came out mis-lit - the bodies pale and see-through, the sheath black -
 	-- the night's light is put on that frame and the renderer catches up a frame later; it also showed the pose before
 	-- the take's first. A black lead of the first 3 frames (50 ms, as a cut from the game reads), then the film)
-	s.sceneN = (s.sceneN or 0) + 1
-	fadeF.BackgroundTransparency = if s.sceneN <= 3 then 0 else 1 - endK
+	if not s.holding then s.sceneN = (s.sceneN or 0) + 1 end
+	fadeF.BackgroundTransparency = if s.holding or (s.sceneN or 0) <= 3 then 0 else 1 - endK
 	local stampOn = STUDIO and workspace:GetAttribute("FinisherStamp") == true
 	stampF.Visible = stampOn
 	if stampOn then
@@ -691,6 +692,21 @@ function F._step(dt: number)
 	local speed = if STUDIO then workspace:GetAttribute("FinisherSpeed") else nil
 	if type(speed) == "number" then dt *= math.clamp(speed, 0, 1) end
 	local freeze = if STUDIO then workspace:GetAttribute("FinisherFreeze") else nil
+	-- (3 Dec, the owner: things pop in at a film's start. A scene whose set or assets aren't in yet - a slow client, a scene
+	-- no warning named - holds on black at its first frame, its clock stopped, until Scene.ready or HOLD_MAX; its 3-frame
+	-- black lead runs after the hold)
+	if s.scene and not s.go then
+		s.holdT0 = s.holdT0 or os.clock()
+		local ready = type(Scene.ready) ~= "function" or Scene.ready(s) == true
+		if ready or os.clock() - s.holdT0 >= HOLD_MAX then
+			s.go = true
+			s.held = os.clock() - s.holdT0
+			if STUDIO then me:SetAttribute("FinisherHeld", math.floor(s.held * 1000 + 0.5)) end
+		else
+			dt = 0
+		end
+	end
+	s.holding = s.scene ~= nil and not s.go
 	local before = s.w
 	s.w += dt
 	if type(freeze) == "number" then s.w = math.min(s.w, freeze) end
