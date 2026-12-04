@@ -55,7 +55,7 @@ local BAL_ZP, BAL_B, BAL_LH = -0.0275, 0.0136, 0.128
 GunParts.SKIN_PARTS = {
 	knife_butterfly = { balisong = {
 		safe = Vector3.new(0, BAL_B / 2, BAL_ZP), bite = Vector3.new(0, -BAL_B / 2, BAL_ZP),
-		latch = Vector3.new(0, -BAL_B / 2, BAL_ZP + BAL_LH - 0.0025), -- (round 5: the pin in the bite handle's channel)
+		latch = Vector3.new(0, -BAL_B / 2 - 0.01418, BAL_ZP + BAL_LH - 0.0025), -- (the pin in the bite handle's channel; v4: on the curve)
 	} },
 } :: { [string]: { [string]: any } }
 

@@ -308,6 +308,15 @@ BAL_T = 0.0018                      # a handle's channel back (round 4: thinner,
 BAL_B = BAL_HB + BAL_T + 0.0005     # a handle's band (13.6 mm): bite y -B..0, safe 0..B (open); each pin in its band's middle
 BAL_LH = 0.128                      # a handle's length from its pin to its butt (the real one's)
 BAL_X0, BAL_X1 = 0.0030, 0.0072     # a channel wall's inner / outer x (the blade's 5.2 mm between them; 14.4 mm deep)
+# v4 (4 Dec, the owner: "I want that curved handle both games have ... with the curved blade"): an S-curve of our own.
+# The handles droop toward the edge side as they run to the butt (dy = -K s^2, s from the pins) and the blade sweeps
+# up toward its tip by the point mirror of that (dy = +K s^2): folded shut about the safe pin, the blade's curve then
+# lies exactly along the curved channels (the bite handle only translates by 2B when it closes, so it curves with the
+# safe one). 15 mm of droop at the butt, 9.4 mm of sweep at the tip
+BAL_K = 0.9
+def bal_curve(z):
+    s_ = z - BAL_ZP
+    return -BAL_K * s_ * s_ if s_ > 0 else BAL_K * s_ * s_
 
 
 def bal_blade(sp, ed, L, z0=ZG0, T0=0.0052, thin=0.55, e=0.0010, eb=0.0028, N=44, sw_from=50.0, sw_max=2.2, plunge=(4.0, 11.0)):
@@ -466,8 +475,26 @@ def butterfly():
                            (zl + 0.0008, 0.30 * B + 0.0015, 0.0010), (zl + 0.0008, LY + w2, 0.0006), (zl - 0.0045, LY + w2, 0.0012)]), 0.0032)
     g.put('latch_wzN__gold', soft(plate, 0.0003, seg=1))
     g.put('latch_wzN__gold', cyl(0.0013, (-(X1 + 0.0004), LY, LZ), (X1 + 0.0004, LY, LZ), sides=12))
-    spots(g, (0.0, TIP * MM, ZG0 - L))
-    return g.done()
+    spots(g, (0.0, TIP * MM + bal_curve(ZG0 - L), ZG0 - L))
+    g = g.done()
+    # v4: bend every finished piece by the curve (weapon y += curve(z); the pieces are bmesh in Blender's frame:
+    # y_w = co.z, z_w = -co.y); the latch moves rigidly with its pin
+    # (each piece first sliced every 5 mm along its length, so long flat faces follow the curve instead of
+    # becoming chords: a chord over the 128 mm handle sags 2.5 mm, more than the 0.4 mm between the handles)
+    for (node, slot), bm in g.pieces.items():
+        if node.split('_wz')[0] == 'latch':
+            dy = bal_curve(LZ)
+            for v in bm.verts: v.co.z += dy
+            continue
+        zs = [-v.co.y for v in bm.verts]
+        z0, z1 = min(zs), max(zs)
+        z = z0 + 0.005
+        while z < z1:
+            if abs(z - BAL_ZP) > 0.004:   # (no cut right through the pins' faces)
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0.0, -z, 0.0), plane_no=(0.0, 1.0, 0.0))
+            z += 0.005
+        for v in bm.verts: v.co.z += bal_curve(-v.co.y)
+    return g
 
 
 # --------------------------------------------------------------------------------------------------------- Spoon

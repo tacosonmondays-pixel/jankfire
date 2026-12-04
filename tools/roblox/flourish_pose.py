@@ -121,7 +121,8 @@ KNIFE = [
 S_FACE = [0, 0, -1]                    # its -x face to you (the knife's)
 UP = unit([-0.3, 0.92, -0.25])         # the show: upright, a little left
 MID = unit([-0.62, 0.68, -0.32])       # between rest and the show (the fans)
-DOWN = unit([0.18, -0.93, -0.3])       # the closed knife shown handles-up
+DOWN = unit([0.18, -0.93, -0.3])       # (handles-up: unused since Play showed the forearm crossing the view)
+CLOSED = unit([-0.22, 0.94, -0.26])    # the closed knife shown upright, its pivot end up
 LEFT = unit([-0.95, 0.12, -0.3])       # the turn's way between up and down (the slerp's path)
 SHOW = (-0.11, 0.18, 0.0)              # the centre-right, camera metres from rest
 def bwhip(t0, t1, sgn, base, at, aim=None, amp=0.55, roll=0.0):
@@ -139,8 +140,9 @@ def held(t, aim, at, roll=0.0, froll=0.0, flick=0.0):
 BFLY_DRAW = ([{'t': 0, 'flick': 0.5, 'bob': (0.03, -0.2, 0.02), 'keep': True},
               held(0.09, MID, (-0.02, -0.01, 0), froll=0.35)]
              + bwhip(0.10, 0.28, 1, 0.4, (-0.05, 0.07, 0), MID, 0.7)
-             + bwhip(0.32, 0.44, -1, 0.25, (-0.09, 0.15, 0), UP, 0.55)
-             + [held(0.50, UP, SHOW, roll=0.15), held(0.58, UP, (-0.11, 0.182, 0), roll=0.3)]
+             + bwhip(0.32, 0.44, -1, 0.25, (-0.05, 0.14, 0), UP, 0.55)
+             # (the framing critic: the held-up beat sat on the crosshair; 0.08 of the screen further right)
+             + [held(0.50, UP, (-0.06, 0.165, 0), roll=0.15), held(0.58, UP, (-0.06, 0.167, 0), roll=0.3)]
              + bwhip(0.60, 0.72, 1, 0.3, (-0.06, 0.08, 0), MID, 0.6)
              + bwhip(0.75, 0.87, -1, 0.15, (-0.02, 0.025, 0), None, 0.45)
              + [{'t': 0.95}])
@@ -152,13 +154,17 @@ BFLY_INSPECT = ([{'t': 0}]
                 + bwhip(0.28, 0.44, -1, 0.3, (-0.05, 0.03, 0), MID, 0.75)
                 + bwhip(0.48, 0.64, 1, 0.3, (-0.06, 0.06, 0), MID, 0.7)
                 + bwhip(0.68, 0.84, -1, 0.25, (-0.09, 0.15, 0), UP, 0.55)
-                + [held(0.95, UP, SHOW, roll=0.25), held(1.25, UP, (-0.112, 0.188, 0), roll=-0.35),
-                   held(1.55, UP, (-0.114, 0.192, 0), roll=-0.75)]
+                # (the framing critic: the open show 1.35x closer, nearer the middle, its face to you, to sell the skin)
+                + [held(0.95, UP, (-0.13, 0.17, 0.1), roll=0.1), held(1.25, UP, (-0.133, 0.175, 0.105), roll=-0.15),
+                   held(1.55, UP, (-0.135, 0.178, 0.105), roll=-0.4)]
                 + bwhip(1.62, 1.78, 1, 0.3, (-0.08, 0.13, 0), MID, 0.7, roll=-0.3)
-                + bwhip(1.82, 1.98, -1, 0.2, (-0.1, 0.2, 0), LEFT, 0.5)
-                + [held(2.12, DOWN, (-0.11, 0.3, 0), roll=0.2), held(2.4, DOWN, (-0.112, 0.305, 0), roll=-0.25),
-                   held(2.58, DOWN, (-0.11, 0.3, 0), roll=-0.4)]
-                + bwhip(2.62, 2.78, 1, 0.25, (-0.1, 0.2, 0), LEFT, 0.6)
+                + bwhip(1.82, 1.98, -1, 0.2, (-0.1, 0.17, 0), MID, 0.5)
+                # (Play, round 2: handles-up (DOWN) turned the wrist 140 degrees and the avatar's forearm swung across
+                # the screen; the closed knife is shown upright instead, rolled slowly to show both faces)
+                # (further back and lower, the arm kept low right)
+                + [held(2.12, CLOSED, (-0.07, 0.13, -0.04), roll=0.5), held(2.4, CLOSED, (-0.072, 0.135, -0.04), roll=-0.2),
+                   held(2.58, CLOSED, (-0.07, 0.13, -0.04), roll=-0.55)]
+                + bwhip(2.62, 2.78, 1, 0.25, (-0.09, 0.16, 0), MID, 0.6)
                 + bwhip(2.82, 2.98, -1, 0.3, (-0.06, 0.1, 0), MID, 0.6)
                 + [held(3.08, MID, (-0.03, 0.04, 0), flick=0.08), {'t': 3.2, 'flick': -0.05, 'bob': (0, -0.012, 0)},
                    {'t': 3.3, 'flick': 0.015, 'bob': (0, 0.003, 0)}, {'t': 3.4}])
