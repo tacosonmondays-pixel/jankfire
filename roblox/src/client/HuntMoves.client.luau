@@ -343,6 +343,7 @@ end)
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 local wasAir, lastBounce, airMinVy = false, 0, 0
+local rootLoose: BasePart? = nil -- (the root part lying with its collision off)
 RunService.Heartbeat:Connect(function()
 	local ch, hum, root = body()
 	-- the sink eases (Move.client lowers HipHeight by Body.sink)
@@ -364,6 +365,15 @@ RunService.Heartbeat:Connect(function()
 	end
 	-- (the Humanoid brakes anything under Body.steerMin to a stop: lying, a crawl starts from nothing)
 	Body.steerMin = if lying then 0.02 else 0.5
+	-- (4 Dec) lying, the root part doesn't collide: its 2-stud box stood 1.9 over the floor and kept a lying body out
+	-- from under a bed (1.73 clear); the lying torso and head still collide, and HuntProneDip drops the head under it
+	if root and not ragOn then
+		if lying then
+			if root.CanCollide then root.CanCollide = false; rootLoose = root end
+		elseif rootLoose == root then
+			root.CanCollide = true; rootLoose = nil
+		end
+	end
 	Body.crawlGrip = if crawling then lieNum("HuntCrawlGrip", MV.lie.grip or 0.25) else 1
 	if not (ch and hum and root) then
 		if lying then lying = false; downT = 0; Body.mini = 1; Body.sink = 0; sinkTo = 0; eyeTo = 0; Body.eyeDrop = 0 end

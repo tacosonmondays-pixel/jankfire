@@ -76,7 +76,11 @@ H.MOVES = {
 	-- deep torso went under the floor; HuntProneLift / HuntCrawlSpeed / HuntCrawlRef attributes override for tuning)
 	-- (4 Dec, the Play test: the run's friction held the crawl at 0.3 studs/s, under the clip's 0.6 start; grip = the
 	-- ground friction's share while you crawl, HuntCrawlGrip; lift 0.3 left the lying body 0.2 off the floor: 0.15)
-	lie = { sink = 1.7, speed = 0.05, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 0.8, lift = 0.15, headroom = 4.2, grip = 0.25 },
+	-- (4 Dec, main for the owner: the head clipped a bed's underside) dip = the head and chest drop under what's overhead
+	-- (client/HuntProneDip): neck, waist = degrees at full, rate per s, margin = studs kept under the underside, ahead =
+	-- studs past the head the read reaches
+	lie = { sink = 1.7, speed = 0.05, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 0.8, lift = 0.15, headroom = 4.2, grip = 0.25,
+		dip = { neck = 55, waist = 18, rate = 4, margin = 0.12, ahead = 0.9 } },
 	-- the server's slack on reach (a moving body, lag)
 	slack = 2.5,
 	-- a knock on the ball (the driveway's basketball): x this
@@ -385,10 +389,10 @@ H.INTRO = {
 		next = { R15 = { agitated = 91483312064385, twitch = 119561163849773, scream = 125940993156967, lookUp = 100688453948589, lookDown = 131066262693752, lookAround = 138719450088564 },
 			R6 = { agitated = 77768541498526, twitch = 136807162244015, scream = 133515921938723, lookUp = 117955364402044, lookDown = 100199707587703, lookAround = 105715442709535 } },
 		-- (4 Dec, the film check: the takes on the film's beats while the workspace attribute HuntIntroTry = "try": build =
-		-- 01 agitated, behind = 02 twitch, dutch = 03 scream, snap = 04 looking up cut to its face-up rise (0.5-2.3 s,
-		-- hunt_intro_lookup_r15 / _top_r15 with the arms free), look down = 05, look round = 05b; R6 keeps the live set)
-		try = { R15 = { crazy = 91483312064385, nod = 119561163849773, shake = 125940993156967, snap = 84218740675851, snapTop = 91223004423691,
-			look = 131066262693752, around = 138719450088564 } },
+		-- 01 agitated, behind = 02 twitch, look round = 05b, look down = 05. The snap stays the live Victory Idle (74 deg,
+		-- the owner's straight-up stare): 04's face-up rise tops out at 51 (cut as hunt_intro_lookup_r15 84218740675851 /
+		-- _top_r15 91223004423691, unused); the dutch keeps the live head shake. R6 keeps the live set)
+		try = { R15 = { crazy = 91483312064385, nod = 119561163849773, look = 131066262693752, around = 138719450088564 } },
 	},
 	static = { 72310839769760, 86008837872701, 122572333792473, 98994588240705 }, -- (B's screen: soft grey noise, nothing readable)
 	-- recordings only, no voices. the owner's order (27 Nov): the room's hum (PC fans, a fridge), a heartbeat getting
