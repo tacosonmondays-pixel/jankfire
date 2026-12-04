@@ -450,6 +450,10 @@ H.OUTRO = {
 	anims = {
 		R15 = { sit = 123982609501233, stretch = 124144468077269, clap = 119842197482812, cheer = 99464849720944, pump = 82176434072280 },
 		R6 = { sit = 91069648707561, stretch = 86402846376882, clap = 72835829513855, cheer = 134314727808662, pump = 114524043495459 },
+		-- (3 Dec: the owner's Mixamo batch, uploaded, NOT yet in the films: to swap in after a film check) typing = room
+		-- A's loop at the PC (its keys sound already plays), sitdesk = room B's seated friends' loop, sitclap = their clap
+		next = { R15 = { typing = 132972585817973, sitdesk = 108403162310018, sitclap = 125956354998260 },
+			R6 = { typing = 108368928248019, sitdesk = 102257041645107, sitclap = 126831785342398 } },
 	},
 	-- recordings only, no voices (Pro Sound Effects); claps are single hand claps, each at one friend (never a crowd)
 	sounds = {
