@@ -7,6 +7,10 @@
 --   * a hit on a survivor in a round: a small cluster on the floor under them, more tiles for a bigger hit;
 --   * a survivor under SPLAT.trailBelow of their HP leaves a single tile every SPLAT.step studs they move
 --     (SPLAT.stepCrawl lying down), so a sharp hunter can track the wounded. Healed back over it (a medkit), it stops.
+--   * (4 Dec, the owner: "If you're bleeding out and standing still it stacks! And gets darker") staying still under it
+--     (standing or lying), every SPLAT.growEvery s the patch under them grows ("splatgrow", the same id each step, up
+--     to SPLAT.growSteps): the client adds a ragged ring of tiles at its edge and darkens the older ones a shade.
+--     Moving again ends it (it fades SPLAT.life s after its last step) and the trail takes over.
 -- Floors only: a spot is the first floor straight under the body (a surface facing up), never a wall or a ceiling.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -56,23 +60,43 @@ Fight.onHurt(function(t: any, done: number, _by: any, _wid: string, _hs: boolean
 	Remote:FireAllClients("splat", { at = at, n = n, seed = math.random(1, 1000000) })
 end)
 
--- the wounded's trail: a tile every few studs they move
+-- the wounded's trail: a tile every few studs they move; still, the patch under them grows
 local last: { [any]: Vector3 } = {}
+type Still = { pos: Vector3, nextGrow: number, id: number?, at: Vector3?, step: number }
+local still: { [any]: Still } = {}
+local GROW_EVERY, GROW_STEPS = SP.growEvery or 1.5, SP.growSteps or 10
+local stackId = 0
 local nextT = 0
 RunService.Heartbeat:Connect(function()
 	local now = os.clock()
 	if now < nextT then return end
 	nextT = now + 0.2
 	local g = HuntRound.G
-	if not g then table.clear(last); return end
+	if not g then table.clear(last); table.clear(still); return end
 	for _, m in g.members do
 		local f = m.f
-		if m.role ~= "hider" or not m.alive or not f.alive then last[f] = nil; continue end
+		if m.role ~= "hider" or not m.alive or not f.alive then last[f] = nil; still[f] = nil; continue end
 		local hp, max = f.hp or 0, f.maxHp or 100
-		if hp <= 0 or hp / math.max(1, max) >= BELOW then last[f] = nil; continue end
+		if hp <= 0 or hp / math.max(1, max) >= BELOW then last[f] = nil; still[f] = nil; continue end
 		local root = Fight.root(f)
 		if not root then continue end
 		local p = root.Position
+		-- still: the patch under them grows every GROW_EVERY s; any real move ends it
+		local s = still[f]
+		if not s or (Vector3.new(p.X, 0, p.Z) - Vector3.new(s.pos.X, 0, s.pos.Z)).Magnitude > 0.6 then
+			still[f] = { pos = p, nextGrow = now + GROW_EVERY, step = 0 }
+		elseif now >= s.nextGrow and s.step < GROW_STEPS then
+			s.nextGrow = now + GROW_EVERY
+			if not s.id then
+				s.at = floorUnder(p, Fight.model(f))
+				stackId += 1
+				s.id = stackId
+			end
+			if s.at then
+				s.step += 1
+				Remote:FireAllClients("splatgrow", { id = s.id, at = s.at, step = s.step, seed = (s.id :: number) * 7919 + s.step })
+			end
+		end
 		local prev = last[f]
 		local lying = m.p ~= nil and (m.p :: Player):GetAttribute("HuntLie") == true
 		local step = if lying then STEP_CRAWL else STEP

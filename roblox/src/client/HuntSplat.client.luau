@@ -3,8 +3,12 @@
 -- each hit, single tiles behind a wounded one). Pink pixel tiles in the pink cube break-up's language: square,
 -- flat-shaded, a slight glow, no gloss, no drips, no puddle shapes. Each cluster sits on a grid of SPLAT.tile studs,
 -- each tile checked onto the floor it lies on (none left hanging off a step or an edge), and fades out after
--- SPLAT.life s (a trail tile SPLAT.trailLife). Pooled parts, at most SPLAT.cap on screen (the oldest goes first); no
--- collisions, no queries, no shadows. Cleared at a round's end.
+-- SPLAT.life s (a trail tile SPLAT.trailLife). Pooled parts, at most SPLAT.cap on screen (the oldest goes first, a
+-- growing patch's last); no collisions, no queries, no shadows. Cleared at a round's end.
+-- (4 Dec, the owner: "If you're bleeding out and standing still it stacks! And gets darker") "splatgrow" steps a patch:
+-- a ragged ring of tiles at its edge on the grid (square-ish, never round), out to SPLAT.growRadius studs, and every
+-- tile already there one shade darker (SPLAT.shades: the break-up's pink down to a deep raspberry, never red or
+-- brown); it fades SPLAT.life s after its last step.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
@@ -24,9 +28,14 @@ local folder = Instance.new("Folder")
 folder.Name = "HuntSplats"
 folder.Parent = workspace
 
-type Tile = { p: BasePart, born: number, life: number, fading: boolean }
+type Tile = { p: BasePart, born: number, life: number, fading: boolean, stack: number? }
 local live: { Tile } = {}
 local spare: { BasePart } = {}
+local SHADES: { Color3 } = SP.shades or { Color3.fromRGB(255, 176, 204), Color3.fromRGB(236, 140, 178),
+	Color3.fromRGB(212, 96, 150), Color3.fromRGB(170, 52, 108) }
+local GROW_R = SP.growRadius or 3.5
+type Stack = { at: Vector3, cells: { [string]: { t: Tile, shade: number } }, ring: { { number } } }
+local stacks: { [number]: Stack } = {}
 
 local function newPart(): BasePart
 	local p = table.remove(spare)
@@ -40,6 +49,7 @@ end
 local function free(t: Tile)
 	t.p.Parent = nil
 	table.insert(spare, t.p)
+	t.p = nil :: any
 end
 
 local rp = RaycastParams.new()
@@ -57,7 +67,10 @@ local function place(at: Vector3, size: number, col: Color3, life: number, jitte
 	local hit = workspace:Raycast(at + Vector3.new(0, 0.6, 0), Vector3.new(0, -1.4, 0), rp)
 	if not hit or hit.Normal.Y < 0.7 then return false end
 	if #live >= CAP then
-		local old = table.remove(live, 1)
+		-- the oldest that isn't part of a growing patch goes first
+		local k = 1
+		for i, t in live do if not t.stack then k = i; break end end
+		local old = table.remove(live, k)
 		if old then free(old) end
 	end
 	local p = newPart()
@@ -68,6 +81,50 @@ local function place(at: Vector3, size: number, col: Color3, life: number, jitte
 	p.Parent = folder
 	table.insert(live, { p = p, born = os.clock(), life = life, fading = false })
 	return true
+end
+
+-- a patch growing under a still, wounded survivor: step 1 lays a small square, each step after darkens what's there a
+-- shade and adds a ragged ring round its edge (each free neighbour of an edge tile, most of them), out to GROW_R
+local function grow(id: number, at: Vector3, step: number, seed: number)
+	refilter()
+	local st = stacks[id]
+	local rnd = Random.new(seed)
+	local snap = function(v: number) return math.floor(v / TILE + 0.5) * TILE end
+	local cx, cz = snap(at.X), snap(at.Z)
+	if not st then
+		st = { at = at, cells = {}, ring = {} }
+		stacks[id] = st
+	end
+	local now = os.clock()
+	for _, c in st.cells do
+		c.shade = math.min(#SHADES, c.shade + 1)
+		if c.t.p and c.t.p.Parent then c.t.p.Color = SHADES[c.shade]; c.t.born = now; c.t.fading = false; c.t.p.Transparency = 0 end
+	end
+	local function add(gx: number, gz: number)
+		local key = gx .. "," .. gz
+		if st.cells[key] then return end
+		if math.sqrt(gx * gx + gz * gz) * TILE > GROW_R then return end
+		if place(Vector3.new(cx + gx * TILE, at.Y, cz + gz * TILE), TILE, SHADES[1], LIFE, ((gx + gz) % 4) * 0.004) then
+			local t = live[#live]
+			t.stack = id
+			st.cells[key] = { t = t, shade = 1 }
+		else
+			st.cells[key] = { t = { p = nil :: any, born = now, life = 0, fading = true }, shade = 1 } -- (no floor there: never tried again)
+		end
+	end
+	if step <= 1 or next(st.cells) == nil then
+		for gx = -1, 1 do for gz = -1, 1 do if rnd:NextNumber() < 0.8 or (gx == 0 and gz == 0) then add(gx, gz) end end end
+		return
+	end
+	local edge: { { number } } = {}
+	for key in st.cells do
+		local x, z = string.match(key, "^(-?%d+),(-?%d+)$")
+		local gx, gz = tonumber(x) :: number, tonumber(z) :: number
+		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			if not st.cells[(gx + d[1]) .. "," .. (gz + d[2])] then table.insert(edge, { gx + d[1], gz + d[2] }) end
+		end
+	end
+	for _, e in edge do if rnd:NextNumber() < 0.62 then add(e[1], e[2]) end end
 end
 
 -- a cluster: n tiles on a grid round the spot, a few doubled (a 2x2 block), the middle filled first
@@ -107,8 +164,11 @@ end
 Remote.OnClientEvent:Connect(function(op: string, a: any)
 	if op == "splat" and type(a) == "table" and typeof(a.at) == "Vector3" then
 		cluster(a.at, math.clamp(tonumber(a.n) or 1, 1, 30), tonumber(a.seed) or 1, a.trail == true)
+	elseif op == "splatgrow" and type(a) == "table" and typeof(a.at) == "Vector3" and type(a.id) == "number" then
+		grow(a.id, a.at, tonumber(a.step) or 1, tonumber(a.seed) or 1)
 	elseif op == "results" then
 		clearAll()
+		table.clear(stacks)
 	end
 end)
 
