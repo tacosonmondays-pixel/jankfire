@@ -1116,7 +1116,9 @@ RunService.Heartbeat:Connect(function()
 	local boardP = pills.board
 	local boardOn = me:GetAttribute("ScoreboardTouch") == true
 	if boardP and boardP.lit ~= boardOn then boardP.lit = boardOn; style(boardP.face, boardOn, nil, if boardP.rec then boardP.rec.a else 1) end
-	stickRing.Visible = not watching
+	-- (3 Dec 2026: THE HOUSE's menu column stands where the stick rests; while it's open the resting ring hides, and a
+	-- thumb that moves still gets its stick)
+	stickRing.Visible = not watching and (stickRing:GetAttribute("Live") == true or not (me:GetAttribute("Hunt") == "lobby" and me:GetAttribute("HubTuck") == false))
 	local own = if recs.stick then recs.stick.a else 1
 	if not stickRing:GetAttribute("Live") then
 		stickRing.Position = UDim2.fromOffset(stickHome.X, stickHome.Y)

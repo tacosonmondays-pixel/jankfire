@@ -184,7 +184,12 @@ for i, slot in Roster.SLOTS do
 end
 
 -- the cards: three layers so a hero weapon sits over its neighbours and the names over the weapons
-local deck = new("Frame", { Name = "Deck", BackgroundTransparency = 1 }, root)
+-- (3 Dec 2026, the phone test: four rows ran off a 390-tall screen. the deck scrolls when it's taller than the room
+-- under the slots; it's wider than the grid by G.px each side and starts G.up higher, so a weapon rising over its card
+-- or past its side isn't clipped)
+local deck = new("ScrollingFrame", { Name = "Deck", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.Y,
+	ScrollBarThickness = 4, ScrollBarImageColor3 = LAV, ScrollBarImageTransparency = 0.25, CanvasSize = UDim2.new(),
+	ElasticBehavior = Enum.ElasticBehavior.Never, VerticalScrollBarInset = Enum.ScrollBarInset.None, Selectable = false }, root)
 local cardsL = new("Frame", { Name = "Cards", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 1 }, deck)
 local artL = new("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, deck)
 local topL = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 }, deck)
@@ -221,7 +226,7 @@ local function die(parent: Instance, size: number)
 end
 
 -- ---------------------------------------------------------------- sizes
-local G = { cw = 112, gap = 18, hh = 52, ss = 62, cols = 6, top = 64, up = 38 }
+local G = { cw = 112, gap = 18, hh = 52, ss = 62, cols = 6, top = 64, up = 38, px = 25 }
 local function gridWidth(): number return G.cols * G.cw + (G.cols - 1) * G.gap end
 local function layout()
 	local sm = small()
@@ -233,6 +238,7 @@ local function layout()
 		G.cw, G.gap, G.hh, G.ss, G.cols, G.top = 112, 18, 52, 62, 6, 64
 	end
 	G.up = math.floor(G.cw * 0.34) -- (how far a weapon rises over its card)
+	G.px = math.ceil(G.cw * 0.22) -- (how far a weapon reaches past its card's side)
 	local w = gridWidth()
 	head.AnchorPoint = Vector2.new(0.5, 0); head.Position = UDim2.new(0.5, 0, 0, G.top); head.Size = UDim2.fromOffset(w, G.hh)
 	titleRow.Position = UDim2.fromOffset(18, 0); titleRow.Size = UDim2.new(0, 0, 1, -3)
@@ -250,7 +256,7 @@ local function layout()
 		tl.btn.Position = UDim2.fromOffset(sx + (i - 1) * (G.ss + 10), 0); tl.btn.Size = UDim2.fromOffset(G.ss, G.ss)
 	end
 	deck.AnchorPoint = Vector2.new(0.5, 0)
-	deck.Position = UDim2.new(0.5, 0, 0, G.top + G.hh + (if sm then 8 else 14) + G.ss + G.up + (if sm then 6 else 14))
+	deck.Position = UDim2.new(0.5, 0, 0, G.top + G.hh + (if sm then 8 else 14) + G.ss + (if sm then 6 else 14))
 end
 
 -- ---------------------------------------------------------------- drawing
@@ -314,7 +320,7 @@ end
 
 local ask: (string, string) -> ()
 local function cardAt(i: number): (number, number)
-	return ((i - 1) % G.cols) * (G.cw + G.gap), math.floor((i - 1) / G.cols) * (G.cw + G.gap + G.up)
+	return G.px + ((i - 1) % G.cols) * (G.cw + G.gap), G.up + math.floor((i - 1) / G.cols) * (G.cw + G.gap + G.up)
 end
 local function build(slot: string)
 	cardsFor = slot
@@ -379,7 +385,15 @@ local function build(slot: string)
 			vx = vx, vy = vy, vw = vw, vh = vh, k = 1, ang = 0, t0 = math.random() * 10 })
 	end
 	local rows = math.max(1, math.ceil(#entries / G.cols))
-	deck.Size = UDim2.fromOffset(gridWidth(), rows * G.cw + (rows - 1) * (G.gap + G.up))
+	-- (the room left under the slots, the foot's line kept clear; past that it scrolls)
+	local content = G.up + rows * G.cw + (rows - 1) * (G.gap + G.up) + 6
+	local sc = scaled:FindFirstChildOfClass("UIScale")
+	local cam = workspace.CurrentCamera
+	local H = if S.fake then S.fake.Y else (if cam then cam.ViewportSize.Y else 720) / (if sc and sc.Scale > 0 then sc.Scale else 1)
+	local room = math.max(G.cw + G.up, H - deck.Position.Y.Offset - (if S.small then 30 else 40))
+	deck.CanvasSize = UDim2.fromOffset(0, content)
+	deck.Size = UDim2.fromOffset(gridWidth() + 2 * G.px, math.min(content, room))
+	deck.CanvasPosition = Vector2.zero
 end
 
 local function drawCards()
@@ -408,12 +422,11 @@ local function drawCards()
 			end
 		end
 	end
-	local rows = math.max(1, math.ceil(#cards / G.cols))
 	foot.Visible = S.note ~= nil
 	foot.Text = S.note or ""
 	foot.TextColor3 = LAV
 	foot.AnchorPoint = Vector2.new(0.5, 0)
-	foot.Position = UDim2.new(0.5, 0, 0, deck.Position.Y.Offset + rows * G.cw + (rows - 1) * (G.gap + G.up) + 8)
+	foot.Position = UDim2.new(0.5, 0, 0, deck.Position.Y.Offset + deck.Size.Y.Offset + 4)
 	foot.Size = UDim2.fromOffset(gridWidth(), 18)
 end
 
