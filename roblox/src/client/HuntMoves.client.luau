@@ -438,6 +438,16 @@ RunService.Heartbeat:Connect(function()
 			local up = math.max(BO.base * pw, fall * BO.keep)
 			if UIS:IsKeyDown(Enum.KeyCode.Space) or hum.Jump then up += BO.boost * pw end
 			up = math.min(up, BO.max * pw)
+			-- (4 Dec, the owner: "when I was on the bed I could see the floor above me") the Head doesn't collide, so a bounce
+			-- that brought the body up against a ceiling carried the head, and the first-person eye, through it: the bounce
+			-- tops out with the head BO.headroom under whatever is overhead
+			local head = ch:FindFirstChild("Head") :: BasePart?
+			local from = if head then head.Position + Vector3.new(0, head.Size.Y / 2, 0) else root.Position + Vector3.new(0, 2.5, 0)
+			local over = workspace:Raycast(from, Vector3.new(0, 80, 0), ray)
+			if over then
+				local room = math.max(0, over.Position.Y - from.Y - (BO.headroom or 0.5))
+				up = math.min(up, math.sqrt(2 * workspace.Gravity * room))
+			end
 			local v = root.AssemblyLinearVelocity
 			Body.throw(Vector3.new(v.X, up, v.Z))
 			hum:ChangeState(Enum.HumanoidStateType.Freefall)

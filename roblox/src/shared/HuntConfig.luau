@@ -138,7 +138,8 @@ H.ANIMS = {
 -- ------------------------------------------------------------------ the trampoline and the beds
 -- landing on a part with the attribute Trampoline (its power, 1 = the trampoline): you go back up at least base x power,
 -- or your fall speed x keep if that's more; Space held as you land adds boost (a timed bounce), up to max
-H.BOUNCE = { base = 42, keep = 0.92, boost = 14, max = 96, gap = 0.18 }
+-- (4 Dec) headroom = studs a bounce keeps the head under whatever is overhead (the owner saw the floor above from a bed)
+H.BOUNCE = { base = 42, keep = 0.92, boost = 14, max = 96, gap = 0.18, headroom = 0.5 }
 
 -- ------------------------------------------------------------------ the house's props
 -- THE HOUSE's piano (29 Nov, the owner: "can you make the piano better modeled with keys that work, and it can be
