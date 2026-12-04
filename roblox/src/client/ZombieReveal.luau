@@ -40,8 +40,8 @@ Reveal.IMG = {
 -- yaw (round its up axis, from the model's own front), pitch (the camera up from level), zoom (< 1 closer). The slow
 -- turn comes back to rest on it. Tuned on Play photos
 Reveal.VIEW = {
-	wrap = { yaw = math.pi / 2 + 0.16, pitch = 0.14, zoom = 0.86 }, -- the side of the receiver and stock, the planks in the light
-	spray = { yaw = math.pi - 0.55, pitch = 0.62, zoom = 0.95 }, -- three-quarters from above: the cap and nozzle read
+	wrap = { yaw = math.pi / 2 + 0.06, pitch = 0.1, zoom = 0.68 }, -- the side of the receiver and stock, the planks in the light (4 Dec: closer)
+	spray = { yaw = math.pi - 0.55, pitch = 0.7, zoom = 0.85 }, -- three-quarters from above: the cap and nozzle read
 	bag = { yaw = math.pi - 0.55, pitch = 0.42, zoom = 0.95 },
 	crate = { yaw = math.pi - 0.55, pitch = 0.42, zoom = 0.95 },
 } :: { [string]: { yaw: number, pitch: number, zoom: number } }
@@ -231,7 +231,7 @@ function Reveal.show(parent: Instance, res: any, cb: { home: () -> (), open: ((s
 	local con0 = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local H = cv.Size.Y.Offset
 	-- the rows' heights (full; a phone: the same rows closer together)
-	local Y = if compact then { banner = 30, coins = 196, xp = 310, items = 452, title = 210 } else { banner = 100, coins = 296, xp = 426, items = 594, title = 304 }
+	local Y = if compact then { banner = 24, coins = 182, xp = 292, items = 424, title = 196 } else { banner = 100, coins = 296, xp = 426, items = 594, title = 304 }
 	local L, R = 150, 110
 
 	-- 1. the banner: one long slab whose left end is never on screen; EXTRACTED on the content column
