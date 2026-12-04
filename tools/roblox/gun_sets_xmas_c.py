@@ -61,7 +61,7 @@ META = {
 
 # the palettes (a step calmer and darker than they look in Blender: the game's lamps push warm colours to orange)
 GINGER, ICING, GUM, CHOC, CANDY = '7d4a25', 'e4d7c0', 'b52a33', '3a2418', '9c1b25'
-PINE, PINEDK, BARK, BARKD, NEEDLE, GOLD, RED, BLACKG, TWINE = '2f5a37', '24452c', '6a4a2c', '34231a', '4a904c', 'b8923c', 'b0262f', '18201a', '9c8660'
+PINE, PINEDK, BARK, BARKD, NEEDLE, GOLD, RED, BLACKG, TWINE = '2f5a37', '1c3323', '6a4a2c', '34231a', '2c5e36', 'a8853e', 'b0262f', '18201a', '9c8660'
 
 # effects notes for the effects session (none needed: an epic and a rare carry no idle effects)
 FX = {}
@@ -587,10 +587,8 @@ def m_gingerbread(p, n, c):
     col = c[None, :] * m[:, None]
     warm = np.clip(fbm(p * 14, 2, 3) - 0.42, 0, 1)[:, None]          # golden-baked patches, a touch lighter and warmer
     col = col * (1 + 0.35 * warm * np.array([0.5, 0.32, 0.05])[None, :])
-    dark = _sstep(0.88, 0.92, vnoise(p * 150, 4)) * _sstep(0.45, 0.65, fbm(p * 9, 2, 41))   # dark speckles (spice), in patches
-    col *= (1 - 0.45 * dark)[:, None]
-    fleck = _sstep(0.89, 0.95, vnoise(p * 210 + 7.3, 5)) * _sstep(0.35, 0.6, fbm(p * 7 + 3.1, 2, 42))   # pale flecks (sugar)
-    col = col + (np.array([0.6, 0.44, 0.27])[None, :] - col) * (0.4 * fleck)[:, None]
+    dark = _sstep(0.9, 0.935, vnoise(p * 130, 4)) * _sstep(0.5, 0.68, fbm(p * 9, 2, 41))   # a few dark spice flecks, in patches
+    col *= (1 - 0.4 * dark)[:, None]
     if CRUMB:
         d = np.min(np.stack([np.abs(np.hypot(p[:, 2] - z, p[:, 1] - y) - r) for z, y, r in CRUMB]), 0)
         cr = _sstep(0.0045, 0.0012, d)
@@ -599,7 +597,7 @@ def m_gingerbread(p, n, c):
     if MAN:
         zc, yc, xf = MAN
         on_ = _sstep(xf + 0.0024, xf + 0.0036, np.abs(p[:, 0])) * _sstep(0.0012, -0.0008, man_d2(man_shape(zc, yc), p[:, 2], p[:, 1]))
-        col = col * (1 - 0.3 * on_)[:, None]
+        col = col * (1 - 0.12 * on_)[:, None]
     return col
 
 
@@ -660,9 +658,19 @@ def m_wood(p, n, c):
     return col
 
 
+STEMS = None   # (N, 3) points along the garland's stems (set by the bake from g.stems): needle tips are lighter
+
+
 def m_needle(p, n, c):
-    up = _sstep(0.036, 0.062, -p[:, 0])                                 # fresh lighter tips further out
-    col = c[None, :] * (0.84 + 0.14 * up)[:, None]
+    if STEMS is not None and len(p):
+        dmin = np.empty(len(p))
+        for i0 in range(0, len(p), 4000):
+            q = p[i0:i0 + 4000]
+            dmin[i0:i0 + 4000] = np.sqrt(((q[:, None, :] - STEMS[None, :, :]) ** 2).sum(-1)).min(1)
+        up = _sstep(0.006, 0.03, dmin)                                   # fresh lighter needle tips
+    else:
+        up = _sstep(0.036, 0.062, -p[:, 0])
+    col = c[None, :] * (0.86 + 0.62 * up)[:, None]
     col = col * (1 + 0.1 * (fbm(p * 140, 2, 16) - 0.5))[:, None]
     col = col + (np.array([0.12, 0.24, 0.08])[None, :] - col) * (0.1 * up)[:, None]
     return col
@@ -681,8 +689,8 @@ def m_bark(p, n, c):
 
 def m_twine(p, n, c):
     """twisted twine: lighter and darker strands winding across it"""
-    tw = np.sin(2 * math.pi * ((p[:, 0] + p[:, 1]) * 420 + p[:, 2] * 520))
-    return c[None, :] * (1 + 0.16 * tw + 0.06 * (fbm(p * 300, 2, 24) - 0.5))[:, None]
+    tw = np.sin(2 * math.pi * ((p[:, 0] + p[:, 1]) * 150 + p[:, 2] * 190))
+    return c[None, :] * (1 + 0.22 * tw + 0.06 * (fbm(p * 300, 2, 24) - 0.5))[:, None]
 
 
 def m_plain(p, n, c):
@@ -691,7 +699,7 @@ def m_plain(p, n, c):
 
 MATERIALS = {'gingerbread': m_gingerbread, 'icing': m_icing, 'gumdrop': m_gumdrop, 'choc': m_choc, 'paint': m_paint,
              'wood': m_wood, 'needle': m_needle, 'gold': m_gold, 'plain': m_plain, 'twine': m_twine, 'bark': m_bark}
-TOAST = 0.7   # how much darker a gingerbread edge bakes (instead of the light edge line)
+TOAST = 0.82   # how much darker a gingerbread edge bakes (instead of the light edge line)
 
 
 def atlas_x(objs, organic):
@@ -843,9 +851,10 @@ def bake_xmas(g, out_dir, ao=None):
     inside, crease = M2[..., 0], M2[..., 1]
     edge = np.clip((0.86 - inside) / 0.5, 0, 1) ** 1.2
     # the material picture (linear), per slot
-    global CRUMB, MAN
+    global CRUMB, MAN, STEMS
     CRUMB = list(getattr(g, 'crumb', []))
     MAN = getattr(g, 'man', None)
+    STEMS = getattr(g, 'stems', None)
     T = A.copy()
     valid = on
     for k, sname in enumerate(slots):
@@ -867,7 +876,7 @@ def bake_xmas(g, out_dir, ao=None):
     lumA = A[..., 0] * 0.2126 + A[..., 1] * 0.7152 + A[..., 2] * 0.0722
     mult = 1 + (mult - 1) * (1 + AK.DARK_K * np.clip((0.09 - lumA) / 0.05, 0, 1) - AK.LIGHT_K * np.clip((lumA - 0.25) / 0.25, 0, 1))
     mult = np.clip(mult * AK.MEAN / max(float(mult[on].mean()), 1e-3), AK.FLOOR, 1.12)
-    tk = np.where(toast, (1 - TOAST * edge) * (1 + 0.07 * (1 - edge) * (aom > 0.92)), 1.0)
+    tk = np.where(toast, (1 - TOAST * edge) * (1 + 0.12 * (1 - edge) * (aom > 0.9)), 1.0)
     T = T * tk[..., None]
     T = np.where(toast[..., None], T * (1 - 0.35 * edge[..., None] * np.array([0.0, 0.35, 0.6])), T)
     col = AK._srgb(T * mult[..., None])
@@ -1015,12 +1024,17 @@ def bold_line(pts, rt, seed=0, blob=1.45, lumps=3):
     return [ftube(pts, rad), fball(pts[0], rt * blob * 0.8)]
 
 
-def man_shape(zc, yc):
+MAN_S, MAN_P = 1.12, 0.0075   # the gingerbread man's scale, how far he stands proud of the stock
+
+
+def man_shape(zc, yc, s=None):
     """a gingerbread man seen from the side [(kind, ...)]: a round head, a fat body, one arm waving up and one down, two
-       legs a little apart (capsules and a circle in the (z, y) plane)"""
-    return [('c', (zc, yc + 0.04), 0.021), ('s', (zc, yc + 0.012), (zc, yc - 0.05), 0.026),
-            ('s', (zc, yc + 0.004), (zc - 0.04, yc + 0.022), 0.0132), ('s', (zc, yc + 0.004), (zc + 0.035, yc - 0.012), 0.0132),
-            ('s', (zc - 0.011, yc - 0.05), (zc - 0.024, yc - 0.098), 0.0145), ('s', (zc + 0.011, yc - 0.05), (zc + 0.025, yc - 0.097), 0.0145)]
+       legs a little apart (capsules and a circle in the (z, y) plane), MAN_S times his first size"""
+    s = MAN_S if s is None else s
+    P = lambda dz, dy: (zc + s * dz, yc + s * dy)
+    return [('c', P(0, 0.04), 0.021 * s), ('s', P(0, 0.012), P(0, -0.05), 0.026 * s),
+            ('s', P(0, 0.004), P(-0.04, 0.022), 0.0132 * s), ('s', P(0, 0.004), P(0.035, -0.012), 0.0132 * s),
+            ('s', P(-0.011, -0.05), P(-0.024, -0.098), 0.0145 * s), ('s', P(0.011, -0.05), P(0.025, -0.097), 0.0145 * s)]
 
 
 def man_d2(parts, z, y):
@@ -1048,7 +1062,7 @@ def fman(zc, yc, xface, proud=0.005, rr=0.0019):
         q1 = np.abs(p[:, 0]) - (xface + proud) + rr
         return np.sqrt(np.maximum(q0, 0) ** 2 + np.maximum(q1, 0) ** 2) + np.minimum(np.maximum(q0, q1), 0) - rr
     e = xface + proud
-    return Fd(f, (-e, yc - 0.12, zc - 0.06), (e, yc + 0.07, zc + 0.06))
+    return Fd(f, (-e, yc - 0.14, zc - 0.07), (e, yc + 0.08, zc + 0.07))
 
 
 def ar_gingerbread():
@@ -1068,25 +1082,25 @@ def ar_gingerbread():
     g.slot('ginger', GINGER); g.slot('icing', ICING); g.slot('gum', GUM); g.slot('choc', CHOC); g.slot('candy', CANDY)
     g.tex = {'ginger': 'gingerbread', 'icing': 'icing', 'gum': 'gumdrop', 'choc': 'choc', 'candy': 'plain'}
     g.toast = {'ginger', 'candy'}
-    g.edge_d = 0.008
+    g.edge_d = 0.013
     g.shell = {'body_wzA__ginger', 'guard_wzA__ginger', 'stock_wzA__ginger'}   # (route S: the three big masses only)
     gunkit.use_style('C')
     SY, BY = g.spots['sight'][1], 0.015
     D, I, G = [], [], []                           # (piece, field): dough, icing, gum
     REC = ([(-0.198, 0.058, 0), (0.222, 0.058, 0), (0.222, -0.014, 0.014), (0.19, -0.042, 0), (0.02, -0.042, 0.004),
-            (0.004, -0.062, 0), (-0.158, -0.062, 0), (-0.198, -0.032, 0)], 0.034, 0.011, 0.0024)
+            (0.004, -0.062, 0), (-0.158, -0.062, 0), (-0.198, -0.032, 0)], 0.034, 0.011, 0.0036)
     COV = ([(-0.128, 0.046, 0), (0.248, 0.046, 0), (0.248, 0.092, 0), (-0.106, 0.092, 0), (-0.128, 0.072, 0)], 0.0285, 0.0095, 0.0)
     gp = raked(0.0961, -0.1014, 0.24, 0.066, -0.3, taper=0.005)
     GRP = ([(gp[0][0], gp[0][1], 0.016), (gp[1][0], gp[1][1], 0.016), (gp[2][0], gp[2][1], 0), (gp[3][0], gp[3][1], 0)], 0.027, 0.0115, 0.002)
-    HG1 = ([(-0.494, -0.043, 0), (-0.214, -0.043, 0), (-0.194, -0.03, 0), (-0.194, 0.034, 0), (-0.494, 0.034, 0)], 0.039, 0.013, 0.0024)
+    HG1 = ([(-0.494, -0.043, 0), (-0.214, -0.043, 0), (-0.194, -0.03, 0), (-0.194, 0.034, 0), (-0.494, 0.034, 0)], 0.039, 0.013, 0.0036)
     HG2 = ([(-0.47, 0.02, 0), (-0.198, 0.02, 0), (-0.198, 0.074, 0), (-0.452, 0.074, 0), (-0.47, 0.058, 0)], 0.03, 0.011, 0.0)
     GAS = ([(-0.55, -0.006, 0), (-0.486, -0.006, 0), (-0.486, 0.068, 0), (-0.536, 0.068, 0), (-0.55, 0.052, 0)], 0.024, 0.008, 0.0)
     STK = ([(0.284, -0.018, 0), (0.284, 0.078, 0.014), (0.462, 0.086, 0.016), (0.462, -0.156, 0.016), (0.394, -0.156, 0.012),
-            (0.336, -0.042, 0.03)], 0.030, 0.013, 0.0016)
+            (0.336, -0.042, 0.03)], 0.030, 0.013, 0.0026)
     # THE BITE out of the stock's top back corner: a round notch, clean tooth scallops round its rim
-    BC = (0.451, 0.075)
-    BITE = [(BC[0], BC[1], 0.02)] + [(BC[0] + 0.024 * math.cos(math.radians(a)), BC[1] + 0.024 * math.sin(math.radians(a)), r)
-                                    for a, r in ((168, 0.0122), (208, 0.0128), (249, 0.0118), (289, 0.0124))]
+    BC = (0.474, 0.094)
+    BITE = [(BC[0], BC[1], 0.034)] + [(BC[0] + 0.039 * math.cos(math.radians(a)), BC[1] + 0.039 * math.sin(math.radians(a)), r)
+                                     for a, r in ((171, 0.0158), (203, 0.0166), (236, 0.0154), (267, 0.0162))]
     g.crumb = BITE
     BITEF = U(*[fcone((-0.06, y, z), (0.06, y, z), r, r) for z, y, r in BITE], k=0.0)
 
@@ -1104,11 +1118,11 @@ def ar_gingerbread():
     D.append(('guard_wzA__ginger', slab(GAS)))
     D.append(('stock_wzA__ginger', fcone((0, 0.03, 0.212), (0, 0.03, 0.3), 0.025, 0.025)))
     D.append(('stock_wzA__ginger', slab(STK)))
-    MZ, MY = 0.398, 0.0095                           # the gingerbread man filling the stock's sides
+    MZ, MY = 0.398, 0.0035                           # the gingerbread man filling the stock's sides
     xface = STK[1] + STK[3]
-    D.append(('stock_wzA__ginger', fman(MZ, MY, xface)))
+    D.append(('stock_wzA__ginger', fman(MZ, MY, xface, proud=MAN_P)))
     g.man = (MZ, MY, xface)
-    mould(g, [(0, 0.004, D), (0.0022, 0.0, [('stock_wzA__ginger', BITEF)], 'carve')], h=0.0014, tris=3640, name='ar_dough')
+    mould(g, [(0, 0.004, D), (0.0022, 0.0, [('stock_wzA__ginger', BITEF)], 'carve')], h=0.0014, tris=3970, name='ar_dough')
     DOUGH = carve(U(*[fd for _, fd in D], k=0.004), BITEF, 0.0022)
     if os.environ.get('XMAS_DOUGH_ONLY'): return g    # (a debug hook: the dough skin alone, not finished)
 
@@ -1124,12 +1138,14 @@ def ar_gingerbread():
             return y - p[:, 1]
         return f
     cov_corners, cov_hx, cov_r, _ = COV
-    COV_L = [(-0.052, 0.022, 0.0105, 0.021), (0.136, 0.018, 0.0095, 0.01)]    # (z, depth on the cover, width, run on below)
-    COV_R = [(0.05, 0.02, 0.01, 0.014)]
+    COV_L = [(-0.104, 0.021, 0.0105, 0.001), (0.13, 0.017, 0.0095, 0.001)]   # (z, depth on the cover, width, run on below)
+    COV_R = [(-0.004, 0.02, 0.01, 0.001)]                                     # (each ends over a swag's dip, clear of it)
     edge = lambda z: 0.0836 + 0.0022 * np.sin(np.asarray(z) * 41 + 0.6) + 0.0012 * np.sin(np.asarray(z) * 97 + 2.0)
     cov_coat = clip(fslab(body_poly(cov_corners), cov_hx + FL, cov_r + FL, grow=FL), drips(edge, COV_L, COV_R))
     crown = clip(fcone((0, 0.0828, -0.118), (0, 0.0828, 0.246), 0.0162, 0.0162), lambda p: 0.086 - p[:, 1])
-    coat = U(cov_coat, crown, k=0.006)
+    coat0 = U(cov_coat, crown, k=0.006)
+    tongue = lambda p: p[:, 2] - (0.188 + 0.017 * (1 - np.clip(p[:, 0] / 0.034, -1, 1) ** 2))
+    coat = Fd(lambda p: -S.smin(-coat0(p), -tongue(p), 0.004), coat0.lo, coat0.hi)
     spread = Fd(lambda p: coat(p) - 0.0013 * (0.6 * np.sin(p[:, 2] * 52 + 2.2 * np.sin(p[:, 0] * 70 + 0.4))
                                               + 0.4 * np.sin(p[:, 2] * 21 + 1.3)), coat.lo - 0.002, coat.hi + 0.002)
     I.append(('body_wzN__icing', spread))
@@ -1139,8 +1155,8 @@ def ar_gingerbread():
             xc, xm, xr = side * (cov_hx + FL - 0.0008), side * 0.0335, side * (REC[1] + REC[3] + 0.0018)
             pts = [(xc, y0 + 0.007, zc), (xc, 0.0628, zc + 0.0006), (xm, 0.0566, zc + 0.0012), (xr, 0.0505, zc + 0.0018),
                    (xr, 0.049 - run, zc + 0.0024)]
-            I.append(('body_wzN__icing', ftube(pts, [0.0058, 0.0047, 0.0043, 0.0041, 0.0045])))
-            I.append(('body_wzN__icing', fball((xr + side * 0.0006, 0.049 - run - 0.0014, zc + 0.0024), 0.0074)))
+            I.append(('body_wzN__icing', ftube(pts, [0.0068, 0.006, 0.0056, 0.0058, 0.0064])))
+            I.append(('body_wzN__icing', fball((xr + side * 0.0008, 0.049 - run - 0.002, zc + 0.0024), 0.0082)))
     # a scalloped eave piped along the receiver's flank, both sides: three swags, a blob at each cusp
     for side in (-1, 1):
         xs = side * (REC[1] + REC[3] + 0.0004)
@@ -1163,16 +1179,18 @@ def ar_gingerbread():
     I.append(('body_wzN__icing', clip(fslab(gpoly, GRP[1] + GRP[3] + FL, GRP[2] + FL, grow=0.0058), gripcut)))
     # the gingerbread man's icing: two eyes, a smile, three buttons (both sides)
     for side in (-1, 1):
-        xm = side * (xface + 0.005 + 0.0003)
+        xm = side * (xface + MAN_P + 0.0003)
+        Sm = MAN_S
         for dz in (-0.0072, 0.0072):
-            I.append(('stock_wzN__icing', fball((xm, MY + 0.045, MZ + dz), 0.0034)))
-        smile = [(xm, MY + 0.034 - 0.0045 * math.sin(math.pi * t), MZ - 0.0078 + 0.0156 * t) for t in np.linspace(0, 1, 9)]
-        I.append(('stock_wzN__icing', ftube(smile, 0.0023)))
-        for dy, r_ in ((0.006, 0.0044), (-0.017, 0.0047), (-0.04, 0.0042)):
-            I.append(('stock_wzN__icing', fball((xm, MY + dy, MZ), r_)))
+            I.append(('stock_wzN__icing', fball((xm, MY + 0.045 * Sm, MZ + dz * Sm), 0.0036)))
+        smile = [(xm, MY + Sm * (0.034 - 0.0045 * math.sin(math.pi * t)), MZ + Sm * (-0.0078 + 0.0156 * t)) for t in np.linspace(0, 1, 9)]
+        I.append(('stock_wzN__icing', ftube(smile, 0.0024)))
+        for dy, r_ in ((0.006, 0.0046), (-0.017, 0.0049), (-0.04, 0.0044)):
+            I.append(('stock_wzN__icing', fball((xm, MY + dy * Sm, MZ), r_)))
         # icing cuffs across his wrists and ankles (a short zigzag each)
-        for (za, ya), (zb, yb) in (((MZ - 0.04, MY + 0.022), (MZ, MY + 0.004)), ((MZ + 0.035, MY - 0.012), (MZ, MY + 0.004)),
-                                   ((MZ - 0.024, MY - 0.098), (MZ - 0.011, MY - 0.05)), ((MZ + 0.025, MY - 0.097), (MZ + 0.011, MY - 0.05))):
+        for (za, ya), (zb, yb) in (((MZ - 0.04 * Sm, MY + 0.022 * Sm), (MZ, MY + 0.004 * Sm)), ((MZ + 0.035 * Sm, MY - 0.012 * Sm), (MZ, MY + 0.004 * Sm)),
+                                   ((MZ - 0.024 * Sm, MY - 0.098 * Sm), (MZ - 0.011 * Sm, MY - 0.05 * Sm)),
+                                   ((MZ + 0.025 * Sm, MY - 0.097 * Sm), (MZ + 0.011 * Sm, MY - 0.05 * Sm))):
             dz, dy = zb - za, yb - ya; Ln = math.hypot(dz, dy); dz, dy = dz / Ln, dy / Ln
             cz, cy = za + dz * 0.0095, ya + dy * 0.0095
             zig = [(xm, cy + dz * w + dy * (0.0028 if k % 2 else -0.0028), cz - dy * w + dz * (0.0028 if k % 2 else -0.0028))
@@ -1185,11 +1203,10 @@ def ar_gingerbread():
         if ring: I.append((piece_i, rg))
     for side in (-1, 1):
         xg = side * (HG1[1] + HG1[3])
-        for z, y, rb in ((-0.462, 0.009, 0.0205), (-0.352, -0.014, 0.0168)):
-            drop_on('guard_wzN__gum', 'guard_wzN__icing', (xg, y, z), (side, 0, 0), rb, rb * 0.95)
-    for z, rb in ((-0.045, 0.0152), (0.105, 0.0146)):
-        drop_on('body_wzN__gum', 'body_wzN__icing', (0, 0.0978, z), (0, 1, 0), rb, rb * 0.86, ring=False)
-    BUDGET = {'body_wzN__icing': 1440, 'guard_wzN__icing': 420, 'stock_wzN__icing': 620, 'body_wzN__gum': 240, 'guard_wzN__gum': 420}
+        drop_on('guard_wzN__gum', 'guard_wzN__icing', (xg, -0.002, -0.41 - 0.02 * side), (side, 0.18, 0.08 * side), 0.028, 0.03, ring=False)
+    for z, rb, h, n in ((0.03, 0.0225, 0.026, (0.12, 1, -0.06)), (-0.07, 0.0165, 0.018, (-0.1, 1, 0.08))):
+        drop_on('body_wzN__gum', 'body_wzN__icing', (0, 0.0972, z), n, rb, h, ring=False)
+    BUDGET = {'body_wzN__icing': 1440, 'stock_wzN__icing': 640, 'body_wzN__gum': 330, 'guard_wzN__gum': 420}
     for piece in BUDGET:
         parts = [fd for pc, fd in I + G if pc == piece]
         fld = U(*parts, k=0.0014)
@@ -1219,7 +1236,7 @@ def ar_gingerbread():
     mould(g, [(0, 0, [('barrel_wzN__icing', dip)])], h=0.0011, tris=380, name='ar_brake_icing')
     # ---- the sights (the live rifle's sight line): a small ring of red hard candy on a gingerbread stem at the back,
     # the gingerbread hooded post with an icing dot at the front; a gingerbread trigger
-    SG.rifle_rear(g, 'sight_wzN__candy', 0.234, SY, 0.098, w=0.026, stem_z=(0.2288, 0.2392), stem_piece='sight_wzN__ginger', sides=24)
+    SG.rifle_rear(g, 'sight_wzN__candy', 0.234, SY, 0.0922, w=0.026, stem_z=(0.2288, 0.2392), stem_piece='sight_wzN__ginger', sides=24)
     SG.rifle_front(g, 'sight_wzN__ginger', -0.515, SY, 0.066, w=0.032, dot_piece='dot_wzN__icing')
     g.put('body_wzN__ginger', curve_slab(outline([(0.026, -0.03, 'c'), (0.043, -0.03, 'c'), (0.041, -0.06, 's'), (0.037, -0.084, 0.006),
                                                   (0.027, -0.072, 0.004), (0.03, -0.055, 's')]), 0.012, 0.0025, res=2))
@@ -1270,8 +1287,9 @@ def garland_path(z):
 # 0 out to the left, negative down the left flank), how far it leans out of the bough's line (degrees)). Three flat fir
 # sprays draping forward and down the flank, a little out to the left; the middle one carries the bauble; the lashings
 # (z -0.054, -0.1625) bind the middle and front sprigs' feet
-SPRIGS = [(0.0, 0.08, 12, 20), (0.5, 0.1, -58, 30), (0.955, 0.07, -20, 22)]
-BAUBLE_SPRIG = 1
+SPRIGS = [(0.0, 0.08, 2, 20), (0.5, 0.104, -58, 30), (0.955, 0.066, -20, 22)]
+SPRAY_LOOK = [(0.0078, 0.86, 0.68), (0.0066, 1.08, 0.8), (0.0072, 0.94, 0.76)]   # (needle spacing, needle length, upper row)
+BAUBLE_SPRIG = 0
 SPRAY_N = np.array([-1.0, 0.3, 0.0]) / math.hypot(1.0, 0.3)   # the way a spray's flat face looks: out left, a touch up
 
 
@@ -1327,19 +1345,35 @@ def garland_field(seed=5):
         st = np.array(sprig_stem(i))
         L = SPRIGS[i][1]
         bark.append(('sprig_wzN__barkd', ftube(st, np.linspace(0.0052, 0.0028, len(st)))))
-        n_st = max(6, int(L / 0.0068))
+        sp, lk, up = SPRAY_LOOK[i]
+        n_st = max(6, int(L / sp))
         for k in range(n_st):
             t = 0.16 + 0.76 * k / (n_st - 1)
             j = min(int(t * 6), 5)
             c = st[j] + (st[j + 1] - st[j]) * (t * 6 - j)
             d = st[j + 1] - st[j]; d /= np.linalg.norm(d)
             W, Nn = _spray_axes(d)
-            ln0 = 0.045 - 0.021 * t
-            for s_, sc in ((1, 0.78), (-1, 1.0)):
-                cc = c + d * (0.0034 if (k % 2) == (s_ > 0) else 0.0)
-                nd = W * s_ * 0.8 + d * 0.56 + Nn * 0.16; nd /= np.linalg.norm(nd)
-                needles.append(('sprig_wzN__needle', _needle(cc, nd, ln0 * sc * rng.uniform(0.9, 1.1), d,
-                                                             wa=0.0036, wb=0.0016, thick=0.0032)))
+            ln0 = (0.045 - 0.023 * t) * lk
+            for s_, sc in ((1, up), (-1, 1.0)):
+                cc = c + d * (0.5 * sp if (k % 2) == (s_ > 0) else 0.0)
+                fan = 0.16 + (0.12 if (k + (s_ > 0)) % 3 == 0 else 0.0)        # (a few lift off the spray's plane)
+                nd = W * s_ * 0.8 + d * (0.5 + 0.12 * t) + Nn * fan; nd /= np.linalg.norm(nd)
+                needles.append(('sprig_wzN__needle', _needle(cc, nd, ln0 * sc * rng.uniform(0.88, 1.12), d,
+                                                             wa=0.0038 * (1.06 - 0.2 * t), wb=0.0016, thick=0.0033)))
+        if i == 1:      # the middle spray's side shoot, off its lower side
+            a0 = st[2]; d0 = st[3] - st[2]; d0 /= np.linalg.norm(d0)
+            W0, N0 = _spray_axes(d0)
+            ds = d0 * 0.72 - W0 * 0.69; ds /= np.linalg.norm(ds)
+            sst = [a0 + ds * 0.042 * q for q in np.linspace(0, 1, 5)]
+            bark.append(('sprig_wzN__barkd', ftube(sst, np.linspace(0.0034, 0.0022, 5))))
+            Ws, Ns = _spray_axes(ds)
+            for k in range(6):
+                t = 0.2 + 0.7 * k / 5
+                c = a0 + ds * 0.042 * t
+                for s_, sc in ((1, 0.8), (-1, 1.0)):
+                    nd = Ws * s_ * 0.8 + ds * 0.6 + Ns * 0.18; nd /= np.linalg.norm(nd)
+                    needles.append(('sprig_wzN__needle', _needle(c + ds * (0.003 if (k % 2) == (s_ > 0) else 0.0), nd,
+                                                                 (0.027 - 0.012 * t) * sc, ds, wa=0.0034, wb=0.0015, thick=0.0031)))
         d = st[-1] - st[-2]; d /= np.linalg.norm(d)
         W, Nn = _spray_axes(d)
         for a_, ln in ((-0.45, 0.018), (0.0, 0.023), (0.45, 0.019)):
@@ -1359,12 +1393,15 @@ def twine(z, r=0.0058):
        returns [field]"""
     b = garland_path(z); rb = bough_r(z)
     sec = [(-0.0318, -0.036, 's'), (-0.0302, b[1] - rb - 0.0064, 's'), (b[0] - rb - 0.0042, b[1] - 0.001, 's'),
-           (b[0] + 0.0008, b[1] + rb + 0.0046, 's'), (-0.0262, 0.044, 's'), (-0.0176, 0.0505, 's'), (0.0, 0.0505, 's'),
-           (0.0176, 0.0505, 's'), (0.0272, 0.041, 's'), (0.0318, -0.036, 's'), (0.0, -0.0386, 's')]
+           (b[0] + 0.0008, b[1] + rb + 0.0046, 's'), (-0.0262, 0.0418, 's'), (-0.0212, 0.0452, 's'), (-0.0172, 0.0508, 's'),
+           (-0.009, 0.0522, 's'), (0.009, 0.0522, 's'), (0.0172, 0.0508, 's'), (0.0212, 0.0452, 's'), (0.0268, 0.04, 's'),
+           (0.0318, -0.036, 's'), (0.0, -0.0386, 's')]
     loop = AK.outline(sec, 0.003)
     pts = [(x, y, z) for x, y in loop] + [(loop[0][0], loop[0][1], z)]
     k = np.array([b[0] - rb - 0.0052, b[1] - 0.0058, z])
-    return [ftube(pts, r), fellip(k, (0.0072, 0.0082, 0.0078)), fellip(k + np.array([-0.002, -0.0095, 0.002]), (0.005, 0.0072, 0.005))]
+    return [ftube(pts, r), fellip(k, (0.0072, 0.0082, 0.0078)),
+            ftube([k, k + np.array([-0.003, -0.009, 0.0035]), k + np.array([-0.004, -0.017, 0.006])], [0.0042, 0.0036, 0.0028]),
+            ftube([k, k + np.array([-0.0025, -0.008, -0.004]), k + np.array([-0.0035, -0.0135, -0.0075])], [0.0042, 0.0034, 0.0026])]
 
 
 def wedge(profile, w, wtop, z0, z1, bev, y0=None, y1=None, cutters=()):
@@ -1473,6 +1510,14 @@ def smg_evergreen():
     # THE GARLAND (node sprig): the bough and the sprigs' stems in bark, the needles one skin of their own (their feet
     # sunk in the stems: no long paint seam to hold through the decimate), two twine lashings with knots
     needles, bark = garland_field()
+    sp_ = [garland_path(z) for z in np.linspace(GARLAND_Z[0], GARLAND_Z[1], 60)]
+    for i_ in range(len(SPRIGS)):
+        st_ = sprig_stem(i_)
+        sp_ += [st_[j] + (st_[j + 1] - st_[j]) * u for j in range(6) for u in np.linspace(0, 1, 5, endpoint=False)]
+    a0 = sprig_stem(1)[2]; d0 = sprig_stem(1)[3] - a0; d0 /= np.linalg.norm(d0)
+    W0, _ = _spray_axes(d0); ds = d0 * 0.72 - W0 * 0.69; ds /= np.linalg.norm(ds)
+    sp_ += [a0 + ds * 0.042 * q for q in np.linspace(0, 1, 9)]
+    g.stems = np.array(sp_)
     mould(g, [(0, 0.0016, bark)], h=0.0009, tris=420, name='smg_bark')
     mould(g, [(0, 0.0011, needles)], h=0.0008, tris=2700, name='smg_needles')
     mould(g, [(0, 0.0014, [('sprig_wzN__twine', f_) for z_ in (-0.054, -0.1625) for f_ in twine(z_)])], h=0.0008, tris=460,
@@ -1483,7 +1528,7 @@ def smg_evergreen():
         return [frcyl((x, ytop - h, z), (x, ytop, z), R, 0.0016, flutes=10, fdepth=0.0009),
                 ftorus((x, ytop - h + 0.0006, z), (0, 1, 0), R - 0.0002, 0.0016)]
     st = sprig_stem(BAUBLE_SPRIG)
-    c = st[0] + (st[-1] - st[0]) * 0.8
+    c = st[0] + (st[-1] - st[0]) * 0.88
     d = st[-1] - st[0]; d[1] = 0.0; d /= np.linalg.norm(d)
     lc = c - np.array([0, 0.0042, 0])
     ytop = lc[1] - 0.0062 + 0.0012
