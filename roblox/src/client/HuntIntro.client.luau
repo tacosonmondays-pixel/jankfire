@@ -245,6 +245,15 @@ local function play(a: any)
 	local hy = if head then head.Position.Y - SET_AT.Y else rootH + 1.6
 	local animator = bh:FindFirstChildOfClass("Animator") or Instance.new("Animator", bh)
 	local ids = HC.INTRO.anims[rig]
+	-- (4 Dec, the film check of the 3 Dec Mixamo takes) the workspace attribute HuntIntroTry names a set in
+	-- HC.INTRO.anims played in place of the live one; a clip it leaves out stays the live one
+	local tryName = workspace:GetAttribute("HuntIntroTry")
+	local trySet = if type(tryName) == "string" and HC.INTRO.anims[tryName] then HC.INTRO.anims[tryName][rig] else nil
+	if trySet then
+		local merged = table.clone(ids)
+		for k, v in trySet do merged[k] = v end
+		ids = merged
+	end
 	local function track(onto: Animator, id: number?, prio: Enum.AnimationPriority): AnimationTrack?
 		if not id then return nil end
 		local an = Instance.new("Animation")
@@ -869,7 +878,7 @@ local function play(a: any)
 			local CA = HC.INTRO.calm or { idle = 0.3, look = 1.2 }
 			local rest = track(r.realAnimator, HC.ANIMS[rig] and HC.ANIMS[rig].idle, Enum.AnimationPriority.Action)
 			if rest then rest.Looped = true; rest:Play(1.6, 1, CA.idle); table.insert(r.realTracks, rest) end
-			local la = HC.INTRO.lookAround and HC.INTRO.lookAround[rig]
+			local la = (trySet and trySet.around) or (HC.INTRO.lookAround and HC.INTRO.lookAround[rig])
 			local lk = track(r.realAnimator, la, Enum.AnimationPriority.Action2)
 			if lk then lk.Looped = false; lk:Play(1.0, 1, CA.look); table.insert(r.realTracks, lk); r.lookTrack = lk end
 		end

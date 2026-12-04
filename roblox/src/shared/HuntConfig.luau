@@ -384,6 +384,11 @@ H.INTRO = {
 		-- (3 Dec: the owner's Mixamo batch 01-05b, uploaded whole, NOT yet in the film: windows picked at the film check)
 		next = { R15 = { agitated = 91483312064385, twitch = 119561163849773, scream = 125940993156967, lookUp = 100688453948589, lookDown = 131066262693752, lookAround = 138719450088564 },
 			R6 = { agitated = 77768541498526, twitch = 136807162244015, scream = 133515921938723, lookUp = 117955364402044, lookDown = 100199707587703, lookAround = 105715442709535 } },
+		-- (4 Dec, the film check: the takes on the film's beats while the workspace attribute HuntIntroTry = "try": build =
+		-- 01 agitated, behind = 02 twitch, dutch = 03 scream, snap = 04 looking up cut to its face-up rise (0.5-2.3 s,
+		-- hunt_intro_lookup_r15 / _top_r15 with the arms free), look down = 05, look round = 05b; R6 keeps the live set)
+		try = { R15 = { crazy = 91483312064385, nod = 119561163849773, shake = 125940993156967, snap = 84218740675851, snapTop = 91223004423691,
+			look = 131066262693752, around = 138719450088564 } },
 	},
 	static = { 72310839769760, 86008837872701, 122572333792473, 98994588240705 }, -- (B's screen: soft grey noise, nothing readable)
 	-- recordings only, no voices. the owner's order (27 Nov): the room's hum (PC fans, a fridge), a heartbeat getting
