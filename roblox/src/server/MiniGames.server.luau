@@ -40,7 +40,7 @@ local GAMES = {
 	golf = require(script.Parent:WaitForChild("MiniGolf")) :: any,
 }
 
-export type Table = { id: string, kind: string, model: Model, cf: CFrame, seats: { [string]: Seat }, who: { [string]: any }, prompts: { [string]: ProximityPrompt }, bots: { [string]: Model }, g: any, door: Vector3? }
+export type Table = { id: string, kind: string, model: Model, cf: CFrame, seats: { [string]: Seat }, who: { [string]: any }, prompts: { [string]: ProximityPrompt }, bots: { [string]: Model }, g: any, door: Vector3?, course: string?, L: any? }
 local tables: { [string]: Table } = {}
 local inGame: { [Player]: { t: Table, side: string } } = {}
 
@@ -114,7 +114,7 @@ local FACE = { A = CFrame.identity, B = CFrame.Angles(0, math.pi, 0) } -- (A fac
 
 local folder: Folder
 -- (parent: the hub's own MiniGames folder, else the first hub's; suffix: "_<hub>" for a hub's markers that name it)
-local function newTable(kind: string, cf: CFrame, n: number, parent: Instance?, suffix: string?): Table?
+local function newTable(kind: string, cf: CFrame, n: number, parent: Instance?, suffix: string?, course: string?): Table?
 	local id = kind .. n .. (suffix or "")
 	local model = Instance.new("Model")
 	model.Name = "Mini_" .. id
@@ -122,7 +122,7 @@ local function newTable(kind: string, cf: CFrame, n: number, parent: Instance?, 
 	model:SetAttribute("Id", id)
 	local root = part(model, "Root", cf, Vector3.new(1, 1, 1))
 	model.PrimaryPart = root
-	local T: Table = { id = id, kind = kind, model = model, cf = cf, seats = {}, who = {}, prompts = {}, bots = {}, g = {} }
+	local T: Table = { id = id, kind = kind, model = model, cf = cf, seats = {}, who = {}, prompts = {}, bots = {}, g = {}, course = course }
 	local L = MG.L[kind]
 	local seatY = MG.SEAT_TOP - 0.1 - MG.SEAT_SINK
 	if kind == "arm" then
@@ -439,7 +439,7 @@ function ctx.join(p: Player, T: Table, side: string)
 	if inGame[p] or not allowed(p) then return end
 	local ch, hum, root = bodyOf(p)
 	if not ch or not hum or not root then return end
-	if (root.Position - T.cf.Position).Magnitude > (if T.kind == "golf" then 60 else 16) then return end
+	if (root.Position - T.cf.Position).Magnitude > (if T.kind == "golf" then (if T.L and T.L.wing then 110 else 60) else 16) then return end
 	-- (one prompt for several places, golf's: the game picks the first free one, none while a round's on)
 	if side == "*" then
 		local pick = GAMES[T.kind].pickSide and GAMES[T.kind].pickSide(T)
@@ -588,7 +588,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		elseif g.t.kind == "golf" then
 			-- (the course: anywhere on or by it)
 			local l = g.t.cf:PointToObjectSpace(root.Position)
-			local sz = MG.L.golf.size
+			local sz = (g.t.L and g.t.L.size) or MG.L.golf.size
 			if math.abs(l.X) > sz.X / 2 + 10 or math.abs(l.Z) > sz.Y / 2 + 10 or l.Y < -6 or l.Y > 20 then ctx.leave(p, "away") end
 		elseif (root.Position - g.t.cf.Position).Magnitude > 14 then ctx.leave(p, "away") end
 	end
@@ -611,7 +611,7 @@ local built: { [Instance]: boolean } = {}
 local folders: { [Instance]: Folder } = {}
 local mapRef: Instance? = nil
 local counts: { [string]: number } = {}
-type Spot = { kind: string, cf: CFrame, half: number?, ring: number?, hub: string?, door: Vector3?, holder: Instance }
+type Spot = { kind: string, cf: CFrame, half: number?, ring: number?, hub: string?, door: Vector3?, holder: Instance, course: string? }
 -- where a marker's tables live: its hub folder (the ancestor right under Map.Hub) when it names a hub, else Map.Hub
 -- itself; a marker outside Map.Hub: its ancestor right under Map
 local function hubOf(s: Instance): Instance
@@ -651,9 +651,10 @@ local function spotOf(s: Instance): Spot?
 	built[s] = true
 	local hub = s:GetAttribute("Hub")
 	local door = s:GetAttribute("Door")
+	local course = s:GetAttribute("Course") -- (golf: "wing" builds THE GRAND's nine-hole course, MiniGolfWing)
 	return { kind = kind, cf = s.CFrame, half = s:GetAttribute("Half"), ring = s:GetAttribute("Ring"),
 		hub = if type(hub) == "string" and hub ~= "" then hub else nil, door = if typeof(door) == "Vector3" then door else nil,
-		holder = hubOf(s) }
+		holder = hubOf(s), course = if type(course) == "string" and course ~= "" then course else nil }
 end
 local function buildSpots(spots: { Spot })
 	table.sort(spots, function(a, b) return a.cf.X + a.cf.Z * 0.001 < b.cf.X + b.cf.Z * 0.001 end)
@@ -664,7 +665,7 @@ local function buildSpots(spots: { Spot })
 		local num = if type(s.ring) == "number" then s.ring else counts[key]
 		local suffix = if s.hub then "_" .. string.lower((string.gsub(s.hub :: string, "%W", ""))) else ""
 		if tables[s.kind .. num .. suffix] then warn("[MiniGames] two markers for " .. s.kind .. num .. suffix .. ": the second is skipped"); continue end
-		local ok, err = pcall(newTable, s.kind, CFrame.new(s.cf.Position) * s.cf.Rotation, num, folderFor(s.holder), suffix)
+		local ok, err = pcall(newTable, s.kind, CFrame.new(s.cf.Position) * s.cf.Rotation, num, folderFor(s.holder), suffix, s.course)
 		-- (a ring's size: its marker's Half, the mat's middle to inside its ropes; MiniBox and MiniBoxUI fence to it)
 		if ok and err and type(s.half) == "number" then (err :: any).model:SetAttribute("Half", s.half) end
 		-- (20 Nov, THE CYLINDER: a golf room the course fills wall to wall, its one door at the side. the marker's Door,
@@ -791,7 +792,11 @@ if RunService:IsStudio() then
 				-- (held still by the first tee; its shot puts it by its dummy, like a golfer)
 				local rr = rig:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if rr then rr.Anchored = true end
-				rig:PivotTo(T.cf * CFrame.new(MG.L.golf.cols[1] + 4, MG.L.golf.H + 3, MG.L.golf.rows[1] + 17))
+				if T.L and T.L.wing then
+					rig:PivotTo(T.cf * CFrame.new(-50, 3, 4)) -- (the wing: in the clubhouse)
+				else
+					rig:PivotTo(T.cf * CFrame.new(MG.L.golf.cols[1] + 4, MG.L.golf.H + 3, MG.L.golf.rows[1] + 17))
+				end
 			end
 			T.who[b] = fake
 			ctx.refresh(T)
@@ -846,9 +851,10 @@ if RunService:IsStudio() then
 			for id, T in tables do table.insert(out, id .. " " .. tostring(T.cf.Position)) end
 			return table.concat(out, "\n")
 		elseif what == "place" then
-			-- (a game built at any CFrame for a test, before the hub has a marker for it: ("place", kind, cf); n 9)
+			-- (a game built at any CFrame for a test, before the hub has a marker for it: ("place", kind, cf, course?); n 9.
+			-- golf with course "wing": THE GRAND's nine-hole course, e.g. at a staging copy of the wing's room)
 			if typeof(b) ~= "CFrame" or not MG.L[a] then return "no" end
-			local ok, T = pcall(newTable, a, b, 9)
+			local ok, T = pcall(newTable, a, b, 9, nil, nil, if type(c) == "string" then c else nil)
 			return if ok and T then T.id else "failed " .. tostring(T)
 		end
 		return "?"

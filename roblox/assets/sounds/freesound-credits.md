@@ -42,3 +42,6 @@
 - 478238: "Planks Clattering" by Fission9, https://freesound.org/people/Fission9/sounds/478238/ (CC0): zm_planks (0.06-1.70 s), a plank falling in the intro, 27 Nov 2026
 - 213181: "Human Heartbeat (60 BPM)" by FenrirFangs, https://freesound.org/people/FenrirFangs/sounds/213181/ (CC0): zm_heart (one beat, 1.00-1.85 s; uploaded 105380785242792), ZOMBIES' heartbeat under 30% HP, 27 Nov 2026
 - 221650: "Footstep Drag Indoors .wav" by abbahoot, https://freesound.org/people/abbahoot/sounds/221650/ (CC0): zm_step (0.6-8.6 s, four drags as regions; uploaded 82254078949851), ZOMBIES' zombie shuffle, 27 Nov 2026
+- 512505: "Minigolf putt, right into the hole!" by pfranzen, https://freesound.org/people/pfranzen/sounds/512505/ (CC0): golf_cup (0.88-2.53 s), SLAP GOLF's cup in THE GRAND's wing, 3 Dec 2026
+- 735062: "Fast Warp In" by GammaGool, https://freesound.org/people/GammaGool/sounds/735062/ (CC0): golf_tp, the wing's teleport gates, 3 Dec 2026
+- 843295: "Air Return Vent (loop)" by NickTayloe, https://freesound.org/people/NickTayloe/sounds/843295/ (CC0): golf_fan (0.5-6.1 s, crossfaded into a loop), the wing's vents, 3 Dec 2026

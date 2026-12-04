@@ -4275,6 +4275,33 @@
     ],
     "L": -16
    }
+  ],
+  "golf_cup": [
+   {
+    "id": 79710434336505,
+    "title": "\"Minigolf putt, right into the hole!\" by pfranzen (512505), 0.88-2.53 s",
+    "source": "Freesound, CC0",
+    "region": null,
+    "L": null
+   }
+  ],
+  "golf_tp": [
+   {
+    "id": 109780279093404,
+    "title": "\"Fast Warp In\" by GammaGool (735062)",
+    "source": "Freesound, CC0",
+    "region": null,
+    "L": null
+   }
+  ],
+  "golf_fan": [
+   {
+    "id": 90617606831514,
+    "title": "\"Air Return Vent (loop)\" by NickTayloe (843295), 0.5-6.1 s crossfaded into a loop",
+    "source": "Freesound, CC0",
+    "region": null,
+    "L": null
+   }
   ]
  },
  "vol": {
@@ -4322,7 +4349,10 @@
   "zm_heli": 0.9,
   "zm_wind": 0.32,
   "zm_board": 1,
-  "zm_planks": 0.7
+  "zm_planks": 0.7,
+  "golf_cup": 0.6,
+  "golf_tp": 0.5,
+  "golf_fan": 0.3
  },
  "targets": {
   "skin_ar_seraph_fire": -28,
@@ -4541,7 +4571,10 @@
   "zm_bomb_wind": -27,
   "zm_bomb": -20,
   "zm_charge_wind": -20,
-  "zm_charge": -22
+  "zm_charge": -22,
+  "golf_cup": -24,
+  "golf_tp": -26,
+  "golf_fan": -32
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,
@@ -4664,7 +4697,8 @@
   "rig_charge": true,
   "zm_heli": true,
   "zm_wind": true,
-  "zm_tubehum": true
+  "zm_tubehum": true,
+  "golf_fan": true
  },
  "roll": {
   "gun_water": [
@@ -4786,6 +4820,10 @@
   "zm_relay": [
    10,
    120
+  ],
+  "golf_fan": [
+   8,
+   70
   ]
  }
 }

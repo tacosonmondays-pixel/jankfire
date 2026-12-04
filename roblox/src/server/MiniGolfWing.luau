@@ -1,0 +1,732 @@
+--!strict
+-- SLAP GOLF's nine-hole course in THE GRAND's golf wing (3 Dec 2026, the owner: "Can the mini golf mode room be a lot
+-- larger with an actual course mini game in mind? Maybe teleporters strong vent gusts etc? So it's like a fun and
+-- challenging thing"). Every number is in shared/GolfCourse.luau (made from tools/roblox/golf_course.json; the plan
+-- sheet is drawn from the same file). MiniGolf runs the round (turns, cards, the dummies) and asks this module about
+-- the course: build it, where a hole's tee and cup are, the ground under a point, which way to aim, the hazards each
+-- step, and whether a flying dummy is in the cup, out, or still going.
+-- the course is built at run time in the golf marker's frame (x east, z north, y up from the hall's floor), into the
+-- table's own model (so it shows and hides with the hub). the room round it (walls, roof, the gallery's slab, the
+-- clubhouse) is the hub builder's (studio-tools/HubGolfWing.luau), from the same data.
+-- hazards act on the whole dummy (every part's velocity, on the server, which owns the dummies), and only while a round
+-- runs: the bars and gates move on the server's clock (so a rhythm can be learnt), the belts carry, the vents lift,
+-- the sand drags, the bumpers kick, the gates teleport with the speed kept. a dummy in water or out of a hole's bounds
+-- goes back to where it was hit from, +1 (MiniGolf.finishShot "oob").
+local Wing = {}
+
+-- ------------------------------------------------------------------ the look: a quiet base, colour only on features
+local C = {
+	lawnA = Color3.fromRGB(122, 146, 101), lawnB = Color3.fromRGB(112, 136, 94),
+	bed = Color3.fromRGB(196, 188, 172), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 116, 80),
+	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
+	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
+	bumper = Color3.fromRGB(196, 86, 72), bumperCap = Color3.fromRGB(236, 230, 218), bumperBase = Color3.fromRGB(70, 74, 82),
+	spinHub = Color3.fromRGB(70, 74, 82), spinBar = Color3.fromRGB(166, 128, 88), spinTip = Color3.fromRGB(226, 172, 72),
+	gate = Color3.fromRGB(128, 104, 140), pocket = Color3.fromRGB(176, 168, 154),
+	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(190, 220, 232), streamer = Color3.fromRGB(150, 214, 236),
+	ramp = Color3.fromRGB(132, 156, 108),
+	tee = Color3.fromRGB(86, 90, 98), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
+	flag = Color3.fromRGB(255, 196, 61), plaque = Color3.fromRGB(46, 50, 58), plaqueText = Color3.fromRGB(240, 236, 228),
+	tele = { Color3.fromRGB(150, 112, 220), Color3.fromRGB(78, 178, 168), Color3.fromRGB(222, 128, 96) },
+}
+local SP, Glass, Neon, Metal, Wood, Sand = Enum.Material.SmoothPlastic, Enum.Material.Glass, Enum.Material.Neon,
+	Enum.Material.DiamondPlate, Enum.Material.Wood, Enum.Material.Sand
+
+local RAIL_OUT = 0.55 -- (a rail's middle this far outside its lawn's edge)
+local BED_LIP = 1.2 -- (the bed this far out round a lawn's railed sides)
+
+-- ------------------------------------------------------------------ parts
+local function mk(parent: Instance, name: string, cf: CFrame, size: Vector3, color: Color3, props: { [string]: any }?): BasePart
+	local p = Instance.new("Part")
+	p.Name = name; p.Anchored = true; p.Size = size; p.CFrame = cf; p.Color = color; p.Material = SP
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = true; p.CanQuery = true; p.CanTouch = false
+	if props then for k, v in props do (p :: any)[k] = v end end
+	p.Parent = parent
+	return p
+end
+local function cyl(parent: Instance, name: string, a: Vector3, b: Vector3, r: number, color: Color3, props: { [string]: any }?): BasePart
+	local len = (b - a).Magnitude
+	local p = mk(parent, name, CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(len, r * 2, r * 2), color, props)
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+-- a standing round thing, its middle at `at` (y up)
+local function disc(parent: Instance, name: string, at: CFrame, r: number, h: number, color: Color3, props: { [string]: any }?): BasePart
+	local p = mk(parent, name, at * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(h, r * 2, r * 2), color, props)
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+local function gui(part: BasePart, face: Enum.NormalId, pps: number): SurfaceGui
+	local g = Instance.new("SurfaceGui")
+	g.Face = face; g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = pps; g.LightInfluence = 0
+	g.Parent = part
+	return g
+end
+local function label(parent: Instance, text: string, color: Color3, pos: UDim2, size: UDim2, font: Enum.Font?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1; t.Position = pos; t.Size = size; t.Text = text; t.TextScaled = true
+	t.Font = font or Enum.Font.GothamBlack; t.TextColor3 = color
+	t.Parent = parent
+	return t
+end
+
+-- rect maths: { x0, x1, z0, z1 } with x0 < x1, z0 < z1
+type Rect = { number }
+local function norm(r: { number }): Rect
+	return { math.min(r[1], r[2]), math.max(r[1], r[2]), math.min(r[3], r[4]), math.max(r[3], r[4]) }
+end
+-- a minus b: up to four rects
+local function minus(a: Rect, b: Rect): { Rect }
+	local x0, x1, z0, z1 = math.max(a[1], b[1]), math.min(a[2], b[2]), math.max(a[3], b[3]), math.min(a[4], b[4])
+	if x0 >= x1 or z0 >= z1 then return { a } end
+	local out = {}
+	if a[3] < z0 then table.insert(out, { a[1], a[2], a[3], z0 }) end
+	if z1 < a[4] then table.insert(out, { a[1], a[2], z1, a[4] }) end
+	if a[1] < x0 then table.insert(out, { a[1], x0, z0, z1 }) end
+	if x1 < a[2] then table.insert(out, { x1, a[2], z0, z1 }) end
+	return out
+end
+local function cut(pieces: { Rect }, holes: { Rect }): { Rect }
+	for _, h in holes do
+		local nxt = {}
+		for _, p in pieces do for _, q in minus(p, h) do table.insert(nxt, q) end end
+		pieces = nxt
+	end
+	return pieces
+end
+local function inRect(r: Rect, x: number, z: number, m: number?): boolean
+	local e = m or 0
+	return x >= r[1] - e and x <= r[2] + e and z >= r[3] - e and z <= r[4] + e
+end
+
+-- ------------------------------------------------------------------ building
+type Ctx = { T: any, cf: CFrame, f: Model }
+local function P(K: Ctx, x: number, y: number, z: number): Vector3 return K.cf:PointToWorldSpace(Vector3.new(x, y, z)) end
+local function at(K: Ctx, x: number, y: number, z: number): CFrame return K.cf * CFrame.new(x, y, z) end
+-- a box from local corners (x0..x1, y0..y1, z0..z1)
+local function box(K: Ctx, parent: Instance, name: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: Color3, props: { [string]: any }?): BasePart
+	return mk(parent, name, at(K, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Vector3.new(math.abs(x1 - x0), math.abs(y1 - y0), math.abs(z1 - z0)), color, props)
+end
+
+-- a lawn piece in mown stripes 3 studs wide across its longer side (the stripes' tone by where they are in the hall,
+-- so pieces side by side keep the rhythm)
+local function lawn(K: Ctx, f: Instance, r: Rect, y: number)
+	local alongX = (r[2] - r[1]) >= (r[4] - r[3])
+	local a0, a1 = if alongX then r[1] else r[3], if alongX then r[2] else r[4]
+	local s = math.floor(a0 / 3) * 3
+	while s < a1 - 0.01 do
+		local b0, b1 = math.max(a0, s), math.min(a1, s + 3)
+		if b1 - b0 > 0.02 then
+			local col = if (math.floor(s / 3) % 2 == 0) then C.lawnA else C.lawnB
+			if alongX then box(K, f, "Lawn", b0, b1, y - 0.2, y, r[3], r[4], col)
+			else box(K, f, "Lawn", r[1], r[2], y - 0.2, y, b0, b1, col) end
+		end
+		s += 3
+	end
+end
+
+-- a rail: a round wooden rod along a lawn's edge with a taller unseen box that does the bumping
+local function rail(K: Ctx, f: Instance, a: Vector3, b: Vector3, y: number)
+	if (b - a).Magnitude < 0.3 then return end
+	local A, B = P(K, a.X, y + 0.45, a.Z), P(K, b.X, y + 0.45, b.Z)
+	cyl(f, "Rail", A, B, 0.55, C.rail, { Material = Wood })
+	local mid = (A + B) / 2
+	local bx = mk(f, "RailBox", CFrame.lookAt(mid, B) * CFrame.new(0, 0.9, 0), Vector3.new(1.1, 3.2, (B - A).Magnitude + 1.1), C.rail,
+		{ Transparency = 1, CanQuery = false, CanTouch = true, CastShadow = false })
+	bx:SetAttribute("GolfRail", true)
+end
+-- the rails round a lawn rect: every side not in `open`, less the gaps along it
+local function rails(K: Ctx, f: Instance, r: Rect, y: number, open: string, gaps: { any })
+	local o = RAIL_OUT
+	local sides = {
+		s = { Vector3.new(r[1] - o, 0, r[3] - o), Vector3.new(r[2] + o, 0, r[3] - o), "x" },
+		n = { Vector3.new(r[1] - o, 0, r[4] + o), Vector3.new(r[2] + o, 0, r[4] + o), "x" },
+		w = { Vector3.new(r[1] - o, 0, r[3] - o), Vector3.new(r[1] - o, 0, r[4] + o), "z" },
+		e = { Vector3.new(r[2] + o, 0, r[3] - o), Vector3.new(r[2] + o, 0, r[4] + o), "z" },
+	}
+	for side, s in sides do
+		if string.find(open, side, 1, true) then continue end
+		local a, b = s[1] :: Vector3, s[2] :: Vector3
+		local spans = { { if s[3] == "x" then a.X else a.Z, if s[3] == "x" then b.X else b.Z } }
+		for _, gp in gaps do
+			if gp[1] ~= side then continue end
+			local nxt = {}
+			for _, sp in spans do
+				if gp[3] <= sp[1] or gp[2] >= sp[2] then table.insert(nxt, sp); continue end
+				if gp[2] > sp[1] then table.insert(nxt, { sp[1], gp[2] }) end
+				if gp[3] < sp[2] then table.insert(nxt, { gp[3], sp[2] }) end
+			end
+			spans = nxt
+		end
+		for _, sp in spans do
+			if s[3] == "x" then rail(K, f, Vector3.new(sp[1], 0, a.Z), Vector3.new(sp[2], 0, a.Z), y)
+			else rail(K, f, Vector3.new(a.X, 0, sp[1]), Vector3.new(a.X, 0, sp[2]), y) end
+		end
+	end
+end
+
+-- a wedge from local (x0..x1) across, rising from height y0 at z = zLow to y1 at z = zHigh (checked with a ray, so the
+-- wedge's own way round doesn't matter)
+local function ramp(K: Ctx, f: Instance, name: string, x0: number, x1: number, zLow: number, zHigh: number, y0: number, y1: number, color: Color3): BasePart
+	local w = Instance.new("WedgePart")
+	w.Name = name; w.Anchored = true; w.Material = SP; w.Color = color
+	w.TopSurface = Enum.SurfaceType.Smooth; w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Size = Vector3.new(math.abs(x1 - x0), y1 - y0, math.abs(zHigh - zLow))
+	local zm = (zLow + zHigh) / 2
+	w.CFrame = at(K, (x0 + x1) / 2, (y0 + y1) / 2, zm)
+	w.Parent = f
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { w }
+	local function hAt(z: number): number
+		local o = P(K, (x0 + x1) / 2, y1 + 5, z)
+		local hit = workspace:Raycast(o, Vector3.new(0, -(y1 - y0 + 10), 0), params)
+		return if hit then hit.Position.Y else -math.huge
+	end
+	local d = if zHigh > zLow then 0.3 else -0.3
+	if hAt(zHigh - d) < hAt(zLow + d) then w.CFrame *= CFrame.Angles(0, math.pi, 0) end
+	return w
+end
+
+-- the hole's tee mat (its Aim attribute: the way the hole starts), the cup and its flag, the number plaque at the tee
+local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3)
+	local t, c = h.tee, h.cup
+	local tee = disc(f, "Tee", at(K, t[1], t[2] + 0.03, t[3]), 1.8, 0.06, C.tee, { CanCollide = false, CanQuery = false })
+	tee:SetAttribute("Aim", K.cf:VectorToWorldSpace(aimDir))
+	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.rim, { CanCollide = false, CanQuery = false })
+	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
+	disc(f, "FlagPole", at(K, c[1], c[2] + 3.2, c[3]), 0.12, 6.4, C.rim, { CanCollide = false, CanQuery = false })
+	local flag = mk(f, "Flag", at(K, c[1] + 0.95, c[2] + 5.8, c[3]), Vector3.new(1.8, 1.15, 0.08), C.flag, { CanCollide = false, CanQuery = false })
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		label(gui(flag, face, 60), tostring(i), C.hole, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
+	end
+	-- the plaque: a low slate block behind the tee (the hole's number large, its par under it). hole numbers and par
+	-- only: no names on signs (the owner's rule)
+	-- (on the tee's right, past the fourth golfer's dummy, a step back: the aiming camera sees it at the frame's edge)
+	local right = aimDir:Cross(Vector3.yAxis)
+	local spot = Vector3.new(t[1], t[2], t[3]) + right * 5.4 - aimDir * 1.2
+	local pcf = K.cf * CFrame.lookAt(spot + Vector3.new(0, 1.35, 0), spot + Vector3.new(0, 1.35, 0) + aimDir)
+	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-10), 0, 0), Vector3.new(2.6, 2.2, 0.5), C.plaque, { CanCollide = false })
+	local g = gui(plaque, Enum.NormalId.Back, 50)
+	label(g, tostring(i), C.plaqueText, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.62))
+	label(g, "PAR " .. h.par, C.flag, UDim2.fromScale(0.15, 0.68), UDim2.fromScale(0.7, 0.24), Enum.Font.GothamBold)
+	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(2.2, 0.4, 0.9), C.plaque, { CanCollide = false })
+end
+
+-- the path the auto aim follows: the tee, the via points, the cup (x, z)
+local function pathOf(h: any): { Vector2 }
+	local out = { Vector2.new(h.tee[1], h.tee[3]) }
+	for _, v in h.via or {} do table.insert(out, Vector2.new(v[1], v[2])) end
+	table.insert(out, Vector2.new(h.cup[1], h.cup[3]))
+	return out
+end
+
+local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
+	local f = Instance.new("Model")
+	f.Name = "Hole" .. i
+	f.Parent = parent
+	local lawns: { { r: Rect, y: number } } = {}
+	local bounds: { { r: Rect, ymin: number, ymax: number, kind: string } } = {}
+	local cuts: { Rect } = {}
+	for _, s in h.sand or {} do table.insert(cuts, norm(s)) end
+	for _, w in h.water or {} do table.insert(cuts, norm(w)) end
+	for _, b in h.belts or {} do table.insert(cuts, norm(b)) end
+	-- the lawns: on their bed (from the floor or the gallery's slab), cut round the sand, water and belts
+	for li, l in h.lawn do
+		local r = norm(l)
+		local y = l[5] :: number
+		local open = (l[6] :: string?) or ""
+		table.insert(lawns, { r = r, y = y })
+		table.insert(bounds, { r = r, ymin = y - 2.2, ymax = y + 40, kind = "oob" })
+		local base = if y > 6 then 12 else 0
+		-- (the bed reaches out under the rails, not past an open side)
+		local bed = {
+			r[1] - (if string.find(open, "w", 1, true) then 0 else BED_LIP), r[2] + (if string.find(open, "e", 1, true) then 0 else BED_LIP),
+			r[3] - (if string.find(open, "s", 1, true) then 0 else BED_LIP), r[4] + (if string.find(open, "n", 1, true) then 0 else BED_LIP),
+		}
+		local ponds = {}
+		for _, w in h.water or {} do if w[5] > base and w[5] < y then table.insert(ponds, norm(w)) end end
+		for _, b in cut({ bed }, ponds) do
+			box(K, f, "Bed", b[1], b[2], base, y - 0.2, b[3], b[4], C.bed, { Material = Enum.Material.Concrete })
+		end
+		for _, piece in cut({ r }, cuts) do lawn(K, f, piece, y) end
+		local gaps = {}
+		for _, gp in h.gaps or {} do if gp[1] == li then table.insert(gaps, { gp[2], gp[3], gp[4] }) end end
+		-- (a slider's gate crosses the rails: leave it a slot)
+		for _, s in h.sliders or {} do
+			table.insert(gaps, { "s", s[1] - 0.9, s[1] + 0.9 }); table.insert(gaps, { "n", s[1] - 0.9, s[1] + 0.9 })
+		end
+		rails(K, f, r, y, open, gaps)
+	end
+	local y0 = lawns[1].y
+	local function yAt(x: number, z: number): number
+		for _, l in lawns do if inRect(l.r, x, z, 0.01) then return l.y end end
+		return y0
+	end
+	-- sand: a dip in the lawn
+	run.sand = run.sand or {}
+	for _, s in h.sand or {} do
+		local r = norm(s)
+		local y = yAt((r[1] + r[2]) / 2, (r[3] + r[4]) / 2)
+		box(K, f, "Sand", r[1], r[2], y - 0.6, y - 0.15, r[3], r[4], C.sand, { Material = Sand, CustomPhysicalProperties = PhysicalProperties.new(1.6, 1.1, 0, 2, 1) })
+		table.insert(run.sand, { hole = i, r = r, y = y })
+	end
+	-- water: a pond cut into the lawn, or a pool on the floor under a gap. in it: out (+1), with a splash
+	run.water = run.water or {}
+	for _, w in h.water or {} do
+		local r = norm(w)
+		local top = w[5] :: number
+		local floorY = if top < 3 then 0 else 12
+		box(K, f, "PoolFloor", r[1], r[2], floorY, floorY + 0.05, r[3], r[4], C.poolFloor, { CanCollide = true })
+		box(K, f, "Water", r[1], r[2], floorY + 0.05, top, r[3], r[4], C.water, { Material = Glass, Transparency = 0.35, CanCollide = false, CanQuery = false })
+		-- (the pool's kerb when it stands on the floor, not cut into a lawn)
+		local inLawn = false
+		for _, l in lawns do if inRect(l.r, (r[1] + r[2]) / 2, (r[3] + r[4]) / 2) and l.y < top + 1.5 then inLawn = true end end
+		if not inLawn then
+			for _, e in { { r[1] - 0.8, r[1], r[3] - 0.8, r[4] + 0.8 }, { r[2], r[2] + 0.8, r[3] - 0.8, r[4] + 0.8 }, { r[1], r[2], r[3] - 0.8, r[3] }, { r[1], r[2], r[4], r[4] + 0.8 } } do
+				box(K, f, "PoolKerb", e[1], e[2], floorY, top + 0.3, e[3], e[4], C.bedTop, { Material = Enum.Material.Concrete })
+			end
+		end
+		table.insert(run.water, { hole = i, r = r, top = top })
+	end
+	-- walls (the bank's divider)
+	for _, w in h.walls or {} do
+		box(K, f, "Divider", w[1], w[2], w[5] - 0.2, w[5] + w[6], w[3], w[4], C.rail, { Material = Wood })
+	end
+	-- the banked bowl: a flat half-disc, then a ring of wedges rising to its rim, a rail round the top
+	if h.bank then
+		local b = h.bank
+		local cx, cz, y = b.c[1], b.c[2], b.y
+		disc(f, "BowlBed", at(K, cx, y / 2 - 0.1, cz), b.r1 + BED_LIP, y - 0.2, C.bed, { Material = Enum.Material.Concrete })
+		disc(f, "BowlLawn", at(K, cx, y - 0.25, cz), b.flat + 0.3, 0.2, C.lawnA) -- (0.15 under the legs' lawn: no shared plane where it runs under them)
+		local n = 30
+		local step = math.pi / n
+		for k = 0, n - 1 do
+			local a = -math.pi / 2 + (k + 0.5) * step
+			local ux, uz = math.cos(a), math.sin(a)
+			local rm = (b.flat + b.r1) / 2
+			local wdg = Instance.new("WedgePart")
+			wdg.Name = "Bank"; wdg.Anchored = true; wdg.Material = SP; wdg.Color = if k % 2 == 0 then C.lawnA else C.lawnB
+			wdg.TopSurface = Enum.SurfaceType.Smooth; wdg.BottomSurface = Enum.SurfaceType.Smooth
+			wdg.Size = Vector3.new(2 * b.r1 * math.sin(step / 2) * 1.06, b.rise, b.r1 - b.flat)
+			local mid = Vector3.new(cx + ux * rm, y - 0.12 + b.rise / 2, cz + uz * rm)
+			-- (+Z of a wedge is its tall end: outward)
+			wdg.CFrame = K.cf * CFrame.lookAt(mid, mid - Vector3.new(ux, 0, uz))
+			wdg.Parent = f
+			-- the wall behind the bank's rim
+			local ra = Vector3.new(cx + math.cos(a - step / 2) * (b.r1 + RAIL_OUT), 0, cz + math.sin(a - step / 2) * (b.r1 + RAIL_OUT))
+			local rb = Vector3.new(cx + math.cos(a + step / 2) * (b.r1 + RAIL_OUT), 0, cz + math.sin(a + step / 2) * (b.r1 + RAIL_OUT))
+			rail(K, f, ra, rb, y + b.rise - 0.12)
+		end
+		table.insert(bounds, { r = { cx - 1, cx + b.r1 + 1, cz - b.r1 - 1, cz + b.r1 + 1 }, ymin = y - 2.2, ymax = y + 40, kind = "oob" })
+	end
+	-- bumpers: a fat round post that kicks (MiniGolf's step: the dummy's speed off it at least KICK)
+	run.bumpers = run.bumpers or {}
+	for _, bp in h.bumpers or {} do
+		local x, z, r = bp[1], bp[2], bp[3]
+		local y = yAt(x, z)
+		disc(f, "BumperBase", at(K, x, y + 0.15, z), r + 0.45, 0.3, C.bumperBase)
+		local body = disc(f, "Bumper", at(K, x, y + 1.25, z), r, 1.9, C.bumper, { CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.2, 0.9, 1, 100), CanTouch = true })
+		body:SetAttribute("GolfBouncer", true)
+		disc(f, "BumperCap", at(K, x, y + 2.3, z), r - 0.25, 0.25, C.bumperCap, { CanCollide = false })
+		table.insert(run.bumpers, { hole = i, x = x, z = z, r = r, y = y, part = body, t = 0 })
+	end
+	-- belts: a dark rubber strip at the lawn's level between two rollers, amber chevrons pointing the way it runs (the
+	-- part's own velocity carries what lies on it, while a round runs)
+	run.belts = run.belts or {}
+	for _, bl in h.belts or {} do
+		local r = norm(bl)
+		local y = yAt((r[1] + r[2]) / 2, (r[3] + r[4]) / 2)
+		local belt = box(K, f, "Belt", r[1], r[2], y - 0.5, y - 0.02, r[3], r[4], C.belt, { Material = Enum.Material.Rubber,
+			CustomPhysicalProperties = PhysicalProperties.new(1, 1.2, 0, 2, 1) })
+		local dir = Vector3.new(bl[5], 0, bl[6])
+		belt:SetAttribute("BeltDir", K.cf:VectorToWorldSpace(dir))
+		belt:SetAttribute("BeltSpeed", bl[7])
+		local alongX = math.abs(dir.X) > 0.5
+		for _, e in { -1, 1 } do -- (the rollers at its two ends, across the way it runs)
+			if alongX then
+				local xe = if e < 0 then r[1] else r[2]
+				cyl(f, "Roller", P(K, xe, y - 0.3, r[3]), P(K, xe, y - 0.3, r[4]), 0.32, C.roller, { Material = Metal, CanCollide = false })
+			else
+				local ze = if e < 0 then r[3] else r[4]
+				cyl(f, "Roller", P(K, r[1], y - 0.3, ze), P(K, r[2], y - 0.3, ze), 0.32, C.roller, { Material = Metal, CanCollide = false })
+			end
+		end
+		-- the chevrons (thin plates on the belt, moved along by the client while it runs: MiniGolfUI)
+		local len = if alongX then r[2] - r[1] else r[4] - r[3]
+		local n = math.max(2, math.floor(len / 3.2))
+		for k = 0, n - 1 do
+			local u = (k + 0.5) / n
+			local cxp = if alongX then r[1] + u * (r[2] - r[1]) else (r[1] + r[2]) / 2
+			local czp = if alongX then (r[3] + r[4]) / 2 else r[3] + u * (r[4] - r[3])
+			local mid = Vector3.new(cxp, y + 0.005, czp)
+			for _, s in { -1, 1 } do
+				local side = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+				local tip = mid + dir * 0.7
+				local tail = mid - dir * 0.5 + side * s * 1.1
+				local c = (tip + tail) / 2
+				local ch = mk(f, "Chevron", K.cf * CFrame.lookAt(c, tip), Vector3.new(0.35, 0.03, (tip - tail).Magnitude), C.chevron, { CanCollide = false, CanQuery = false })
+				ch:SetAttribute("Belt", #run.belts + 1)
+			end
+		end
+		table.insert(run.belts, { hole = i, part = belt, v = K.cf:VectorToWorldSpace(dir) * bl[7] })
+	end
+	-- turning bars: a dark hub, a wooden bar with amber tips, turning on the server's clock
+	run.spinners = run.spinners or {}
+	for _, s in h.spinners or {} do
+		local x, z, len, w, ph = s[1], s[2], s[3], s[4], s[5]
+		local y = yAt(x, z)
+		disc(f, "SpinHub", at(K, x, y + 1.6, z), 0.75, 3.2, C.spinHub)
+		local bar = mk(f, "SpinBar", at(K, x, y + 1.05, z), Vector3.new(len, 0.9, 0.9), C.spinBar, { Material = Wood, CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.5, 1, 10) })
+		for _, e in { -1, 1 } do
+			local tip = mk(f, "SpinTip", at(K, x + e * (len / 2 - 0.5), y + 1.05, z), Vector3.new(1.0, 0.95, 0.95), C.spinTip, { CanCollide = false })
+			local wl = Instance.new("WeldConstraint"); wl.Part0 = bar; wl.Part1 = tip; wl.Parent = tip
+			tip.Anchored = false; tip.Massless = true
+		end
+		table.insert(run.spinners, { hole = i, bar = bar, base = at(K, x, y + 1.05, z), w = w, ph = ph, len = len })
+	end
+	-- sliding gates: a wall across the lane with a gap that slides from side to side, its two halves running on into
+	-- pockets past the rails
+	run.sliders = run.sliders or {}
+	for _, s in h.sliders or {} do
+		local x, gap, trav, per, ph = s[1], s[2], s[3], s[4], s[5]
+		local r = lawns[1].r
+		local y = lawns[1].y
+		local hw = (r[4] - r[3]) / 2
+		local zc = (r[3] + r[4]) / 2
+		local segs = {}
+		for _, e in { -1, 1 } do
+			local seg = box(K, f, "Gate", x - 0.6, x + 0.6, y - 0.05, y + 2.6, -hw, hw, C.gate, { CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.4, 1, 10) })
+			table.insert(segs, { part = seg, e = e })
+			-- the pocket it runs into, outside the rail
+			local za, zb = zc + e * (hw + RAIL_OUT + 0.6), zc + e * (2 * hw + trav + gap / 2 + 0.8)
+			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 3.0, math.min(za, zb), math.max(za, zb), C.pocket, { Material = Enum.Material.Concrete })
+		end
+		table.insert(run.sliders, { hole = i, x = x, y = y, zc = zc, hw = hw, gap = gap, trav = trav, per = per, ph = ph, segs = segs })
+	end
+	-- vents: a sunken grille with fans under it, glass cheeks up the column's sides, a back wall up to the gallery's lip,
+	-- streamers on the grille (the client flutters them), wind streaks while a round runs
+	run.vents = run.vents or {}
+	for _, v in h.vents or {} do
+		local r = norm(v.r)
+		local yg = v.y0
+		box(K, f, "VentPit", r[1], r[2], 0, 0.05, r[3], r[4], Color3.fromRGB(30, 33, 40), { Material = Metal })
+		local nSlat = math.floor((r[2] - r[1]) / 1.0)
+		for k = 0, nSlat do
+			local x = r[1] + k * (r[2] - r[1]) / nSlat
+			box(K, f, "Grille", x - 0.14, x + 0.14, yg - 0.15, yg, r[3], r[4], C.grille, { Material = Metal })
+		end
+		for _, z in { r[3], (r[3] + r[4]) / 2, r[4] } do -- (the slats' cross bearers)
+			box(K, f, "GrilleBearer", r[1], r[2], 0.05, yg - 0.15, z - 0.2, z + 0.2, C.grille, { Material = Metal })
+		end
+		-- the fans: three under the grille (the client turns their blades)
+		local nf = math.max(2, math.floor((r[4] - r[3]) / 4.6))
+		for k = 0, nf - 1 do
+			local z = r[3] + (k + 0.5) * (r[4] - r[3]) / nf
+			local xm = (r[1] + r[2]) / 2
+			local fan = mk(f, "Fan", at(K, xm, 0.25, z), Vector3.new(3.4, 0.08, 0.6), C.roller, { Material = Metal, CanCollide = false, CanQuery = false })
+			local fan2 = mk(f, "Fan", at(K, xm, 0.25, z) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(3.4, 0.08, 0.6), C.roller, { Material = Metal, CanCollide = false, CanQuery = false })
+			fan:SetAttribute("Spin", 1); fan2:SetAttribute("Spin", 1)
+			-- streamers: two ribbons rising off the grille over each fan
+			for _, dx in { -2.2, 2.2 } do
+				local st = mk(f, "Streamer", at(K, xm + dx, yg + 1.3, z), Vector3.new(0.5, 2.6, 0.04), C.streamer, { CanCollide = false, CanQuery = false, CastShadow = false })
+				st:SetAttribute("Root", P(K, xm + dx, yg, z))
+			end
+		end
+		-- the glass cheeks up both sides, the back wall below the gallery's lip
+		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
+			box(K, f, "VentGlass", r[1], r[2], 0, v.y1, zz - 0.15, zz + 0.15, C.ventWall, { Material = Glass, Transparency = 0.7, CastShadow = false })
+		end
+		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
+		-- the wind: streaks rising off the grille (on while a round runs)
+		local em = mk(f, "Wind", at(K, (r[1] + r[2]) / 2, yg + 0.3, (r[3] + r[4]) / 2), Vector3.new(r[2] - r[1] - 1, 0.2, r[4] - r[3] - 1), C.streamer,
+			{ Transparency = 1, CanCollide = false, CanQuery = false })
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "Gust"; pe.Enabled = false; pe.EmissionDirection = Enum.NormalId.Top
+		pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		pe.Color = ColorSequence.new(Color3.fromRGB(226, 242, 250)); pe.LightEmission = 0.3
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.75), NumberSequenceKeypoint.new(1, 1) })
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1.2) })
+		pe.Lifetime = NumberRange.new(0.9, 1.3); pe.Speed = NumberRange.new(16, 22); pe.Rate = 26
+		pe.Squash = NumberSequence.new(-1.2); pe.SpreadAngle = Vector2.new(4, 4)
+		pe.Parent = em
+		table.insert(run.vents, { hole = i, r = r, y0 = yg, y1 = v.y1, lift = v.lift, cap = v.cap, push = Vector3.new(v.push[1], 0, v.push[2]), pushY = v.pushY, em = pe })
+		table.insert(bounds, { r = r, ymin = -1, ymax = v.y1 + 8, kind = "oob" })
+	end
+	-- the ramp, the gap after it (no floor: water below)
+	if h.ramp then
+		local rp = h.ramp
+		ramp(K, f, "Ramp", rp[1], rp[2], rp[3], rp[4], rp[5] - 0.2, rp[6], C.ramp)
+		-- (its sides: low cheeks so it reads as a ramp, not a block)
+		for _, x in { rp[1] - 0.6, rp[2] + 0.6 } do ramp(K, f, "RampCheek", x - 0.5, x + 0.5, rp[3], rp[4], rp[5] - 0.2, rp[6] + 0.5, C.bed) end
+	end
+	if h.gap then
+		local g = norm(h.gap)
+		local top = -math.huge
+		for _, w in h.water or {} do if inRect(norm(w), (g[1] + g[2]) / 2, (g[3] + g[4]) / 2) then top = math.max(top, w[5]) end end
+		table.insert(bounds, { r = g, ymin = if top > -math.huge then top - 1 else -5, ymax = 60, kind = "water" })
+	end
+	-- teleport gates: a ring on the lawn with a lit disc, its twin where it comes out (each pair its own colour)
+	run.teleports = run.teleports or {}
+	for k, tp in h.teleports or {} do
+		local col = C.tele[(k - 1) % #C.tele + 1]
+		local yaw = math.rad(tp.yaw or 0)
+		local dir = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+		for _, which in { "i", "o" } do
+			local p = tp[which]
+			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.tele[1]:Lerp(C.rim, 0.85), { CanCollide = false, CanQuery = false })
+			local glow = disc(f, if which == "i" then "GateInGlow" else "GateOutGlow", at(K, p[1], p[2] + 0.05, p[3]), 2.1, 0.08, col,
+				{ Material = Neon, Transparency = if which == "i" then 0.15 else 0.45, CanCollide = false, CanQuery = false })
+			glow:SetAttribute("Pair", k)
+			-- the arch over it: two posts and a lintel, across the way through
+			local side = dir:Cross(Vector3.yAxis)
+			for _, s in { -1, 1 } do
+				local pp = Vector3.new(p[1], p[2], p[3]) + side * s * 2.9
+				box(K, f, "GatePost", pp.X - 0.35, pp.X + 0.35, p[2], p[2] + 4.6, pp.Z - 0.35, pp.Z + 0.35, C.tele[1]:Lerp(C.plaque, 0.7))
+			end
+			local l0 = Vector3.new(p[1], p[2], p[3]) - side * 3.25
+			local l1 = Vector3.new(p[1], p[2], p[3]) + side * 3.25
+			mk(f, "GateLintel", K.cf * CFrame.lookAt((l0 + l1) / 2 + Vector3.new(0, 4.85, 0), l1 + Vector3.new(0, 4.85, 0)), Vector3.new(0.7, 0.5, 6.5), col, { Material = Neon, CanCollide = false })
+		end
+		table.insert(run.teleports, { hole = i, i = Vector3.new(tp.i[1], tp.i[2], tp.i[3]), o = Vector3.new(tp.o[1], tp.o[2], tp.o[3]), dir = dir, pair = k })
+	end
+	-- the tee, the cup, the plaque
+	local path = pathOf(h)
+	local d0 = path[2] - path[1]
+	local aimDir = if d0.Magnitude > 0.01 then Vector3.new(d0.X, 0, d0.Y).Unit else Vector3.new(0, 0, -1)
+	teeAndCup(K, f, i, h, aimDir)
+	run.bounds[i] = bounds
+	run.paths[i] = path
+end
+
+-- the leaderboard in the clubhouse: a framed dark screen, the best nine-hole rounds (MiniGolf fills it)
+local function buildBoard(K: Ctx, B: any, parent: Instance): TextLabel?
+	if not B then return nil end
+	local a = B.at
+	local face = B.face or "s"
+	local look = ({ s = Vector3.new(0, 0, -1), n = Vector3.new(0, 0, 1), e = Vector3.new(1, 0, 0), w = Vector3.new(-1, 0, 0) })[face]
+	local c = Vector3.new(a[1], a[2], a[3])
+	local cf = K.cf * CFrame.lookAt(c, c + look)
+	mk(parent, "BoardFrame", cf * CFrame.new(0, 0, 0.25), Vector3.new(B.w + 0.8, B.h + 0.8, 0.5), C.plaque)
+	local scr = mk(parent, "Board", cf * CFrame.new(0, 0, -0.05), Vector3.new(B.w, B.h, 0.1), Color3.fromRGB(26, 30, 38))
+	local g = gui(scr, Enum.NormalId.Front, 40)
+	label(g, "BEST ROUNDS", C.flag, UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.14), Enum.Font.GothamBlack)
+	local body = label(g, "", C.plaqueText, UDim2.fromScale(0.06, 0.22), UDim2.fromScale(0.88, 0.74), Enum.Font.GothamBold)
+	body.TextScaled = false; body.TextSize = 26; body.TextXAlignment = Enum.TextXAlignment.Left; body.TextYAlignment = Enum.TextYAlignment.Top
+	body.Name = "Rows"
+	body.LineHeight = 1.15
+	return body
+end
+
+-- ------------------------------------------------------------------ the module's calls (MiniGolf)
+function Wing.build(T: any, C0: any)
+	local course = Instance.new("Model")
+	course.Name = "Course"
+	course.Parent = T.model
+	local K: Ctx = { T = T, cf = T.cf, f = course }
+	local run = { bounds = {}, paths = {} }
+	for i, h in C0.holes do buildHole(K, i, h, course, run) end
+	run.board = buildBoard(K, C0.board, course)
+	T.wing = run
+	T.wingC = C0
+	-- the PLAY / JOIN prompt in the clubhouse by the door
+	local pa = Instance.new("Attachment")
+	pa.Name = "PromptAt"
+	pa.CFrame = CFrame.new(C0.prompt[1], C0.prompt[2], C0.prompt[3])
+	pa.Parent = T.model.PrimaryPart
+	return pa
+end
+
+function Wing.holes(T: any): { any } return T.wingC.holes end
+function Wing.teeLocal(T: any, i: number): Vector3
+	local t = T.wingC.holes[i].tee
+	return Vector3.new(t[1], t[2], t[3])
+end
+-- golfer k's spot on hole i's tee: side by side across the way the hole starts, on the lawn
+function Wing.teePos(T: any, i: number, k: number): Vector3
+	local path = T.wing.paths[i]
+	local d = path[2] - path[1]
+	local dir = if d.Magnitude > 0.01 then Vector3.new(d.X, 0, d.Y).Unit else Vector3.new(0, 0, -1)
+	local side = dir:Cross(Vector3.yAxis)
+	local t = Wing.teeLocal(T, i)
+	return T.cf:PointToWorldSpace(t + side * ((k - 1) * 1.6 - 2.4))
+end
+function Wing.cupPos(T: any, i: number): Vector3
+	local c = T.wingC.holes[i].cup
+	return T.cf:PointToWorldSpace(Vector3.new(c[1], c[2], c[3]))
+end
+-- the ground under a world point: the course's top (lawn, sand, a bed), never a dummy or a person
+function Wing.groundAt(T: any, pos: Vector3, from: number?): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { T.model:FindFirstChild("Course") :: Instance }
+	local hit = workspace:Raycast(Vector3.new(pos.X, (from or pos.Y) + 4, pos.Z), Vector3.new(0, -30, 0), params)
+	if hit then return hit.Position.Y end
+	return pos.Y
+end
+-- the way to aim from a point on hole i: along its path, at the end of the leg the point is nearest (or the next
+-- point when that one is close)
+function Wing.aimFrom(T: any, i: number, pos: Vector3): Vector3
+	local path = T.wing.paths[i]
+	local l = T.cf:PointToObjectSpace(pos)
+	local p = Vector2.new(l.X, l.Z)
+	local best, bestK = math.huge, 1
+	for k = 1, #path - 1 do
+		local a, b = path[k], path[k + 1]
+		local ab = b - a
+		local u = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+		local d = (a + ab * u - p).Magnitude
+		if d < best then best, bestK = d, k end
+	end
+	local target = path[bestK + 1]
+	if (target - p).Magnitude < 3 and bestK + 2 <= #path then target = path[bestK + 2] end
+	local v = target - p
+	local dir = if v.Magnitude > 0.01 then Vector3.new(v.X, 0, v.Y).Unit else Vector3.new(0, 0, -1)
+	return T.cf:VectorToWorldSpace(dir)
+end
+
+-- a flying dummy on hole i: "water" / "oob" (back to where it was hit from, +1) or nil
+function Wing.out(T: any, i: number, torso: BasePart): string?
+	local l = T.cf:PointToObjectSpace(torso.Position)
+	for _, w in T.wing.water do
+		if w.hole == i and inRect(w.r, l.X, l.Z) and l.Y < w.top + 0.7 then return "water" end
+	end
+	-- (inside any of the hole's boxes at a height it allows wins: a dummy rising up the vents beside the gallery's lawn,
+	-- or falling through the jump's gap toward the water, is still in play)
+	local below: string? = nil
+	for _, b in T.wing.bounds[i] do
+		if inRect(b.r, l.X, l.Z, 0.9) then
+			if l.Y >= b.ymin and l.Y <= b.ymax then return nil end
+			if l.Y < b.ymin and below == nil then below = b.kind end
+		end
+	end
+	return below or "oob"
+end
+
+-- every heartbeat: the moving parts (while live), the hazards on the flying dummy (parts: its every part, torso: its
+-- middle). returns an event for MiniGolf to send ("tp", "boing") or nil
+local function addAll(parts: { BasePart }, dv: Vector3)
+	for _, p in parts do p.AssemblyLinearVelocity += dv end
+end
+function Wing.step(T: any, dt: number, live: boolean, hole: number?, parts: { BasePart }?, torso: BasePart?, GB: any): (string?, any)
+	local run = T.wing
+	if not run then return nil end
+	local now = workspace:GetServerTimeNow()
+	-- the bars and gates on the server's clock (still when no round runs); the belts carry only while live
+	for _, s in run.spinners do
+		if live then
+			local a = s.ph + now * s.w
+			s.bar.CFrame = s.base * CFrame.Angles(0, a % (math.pi * 2), 0)
+			s.bar.AssemblyAngularVelocity = T.cf:VectorToWorldSpace(Vector3.new(0, s.w, 0))
+		else
+			s.bar.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+	for _, s in run.sliders do
+		local u = if live then math.sin((now / s.per + s.ph) * math.pi * 2) else 0
+		local zc = s.zc + u * s.trav
+		local vz = if live then math.cos((now / s.per + s.ph) * math.pi * 2) * s.trav * math.pi * 2 / s.per else 0
+		for _, sg in s.segs do
+			local z = zc + sg.e * (s.gap / 2 + s.hw)
+			sg.part.CFrame = T.cf * CFrame.new(s.x, s.y + 1.275, z)
+			sg.part.AssemblyLinearVelocity = T.cf:VectorToWorldSpace(Vector3.new(0, 0, vz))
+		end
+	end
+	for _, b in run.belts do
+		b.part.AssemblyLinearVelocity = if live then b.v else Vector3.zero
+	end
+	for _, v in run.vents do
+		if v.em.Enabled ~= live then v.em.Enabled = live end
+	end
+	if not (live and hole and parts and torso) then return nil end
+	local l = T.cf:PointToObjectSpace(torso.Position)
+	-- vents: lift (to a top speed), and over the lip a push toward the green
+	for _, v in run.vents do
+		if v.hole == hole and inRect(v.r, l.X, l.Z, 0.2) and l.Y >= v.y0 - 1 and l.Y <= v.y1 + 2 then
+			local vy = torso.AssemblyLinearVelocity.Y
+			local up = math.max(0, math.min(v.lift * dt, v.cap - vy))
+			local dv = T.cf:VectorToWorldSpace(Vector3.new(0, up, 0))
+			if l.Y > v.pushY then dv += T.cf:VectorToWorldSpace(v.push * dt) end
+			addAll(parts, dv)
+		end
+	end
+	-- sand: a heavy drag along the ground
+	for _, s in run.sand do
+		if s.hole == hole and inRect(s.r, l.X, l.Z) and l.Y < s.y + 2.6 then
+			local v = torso.AssemblyLinearVelocity
+			local k = math.exp(-(GB.SAND_DRAG or 3.2) * dt)
+			local flat = Vector3.new(v.X, 0, v.Z)
+			addAll(parts, -flat * (1 - k))
+		end
+	end
+	-- bumpers: off one, at least KICK out from its middle
+	for _, b in run.bumpers do
+		if b.hole ~= hole then continue end
+		local d = Vector2.new(l.X - b.x, l.Z - b.z)
+		if d.Magnitude < b.r + 1.3 and l.Y < b.y + 3.2 and os.clock() - b.t > 0.3 then
+			local n = T.cf:VectorToWorldSpace(Vector3.new(d.X, 0, d.Y).Unit)
+			local v = torso.AssemblyLinearVelocity
+			local vn = v:Dot(n)
+			if vn < 6 then
+				b.t = os.clock()
+				local kick = GB.KICK or 26
+				local out = v - n * vn + n * math.max(kick, -vn * 0.9)
+				addAll(parts, Vector3.new(out.X - v.X, math.max(0, 4 - v.Y), out.Z - v.Z))
+				return "boing", b
+			end
+		end
+	end
+	-- teleport gates: in one, out of its twin with the same speed (relative to the way through)
+	for _, tp in run.teleports do
+		if tp.hole ~= hole then continue end
+		local d = Vector2.new(l.X - tp.i.X, l.Z - tp.i.Z)
+		if d.Magnitude < 2.4 and l.Y > tp.i.Y - 1 and l.Y < tp.i.Y + 3.5 and os.clock() - (run.tpT or 0) > 0.8 then
+			run.tpT = os.clock()
+			local shift = T.cf:VectorToWorldSpace(tp.o - tp.i)
+			for _, p in parts do
+				p.CFrame = p.CFrame + shift
+			end
+			return "tp", tp
+		end
+	end
+	return nil
+end
+
+-- a dummy come to rest where a bar sweeps or a gate slides: stood just clear of it (the waiting dummies are held
+-- still, so a bar would pass through them)
+function Wing.safeRest(T: any, i: number, pos: Vector3): Vector3
+	local run = T.wing
+	local l = T.cf:PointToObjectSpace(pos)
+	for _, s in run.spinners do
+		if s.hole ~= i then continue end
+		local c = T.cf:PointToObjectSpace(s.base.Position)
+		local d = Vector2.new(l.X - c.X, l.Z - c.Z)
+		local R = s.len / 2 + 1.3
+		if d.Magnitude < R then
+			local u = if d.Magnitude > 0.05 then d.Unit else Vector2.new(1, 0)
+			l = Vector3.new(c.X + u.X * R, l.Y, c.Z + u.Y * R)
+		end
+	end
+	for _, s in run.sliders do
+		if s.hole == i and math.abs(l.X - s.x) < 1.8 then
+			l = Vector3.new(s.x + (if l.X < s.x then -1.9 else 1.9), l.Y, l.Z)
+		end
+	end
+	return T.cf:PointToWorldSpace(l)
+end
+
+-- the board's rows: { { n = name, s = strokes, d = vs par } }
+function Wing.showBoard(T: any, rows: { any })
+	local body = T.wing and T.wing.board
+	if not body then return end
+	local lines = {}
+	for k, r in rows do
+		if k > 8 then break end
+		local d = r.d or 0
+		table.insert(lines, ("%d   %s   %d   (%s)"):format(k, string.upper(tostring(r.n)), r.s, if d == 0 then "E" elseif d > 0 then "+" .. d else tostring(d)))
+	end
+	body.Text = if #lines > 0 then table.concat(lines, "\n") else "NO ROUNDS YET"
+end
+
+return Wing

@@ -59,10 +59,19 @@ local function golferBody(model: Model, s: string): Model?
 	end
 	return nil
 end
+-- each hole's par: the course's own (the model's Pars, "3,3,4,..."; the wing has nine), else the six-hole bed's
+local function parsOf(model: Model): { number }
+	local p = model:GetAttribute("Pars")
+	local out = {}
+	if type(p) == "string" then for n in string.gmatch(p, "%d+") do table.insert(out, tonumber(n) or 3) end end
+	if #out == 0 then for _, h in GB.HOLES do table.insert(out, h.par) end end
+	return out
+end
 local function vsPar(model: Model, card: { number }): (number, number)
 	local strokes, par = 0, 0
+	local pars = parsOf(model)
 	for i, n in card do
-		if n > 0 then strokes += n; par += GB.HOLES[i].par end
+		if n > 0 then strokes += n; par += pars[i] or 0 end
 	end
 	return strokes, strokes - par
 end
@@ -152,6 +161,16 @@ local function dust(at: Vector3)
 		Drag = 5, Acceleration = Vector3.new(0, 2, 0), LightInfluence = 0.6,
 	}, 16, 1.2)
 end
+local function splash(at: Vector3)
+	burst(at, {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(214, 232, 240)),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1.8) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(10, 16), SpreadAngle = Vector2.new(25, 25),
+		Acceleration = Vector3.new(0, -50, 0), LightInfluence = 0.5, EmissionDirection = Enum.NormalId.Top,
+	}, 28, 1.3)
+end
 local function confetti(at: Vector3)
 	burst(at, {
 		Color = ColorSequence.new({
@@ -227,6 +246,7 @@ function M.world(model: Model, api: any): ((number) -> ())?
 			local c = if cup then cup.Position else at
 			sfx("popper", c, 0.8)
 			sfx("pop", c, 0.7)
+			if model:GetAttribute("Course") == "wing" then sfx("golf_cup", c, 0.8) end
 			confetti(c + Vector3.new(0, 0.5, 0))
 			local fl = holePart(model, i, "Flag")
 			if fl then
@@ -237,6 +257,24 @@ function M.world(model: Model, api: any): ((number) -> ())?
 			end
 		elseif kind == "oob" then
 			sfx("whoops", at, 0.6)
+		elseif kind == "water" then
+			sfx("splash", at, 0.8)
+			splash(at)
+		elseif kind == "tp" then
+			-- (the gate's whoosh where it went in and where it came out: both glows flash)
+			sfx("golf_tp", at, 0.8)
+			local pair = tonumber(x)
+			local course = model:FindFirstChild("Course")
+			if course and pair then
+				for _, g in course:GetDescendants() do
+					if g:IsA("BasePart") and g:GetAttribute("Pair") == pair then
+						local t0 = g.Transparency
+						g.Transparency = 0
+						TweenService:Create(g, TweenInfo.new(0.6), { Transparency = t0 }):Play()
+						if g.Name == "GateOutGlow" then sfx("golf_tp", g.Position, 0.6) end
+					end
+				end
+			end
 		elseif kind == "done" then
 			sfx("loot_win_rare", root.Position + Vector3.new(0, 8, 0), 0.5)
 		end
@@ -252,7 +290,82 @@ function M.world(model: Model, api: any): ((number) -> ())?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	model.Destroying:Connect(function() line:Destroy(); tip:Destroy() end)
+	-- THE GRAND's wing: what moves while a round runs (the server moves the bars, gates and belts' grip; these are
+	-- looks only): the fans under the vents' grilles turn, their streamers stand up and flutter, the belts' chevrons
+	-- run, the gates' glows breathe, the fans hum (a looped recording at each vent)
+	local wing: any = nil
+	local function wingSetup()
+		local course = model:FindFirstChild("Course")
+		if not course or model:GetAttribute("Course") ~= "wing" then return end
+		wing = { fans = {}, streamers = {}, chev = {}, glows = {}, hums = {} }
+		local belts = {}
+		for _, d in course:GetDescendants() do
+			if not d:IsA("BasePart") then continue end
+			if d.Name == "Fan" then table.insert(wing.fans, { p = d, cf = d.CFrame })
+			elseif d.Name == "Streamer" then
+				local r = d:GetAttribute("Root")
+				if typeof(r) == "Vector3" then table.insert(wing.streamers, { p = d, root = r, h = d.Size.Y, ph = math.random() * 6 }) end
+			elseif d.Name == "Belt" then
+				local dir = d:GetAttribute("BeltDir")
+				if typeof(dir) == "Vector3" then
+					local u = dir.Unit
+					local lv = d.CFrame:VectorToObjectSpace(u)
+					local len = math.abs(lv.X) * d.Size.X + math.abs(lv.Z) * d.Size.Z
+					table.insert(belts, { p = d, dir = u, len = len, start = d.Position - u * len / 2, speed = tonumber(d:GetAttribute("BeltSpeed")) or 8 })
+				end
+			elseif d.Name == "GateInGlow" or d.Name == "GateOutGlow" then table.insert(wing.glows, { p = d, t0 = d.Transparency })
+			elseif d.Name == "Wind" then
+				local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
+				local src = lib and lib:FindFirstChild("golf_fan")
+				if src and src:IsA("Sound") then
+					local snd = src:Clone()
+					snd.Looped = true
+					snd.RollOffMode = Enum.RollOffMode.InverseTapered; snd.RollOffMinDistance = 8; snd.RollOffMaxDistance = 70
+					snd.Parent = d
+					table.insert(wing.hums, snd)
+				end
+			end
+		end
+		for _, d in course:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Chevron" then
+				local best, bb = math.huge, nil
+				for _, b in belts do
+					local dd = (d.Position - b.p.Position).Magnitude
+					if dd < best then best, bb = dd, b end
+				end
+				if bb then table.insert(wing.chev, { p = d, b = bb, a0 = (d.Position - bb.start):Dot(bb.dir), cf = d.CFrame }) end
+			end
+		end
+	end
+	task.defer(wingSetup)
+	local wingT = 0
+	local tried = os.clock()
+	local function wingStep(dt: number)
+		if not wing then
+			-- (the course may stream in after the table: look again now and then)
+			if os.clock() - tried > 2 then tried = os.clock(); wingSetup() end
+			return
+		end
+		local live = model:GetAttribute("State") == "play" or model:GetAttribute("State") == "between"
+		if live then wingT += dt end
+		for _, f in wing.fans do f.p.CFrame = f.cf * CFrame.Angles(0, if live then wingT * 14 else 0, 0) end
+		for _, st in wing.streamers do
+			local lean = if live then 0.18 * math.sin(wingT * 11 + st.ph) else 1.35
+			local twist = if live then 0.12 * math.sin(wingT * 7.3 + st.ph * 2) else 0.2
+			st.p.CFrame = CFrame.new(st.root) * CFrame.Angles(lean, twist, 0.1 * math.sin(wingT * 9 + st.ph)) * CFrame.new(0, st.h / 2, 0)
+		end
+		for _, c in wing.chev do
+			local b = c.b
+			local a = if live then (c.a0 + wingT * b.speed) % b.len else c.a0
+			c.p.CFrame = c.cf + b.dir * (a - c.a0)
+		end
+		for _, g in wing.glows do g.p.Transparency = math.clamp(g.t0 + 0.12 * math.sin(os.clock() * 3), 0, 1) end
+		for _, h in wing.hums do
+			if live and not h.IsPlaying then h:Play() elseif not live and h.IsPlaying then h:Stop() end
+		end
+	end
 	return function(_dt: number)
+		wingStep(_dt)
 		local turn = model:GetAttribute("Turn")
 		local show = model:GetAttribute("State") == "play" and model:GetAttribute("Phase") == "aim" and type(turn) == "string" and turn ~= ""
 		local torso = show and dummyTorso(model, turn :: string)
@@ -313,9 +426,14 @@ local function fillCard(api: any)
 	local m = S.model
 	local card = S.card :: Frame
 	for _, c in card:GetChildren() do if c:IsA("GuiObject") and c.Name ~= "UICorner" and c.Name ~= "UIStroke" then c:Destroy() end end
+	local pars = parsOf(m)
 	local cols = { 150 }
-	for _ = 1, #GB.HOLES do table.insert(cols, 52) end
+	for _ = 1, #pars do table.insert(cols, if #pars > 6 then 44 else 52) end
 	table.insert(cols, 70); table.insert(cols, 56)
+	local width = 32
+	for _, w in cols do width += w end
+	local muted = {}
+	for _ = 1, #cols do table.insert(muted, T.MUTED) end
 	local function row(y: number, cells: { string }, colors: { Color3? }?, bold: boolean?)
 		local x = 16
 		for k, txt in cells do
@@ -326,23 +444,23 @@ local function fillCard(api: any)
 		end
 	end
 	local head = { "HOLE" }
-	local pars = { "PAR" }
 	local parTotal = 0
-	for i, h in GB.HOLES do table.insert(head, tostring(i)); table.insert(pars, tostring(h.par)); parTotal += h.par end
+	local parRow = { "PAR" }
+	for i, par in pars do table.insert(head, tostring(i)); table.insert(parRow, tostring(par)); parTotal += par end
 	table.insert(head, "TOTAL"); table.insert(head, "")
-	table.insert(pars, tostring(parTotal)); table.insert(pars, "")
-	row(14, head, { T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED }, true)
-	row(38, pars, { T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED, T.MUTED })
+	table.insert(parRow, tostring(parTotal)); table.insert(parRow, "")
+	row(14, head, muted, true)
+	row(38, parRow, muted)
 	local y = 66
 	local hole = (m:GetAttribute("Hole") :: number?) or 1
 	for _, s in orderOf(m) do
 		local c = cardOf(m, s)
 		local cells = { string.upper(tostring(m:GetAttribute(s .. "Name") or s)) }
 		local colors: { Color3? } = { if s == S.side then T.ACCENT else T.TEXT }
-		for i = 1, #GB.HOLES do
+		for i = 1, #pars do
 			local n = c[i] or 0
 			table.insert(cells, if n > 0 then tostring(n) else "·")
-			table.insert(colors, if n > 0 and n < GB.HOLES[i].par then T.ACCENT elseif i == hole and m:GetAttribute("State") == "play" then T.SOFT else T.TEXT)
+			table.insert(colors, if n > 0 and n < pars[i] then T.ACCENT elseif i == hole and m:GetAttribute("State") == "play" then T.SOFT else T.TEXT)
 		end
 		local strokes, d = vsPar(m, c)
 		table.insert(cells, tostring(strokes)); table.insert(colors, T.TEXT)
@@ -352,7 +470,7 @@ local function fillCard(api: any)
 		T.corner(dot, 4)
 		y += 26
 	end
-	card.Size = UDim2.fromOffset(640, y + 14)
+	card.Size = UDim2.fromOffset(width, y + 14)
 end
 
 local function layout()
@@ -483,10 +601,11 @@ function M.open(api: any, model: Model, side: string)
 		local n = tonumber(x) or 0
 		if kind == "cup" then
 			local i = (model:GetAttribute("Hole") :: number?) or 1
-			local par = GB.HOLES[i].par
+			local par = parsOf(model)[i] or 3
 			say((if n == 1 then "HOLE IN ONE" elseif n == par - 1 then "BIRDIE" elseif n == par then "PAR" elseif n < par then "UNDER PAR" else "IN THE CUP")
 				.. "  ·  " .. name .. "  ·  " .. n, if n < par then T.ACCENT else T.TEXT)
 		elseif kind == "oob" then say("OUT OF BOUNDS  ·  +1", T.DANGER)
+		elseif kind == "water" then say("IN THE WATER  ·  +1", T.DANGER)
 		elseif kind == "pickup" then say("PICKED UP  ·  " .. name, T.SOFT)
 		end
 	end))
@@ -523,18 +642,20 @@ function M.open(api: any, model: Model, side: string)
 		end
 		-- the lobby, between holes, the end: over the course, looking down its length from the front
 		local i = (model:GetAttribute("Hole") :: number?) or 1
-		local tee = holePart(model, if st == "between" then math.min(#GB.HOLES, i + 1) else i, "Tee")
+		local tee = holePart(model, if st == "between" then math.min(#parsOf(model), i + 1) else i, "Tee")
 		local at = if tee then tee.Position else base.Position
-		return CFrame.lookAt(at + base.LookVector * -16 + Vector3.new(0, 18, 0), at + base.LookVector * 14)
+		local aim = tee and tee:GetAttribute("Aim")
+		local look = if typeof(aim) == "Vector3" and aim.Magnitude > 0.1 then aim.Unit else base.LookVector
+		return CFrame.lookAt(at + look * -16 + Vector3.new(0, 18, 0), at + look * 14)
 	end
 	api.fov = c.fov
 	-- every frame: the top line, whose shot, aiming with keys and stick, the meter
 	S.step = RunService.RenderStepped:Connect(function(dt: number)
 		local st = model:GetAttribute("State")
 		local hole = (model:GetAttribute("Hole") :: number?) or 1
-		local h = GB.HOLES[hole]
-		S.holeL.Text = if st == "lobby" then "SLAP GOLF" else ("HOLE " .. hole .. " / " .. #GB.HOLES)
-		S.parL.Text = if st == "lobby" then "6 HOLES" else ("PAR " .. h.par)
+		local pars = parsOf(model)
+		S.holeL.Text = if st == "lobby" then "SLAP GOLF" else ("HOLE " .. hole .. " / " .. #pars)
+		S.parL.Text = if st == "lobby" then (#pars .. " HOLES") else ("PAR " .. (pars[hole] or 3))
 		-- the golfers on the top line: a dot, the name, this hole's strokes, the round against par
 		local order = orderOf(model)
 		local sig = table.concat(order, ",") .. (st or "")

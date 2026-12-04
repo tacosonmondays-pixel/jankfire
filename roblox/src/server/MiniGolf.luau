@@ -36,6 +36,17 @@ groups()
 
 local WeaponModels: any = nil
 pcall(function() WeaponModels = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("WeaponModels")) end)
+-- (3 Dec 2026) the nine-hole course of THE GRAND's golf wing: a marker with Course = "wing" builds it (MiniGolfWing,
+-- shared/GolfCourse) in place of the six-cell bed. the round, the turns and the cards are the same for both
+local Wing = require(script.Parent:WaitForChild("MiniGolfWing")) :: any
+local GolfCourse: any = nil
+pcall(function() GolfCourse = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("GolfCourse")) end)
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+-- the best nine-hole rounds (fewest strokes) of all time, a Studio test in its own store
+local bestStore: OrderedDataStore? = nil
+pcall(function() bestStore = DataStoreService:GetOrderedDataStore(if RunService:IsStudio() then "JankGolfBest_studio" else "JankGolfBest") end)
 
 -- the hub's quiet palette: a sage lawn in two rolled tones, cream bed and stone, warm wood rails, slate, one amber flag
 local C = {
@@ -280,16 +291,33 @@ function Golf.build(T: any, ctx: any)
 	T.L = ctx.MG.L.golf
 	T.g = T.g or {}
 	T.g.evN = 0
-	local course = Instance.new("Model")
-	course.Name = "Course"
-	course.Parent = T.model
-	for i, h in ctx.MG.GOLF.HOLES do buildHole(T, i, h, course) end
-	buildBorders(T, course)
-	-- the PLAY / JOIN prompt, at the front of the course (the first hole's end)
-	local a = Instance.new("Attachment")
-	a.Name = "PromptAt"
-	a.CFrame = CFrame.new(T.L.prompt)
-	a.Parent = T.model.PrimaryPart
+	local a: Attachment
+	local course: Instance
+	if T.course == "wing" and GolfCourse and GolfCourse.wing then
+		-- the wing's nine holes (their prompt in the clubhouse by the door)
+		a = Wing.build(T, GolfCourse.wing)
+		course = T.model:FindFirstChild("Course") :: Instance
+		local hall = GolfCourse.wing.hall
+		T.L = table.clone(T.L)
+		T.L.size = Vector2.new(hall.x[2] - hall.x[1], hall.z[2] - hall.z[1])
+		T.L.wing = true
+		T.model:SetAttribute("Course", "wing")
+	else
+		course = Instance.new("Model")
+		course.Name = "Course"
+		course.Parent = T.model
+		for i, h in ctx.MG.GOLF.HOLES do buildHole(T, i, h, course) end
+		buildBorders(T, course)
+		-- the PLAY / JOIN prompt, at the front of the course (the first hole's end)
+		a = Instance.new("Attachment")
+		a.Name = "PromptAt"
+		a.CFrame = CFrame.new(T.L.prompt)
+		a.Parent = T.model.PrimaryPart
+	end
+	-- (the client's card: how many holes, each one's par)
+	local pars = {}
+	for _, h in (if T.wing then T.wingC.holes else ctx.MG.GOLF.HOLES) do table.insert(pars, tostring(h.par)) end
+	T.model:SetAttribute("Pars", table.concat(pars, ","))
 	local pr = Instance.new("ProximityPrompt")
 	pr.ObjectText = ctx.MG.TITLE.golf; pr.ActionText = "Play"
 	pr.KeyboardKeyCode = Enum.KeyCode.E; pr.GamepadKeyCode = Enum.KeyCode.ButtonX; pr.HoldDuration = 0
@@ -414,6 +442,7 @@ end
 
 -- the ground under (x, z) in hole i's cell: the course only (not the dummies, not people)
 local function groundAt(T: any, i: number, pos: Vector3): number
+	if T.wing then return Wing.groundAt(T, pos) end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { T.model:FindFirstChild("Course") :: Instance }
@@ -495,18 +524,22 @@ end
 
 -- ------------------------------------------------------------------ the round
 local function GB(T: any): any return T.ctx.MG.GOLF end
-local function holeOf(T: any): any return GB(T).HOLES[T.g.hole] end
+local function holesOf(T: any): { any } return if T.wing then T.wingC.holes else GB(T).HOLES end
+local function holeOf(T: any): any return holesOf(T)[T.g.hole] end
 local function cupPos(T: any, i: number): Vector3
+	if T.wing then return Wing.cupPos(T, i) end
 	local h = GB(T).HOLES[i]
 	return cellCF(T, i) * Vector3.new(h.cup.X, topAt(h, h.cup.X, h.cup.Y) or 0, h.cup.Y)
 end
 local function teePos(T: any, i: number, k: number): Vector3
+	if T.wing then return Wing.teePos(T, i, k) end
 	local h = GB(T).HOLES[i]
 	-- (side by side on the tee, half a stud... 1.6 apart, across the lane)
 	local x = math.clamp(h.tee.X + (k - 1) * 1.6 - 1.2, -5, 5)
 	return cellCF(T, i) * Vector3.new(x, 0, h.tee.Y)
 end
 local function toCup(T: any, from: Vector3): Vector3
+	if T.wing then return Wing.aimFrom(T, T.g.hole, from) end
 	local v = cupPos(T, T.g.hole) - from
 	v = Vector3.new(v.X, 0, v.Z)
 	return if v.Magnitude > 0.01 then v.Unit else (cellCF(T, T.g.hole).LookVector)
@@ -548,7 +581,7 @@ local function startTurn(T: any, side: string)
 	G.phase = "aim"
 	G.turnT = T.ctx.now()
 	local dir = toCup(T, D.torso.Position)
-	stand(T, D, Vector3.new(D.torso.Position.X, 0, D.torso.Position.Z), dir)
+	stand(T, D, if T.wing then Wing.safeRest(T, G.hole, D.torso.Position) else Vector3.new(D.torso.Position.X, 0, D.torso.Position.Z), dir)
 	G.from[side] = D.root.Position
 	-- (the aim first: a client reads it when TurnT changes)
 	set(T, "Aim", math.floor(math.atan2(-dir.X, -dir.Z) * 1000 + 0.5) / 1000)
@@ -576,7 +609,7 @@ end
 local function startHole(T: any, i: number)
 	local G = T.g
 	G.hole = i
-	set(T, "Hole", i); set(T, "Par", GB(T).HOLES[i].par)
+	set(T, "Hole", i); set(T, "Par", holesOf(T)[i].par)
 	G.done = {}
 	for k, s in G.order do
 		pubCard(T, s)
@@ -594,13 +627,13 @@ local function begin(T: any)
 	pubOrder(T)
 	G.card = {}
 	for _, s in G.order do
-		G.card[s] = { 0, 0, 0, 0, 0, 0 }
+		G.card[s] = table.create(#holesOf(T), 0)
 		if not G.dummy[s] then G.dummy[s] = makeDummy(T, s, GB(T).COLORS[s]) end
 	end
 	startHole(T, 1)
 end
 
-local function finishShot(T: any, side: string, how: string)
+local function finishShot(T: any, side: string, how: string, kind: string?)
 	local G = T.g
 	local D: Dummy = G.dummy[side]
 	local h = holeOf(T)
@@ -611,6 +644,15 @@ local function finishShot(T: any, side: string, how: string)
 		hide(D)
 	elseif how == "oob" then
 		card[G.hole] += 1 -- (the penalty)
+		if kind == "water" then
+			-- (in the water: it sinks for a moment where it went in, everyone sees the splash; Golf.step puts it back)
+			ev(T, "water", side, card[G.hole])
+			for _, p in D.parts do p.AssemblyLinearVelocity *= 0.15 end
+			G.phase = "splash"
+			G.splashT = T.ctx.now()
+			pubCard(T, side)
+			return
+		end
 		ev(T, "oob", side, card[G.hole])
 		local back = G.from[side] or teePos(T, G.hole, 1)
 		stand(T, D, back, toCup(T, back))
@@ -634,7 +676,7 @@ local function slap(T: any, side: string, yaw: number, power: number)
 	if not D then return end
 	power = math.clamp(power, 0, 1)
 	local dir = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-	G.from[side] = Vector3.new(D.torso.Position.X, 0, D.torso.Position.Z)
+	G.from[side] = if T.wing then D.torso.Position else Vector3.new(D.torso.Position.X, 0, D.torso.Position.Z)
 	placeGolfer(T, side, D, dir) -- (behind it on the line you chose: the swing points where the dummy goes)
 	local speed = B.POWER.min + (B.POWER.max - B.POWER.min) * power
 	local v = dir * speed + Vector3.new(0, speed * B.POWER.loft, 0)
@@ -661,7 +703,8 @@ function Golf.setup(T: any, ctx: any)
 	local spin = T.g.spin
 	T.g = { state = "lobby", evN = ev0, order = {}, card = {}, done = {}, dummy = {}, from = {}, hole = 1, spin = spin, host = nil }
 	state(T, "lobby")
-	set(T, "Turn", ""); set(T, "Hole", 1); set(T, "Par", ctx.MG.GOLF.HOLES[1].par)
+	set(T, "Turn", ""); set(T, "Hole", 1); set(T, "Par", holesOf(T)[1].par)
+	if T.wing then task.spawn(Golf.readBest, T) end
 	groups()
 end
 
@@ -738,6 +781,31 @@ function Golf.msg(T: any, p: Player, side: string, d: any, ctx: any)
 		if G.state ~= "play" or G.turn ~= side or G.phase ~= "aim" then return end
 		if type(d.yaw) ~= "number" or d.yaw ~= d.yaw or type(d.power) ~= "number" or d.power ~= d.power then return end
 		slap(T, side, d.yaw, d.power)
+	elseif RunService:IsStudio() and d.op == "testhole" then
+		-- (Studio tests only: straight to hole n of a running round)
+		if G.state ~= "play" and G.state ~= "between" then return end
+		local n = tonumber(d.n)
+		if n and n >= 1 and n <= #holesOf(T) then startHole(T, math.floor(n)) end
+	elseif RunService:IsStudio() and d.op == "testput" then
+		-- (Studio tests only: your dummy at a point in the course's frame, let go with a velocity in that frame, as if hit)
+		if G.state ~= "play" or G.turn ~= side or G.phase ~= "aim" then return end
+		if typeof(d.at) ~= "Vector3" or typeof(d.v) ~= "Vector3" then return end
+		local D: Dummy? = G.dummy[side]
+		if not D then return end
+		G.from[side] = D.torso.Position
+		local off = T.cf:PointToWorldSpace(d.at) - D.torso.Position
+		for _, q in D.parts do q.CFrame += off end
+		local v = T.cf:VectorToWorldSpace(d.v)
+		for _, q in D.parts do
+			q.Anchored = false
+			pcall(function() q:SetNetworkOwner(nil) end)
+			q.AssemblyLinearVelocity = v
+		end
+		G.card[side][G.hole] += 1
+		pubCard(T, side)
+		G.phase = "fly"; G.flyT = T.ctx.now(); G.restT = nil
+		set(T, "Phase", "fly")
+		ev(T, "slap", side, "0.50")
 	end
 end
 
@@ -759,12 +827,20 @@ function Golf.step(T: any, dt: number, ctx: any)
 		sp.bar.AssemblyAngularVelocity = Vector3.new(0, ctx.MG.GOLF.SPIN, 0)
 	end
 	local now = ctx.now()
+	-- the wing's hazards: its bars, gates and belts run while a round does, and act on the dummy in flight
+	if T.wing then
+		local live = G.state == "play" or G.state == "between"
+		local D0: Dummy? = if G.state == "play" and G.phase == "fly" and G.turn then G.dummy[G.turn] else nil
+		local kind, info = Wing.step(T, dt, live, G.hole, D0 and D0.parts, D0 and D0.torso, ctx.MG.GOLF)
+		if kind == "tp" and G.turn then ev(T, "tp", G.turn, info.pair) end
+	end
 	if G.state == "between" then
 		if now - G.at >= ctx.MG.GOLF.BETWEEN then
-			if G.hole >= #ctx.MG.GOLF.HOLES then
+			if G.hole >= #holesOf(T) then
 				state(T, "done")
 				ev(T, "done", "-", "-")
 				for _, D in G.dummy do hide(D) end
+				if T.wing then Golf.saveRounds(T) end
 				ctx.refresh(T)
 			else
 				startHole(T, G.hole + 1)
@@ -776,6 +852,22 @@ function Golf.step(T: any, dt: number, ctx: any)
 	local side = G.turn :: string
 	local D: Dummy? = G.dummy[side]
 	if not D then nextTurn(T); return end
+	if G.phase == "splash" then
+		if now - (G.splashT or now) >= 0.8 then
+			local back = G.from[side] or teePos(T, G.hole, 1)
+			stand(T, D, back, toCup(T, back))
+			local card = G.card[side]
+			if not G.done[side] and card[G.hole] >= holeOf(T).par + ctx.MG.GOLF.MAX_OVER then
+				G.done[side] = true
+				ev(T, "pickup", side, card[G.hole])
+				hide(D)
+			end
+			pubCard(T, side)
+			G.phase = "aim"
+			nextTurn(T)
+		end
+		return
+	end
 	if G.phase == "aim" then
 		-- (a shot not taken in time is taken for you: soft, at the cup)
 		if now - G.turnT >= ctx.MG.GOLF.SHOT_TIME then
@@ -787,8 +879,6 @@ function Golf.step(T: any, dt: number, ctx: any)
 	-- in flight: in the cup, out of bounds, or at rest
 	local B = ctx.MG.GOLF
 	local h = holeOf(T)
-	local cf = cellCF(T, G.hole)
-	local l = cf:PointToObjectSpace(D.torso.Position)
 	local cup = cupPos(T, G.hole)
 	local flatV = Vector3.new(D.torso.AssemblyLinearVelocity.X, 0, D.torso.AssemblyLinearVelocity.Z).Magnitude
 	local dCup = Vector3.new(D.torso.Position.X - cup.X, 0, D.torso.Position.Z - cup.Z).Magnitude
@@ -796,10 +886,16 @@ function Golf.step(T: any, dt: number, ctx: any)
 		finishShot(T, side, "cup")
 		return
 	end
-	local inPit = h.pit ~= nil and l.Z <= h.pit[1] + 0.5 and l.Z >= h.pit[2] - 0.5 and l.Y < -0.2
-	if math.abs(l.X) > 6.9 or math.abs(l.Z) > 18.9 or l.Y < -1.0 or inPit then
-		finishShot(T, side, "oob")
-		return
+	if T.wing then
+		local out = Wing.out(T, G.hole, D.torso)
+		if out then finishShot(T, side, "oob", out); return end
+	else
+		local l = cellCF(T, G.hole):PointToObjectSpace(D.torso.Position)
+		local inPit = h.pit ~= nil and l.Z <= h.pit[1] + 0.5 and l.Z >= h.pit[2] - 0.5 and l.Y < -0.2
+		if math.abs(l.X) > 6.9 or math.abs(l.Z) > 18.9 or l.Y < -1.0 or inPit then
+			finishShot(T, side, "oob")
+			return
+		end
 	end
 	local v = partsSpeed(D)
 	if v < B.REST_V then
@@ -809,6 +905,60 @@ function Golf.step(T: any, dt: number, ctx: any)
 		G.restT = nil
 	end
 	if now - (G.flyT or now) > B.FLY_MAX then finishShot(T, side, "rest") end
+end
+
+-- ------------------------------------------------------------------ the wing's leaderboard (the best nine-hole rounds)
+local names: { [number]: string } = {}
+local function nameOf(uid: number): string
+	if names[uid] then return names[uid] end
+	local p = Players:GetPlayerByUserId(uid)
+	if p then names[uid] = p.DisplayName; return p.DisplayName end
+	local ok, n = pcall(function() return Players:GetNameFromUserIdAsync(uid) end)
+	names[uid] = if ok and type(n) == "string" then n else "?"
+	return names[uid]
+end
+function Golf.readBest(T: any)
+	local store = bestStore
+	if not store or not T.wing then return end
+	T.bestT = os.clock()
+	local par = 0
+	for _, h in T.wingC.holes do par += h.par end
+	local ok, pages = pcall(function() return store:GetSortedAsync(true, 8) end)
+	if not ok or not pages then return end
+	local rows = {}
+	for _, e in (pages :: DataStorePages):GetCurrentPage() do
+		local uid = tonumber(e.key)
+		if uid and type(e.value) == "number" then table.insert(rows, { n = nameOf(uid), s = e.value, d = e.value - par }) end
+	end
+	Wing.showBoard(T, rows)
+	T.model:SetAttribute("Best", HttpService:JSONEncode(rows))
+end
+-- at the end of a round: each player's full card, kept if it beats their own best
+function Golf.saveRounds(T: any)
+	local store = bestStore
+	local G = T.g
+	if not store then return end
+	local any = false
+	for _, s in G.order do
+		local who = T.who[s]
+		local c = G.card[s]
+		if typeof(who) ~= "Instance" or not who:IsA("Player") or not c then continue end
+		local total, full = 0, true
+		for _, n in c do if n <= 0 then full = false end; total += n end
+		if not full then continue end
+		any = true
+		local uid = who.UserId
+		task.spawn(function()
+			pcall(function()
+				store:UpdateAsync(tostring(uid), function(old: any): any
+					if type(old) == "number" and old <= total then return nil end
+					return total
+				end)
+			end)
+			Golf.readBest(T)
+		end)
+	end
+	if not any then task.spawn(Golf.readBest, T) end
 end
 
 return Golf
