@@ -1520,7 +1520,8 @@ local function seatCast(m, o: Vector3, len: number)
 			local em = seatMesh(p)
 			if not em then return nil, false end
 			local sc = p.Size / p.MeshSize
-			local ok, hit = pcall(function() return em:RaycastLocal(p.CFrame:PointToObjectSpace(o) / sc, p.CFrame:VectorToObjectSpace(dir) / sc) end)
+			-- (RaycastLocal returns the face id, then the point, then its barycentric weights; nil when it misses)
+			local ok, _fid, hit = pcall(function() return em:RaycastLocal(p.CFrame:PointToObjectSpace(o) / sc, p.CFrame:VectorToObjectSpace(dir) / sc) end)
 			if ok and typeof(hit) == "Vector3" then
 				local w = p.CFrame:PointToWorldSpace(hit * sc)
 				if not best or w.Y > (best :: Vector3).Y then best = w end
