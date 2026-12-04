@@ -195,12 +195,26 @@ def walls():
         # the inside walls do, so its top doesn't z-fight with that floor along the walls
         ly1 = y1 - 0.42 if (any(abs(y1 - lvy) < 0.01 for lvy in levels) and lv in ('B', 'G')) else y1
         cx, cz = (f[0] + f[2]) / 2, (f[1] + f[3]) / 2
+        # (4 Dec, critic round 1: red brick inside the nook, the garden room, the kitchen) the liner goes on every face that
+        # has a room in front of it: the main block's back wall is inside where the extension meets it, both sides
+        def room_at(px, pz):
+            for r in L.ROOMS:
+                if r['lv'] != lv: continue
+                a, b_, c, d = r['r']
+                if a - 0.01 <= px <= c + 0.01 and b_ - 0.01 <= pz <= d + 0.01: return True
+            return False
         if (x1 - x0) >= (z1 - z0):
-            zi = z0 if abs(z0 - cz) < abs(z1 - cz) else z1
-            B(model_for(lv, 'wall'), inside_col, x0, max(y0, LVY[lv]), min(zi, zi + (0.12 if zi == z0 else -0.12)) - (0.01 if zi == z0 else -0.01), x1, ly1, max(zi, zi + (0.12 if zi == z0 else -0.12)) - (0.01 if zi == z0 else -0.01), bev=0.0)
+            mid = (x0 + x1) / 2
+            faces = [zf for zf in (z0, z1) if room_at(mid, zf + (-0.6 if zf == z0 else 0.6))]
+            if not faces: faces = [z0 if abs(z0 - cz) < abs(z1 - cz) else z1]
+            for zi in faces:
+                B(model_for(lv, 'wall'), inside_col, x0, max(y0, LVY[lv]), min(zi, zi + (-0.12 if zi == z0 else 0.12)), x1, ly1, max(zi, zi + (-0.12 if zi == z0 else 0.12)), bev=0.0)
         else:
-            xi = x0 if abs(x0 - cx) < abs(x1 - cx) else x1
-            B(model_for(lv, 'wall'), inside_col, min(xi, xi + (0.12 if xi == x0 else -0.12)) - (0.01 if xi == x0 else -0.01), max(y0, LVY[lv]), z0, max(xi, xi + (0.12 if xi == x0 else -0.12)) - (0.01 if xi == x0 else -0.01), ly1, z1, bev=0.0)
+            mid = (z0 + z1) / 2
+            faces = [xf for xf in (x0, x1) if room_at(xf + (-0.6 if xf == x0 else 0.6), mid)]
+            if not faces: faces = [x0 if abs(x0 - cx) < abs(x1 - cx) else x1]
+            for xi in faces:
+                B(model_for(lv, 'wall'), inside_col, min(xi, xi + (-0.12 if xi == x0 else 0.12)), max(y0, LVY[lv]), z0, max(xi, xi + (-0.12 if xi == x0 else 0.12)), ly1, z1, bev=0.0)
     # the stone string course round the main block, at the upper floor (a band 0.8 tall, 0.35 proud)
     for (a, b, c, d) in ((L.OX0 - 0.35, L.OZ1, L.OX1 + 0.35, L.OZ1 + 0.35), (L.OX0 - 0.35, L.OZ0 - 0.35, L.OX1 + 0.35, L.OZ0),
                          (L.OX0 - 0.35, L.OZ0, L.OX0, L.OZ1), (L.OX1, L.OZ0, L.OX1 + 0.35, L.OZ1)):
