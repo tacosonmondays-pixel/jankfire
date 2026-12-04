@@ -431,7 +431,9 @@ RunService.RenderStepped:Connect(function()
 	local on = me:GetAttribute("ZmOn") == true
 	local spd = me:GetAttribute("ZmSpeed")
 	local inf = me:GetAttribute("ZmInf") -- (3 Dec 2026: infection slows you, ZombieInfect)
-	Body.zm = if on then (if type(spd) == "number" then spd else 1) * ZM.infSlow(if type(inf) == "number" then inf else 0) else 1
+	local slowT = me:GetAttribute("ZmSlowT") -- (3 Dec 2026: a Spitter's puddle, ZombieSpecial2)
+	local wet = if type(slowT) == "number" and slowT > workspace:GetServerTimeNow() then 1 - ZM.TYPES.spitter.spit.puddle.slow else 1
+	Body.zm = if on then (if type(spd) == "number" then spd else 1) * ZM.infSlow(if type(inf) == "number" then inf else 0) * wet else 1
 	-- (27 Nov: ZombieCine's films have the screen, the HUD waits; out with the helicopter, it stays off: ZombieExtract)
 	local show = on and me:GetAttribute("ZmFilm") ~= true and me:GetAttribute("ZmHudOff") ~= true
 	if gui.Enabled ~= show then

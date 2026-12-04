@@ -992,3 +992,40 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   - the drum platform was against the lockers, and the teacher's desk was squeezed against it (both moved);
   - the Book Room's walls were bare (a west wall of shelves and a cart).
   A re-run on fresh photos of r4 is next.
+
+### 4.25 Stage 4, part C: the Spitter, the Bomber, the Charger; the extraction REVEAL (4 Dec; place version 1770)
+- **The specials** (server/ZombieSpecial2.luau, new; ZM.TYPES spitter / bomber / charger; the owner: "more bosses like
+  ones that spit throw bombs charge etc"). Each has a tell you can read and a way out:
+  - SPITTER (from round 6; two at once from 12): keeps 18-45 studs off. Every 6 s it rears back 0.6 s with a glowing
+    mouth, then lobs a glob. A hit does 18 and +6% infection. Where it lands, a puddle for 6 s: 3 HP and +1% infection
+    each half second, and 30% slower (ZmSlowT, ZombiesClient). It leaves a small puddle where it dies.
+  - BOMBER (from 8): keeps 25-60 off. Every 8 s a 1 s wind-up, then a flask on a high arc. A red ring marks where it
+    lands 1.2 s ahead. 45 at the middle to 15 at the edge, radius 10, with a shove; zombies inside take half.
+  - CHARGER (from 7): 15-60 off with a clear line. A 1 s red wind-up with a lane on the floor, then down that lane at
+    48 studs/s for up to 1.6 s. A hit does 30 and +8% infection and knocks you flat. Into a wall it's stunned 2 s and
+    takes 1.5x. Its claws count as heavy infection hits (infHeavy).
+  - They keep the plain zombies' dress (`outfit`: no whole-body recolour). Their own outfits are Blender kit pieces
+    (JankfireZmKit.Specials.<type>, Attach + Off attributes); until those are imported, a plain placeholder dress.
+  - Sounds go through the ZmSp2 remote (client/ZombieSpecial2.client.luau). The six recordings (zm_spit_wind / zm_spit,
+    zm_bomb_wind / zm_bomb, zm_charge_wind / zm_charge) are picked at the next turn; until then they're silent.
+  - Test ops: JankZombies "type" <spitter|bomber|charger> (the next spawn is one), "sp2" (their state).
+- **The extraction REVEAL** (client/ZombieReveal.luau, new; the owner on the old card: "That extracted screen screams
+  ai.."; main's brief; mock rated over 6 critic rounds, anti-AI 7, kid 7/8). It runs about 5 s over the helicopter
+  leaving, and a tap skips:
+  - a slanted glossy EXTRACTED banner and the round number;
+  - BACK TO LOBBY from 0.9 s;
+  - coins flying into a stamped 3D coin as the count climbs;
+  - the XP bar filling over what you had and rolling over on a level (LEVEL UP; the numbers come from Ranks and add up);
+  - what dropped landing one by one on the owner's glossy rarity cards (KitStyle.card), the rarest last and biggest,
+    as the real 3D models turning (a wrap on your primary). Reveal.VIEW holds each item's best angle; the turn rests on
+    it, then makes one slow full turn;
+  - a new title stamped in (ZombieRewards marks `fresh`: one you already had isn't shown);
+  - kills, revives and time on one line;
+  - OPEN under a container (home, then the normal opening plays), EQUIP under a wrap (the Loadout "wrap" op), DROP ODDS.
+  - A roll that missed gets no card. "A Studio test: nothing was granted" shows on a Studio dry run only.
+  - Pictures: the slab 70989910398624 (9-sliced for every slanted shape), the coins 114969347023733 (1280 wide:
+    Roblox keeps it at 1024, so a cell is 204.8), the glow 122759249545549.
+- Tested in Studio (Play, real grants into the Studio save): a round-35 extraction showed +300, +1,200 XP rolling to
+  LEVEL 6 (222 / 440), the spray can and Boarded Up on their cards with OPEN / EQUIP, and NEW TITLE EVAC VETERAN. The
+  first run showed part of a second coin beside the counter (the 256 cell); fixed to 204.8. Not yet checked: the phone
+  layout, tap-to-skip against BACK TO LOBBY's first press, the specials in a live round.

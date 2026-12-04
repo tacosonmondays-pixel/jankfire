@@ -63,12 +63,16 @@ local function rid(g: any, m: any, what: string): string
 	return "zmx:" .. tostring(g.guid) .. ":" .. tostring(m.p and m.p.UserId or 0) .. ":" .. what
 end
 
--- a zombies title (ZM.XR.titles), once ever per player: Loot's "egg:title:<id>" with a receipt of its own. true =
--- theirs now (or already). Studio without ZR.REAL: nothing granted, false
-function ZR.title(m: any, id: string): boolean
+-- a zombies title (ZM.XR.titles), once ever per player: Loot's "egg:title:<id>" with a receipt of its own. got =
+-- theirs now (or already); fresh = they didn't have it before (the reveal shows only a fresh one: 3 Dec 2026). Studio
+-- without ZR.REAL: nothing granted (false), fresh still says whether they had it
+function ZR.title(m: any, id: string): (boolean, boolean)
 	mods()
-	if not ZR.REAL or not L or not m.p then return false end
-	return L.grant(m.p, "egg:title:" .. id, "zmt:" .. tostring(m.p.UserId) .. ":" .. id) == true
+	if not L or not m.p then return false, false end
+	local had = type(L.owns) == "function" and L.owns(m.p, "title", id) == true
+	if not ZR.REAL then return false, not had end
+	local got = L.grant(m.p, "egg:title:" .. id, "zmt:" .. tostring(m.p.UserId) .. ":" .. id) == true
+	return got, got and not had
 end
 
 -- one extracted player's rewards. result: { n, band, ok (eligible), why, brass, xp, rolls = { { k, p, hit, got, wrap? } },
@@ -114,7 +118,10 @@ function ZR.extract(g: any, m: any): any
 	if not ok then return res end
 	res.brass, res.xp = b.brass + (b.brassStep or 0) * math.floor(math.max(0, n - b.from) / 15), b.xp
 	for _, t in ZM.XR.titles.extract do
-		if n >= t.at then table.insert(res.titles, { id = t.id, name = t.name, got = ZR.title(m, t.id) }) end
+		if n >= t.at then
+			local got, fresh = ZR.title(m, t.id)
+			table.insert(res.titles, { id = t.id, name = t.name, got = got, fresh = fresh })
+		end
 	end
 	if not ZR.REAL then return res end
 	-- Brass (the 300-a-day cap across every caller stands: over it, it says so)

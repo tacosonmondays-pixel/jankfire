@@ -207,8 +207,23 @@ ZM.TYPES = {
 	mascot = { name = "THE MASCOT", boss = true, scale = 1.9, hp = 1, bossHp = 7, speed = 3.1 * S, run = 0, claw = 2.2,
 		color = Color3.fromHex("4fd8ff"), reward = 1250,
 		jump = { every = 6.5, min = 3 * S, max = 22 * S, up = 70, r = 6.5 * S, dmg = 28 } },
+	-- (3 Dec 2026, the owner: "more bosses like ones that spit throw bombs charge etc"): the school's staff, each with a
+	-- tell and a dodge (server/ZombieSpecial2.luau, roblox/docs/ZOMBIES.md 4.25). outfit: dressed in their own kit pieces
+	-- (JankfireZmKit.Specials), so the body keeps the plain zombies' muted dress (no recolour); color: their effects'.
+	-- capAt {round, cap}: from that round, more at once. distances in studs, times in s, dmg in HP, inf in % infection
+	spitter = { name = "SPITTER", from = 6, w = 2, cap = 1, capAt = { 12, 2 }, scale = 1, hp = 1, speed = 3.2 * S, run = 0, outfit = true,
+		color = Color3.fromHex("8fbf3f"), pay = 60,
+		spit = { every = 6, windup = 0.6, min = 18, max = 45, speed = 60, hitR = 3, dmg = 18, inf = 6,
+			puddle = { r = 6, secs = 6, dps = 6, inf = 2, slow = 0.3 } } },
+	bomber = { name = "BOMBER", from = 8, w = 1.5, cap = 1, scale = 1.05, hp = 1.6, speed = 2.6 * S, run = 0, outfit = true,
+		color = Color3.fromHex("ff8a3c"), pay = 80,
+		bomb = { every = 8, windup = 1.0, flight = 1.2, min = 25, max = 60, r = 10, dmg = 45, edge = 15, zMul = 0.5 } },
+	charger = { name = "CHARGER", from = 7, w = 1.5, cap = 1, scale = 1.25, hp = 2.2, speed = 3.4 * S, run = 0, outfit = true, infHeavy = true,
+		color = Color3.fromHex("ff3a2e"), pay = 100,
+		rush = { every = 7, windup = 1.0, min = 15, max = 60, speed = 48, secs = 1.6, reach = 1.6 * S, dmg = 30, inf = 8,
+			wallStun = 2, wallMul = 1.5 } },
 } :: { [string]: any }
-ZM.TYPE_ORDER = { "chonk", "biter", "hardhat", "screamer" }
+ZM.TYPE_ORDER = { "chonk", "biter", "hardhat", "screamer", "spitter", "bomber", "charger" }
 ZM.BOSSES = { "manager", "mascot" }
 -- the lights (27 Nov 2026, the owner: "Can you make zombies having glowing eyes, also some parts of the map you need a
 -- flashlight"): the areas that stay near-black till the power is on, by the school's area ids (each client dims its own
@@ -230,7 +245,8 @@ function ZM.pickType(r: number, alive: { [string]: number }, rnd: (() -> number)
 	local pool, total = {}, 0
 	for _, id in ZM.TYPE_ORDER do
 		local d = ZM.TYPES[id]
-		if r >= d.from and (alive[id] or 0) < d.cap then table.insert(pool, id); total += d.w end
+		local cap = if d.capAt and r >= d.capAt[1] then d.capAt[2] else d.cap -- (3 Dec 2026: the Spitter's second from 12)
+		if r >= d.from and (alive[id] or 0) < cap then table.insert(pool, id); total += d.w end
 	end
 	local t = rr() * total
 	for _, id in pool do

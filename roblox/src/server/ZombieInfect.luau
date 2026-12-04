@@ -95,7 +95,9 @@ function ZombieInfect.install(zombies: any)
 	-- a claw hit: infection
 	chain("clawHit", function(_r: any, _g: any, t: any, z: any)
 		if not t or not t.f or not t.f.alive then return nil end
-		ZombieInfect.add(t, if (z and z.k or 1) >= 1.3 then ZM.INF.heavy else ZM.INF.claw)
+		local ty = z and z.m and z.m:GetAttribute("ZmType") -- (3 Dec 2026: the Charger's claws count as heavy: ZM.TYPES infHeavy)
+		local heavy = (z and z.k or 1) >= 1.3 or (type(ty) == "string" and ZM.TYPES[ty] ~= nil and ZM.TYPES[ty].infHeavy == true)
+		ZombieInfect.add(t, if heavy then ZM.INF.heavy else ZM.INF.claw)
 		return nil
 	end)
 	-- a bleed-out comes back at half

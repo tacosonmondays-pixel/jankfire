@@ -206,170 +206,62 @@ local function drop()
 	rate, spin, spinT = 0, 0, 0
 end
 
--- ------------------------------------------------------------------ the reward card (A PLATE)
--- (27 Nov, main: "a proper centred A PLATE card at a readable size on a phone, with the dropped item called out big (its
--- icon or wrap swatch), and the odds smaller underneath". UiKit's A: bone, ink, near-square, ExtraBold caps for names
--- and numbers, Medium sentence case for anything said, the stencil slit only on the hero numbers, colour only for rarity)
-local K = require(script.Parent:WaitForChild("UiKit")) :: any
-local okLT, LootTable = pcall(require, Shared:WaitForChild("LootTable"))
-local A = K.A
--- (27 Nov test: a ZIndex on the card hid its own children under it; none here, the dim first and the card after it)
-local dim = T.new("Frame", { Name = "RewardDim", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, BorderSizePixel = 0,
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(4, 4), Visible = false }, root)
-local card = K.new("Frame", { Name = "Reward", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = A.BONE,
-	BorderSizePixel = 0, Size = UDim2.fromOffset(600, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false }, root)
-K.new("UICorner", { CornerRadius = UDim.new(0, 3) }, card)
-K.new("UIPadding", { PaddingLeft = UDim.new(0, 30), PaddingRight = UDim.new(0, 30), PaddingTop = UDim.new(0, 26), PaddingBottom = UDim.new(0, 24) }, card)
-K.new("UIListLayout", { Padding = UDim.new(0, 16), SortOrder = Enum.SortOrder.LayoutOrder }, card)
-local function rarityColor(r: string?): Color3
-	local row = okLT and LootTable and LootTable.RARITY and r and LootTable.RARITY[r]
-	return if row and row.color then row.color else A.INK2
-end
--- a flat glyph for a container (no picture to load): the crate's slatted box, the bag's body and handle, the can and cap
-local function glyph(parent: Instance, kind: string)
-	local function box(pos: UDim2, size: UDim2, col: Color3, rad: number?): Frame
-		local f = K.new("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Position = pos, Size = size, AnchorPoint = Vector2.new(0.5, 0.5) }, parent)
-		if rad then K.new("UICorner", { CornerRadius = UDim.new(0, rad) }, f) end
-		return f
-	end
-	if kind == "crate" then
-		box(UDim2.fromScale(0.5, 0.56), UDim2.fromOffset(96, 66), A.INK, 3)
-		box(UDim2.fromScale(0.5, 0.42), UDim2.fromOffset(100, 8), A.BONE2)
-		for _, x in { 0.36, 0.64 } do box(UDim2.fromScale(x, 0.6), UDim2.fromOffset(6, 44), A.BONE2) end
-	elseif kind == "bag" then
-		local h = box(UDim2.fromScale(0.5, 0.36), UDim2.fromOffset(46, 30), Color3.new(1, 1, 1), 15)
-		h.BackgroundTransparency = 1
-		K.new("UIStroke", { Color = A.INK, Thickness = 6 }, h)
-		box(UDim2.fromScale(0.5, 0.62), UDim2.fromOffset(106, 58), A.INK, 14)
-		box(UDim2.fromScale(0.5, 0.6), UDim2.fromOffset(106, 6), A.BONE2)
-	else -- the spray can
-		box(UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(22, 16), A.INK2, 3)
-		box(UDim2.fromScale(0.5, 0.6), UDim2.fromOffset(46, 84), A.INK, 8)
-		box(UDim2.fromScale(0.5, 0.52), UDim2.fromOffset(46, 7), A.BONE2)
-	end
-end
--- a wrap's swatch: its palette as hard bands on the diagonal, the way the wrap reads on a gun
-local function swatch(parent: Instance, id: string)
-	local row = okR and Roster and Roster.wrapById and Roster.wrapById[id]
-	local pal: { Color3 } = if row and row.pal and #row.pal > 0 then row.pal else { A.INK }
-	local f = K.new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(112, 112) }, parent)
-	K.new("UICorner", { CornerRadius = UDim.new(0, 3) }, f)
-	local keys = {}
-	local n = math.max(2, #pal * 3)
-	for b = 0, n - 1 do
-		local c = pal[(b % #pal) + 1]
-		local a0, a1 = b / n, (b + 1) / n
-		table.insert(keys, ColorSequenceKeypoint.new(a0, c))
-		table.insert(keys, ColorSequenceKeypoint.new(if b == n - 1 then 1 else a1 - 0.001, c))
-	end
-	K.new("UIGradient", { Rotation = 45, Color = ColorSequence.new(keys) }, f)
-end
+-- ------------------------------------------------------------------ the reward REVEAL
+-- (3 Dec 2026, the owner on the old A PLATE card: "That extracted screen screams ai.."; main: a reward moment, not a
+-- form.) client/ZombieReveal.luau draws it over the helicopter leaving: the banner, the round, the coins flying in, the
+-- XP rolling over a level, what dropped landing one by one (the best last and biggest, the real 3D models), a new title
+-- stamped in, the stats on one line; OPEN (a container: home, then it opens there), EQUIP (a wrap: on your primary),
+-- DROP ODDS and BACK TO LOBBY. A tap skips to the end
 local WHY = { share = "Not enough of the squad's fight", up = "Down for too long", active = "Not active enough", round = "Too early", error = "Something broke" }
-local function line(parent: Instance, order: number, a: string, b: string, c: string, cCol: Color3?)
-	local f = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = order }, parent)
-	local l1 = K.text(f, "A", a, 15, A.INK, K.SANS_BOLD); l1.Size = UDim2.new(0.5, 0, 1, 0)
-	local l2 = K.text(f, "B", b, 15, A.INK2, K.SANS, Enum.TextXAlignment.Right); l2.Position = UDim2.fromScale(0.5, 0); l2.Size = UDim2.new(0.18, 0, 1, 0)
-	local l3 = K.text(f, "C", c, 15, cCol or A.INK2, K.SANS_BOLD, Enum.TextXAlignment.Right); l3.Position = UDim2.fromScale(0.68, 0); l3.Size = UDim2.new(0.32, 0, 1, 0)
-end
+local okRv, Reveal = pcall(require, script.Parent:WaitForChild("ZombieReveal"))
 local rewardUp = false
-local function showReward(res: any)
-	for _, c in card:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-	-- 1. the title: EXTRACTED and the round, big (27 Nov, the owner: "boom displays your round")
-	local head = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 70), LayoutOrder = 1 }, card)
-	local t1 = K.text(head, "Title", "EXTRACTED", 44, A.INK, K.SANS_HEAVY); t1.Position = UDim2.fromOffset(0, 10); t1.Size = UDim2.new(0.62, 0, 0, 50)
-	local rl = K.text(head, "RoundL", "ROUND", 14, A.INK2, K.SANS_HEAVY, Enum.TextXAlignment.Right); rl.Position = UDim2.fromScale(0.62, 0); rl.Size = UDim2.new(0.38, 0, 0, 16)
-	local rh = K.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 14), Size = UDim2.fromOffset(160, 56) }, head)
-	K.new("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right }, rh)
-	local _, _, setR = K.hero(rh, "N", 56, K.SANS_HEAVY, A.INK, false, true)
-	setR(tostring(res.n))
-	-- 1b. the small stats
-	local st = res.stats
-	if type(st) == "table" then
-		local row = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2 }, card)
-		local mm = math.floor((tonumber(st.time) or 0) / 60)
-		local items = { { tostring(st.kills or 0), "KILLS" }, { tostring(st.revives or 0), "REVIVES" },
-			{ tostring(st.dmg or 0), "DAMAGE" }, { string.format("%d:%02d", mm, (tonumber(st.time) or 0) % 60), "TIME SURVIVED" } }
-		for i, it in items do
-			local c = K.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale((i - 1) * 0.25, 0), Size = UDim2.new(0.25, 0, 1, 0) }, row)
-			local a = K.text(c, "N", it[1], 24, A.INK, K.SANS_HEAVY); a.Size = UDim2.new(1, 0, 0, 26)
-			local b = K.text(c, "L", it[2], 12, A.INK2, K.SANS_BOLD); b.Position = UDim2.fromOffset(0, 27); b.Size = UDim2.new(1, 0, 0, 14)
-		end
-	end
-	-- 2. what dropped, big (the last hit in the list: the wrap before the crate before the bag before the can)
-	local best = nil
-	for _, r in (res.rolls or {}) :: { any } do if r.hit then best = r end end
-	local drop = K.new("Frame", { BackgroundColor3 = A.BONE2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 150), LayoutOrder = 3 }, card)
-	K.new("UICorner", { CornerRadius = UDim.new(0, 3) }, drop)
-	if best then
-		local art = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(150, 150) }, drop)
-		local name, sub, rar = XR.names[best.k] or string.upper(best.k), "", nil
-		if best.k == "wrap" and best.wrap then
-			swatch(art, best.wrap)
-			local row = okR and Roster and Roster.wrapById and Roster.wrapById[best.wrap]
-			name = wrapName(best.wrap)
-			rar = row and row.rarity
-			sub = (if rar then (string.upper(string.sub(rar, 1, 1)) .. string.sub(rar, 2) .. " zombies wrap") else "Zombies wrap") .. ", on every gun"
-		else
-			glyph(art, best.k)
-			sub = if best.k == "spray" then "A spray can from one of the sets" elseif best.k == "bag" then "A duffel bag, set 1" else "A crate, case 1"
-		end
-		local n1 = K.text(drop, "Name", name, 30, A.INK, K.SANS_HEAVY); n1.Position = UDim2.fromOffset(160, 34); n1.Size = UDim2.new(1, -176, 0, 36)
-		n1.TextTruncate = Enum.TextTruncate.AtEnd
-		local n2 = K.text(drop, "Sub", sub, 16, A.INK2, K.SANS); n2.Position = UDim2.fromOffset(160, 74); n2.Size = UDim2.new(1, -176, 0, 22)
-		local n3 = K.text(drop, "Odds", "DROPPED  ·  " .. pct(best.p or 0), 14, A.INK, K.SANS_HEAVY); n3.Position = UDim2.fromOffset(160, 102); n3.Size = UDim2.new(1, -176, 0, 20)
-		if rar then
-			K.new("Frame", { Name = "Lip", BackgroundColor3 = rarityColor(rar), BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -6), Size = UDim2.new(1, 0, 0, 6) }, drop)
-		end
-	else
-		drop.Size = UDim2.new(1, 0, 0, 58)
-		local said = if res.ok then "Nothing dropped this time" else ("No rewards: " .. string.lower(WHY[res.why] or tostring(res.why or "")))
-		local n = K.text(drop, "None", said, 18, A.INK2, K.SANS, Enum.TextXAlignment.Center)
-		n.Size = UDim2.fromScale(1, 1)
-	end
-	-- 3. Brass and XP, hero numbers
-	if res.ok then
-		local heroes = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 74), LayoutOrder = 4 }, card)
-		for i, it in { { "+" .. tostring(res.brass), "COINS" }, { "+" .. tostring(res.xp), "XP" } } do
-			local col = K.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale((i - 1) * 0.5, 0), Size = UDim2.new(0.5, 0, 1, 0) }, heroes)
-			local _, _, set = K.hero(col, "N", 52, K.SANS_HEAVY, A.INK, false, true)
-			set(it[1])
-			local l = K.text(col, "L", it[2], 14, A.INK2, K.SANS_HEAVY); l.Position = UDim2.fromOffset(2, 54); l.Size = UDim2.new(1, 0, 0, 18)
-		end
-	end
-	-- 4. the odds, small
-	local odds = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5 }, card)
-	K.new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, odds)
-	local o = 0
-	for _, r in (res.rolls or {}) :: { any } do
-		if (r.p or 0) <= 0 then continue end -- (3 Dec 2026: a roll this band doesn't have, not shown)
-		o += 1
-		local hit = r.hit == true
-		local said = if hit and r.wrap then wrapName(r.wrap) elseif hit then "DROPPED" elseif r.owned then "ALL OWNED" else "—"
-		line(odds, o, XR.names[r.k] or string.upper(r.k), pct(r.p or 0), said, if hit then A.INK else A.INK2)
-	end
-	-- the titles it gave (3 Dec 2026, ZM.XR.titles)
-	for _, t in (res.titles or {}) :: { any } do
-		o += 1
-		line(odds, o, "TITLE", "", tostring(t.name), if t.got then A.INK else A.INK2)
-	end
-	-- 5. what's said
-	local foot = if res.dry then "A Studio test: nothing was granted" elseif res.ok then ("The odds for rounds " .. tostring(res.band or res.n) .. " and up") else ""
-	if foot ~= "" then
-		local f = K.text(card, "Foot", foot, 14, A.INK2, K.SANS); f.Size = UDim2.new(1, 0, 0, 18); f.LayoutOrder = 6
-	end
-	-- 6. back to the lobby: the button (or Enter); on its own when the game ends a few seconds later anyway
-	local bar = K.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 7 }, card)
-	local btn = K.new("TextButton", { Name = "Lobby", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(220, 44),
-		BackgroundColor3 = A.INK, BorderSizePixel = 0, Text = "BACK TO LOBBY", TextColor3 = A.BONE, FontFace = K.SANS_HEAVY, TextSize = 16, AutoButtonColor = true }, bar)
-	K.new("UICorner", { CornerRadius = UDim.new(0, 3) }, btn)
-	btn.Activated:Connect(function() zr:FireServer({ k = "xhome" }); btn.Text = "LEAVING" end)
-	local hint = K.text(bar, "Hint", if Keys.isTouch() then "" else "Enter", 14, A.INK2, K.SANS, Enum.TextXAlignment.Right)
-	hint.Position = UDim2.new(1, -352, 0, 0); hint.Size = UDim2.new(0, 120, 1, 0)
-	dim.Visible, card.Visible, rewardUp = true, true, true
-	me:SetAttribute("LoadoutOpen", true) -- (the mouse free for the button; the hands and guns hold still)
-	task.delay(16, function() dim.Visible, card.Visible, rewardUp = false, false, false; me:SetAttribute("LoadoutOpen", nil) end)
+local live: any = nil
+local pendingOpen: string? = nil
+local function goHome() zr:FireServer({ k = "xhome" }) end
+-- EQUIP: the zombies wrap (on every gun) onto your primary now, the loadout's own op
+local function equipWrap(wrap: string): boolean
+	local lo = Remotes:FindFirstChild("Loadout") :: RemoteFunction?
+	local s = me:GetAttribute("LoadoutNext")
+	local wid = if type(s) == "string" then string.match(s, "^([^,]+)") else nil
+	local e = wid and okR and Roster and Roster.byId[wid]
+	if not (e and e.live and e.slot == "primary") then wid = "ar" end
+	if not lo then return false end
+	local ok, r = pcall(function() return (lo :: RemoteFunction):InvokeServer("wrap", wid, wrap, "full") end)
+	return ok and type(r) == "table" and r.ok == true
 end
+local function showReward(res: any)
+	if live then pcall(live.close); live = nil end
+	if not (okRv and Reveal) then return end
+	local okS, api = pcall(Reveal.show, gui, res, {
+		home = goHome,
+		open = function(kind: string) pendingOpen = kind; goHome() end,
+		equip = equipWrap,
+	})
+	if not okS then warn("[jankfire] zombies reveal: " .. tostring(api)); return end
+	live = api
+	rewardUp = true
+	me:SetAttribute("LoadoutOpen", true) -- (the mouse free for the buttons; the hands and guns hold still)
+	task.delay(20, function()
+		if live == api then pcall(api.close); live = nil; rewardUp = false; me:SetAttribute("LoadoutOpen", nil) end
+	end)
+end
+-- OPEN: once you're home (out of the game, a body to stand on), that container opens through the normal opening
+me:GetAttributeChangedSignal("ZmOn"):Connect(function()
+	if me:GetAttribute("ZmOn") == true or not pendingOpen then return end
+	local kind = pendingOpen :: string
+	pendingOpen = nil
+	if live then pcall(live.close); live = nil; rewardUp = false; me:SetAttribute("LoadoutOpen", nil) end
+	task.spawn(function()
+		local ch = me.Character or me.CharacterAdded:Wait()
+		ch:WaitForChild("HumanoidRootPart", 10)
+		task.wait(1.5)
+		local lr = Remotes:FindFirstChild("Loot") :: RemoteFunction?
+		local okO, LO = pcall(require, script.Parent:WaitForChild("LootOpening"))
+		if not lr or not okO then return end
+		local okI, res = pcall(function() return (lr :: RemoteFunction):InvokeServer("open", kind) end)
+		if okI and type(res) == "table" and res.ok then pcall((LO :: any).play, kind, res, { quick = false, again = false }) end
+	end)
+end)
 -- the film's own skip (ZombieCine: Space) asks for the card at once
 local pendingRes: any = nil
 me:GetAttributeChangedSignal("ZmCardNow"):Connect(function()
@@ -378,7 +270,7 @@ me:GetAttributeChangedSignal("ZmCardNow"):Connect(function()
 end)
 Keys.began(function(io: any, gp: boolean)
 	if gp or not rewardUp then return end
-	if io.KeyCode == Enum.KeyCode.Return then zr:FireServer({ k = "xhome" }) end
+	if io.KeyCode == Enum.KeyCode.Return then goHome() end
 end)
 local xpToast = T.text(root, "XpToast", "", 18, T.ACCENT, T.FONT_HEAVY, Enum.TextXAlignment.Center, true)
 xpToast.AnchorPoint = Vector2.new(0.5, 0); xpToast.Position = UDim2.new(0.5, 0, 0.5, 168); xpToast.Size = UDim2.fromOffset(500, 24)

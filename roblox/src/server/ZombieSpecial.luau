@@ -212,7 +212,7 @@ local function spawned(g: any, z: any)
 		f.maxHp = math.max(1, math.floor((f.maxHp or 100) * def.hp + 0.5))
 		if def.speed then z.speed = def.speed * (0.94 + math.random() * 0.12) end
 		if def.run ~= nil then z.kind = def.run end
-		if def.color then recolor(z.m, def.color) end
+		if def.color and not def.outfit then recolor(z.m, def.color) end -- (3 Dec 2026: the outfit specials keep the plain dress: ZombieSpecial2)
 		s.hat = def.hat or 0
 		if def.pack then
 			if gs.pack and gs.pack.n > 0 then gs.pack.n -= 1
