@@ -148,6 +148,7 @@ end
 -- the plural of a slot, for the rail's first tab
 News.PLURAL = { primary = "PRIMARIES", secondary = "SECONDARIES", melee = "MELEE", utility = "GADGETS" }
 News.MUI = require(script.Parent:WaitForChild("MasteryUI")) :: any
+News.KS = require(script.Parent:WaitForChild("KitStyle")) :: any -- (3 Dec 2026: the armory's style A cards)
 News.mbar = function(_e: any) end
 -- (18 Nov: the owner's loadout wouldn't open, a nil damage on the Shopping Cart Cannon threw while the screen was
 -- built. every number the screen prints goes through News.fmt: a nil or a word where a number should be prints "n/a",
@@ -373,8 +374,10 @@ local armList = new("ScrollingFrame", {
 	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X,
 	ScrollBarThickness = 5, ScrollBarImageColor3 = DIM, VerticalScrollBarInset = Enum.ScrollBarInset.None, ZIndex = 3,
 }, armBody)
-new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, armList)
-new("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 12) }, armList)
+-- (3 Dec 2026: the cards sit on the row's floor, so each weapon has room to rise over its card's top edge)
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder,
+	VerticalAlignment = Enum.VerticalAlignment.Bottom }, armList)
+new("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 12) }, armList)
 type ArmCard = { id: string, btn: TextButton, st: UIStroke, tag: TextLabel, chip: Frame, color: Color3, new: Frame }
 local armCards: { ArmCard } = {}
 local armSlot = ""
@@ -388,25 +391,47 @@ local function buildArmory()
 	for i, e in Roster.list do
 		if e.slot ~= state.slot then continue end
 		if e.live then live += 1 else soon += 1 end
-		local btn = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 4, Size = UDim2.fromOffset(232, 132) }, armList)
-		T.corner(btn)
-		local st = T.edge(btn, nil, 1)
-		local chip = new("Frame", { BackgroundColor3 = e.color, BackgroundTransparency = if e.live then 0 else 0.6, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 14), Size = UDim2.fromOffset(3, 54), ZIndex = 5 }, btn)
-		T.corner(chip, 2)
-		local nm = label(btn, e.name, 19, UDim2.fromOffset(26, 8), UDim2.fromOffset(196, 40), TEXT)
-		nm.FontFace = FONT_BOLD; nm.ZIndex = 5; nm.TextScaled = true; nm.TextTransparency = if e.live then 0 else 0.45
-		new("UITextSizeConstraint", { MaxTextSize = 19 }, nm)
-		local tag = label(btn, "", 16, UDim2.fromOffset(26, 51), UDim2.fromOffset(196, 20), GREY)
-		tag.FontFace = FONT_BOLD; tag.ZIndex = 5
+		-- (3 Dec 2026, the owner's pick of the card styles, "Gloss!": the armory's weapons are style A rarity cards, as the
+		-- pre-round picker's (KitStyle.card): each weapon in its own looks, tilted, over the card's top edge; its name and
+		-- the key it's on in the card's dark strip; a white ring on the one you're looking at, a check on the one you carry)
+		local A = News.ARM
+		local btn = new("TextButton", { Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 4, Size = UDim2.fromOffset(A.w, A.h) }, armList)
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, btn)
+		local col = News.armColor(e)
+		News.KS.card(btn, col, { strip = A.strip, well = A.well })
+		local st = new("UIStroke", { Name = "Sel", Color = WHITE, Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
+		local chip = new("Frame", { Visible = false, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 0) }, btn) -- (no colour chip: the card is its rarity's colour)
+		local sy = math.floor(A.h * (1 - A.strip))
+		local nm = label(btn, string.upper(e.name), 17, UDim2.fromOffset(8, sy + 3), UDim2.fromOffset(A.w - 16, 18), TEXT, Enum.TextXAlignment.Center)
+		nm.Name = "ArmName"; nm.FontFace = FONT_TITLE; nm.ZIndex = 6; nm.TextScaled = true; nm.TextTransparency = if e.live then 0 else 0.45
+		new("UITextSizeConstraint", { MaxTextSize = 17 }, nm)
+		News.KS.shadow(nm, 1.2)
+		local tag = label(btn, "", 11, UDim2.fromOffset(8, sy + 21), UDim2.fromOffset(A.w - 16, 13), GREY, Enum.TextXAlignment.Center)
+		tag.FontFace = FONT_BOLD; tag.ZIndex = 6
+		local ck = new("Frame", { Name = "Check", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(A.w - 4, 4),
+			Size = UDim2.fromOffset(22, 22), ZIndex = 7, Visible = false }, btn)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ck)
+		local ckL = label(ck, "\u{2713}", 15, UDim2.new(), UDim2.fromScale(1, 1), INK, Enum.TextXAlignment.Center)
+		ckL.FontFace = FONT_BOLD; ckL.ZIndex = 8
 		btn.MouseButton1Click:Connect(function()
 			state.focus = e.id
 			play("click")
 			refresh()
 		end)
-		btn.MouseEnter:Connect(function() if state.focus ~= e.id then btn.BackgroundColor3 = T.CARD_HI end end)
-		btn.MouseLeave:Connect(function() btn.BackgroundColor3 = CARD end)
+		-- (the shop's and the picker's hover: the weapon grows about 9%)
+		btn.MouseEnter:Connect(function() News.armGrow(btn, true) end)
+		btn.MouseLeave:Connect(function() News.armGrow(btn, false) end)
+		btn.SelectionGained:Connect(function() News.armGrow(btn, true) end)
+		btn.SelectionLost:Connect(function() News.armGrow(btn, false) end)
 		table.insert(armCards, { id = e.id, btn = btn, st = st, tag = tag, chip = chip, color = e.color, new = News.dot(btn, 6, 8) })
+		;(armCards[#armCards] :: any).col = col
 		News.guard("armory level " .. tostring(e.id), News.MUI.card, btn, e) -- (its weapon level: LV n and a hairline bar)
+		News.guard("armory level place " .. tostring(e.id), function()
+			-- (the level in the strip's right end, its bar a hairline along the strip's top)
+			local mt, ml = btn:FindFirstChild("MasteryTrack") :: Frame?, btn:FindFirstChild("MasteryLevel") :: TextLabel?
+			if mt then mt.Position = UDim2.fromOffset(10, sy - 6); mt.Size = UDim2.fromOffset(A.w - 20, 3) end
+			if ml then ml.Position = UDim2.fromOffset(A.w - 48, sy + 21); ml.Size = UDim2.fromOffset(40, 13); ml.ZIndex = 7 end
+		end)
 		-- (27 Nov: its picture on top; the words drop under it)
 		News.guard("armory picture " .. tostring(e.id), News.armPic, btn, e)
 	end
@@ -416,29 +441,60 @@ local function buildArmory()
 	armCount.Text = News.fmt("%d %s%s", live, word, if live == 1 then "" else "s") .. (if soon > 0 then News.fmt(" · %d coming soon", soon) else "")
 	armList.CanvasPosition = Vector2.zero
 end
--- an armory card's picture: the weapon (its skin, hat and wrap as worn) in the top 52 px; the card's words move under it
+-- an armory card's picture (3 Dec 2026, style A): the weapon in its own looks (its skin, hat and wrap as worn), about
+-- 112% of the card wide, tilted up, rising over the card's top edge (the picker's framing); built again when its looks
+-- change (refresh)
+News.ARM = { w = 164, h = 104, rise = 34, strip = 0.36, tilt = 16, well = { 0.54, 0.2, 1.0, 0.5 } }
 function News.armPic(btn: GuiObject, e: any)
-	for _, d in btn:GetChildren() do
-		if d:IsA("GuiObject") and d.Name ~= "New" then d.Position = d.Position + UDim2.fromOffset(0, 50) end
-	end
-	-- (round 2: a flat silhouette like the slot rows', white; black on the white card you're looking at)
-	local pv, pc = viewport(btn, { Name = "Pic", Position = UDim2.fromOffset(14, 16), Size = UDim2.fromOffset(204, 40), BackgroundTransparency = 1, ZIndex = 5, -- (round 7: off the top edge)
-		Ambient = Color3.new(1, 1, 1), LightColor = Color3.new(0, 0, 0) })
+	local A = News.ARM
+	local old = btn:FindFirstChild("Pic")
+	if old then old:Destroy() end
+	local vw, vh = math.floor(A.w * 1.12), math.floor(A.h * 0.9)
+	local home = UDim2.fromOffset(math.floor((A.w - vw) / 2) + 6, -A.rise)
+	local pv, pc = viewport(btn, { Name = "Pic", Position = home, Size = UDim2.fromOffset(vw, vh), BackgroundTransparency = 1, ZIndex = 5 })
 	pc.FieldOfView = 30
+	pv:SetAttribute("HomeX", home.X.Offset); pv:SetAttribute("HomeY", home.Y.Offset); pv:SetAttribute("W", vw); pv:SetAttribute("H", vh)
 	local m, rel = previewModel(e.id, hatOf(e.id), skinOf(e.id))
 	if not m then return end
 	local wid, md = wrapOf(e.id)
 	pcall(WeaponModels.wrap, m, wid, md)
-	m:PivotTo(CFrame.Angles(0, math.pi / 2, 0) * rel:Inverse())
-	News.flat(m)
+	m:PivotTo(CFrame.Angles(0.18, math.pi / 2, 0) * rel:Inverse())
 	m.Parent = pv
 	local cf, sz = m:GetBoundingBox()
-	-- (round 4: one scale for every card, the size a long rifle needs, so a pistol reads small and a shotgun long, as
-	-- they are; only a weapon bigger than that is fitted down)
-	local half = math.max(sz.X, sz.Z) / 2 / (204 / 44)
-	local r = math.max(half, sz.Y / 2, 0.95) * 1.06
-	pc.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, 0, r / math.tan(math.rad(15))), cf.Position)
+	local r = math.max(math.max(sz.X, sz.Z) / 2 / (vw / vh), sz.Y / 2) / 0.94
+	pc.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, 0, r / math.tan(math.rad(pc.FieldOfView / 2))), cf.Position) * CFrame.Angles(0, 0, math.rad(A.tilt))
 	if not e.live then pv.ImageTransparency = 0.55 end
+	btn:SetAttribute("Looks", News.armLooks(e.id))
+end
+-- what a card's picture wears (a change rebuilds it)
+function News.armLooks(id: string): string
+	local w, md = wrapOf(id)
+	return skinOf(id) .. "|" .. hatOf(id) .. "|" .. w .. "|" .. md
+end
+-- the card's colour: the higher rarity of the weapon's skin and wrap (none: free, grey; coming soon: dark)
+function News.armColor(e: any): string
+	if not e or not e.live then return "dark" end
+	local R = { free = 0, common = 1, rare = 2, epic = 3, legendary = 4, exotic = 5 }
+	local best = "free"
+	local sid = skinOf(e.id)
+	if sid ~= "default" then
+		local _, r = skinInfo(sid)
+		if R[r] and R[r] > R[best] then best = r end
+	end
+	local wr = (Roster :: any).wrapById and (Roster :: any).wrapById[(wrapOf(e.id))]
+	if wr and R[wr.rarity] and R[wr.rarity] > R[best] then best = wr.rarity end
+	return News.KS.RARITY[best] or "grey"
+end
+-- the hover: the weapon grows about 9% round its middle
+function News.armGrow(btn: GuiObject, on: boolean)
+	local pv = btn:FindFirstChild("Pic") :: ViewportFrame?
+	if not pv then return end
+	local w, h = pv:GetAttribute("W") :: number, pv:GetAttribute("H") :: number
+	local hx, hy = pv:GetAttribute("HomeX") :: number, pv:GetAttribute("HomeY") :: number
+	if not (w and h and hx and hy) then return end
+	local k = if on then 1.09 else 1
+	tw(pv, 0.14, { Size = UDim2.fromOffset(math.floor(w * k), math.floor(h * k)),
+		Position = UDim2.fromOffset(hx - math.floor(w * (k - 1) / 2), hy - math.floor(h * (k - 1) / 2)) })
 end
 
 -- ---------------------------------------------------------------- the preview: a showcase table with the weapon spinning over it (centre)
@@ -1123,7 +1179,9 @@ local onSwatch: (Roster.Wrap) -> () = function() end
 local onHover: (string?) -> () = function() end
 for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(86, 92), LayoutOrder = i, ZIndex = 4 }, swatchRow)
-	local shadow = new("Frame", { BackgroundColor3 = Roster.RARITY[wr.rarity].color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 57), Size = UDim2.fromOffset(78, 3), ZIndex = 4 }, holder)
+	-- (3 Dec 2026, the owner's rule: "No color under the grey. I think this is a common thing ai does": no rarity strip
+	-- under a card. a wrap's chip is its own paint, so its rarity is its name's colour)
+	local shadow = new("Frame", { BackgroundColor3 = Roster.RARITY[wr.rarity].color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 57), Size = UDim2.fromOffset(78, 3), ZIndex = 4, Visible = false }, holder)
 	T.corner(shadow, 2)
 	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(78, 52), ZIndex = 5 }, holder)
 	T.corner(chip, 4)
@@ -1134,8 +1192,9 @@ for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
 	-- etc". the rarity and the name are what a wrap says)
 	local tick = label(chip, "✓", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local nm = label(holder, wr.name, 14, UDim2.fromOffset(0, 64), UDim2.fromOffset(86, 28), GREY, Enum.TextXAlignment.Center)
-	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5
+	local nm = label(holder, wr.name, 14, UDim2.fromOffset(0, 58), UDim2.fromOffset(86, 28), Roster.RARITY[wr.rarity].color, Enum.TextXAlignment.Center)
+	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5; nm.FontFace = FONT_BOLD
+	News.KS.shadow(nm)
 	chip.MouseEnter:Connect(function() onHover(wr.id) end)
 	chip.MouseLeave:Connect(function() onHover(nil) end)
 	chip.SelectionGained:Connect(function() onHover(wr.id) end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1239,18 +1298,15 @@ refresh = function()
 			local e = Roster.byId[a.id]
 			local equipped = p[state.slot] == a.id
 			local focused = state.focus == a.id
-			-- (27 Nov: the one you're looking at is white with a cut corner; the one you carry says its key)
-			a.st.Transparency = 1
+			-- (3 Dec 2026, style A: a white ring on the one you're looking at, a check on the one you carry; the card in the
+			-- rarity of what it wears, its picture built again when that changes)
+			a.st.Transparency = if focused then 0 else 1
 			a.chip.Visible = false
-			a.btn.BackgroundColor3 = if focused then News.B.WHITE else CARD
-			local cutA = a.btn:FindFirstChild("Cut") or News.K.cut(a.btn, 12, PANEL)
-			cutA.Visible = focused
-			local pic = a.btn:FindFirstChild("Pic") :: ViewportFrame?
-			if pic then pic.ImageColor3 = if focused then INK else WHITE end
-			for _, d in a.btn:GetChildren() do
-				if d:IsA("TextLabel") and d ~= a.tag then d.TextColor3 = if focused then INK else TEXT end
-				if d:IsA("TextLabel") and d.Name ~= "MasteryLevel" and d ~= a.tag and d.FontFace ~= FONT_TITLE then d.FontFace = FONT_TITLE; d.TextSize = 22 end
-			end
+			local ck = a.btn:FindFirstChild("Check") :: Frame?
+			if ck then ck.Visible = equipped end
+			local col = News.armColor(e)
+			if (a :: any).col ~= col then (a :: any).col = col; News.KS.card(a.btn, col, { strip = News.ARM.strip, well = News.ARM.well }) end
+			if e.live and a.btn:GetAttribute("Looks") ~= News.armLooks(a.id) then News.armPic(a.btn, e) end
 			-- (round 3: LV 1 with an empty bar on every card said nothing; it shows once the weapon has XP)
 			local mt, ml = a.btn:FindFirstChild("MasteryTrack"), a.btn:FindFirstChild("MasteryLevel") :: TextLabel?
 			local fresh = ml ~= nil and ml.Text == "LV 1" and mt ~= nil and (mt:FindFirstChild("Fill") :: Frame?) ~= nil and (mt:FindFirstChild("Fill") :: Frame).Size.X.Scale <= 0.001
@@ -1269,8 +1325,10 @@ refresh = function()
 				elseif o then (if News.coinsOnly() then News.digits(o.coins) .. " COINS" else News.digits(o.robux) .. " ROBUX")
 				elseif ep then "LV " .. string.sub(whyU :: string, 7) .. " · or " .. News.digits(ep) .. " COINS"
 				elseif not okU then whyU or "LOCKED" else ""
-			a.tag.TextColor3 = if focused then Color3.fromRGB(96, 96, 96) elseif equipped then TEXT elseif o then TEXT elseif not e.live or not okU then DIM else GREY
+			a.tag.TextColor3 = if equipped then TEXT elseif o or ep then ACCENT elseif not e.live or not okU then GREY else GREY
 			a.btn.BackgroundTransparency = if e.live and not okU then 0.45 else 0
+			local wl = a.btn:FindFirstChild("KitWell") :: ImageLabel?
+			if wl then wl.ImageTransparency = if e.live and not okU then 0.8 else News.KS.WELL_T end
 		end)
 	end
 	-- the focused weapon
@@ -1503,8 +1561,12 @@ for i, hid in GunHats.ORDER do
 	local h = GunHats.HATS[hid]
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 128), LayoutOrder = i, ZIndex = 4 }, hatRow)
 	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 88), ZIndex = 5 }, holder)
-	T.corner(chip, 4)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
 	local st = T.edge(chip, nil, 0.8)
+	-- (3 Dec 2026: the hat cards as the skins' and the armory's, style A, the card in its rarity's glossy colour; no strip
+	-- under it, the owner's "No color under the grey")
+	News.KS.card(chip, if hid == "none" then "dark" else News.KS.RARITY[h.rarity] or "grey",
+		{ strip = 0, well = if hid == "none" then false else { 0.5, 0.5, 0.92, 0.8 } })
 	local spinM: Model? = nil
 	if hid == "none" then
 		label(chip, "NONE", 15, UDim2.new(), UDim2.fromScale(1, 1), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
@@ -1522,9 +1584,7 @@ for i, hid in GunHats.ORDER do
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local line = new("Frame", { BackgroundColor3 = Roster.RARITY[h.rarity].color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4 }, holder)
-	T.corner(line, 2)
-	local nm = label(holder, h.name, 14, UDim2.fromOffset(0, 100), UDim2.fromOffset(CW, 18), GREY, Enum.TextXAlignment.Center)
+	local nm = label(holder, h.name, 14, UDim2.fromOffset(0, 94), UDim2.fromOffset(CW, 18), TEXT, Enum.TextXAlignment.Center)
 	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5
 	nm.TextScaled = true -- (a long name on a narrow card shrinks to fit, at most 14)
 	new("UITextSizeConstraint", { MaxTextSize = 14 }, nm)
@@ -1591,13 +1651,17 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 128), LayoutOrder = order, ZIndex = 4 }, skinRow)
 	holder:SetAttribute("SkinId", sid)
 	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 88), ZIndex = 5 }, holder)
-	T.corner(chip, 4)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
 	local st = T.edge(chip, nil, 0.8)
 	local name, rarity = "Default", "common"
+	if sid ~= "default" then name, rarity = skinInfo(sid) end
+	-- (3 Dec 2026, the owner's card style A, as the armory's and the pre-round picker's: the card in its rarity's glossy
+	-- colour, a soft dark well behind the weapon; the name stays under the card)
+	News.KS.card(chip, if sid == "default" then "dark" else News.KS.RARITY[rarity] or "grey",
+		{ strip = 0, well = if sid == "default" then false else { 0.5, 0.5, 0.92, 0.8 } })
 	if sid == "default" then
 		label(chip, "DEFAULT", 15, UDim2.new(), UDim2.fromScale(1, 1), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
 	else
-		name, rarity = skinInfo(sid)
 		local sv, scam = viewport(chip, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
 		local m, rel = previewModel(wid, nil, sid)
 		if m then
@@ -1609,9 +1673,9 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
 	local rr = Roster.RARITY[rarity] or Roster.RARITY.common
-	local line = new("Frame", { BackgroundColor3 = rr.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4 }, holder)
+	local line = new("Frame", { BackgroundColor3 = rr.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4, Visible = false }, holder) -- (the card is the rarity's colour now)
 	T.corner(line, 2)
-	local nm = label(holder, name, 14, UDim2.fromOffset(0, 100), UDim2.fromOffset(CW, 18), GREY, Enum.TextXAlignment.Center)
+	local nm = label(holder, name, 14, UDim2.fromOffset(0, 94), UDim2.fromOffset(CW, 18), TEXT, Enum.TextXAlignment.Center)
 	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5
 	nm.TextScaled = true -- (as the hats: a long name shrinks to fit, at most 14)
 	new("UITextSizeConstraint", { MaxTextSize = 14 }, nm)
@@ -1726,7 +1790,7 @@ skinsRefresh = function(e: any)
 			end
 			c.st.Color = WHITE
 			c.st.Transparency = if on then 0 else 0.86
-			c.st.Thickness = if on then 2 else 1
+			c.st.Thickness = if on then 3 else 1 -- (3 Dec: the white ring of the style A cards)
 		end)
 	end
 end
@@ -1794,7 +1858,7 @@ hatsRefresh = function(e: any)
 			if lk then lk.Visible = not owns("hat", c.id); lockLook(lk) end
 			c.st.Color = WHITE
 			c.st.Transparency = if on then 0 else 0.86
-			c.st.Thickness = if on then 2 else 1
+			c.st.Thickness = if on then 3 else 1 -- (3 Dec: the white ring of the style A cards)
 		end)
 	end
 end

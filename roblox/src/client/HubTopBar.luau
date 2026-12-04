@@ -4,9 +4,11 @@
 -- computer it sits top right; on a phone top left, without the gear (the touch row has SETTINGS). It takes the place of
 -- the LV chip (UnlockClient), the wallet (QuestClient) and the SETTINGS reminder (JankSettings): it sets the LocalPlayer
 -- attribute TopBar, and they hide while it's set. Until HubLook's art is uploaded it isn't built and the old ones stay.
--- In THE HOUSE it tucks away with the dock (the player attribute HubTuck, HubStack's button).
+-- It stays up in THE HOUSE too (the owner, 3 Dec: "coins and tickets don't get absorbed, they're always active unless
+-- you hide it in settings"): the HUD tab's SHOW COINS & TICKETS (hud.coins, on by default) hides it everywhere.
 -- (a ModuleScript HubStack starts once, with the hub's first button: Bar.start())
 local Bar = {}
+Bar.hold = nil :: Frame?
 local started = false
 function Bar.start()
 if started then return end
@@ -23,6 +25,7 @@ local T = require(script.Parent:WaitForChild("Theme")) :: any
 local Keys = require(script.Parent:WaitForChild("Keys")) :: any
 local okS, ShopUI = pcall(function() return require(script.Parent:WaitForChild("ShopUI", 10) :: ModuleScript) :: any end)
 local okQ, QuestUI = pcall(function() return require(script.Parent:WaitForChild("QuestUI", 10) :: ModuleScript) :: any end)
+local okSet, Settings = pcall(function() return require(script.Parent:WaitForChild("Settings", 10) :: ModuleScript) :: any end)
 
 local function comma(n: number): string
 	local s = tostring(math.floor(n))
@@ -51,6 +54,7 @@ local D, PH, PW_MIN, SQ = 42, 30, 62, 30 -- (a lone 0 no longer sits in a long e
 local K = if phone then 0.8 else 0.83
 local hold = T.new("Frame", { Name = "Bar", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, TH) }, root)
 T.new("UIScale", { Name = "Size", Scale = K }, hold)
+Bar.hold = hold
 if phone then
 	-- (clear of Roblox's own buttons at the top left: GuiService.TopbarInset is the free strip right of them, in screen
 	-- points; the root's own UIScale turns that into this frame's offsets)
@@ -89,13 +93,13 @@ local function counter(name: string, icon: string, order: number, buy: boolean):
 		AutomaticSize = Enum.AutomaticSize.X, SliceScale = PH / 100, ZIndex = 2 })
 	T.new("UISizeConstraint", { MinSize = Vector2.new(PW_MIN, PH) }, pill)
 	T.new("UIPadding", { PaddingLeft = UDim.new(0, D // 2 + 7), PaddingRight = UDim.new(0, 14) }, pill)
-	local disc = Look.cell(f, "disc", { Name = "Disc", Size = UDim2.fromOffset(D, D), ZIndex = 3 })
+	local disc = Look.cell(f, "disc", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(D // 2, D // 2), Size = UDim2.fromOffset(D, D), ZIndex = 3 })
 	local isz = if icon == "ticket" then 0.74 else 0.62 -- (the ticket is wide: a bigger box fills its well like the coin)
 	Look.cell(disc, icon, { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(isz, isz), ZIndex = 4 })
 	local t = Look.word(pill, "Text", "0", 19, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, PH), ZIndex = 4 })
 	T.new("UIStroke", { Color = Look.STROKE, Thickness = 1.5 }, t) -- (one text treatment with the dock's words, round 2)
 	if buy then
-		local plus = Look.cell(pill, Look.PLUS, { Name = "Plus", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 14 + 6, 0.5, 0), Size = UDim2.fromOffset(SQ, SQ),
+		local plus = Look.cell(pill, Look.PLUS, { Name = "Plus", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 14 + 6 + SQ // 2, 0.5, 0), Size = UDim2.fromOffset(SQ, SQ),
 			ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
 		-- (the "+" drawn live, two bars, nothing written into a picture)
 		for _, sz in { UDim2.fromOffset(14, 3), UDim2.fromOffset(3, 14) } do
@@ -103,9 +107,8 @@ local function counter(name: string, icon: string, order: number, buy: boolean):
 				Size = sz, ZIndex = 4 }, plus)
 		end
 		local b = f :: TextButton
-		local pop = T.new("UIScale", {}, b) :: UIScale
-		b.MouseEnter:Connect(function() pop.Scale = 1.05 end)
-		b.MouseLeave:Connect(function() pop.Scale = 1 end)
+		-- (3 Dec 2026, the owner's hover grow: the coin disc and the + grow ~10% round their centres, HubLook.hoverable)
+		Look.hoverable(b, { disc, plus })
 		b.Activated:Connect(function() if okS and type(ShopUI) == "table" and ShopUI.open then ShopUI.open("coins") end end)
 	end
 	return t
@@ -119,11 +122,10 @@ local gear: GuiButton? = nil
 if not phone then
 	local g = T.new("ImageButton", { Name = "Settings", BackgroundTransparency = 1, AutoButtonColor = false, LayoutOrder = 3,
 		Size = UDim2.fromOffset(52, D), Image = "", ZIndex = 2 }, row) :: ImageButton
-	local skin = Look.cell(g, "plate", { Name = "Skin", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch, ZIndex = 2 })
-	Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 3 })
-	local pop = T.new("UIScale", {}, g) :: UIScale -- (a touch bigger under the pointer)
-	g.MouseEnter:Connect(function() pop.Scale = 1.06; Look.setCell(skin, "plate_lit") end)
-	g.MouseLeave:Connect(function() pop.Scale = 1; Look.setCell(skin, "plate") end)
+	local skin = Look.cell(g, "plate", { Name = "Skin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch, ZIndex = 2 })
+	local gi = Look.cell(g, "gear", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 3 })
+	-- (the owner's hover grow round its centre, the lit plate: HubLook.hoverable; the bar beside it never moves)
+	Look.hoverable(g, { skin, gi }, function(on: boolean) Look.setCell(skin, if on then "plate_lit" else "plate") end)
 	g.Activated:Connect(function() Keys.tap(Enum.KeyCode.P) end)
 	gear = g
 end
@@ -140,7 +142,7 @@ RunService.Heartbeat:Connect(function()
 	local menu = (okS and type(ShopUI) == "table" and ShopUI.isOpen and ShopUI.isOpen()) or (okQ and type(QuestUI) == "table" and QuestUI.isOpen and QuestUI.isOpen())
 	local lo = me:GetAttribute("LoadoutOpen")
 	local show = me:GetAttribute("Zone") ~= "match" and (lo == nil or lo == false) and not menu
-		and me:GetAttribute("HubTuck") ~= true -- (3 Dec 2026: THE HOUSE's tuck button, HubStack)
+		and not (okSet and type(Settings) == "table" and Settings.get("hud.coins") == false) -- (3 Dec 2026: SHOW COINS & TICKETS)
 	if hold.Visible ~= show then hold.Visible = show end
 	if gear and gear.Visible ~= show then gear.Visible = show end
 end)

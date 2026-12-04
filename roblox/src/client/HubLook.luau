@@ -145,4 +145,70 @@ function L.badge(parent: Instance, size: number, props: { [string]: any }?): Fra
 	return f
 end
 
+-- the hover grow (3 Dec 2026, the owner: "also when you hover over an icon for the menu the button gets larger?"): a
+-- button's own pictures (each anchored at its centre) grow about 10% in 0.12 s with a touch of overshoot and settle back
+-- on leave, so nothing beside it moves and its word stays as it is. L.press: a quick squash (wider, shorter) and back.
+-- the dock, THE HOUSE's Menu button and the top bar's buttons use these (HubStack, HubTopBar)
+local TS = game:GetService("TweenService")
+L.GROW, L.POP = 1.1, 1.12 -- (the pointer or a pad's pick; a finger's press on a phone)
+local GROW_IN = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local GROW_OUT = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local function base(o: GuiObject): UDim2
+	local b = o:GetAttribute("GrowBase")
+	if typeof(b) == "UDim2" then return b end
+	o:SetAttribute("GrowBase", o.Size)
+	return o.Size
+end
+local function times(b: UDim2, kx: number, ky: number): UDim2
+	return UDim2.new(b.X.Scale * kx, math.floor(b.X.Offset * kx + 0.5), b.Y.Scale * ky, math.floor(b.Y.Offset * ky + 0.5))
+end
+function L.grow(parts: { GuiObject? }, k: number)
+	for _, o in parts do
+		if o then TS:Create(o, if k > 1 then GROW_IN else GROW_OUT, { Size = times(base(o), k, k) }):Play() end
+	end
+end
+-- a part's size base, set again (a picture re-sized on purpose)
+function L.rebase(o: GuiObject) o:SetAttribute("GrowBase", o.Size) end
+function L.press(parts: { GuiObject? }, k: number)
+	for _, o in parts do
+		if not o then continue end
+		local b = base(o)
+		local t = TS:Create(o, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = times(b, k * 1.06, k * 0.88) })
+		t:Play()
+		t.Completed:Connect(function(st: Enum.PlaybackState)
+			if st == Enum.PlaybackState.Completed then TS:Create(o, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = times(b, k, k) }):Play() end
+		end)
+	end
+end
+-- wire a button: the pointer or a pad's pick grows it, a press squashes it, a finger pops it while it's down; `lit`
+-- (optional) its own light (the lit plate, PLAY's shine); `ok` (optional) whether it may react now (a dock button
+-- still flying in THE HOUSE's tuck may not). returns set(on) for a caller that lights it some other way
+function L.hoverable(btn: GuiButton, parts: { GuiObject? }, lit: ((boolean) -> ())?, ok: (() -> boolean)?): (boolean) -> ()
+	local UIS = game:GetService("UserInputService")
+	local on = false
+	local function set(v: boolean)
+		if ok and v and not ok() then return end
+		if v == on then return end
+		on = v
+		L.grow(parts, if v then L.GROW else 1)
+		if lit then lit(v) end
+	end
+	btn.MouseEnter:Connect(function() if UIS:GetLastInputType() ~= Enum.UserInputType.Touch then set(true) end end)
+	btn.MouseLeave:Connect(function() set(false) end)
+	btn.SelectionGained:Connect(function() set(true) end)
+	btn.SelectionLost:Connect(function() set(false) end)
+	btn.InputBegan:Connect(function(io: InputObject)
+		if ok and not ok() then return end
+		if io.UserInputType == Enum.UserInputType.Touch then
+			on = true; L.grow(parts, L.POP); if lit then lit(true) end
+		elseif io.UserInputType == Enum.UserInputType.MouseButton1 or io.KeyCode == Enum.KeyCode.ButtonA then
+			L.press(parts, if on then L.GROW else 1)
+		end
+	end)
+	btn.InputEnded:Connect(function(io: InputObject)
+		if io.UserInputType == Enum.UserInputType.Touch then on = false; L.grow(parts, 1); if lit then lit(false) end end
+	end)
+	return set
+end
+
 return L

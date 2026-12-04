@@ -11,6 +11,8 @@
 --   KitStyle.box(guiObject, "purple" | "gold" | "green" | "pink" | "blue" | "light", props?)  a glossy coloured box
 --   KitStyle.panel(guiObject, props?)   a see-through dark panel or card (props.alpha: its own see-through, 0-1)
 --   KitStyle.gloss(guiObject, strength?)   the top highlight band alone (on an ImageLabel or a box of your own)
+--   KitStyle.card(guiObject, colour, props?)   an opaque rarity card: glossy top edge, darker body, a dark well behind
+--     the gun, a dark name strip along the bottom (the owner's style A, 3 Dec)
 --   KitStyle.COLORS[name] = { top, bottom }, KitStyle.PANEL_TOP / PANEL_BOTTOM, KitStyle.PANEL_T (see-through)
 local K = {}
 
@@ -46,7 +48,7 @@ local function clear(o: Instance, name: string)
 	if old then old:Destroy() end
 end
 local function apply(o: Instance, props: { [string]: any }?)
-	if props then for k, v in props do if k ~= "alpha" and k ~= "gloss" then (o :: any)[k] = v end end end
+	if props then for k, v in props do if k ~= "alpha" and k ~= "gloss" and k ~= "well" and k ~= "strip" then (o :: any)[k] = v end end end
 end
 
 -- the top highlight band: a white strip over the top third, fading down, the box's own corners
@@ -87,6 +89,58 @@ function K.box(o: GuiObject, color: string, props: { [string]: any }?)
 	gr.Parent = o
 	apply(o, props)
 	if not (props and props.gloss == false) then K.gloss(o) end
+end
+
+-- a RARITY CARD (3 Dec 2026, the owner's pick for the pre-round picker and the LOADOUT cards, "Gloss!": style A, opaque,
+-- the rarity's own glossy gradient). The critics' one real defect on A: the gradient's lightest part sat behind the gun,
+-- so pale guns faded into it. Now the light is only along the top edge (a thin gloss strip), the body runs from the
+-- colour's middle down to its dark end, a soft dark well sits behind the gun, and the bottom K.CARD_STRIP is a dark strip
+-- that holds the name. props.well = false leaves the well out, or { cx, cy, w, h } (fractions of the card) moves it
+-- (default: under a gun that rises over the card's top edge, as the picker's do); props.strip: the strip's share
+K.WELL = "rbxassetid://109211333559410" -- (a soft dark ellipse, full at the middle, nothing at the edge)
+K.WELL_T = 0.58 -- (its middle 42% dark: pale guns read, dark guns keep theirs; mock before/after 3 Dec)
+K.CARD_STRIP = 0.27
+local STRIP_TOP, STRIP_BOTTOM = Color3.fromRGB(26, 24, 34), Color3.fromRGB(18, 16, 24)
+function K.card(o: GuiObject, color: string, props: { [string]: any }?)
+	local c = K.COLORS[color] or K.COLORS.grey
+	local s0 = 1 - (if props and type(props.strip) == "number" then props.strip else K.CARD_STRIP)
+	o.BackgroundColor3 = Color3.new(1, 1, 1)
+	o.BackgroundTransparency = 0
+	clear(o, "KitFill")
+	local gr = Instance.new("UIGradient")
+	gr.Name = "KitFill"
+	gr.Rotation = 90
+	gr.Color = if s0 >= 0.999 then ColorSequence.new({ -- (props.strip = 0: no strip, the name sits outside the card)
+		ColorSequenceKeypoint.new(0, c.top),
+		ColorSequenceKeypoint.new(0.1, c.top:Lerp(c.bottom, 0.55)),
+		ColorSequenceKeypoint.new(1, c.bottom),
+	}) else ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c.top),
+		ColorSequenceKeypoint.new(0.1, c.top:Lerp(c.bottom, 0.55)),
+		ColorSequenceKeypoint.new(s0 - 0.002, c.bottom),
+		ColorSequenceKeypoint.new(s0, c.bottom:Lerp(STRIP_TOP, 0.62)), -- (the name strip: the dark over the colour, 62% to 78%)
+		ColorSequenceKeypoint.new(1, c.bottom:Lerp(STRIP_BOTTOM, 0.78)),
+	})
+	gr.Parent = o
+	K.gloss(o)
+	local g = o:FindFirstChild("KitGloss") :: Frame?
+	if g then g.Size = UDim2.new(g.Size.X.Scale, g.Size.X.Offset, 0.1, 0) end -- (the light hugs the top edge)
+	clear(o, "KitWell")
+	local wl = if props then props.well else nil
+	if wl ~= false then
+		local p = if type(wl) == "table" then wl else { 0.54, 0.24, 1.0, 0.52 }
+		local w = Instance.new("ImageLabel")
+		w.Name = "KitWell"
+		w.BackgroundTransparency = 1
+		w.Image = K.WELL
+		w.ImageTransparency = K.WELL_T
+		w.AnchorPoint = Vector2.new(0.5, 0.5)
+		w.Position = UDim2.fromScale(p[1], p[2])
+		w.Size = UDim2.fromScale(p[3], p[4])
+		w.ZIndex = o.ZIndex
+		w.Parent = o
+	end
+	apply(o, props)
 end
 
 -- a soft shadow round a word (TextLabel / TextButton), so it reads over a see-through panel and the scene behind:
