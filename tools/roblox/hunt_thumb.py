@@ -623,7 +623,7 @@ for it in cfg['items']:
         sk = it.get('seeker') and SEEK_T
         h2 = it.get('hider2') and H2_T
         obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if (hero or h2) else seekc if sk else crowd, (HERO_T or M_SINGLE) if hero else H2_T if h2 else SEEK_T if sk else (CROWD_T or M_CROWD),
-                     face_mat=M_HDARK if (hero or sk or h2) else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
+                     face_mat=M_HDARK if (hero or sk or h2) else M_FACE, face=it.get('face', True) and not cfg.get('no_faces'), hair_mat=M_HHAIR if hero else M_HAIR,
                      torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])), face_style=it.get('face_style'))
         if it.get('name'): targets[it['name']] = obs
         groups.append(obs)
