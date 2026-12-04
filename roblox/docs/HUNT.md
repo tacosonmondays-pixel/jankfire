@@ -708,8 +708,8 @@ its own session.
     spawns and decoys.
   - A round's copy strips Hunt/Dummies.
 - **The lobby's weapons** (Hunt.arms):
-  - Y (a weapon-slot key, a pad's Y, the phone's WEAPONS button) brings out your main-game loadout. Y again (a pad's Y
-    held) puts it away.
+  - O (a weapon-slot key, a pad's Y, the phone's WEAPONS button) brings out your main-game loadout. O again (a pad's Y
+    held) puts it away. Not Y: with the owner's dev aim keys on, Y is the red card.
   - The server reads you as the playground zone, so every weapon check lets you through and players can't hurt players.
   - A hit on another lobby player spars (Fight.spar / Fight.sparHit): the shooter's hit marker, an impact, and a light
     knock; no HP.

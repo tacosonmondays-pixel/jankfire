@@ -147,10 +147,11 @@ end
 
 -- (3 Dec, main for the owner: "the main game's weapon loadout while waiting in the lobby, no damage") THE HOUSE's lobby:
 -- a WEAPONS cap first on the row toggles them (server/Hunt.arms; the server takes them away for a round or when you
--- leave). Y on a keyboard (or any weapon-slot key while they're away), a pad's Y (a tap brings them out, a 0.6 s hold
--- puts them away: a tap is NEXT WEAPON once they're out), a phone taps the cap
+-- leave). O on a keyboard (or any weapon-slot key while they're away; not Y: with the owner's dev aim keys on, Y is
+-- the red card), a pad's Y (a tap brings them out, a 0.6 s hold puts them away: a tap is NEXT WEAPON once they're
+-- out), a phone taps the cap
 local ACCENT = Color3.fromRGB(196, 164, 255)
-local ARMS_KEY, ARMS_PAD, ARMS_HOLD = Enum.KeyCode.Y, Enum.KeyCode.ButtonY, 0.6
+local ARMS_KEY, ARMS_PAD, ARMS_HOLD = Enum.KeyCode.O, Enum.KeyCode.ButtonY, 0.6
 local function armsToggle(want: boolean?)
 	Remote:FireServer("arms", if want == nil then me:GetAttribute("HuntArms") ~= true else want)
 end
@@ -162,7 +163,8 @@ local function armsCap(parent: Instance, order: number, big: boolean)
 	if KS and KS.panel then pcall(KS.panel, f, { alpha = 0.3 }) end
 	if on then new("UIStroke", { Color = ACCENT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f) end
 	if not big then
-		new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 20), Text = "Y",
+		local pad = string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad"
+		new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 20), Text = if pad then "Y" else "O",
 			TextSize = 15, FontFace = FONT, TextColor3 = TEXT, ZIndex = 4 }, f)
 	end
 	new("TextLabel", { BackgroundTransparency = 1, Position = if big then UDim2.new(0, 0, 0.5, -8) else UDim2.new(0, 0, 1, -19), Size = UDim2.new(1, 0, 0, if big then 16 else 14),
@@ -218,6 +220,7 @@ RunService.RenderStepped:Connect(function()
 	if not on then return end
 	local key = tostring(me:GetAttribute("HuntItems")) .. "|" .. tostring(me:GetAttribute("HuntWeapon")) .. "|" .. tostring(me:GetAttribute("Hunt"))
 		.. "|" .. tostring(me:GetAttribute("HuntOwn")) .. "|" .. tostring(touch()) .. "|" .. tostring(me:GetAttribute("HuntArms"))
+		.. "|" .. tostring(string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad")
 	if key ~= lastKey then lastKey = key; rebuild() end
 	local now = os.clock()
 	for _, c in moveCaps do
@@ -238,7 +241,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ------------------------------------------------------------------ input
--- (3 Dec) the lobby's weapons: Y toggles; a weapon-slot key brings them out; a pad's Y: a tap out, a hold away
+-- (3 Dec) the lobby's weapons: O toggles; a weapon-slot key brings them out; a pad's Y: a tap out, a hold away
 local yAt = 0
 local SLOTKEYS = { "slot1", "slot2", "slot3", "slot4" }
 UIS.InputBegan:Connect(function(io: InputObject, gp: boolean)
