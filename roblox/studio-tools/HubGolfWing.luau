@@ -44,7 +44,7 @@ function GW.build(K, parent, site, live)
 	local P, MAT = K.P, K.MAT
 	local X0, X1, Z0, Z1, H = C.hall.x[1], C.hall.x[2], C.hall.z[1], C.hall.z[2], C.hall.h
 	local WT = C.hall.wall or 2
-	local PLASTER = game:GetService("MaterialService"):FindFirstChild("TrPlaster", true) and "TrPlaster" or nil
+	local PLASTER = nil -- (4 Dec, the critic: the TrPlaster grain read as cheap stucco this close; plain Plaster)
 	local function plaster(p) if PLASTER then p.MaterialVariant = PLASTER end; return p end
 	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "6e737b", "5c616a"
 	local WOOD, WOOD2 = "8a6e55", "6f5844"
@@ -100,6 +100,22 @@ function GW.build(K, parent, site, live)
 			local clear = true
 			for _, hl in holes do if c + 1.8 > hl[1] and c - 1.8 < hl[2] then clear = false end end
 			if clear then
+				-- (the bay to this pilaster's left: an inset panel in a cream frame, so the long walls read in bays)
+				local c0 = a0 + (k - 1) * (a1 - a0) / n
+				local bays = { { c0 + (if k == 1 then 1.2 else 2.6), c - 2.6 } }
+				if k == n - 1 then table.insert(bays, { c + 2.6, a1 - 1.2 }) end -- (and the last bay, to the corner)
+				for _, bay in bays do
+					local p0, p1 = bay[1], bay[2]
+					local open = true
+					for _, hl in holes do if p1 > hl[1] - 1 and p0 < hl[2] + 1 then open = false end end
+					if open and p1 - p0 > 3 then
+						bx(p0, p1, 5.6, 20.6, 0, 0.22, "bab5ab", MAT.Plaster)
+						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.Concrete)
+						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.Concrete)
+						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
+						bx(p1, p1 + 0.35, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
+					end
+				end
 				bx(c - 1.5, c + 1.5, 0, H - 3.4, 0, 1.4, CREAM, MAT.Concrete)
 				bx(c - 1.8, c + 1.8, 0, 1.2, 0, 1.7, CREAM2, MAT.Concrete)
 				-- a high light window between this pilaster and the next (the long walls)
@@ -107,8 +123,7 @@ function GW.build(K, parent, site, live)
 					local c2 = a0 + (k + 1) * (a1 - a0) / n
 					local w0, w1 = c + 2.6, c2 - 2.6
 					bx(w0 - 0.4, w1 + 0.4, 22.6, 31.4, 0, 0.5, CREAM, MAT.Concrete)
-					local pane = bx(w0, w1, 23, 31, 0.5, 0.62, "eef2f4", MAT.Neon, { ghost = true, noshadow = true })
-					pane.Transparency = 0.35
+					local pane = bx(w0, w1, 23, 31, 0.5, 0.62, "e4e9ec", MAT.SmoothPlastic, { ghost = true, noshadow = true })
 					for _, m in { (w0 + w1) / 2 } do bx(m - 0.2, m + 0.2, 23, 31, 0.5, 0.75, CREAM, MAT.Concrete) end
 					K.light(pane, 26, 0.35, "eef3f6", { kind = "SurfaceLight", face = if inward > 0 then Enum.NormalId.Front else Enum.NormalId.Back, angle = 120 })
 				end
@@ -283,7 +298,7 @@ function GW.build(K, parent, site, live)
 		end
 		for _, x in { x0 + 0.5, x1 - 3.5 } do -- (planters at its ends)
 			K.box(F, "Shell", "Planter", x, x + 3, 0.6, 3, z0 + 1, z0 + 4, CREAM, MAT.Concrete)
-			K.ball(F, "Scenery", "PlanterBush", x + 1.5, 4.2, z0 + 2.5, 3.6, "5f7a58", MAT.Grass)
+			K.box(F, "Scenery", "PlanterHedge", x + 0.2, x + 2.8, 3, 4.6, z0 + 1.2, z0 + 3.8, "5f7a58", MAT.Grass)
 		end
 	end
 
@@ -319,6 +334,10 @@ function GW.build(K, parent, site, live)
 		end
 	end
 
+	-- (4 Dec, the critic: the roof's light panels bloomed into white glows: their faces plain white, their lights kept)
+	for _, d in f:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex("eeebe4") end
+	end
 	-- ---------------------------------------------------------------- the game's marker, the look zone
 	local door3 = Vector3.new(X0, 0, (door.z[1] + door.z[2]) / 2)
 	K.gameSpot(F, "golf", 0, { Hub = "grand", Course = "wing", Door = door3 })

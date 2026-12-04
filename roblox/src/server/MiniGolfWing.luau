@@ -16,18 +16,18 @@ local Wing = {}
 
 -- ------------------------------------------------------------------ the look: a quiet base, colour only on features
 local C = {
-	lawnA = Color3.fromRGB(134, 160, 110), lawnB = Color3.fromRGB(123, 148, 101),
-	bed = Color3.fromRGB(196, 188, 172), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 116, 80),
+	lawnA = Color3.fromRGB(124, 146, 108), lawnB = Color3.fromRGB(117, 139, 102), -- (sage, the mown stripes barely there: the critic, 4 Dec)
+	bed = Color3.fromRGB(196, 188, 172), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 143, 132), -- (rails a quiet warm grey: colour only on the features)
 	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
 	bumper = Color3.fromRGB(196, 86, 72), bumperCap = Color3.fromRGB(236, 230, 218), bumperBase = Color3.fromRGB(70, 74, 82),
 	spinHub = Color3.fromRGB(70, 74, 82), spinBar = Color3.fromRGB(166, 128, 88), spinTip = Color3.fromRGB(226, 172, 72),
 	gate = Color3.fromRGB(128, 104, 140), pocket = Color3.fromRGB(176, 168, 154),
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(190, 220, 232), streamer = Color3.fromRGB(150, 214, 236),
-	ramp = Color3.fromRGB(132, 156, 108),
-	tee = Color3.fromRGB(86, 90, 98), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
+	ramp = Color3.fromRGB(110, 130, 96),
+	tee = Color3.fromRGB(176, 168, 154), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
 	flag = Color3.fromRGB(255, 196, 61), plaque = Color3.fromRGB(46, 50, 58), plaqueText = Color3.fromRGB(240, 236, 228),
-	tele = { Color3.fromRGB(150, 112, 220), Color3.fromRGB(78, 178, 168), Color3.fromRGB(222, 128, 96) },
+	tele = { Color3.fromRGB(124, 102, 168), Color3.fromRGB(78, 142, 136), Color3.fromRGB(186, 116, 94) }, -- (matte, one colour a pair: no neon bars)
 }
 local SP, Glass, Neon, Metal, Wood, Sand = Enum.Material.SmoothPlastic, Enum.Material.Glass, Enum.Material.Neon,
 	Enum.Material.DiamondPlate, Enum.Material.Wood, Enum.Material.Sand
@@ -130,7 +130,7 @@ end
 local function rail(K: Ctx, f: Instance, a: Vector3, b: Vector3, y: number)
 	if (b - a).Magnitude < 0.3 then return end
 	local A, B = P(K, a.X, y + 0.45, a.Z), P(K, b.X, y + 0.45, b.Z)
-	cyl(f, "Rail", A, B, 0.55, C.rail, { Material = Wood })
+	cyl(f, "Rail", A, B, 0.55, C.rail)
 	local mid = (A + B) / 2
 	local bx = mk(f, "RailBox", CFrame.lookAt(mid, B) * CFrame.new(0, 0.9, 0), Vector3.new(1.1, 3.2, (B - A).Magnitude + 1.1), C.rail,
 		{ Transparency = 1, CanQuery = false, CanTouch = true, CastShadow = false })
@@ -201,8 +201,8 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	end
 	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.rim, { CanCollide = false, CanQuery = false })
 	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
-	disc(f, "FlagPole", at(K, c[1], c[2] + 3.2, c[3]), 0.12, 6.4, C.rim, { CanCollide = false, CanQuery = false })
-	local flag = mk(f, "Flag", at(K, c[1] + 0.95, c[2] + 5.8, c[3]), Vector3.new(1.8, 1.15, 0.08), C.flag, { CanCollide = false, CanQuery = false })
+	disc(f, "FlagPole", at(K, c[1], c[2] + 3.8, c[3]), 0.15, 7.6, C.rim, { CanCollide = false, CanQuery = false })
+	local flag = mk(f, "Flag", at(K, c[1] + 1.3, c[2] + 6.8, c[3]), Vector3.new(2.5, 1.6, 0.1), C.flag, { CanCollide = false, CanQuery = false })
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		label(gui(flag, face, 60), tostring(i), C.hole, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 	end
@@ -297,7 +297,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	end
 	-- walls (the bank's divider)
 	for _, w in h.walls or {} do
-		box(K, f, "Divider", w[1], w[2], w[5] - 0.2, w[5] + w[6], w[3], w[4], C.rail, { Material = Wood })
+		box(K, f, "Divider", w[1], w[2], w[5] - 0.2, w[5] + w[6], w[3], w[4], C.rail)
 	end
 	-- the banked bowl: a flat half-disc, then a ring of wedges rising to its rim, a rail round the top
 	if h.bank then
@@ -440,8 +440,12 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			end
 		end
 		-- the glass cheeks up both sides, the back wall below the gallery's lip
+		local gh = math.min(v.y1, 18)
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
-			box(K, f, "VentGlass", r[1], r[2], 0, v.y1, zz - 0.15, zz + 0.15, C.ventWall, { Material = Glass, Transparency = 0.7, CastShadow = false })
+			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = Glass, Transparency = 0.5, CastShadow = false })
+			-- (its frame: steel posts at both ends and a beam along the top, so it reads as a built thing)
+			for _, xx in { r[1], r[2] } do box(K, f, "VentPost", xx - 0.45, xx + 0.45, 0, gh + 0.4, zz - 0.45, zz + 0.45, C.grille, { Material = Metal }) end
+			box(K, f, "VentBeam", r[1] - 0.45, r[2] + 0.45, gh, gh + 0.6, zz - 0.4, zz + 0.4, C.grille, { Material = Metal })
 		end
 		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
 		-- the wind: streaks rising off the grille (on while a round runs)
@@ -482,7 +486,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			local p = tp[which]
 			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.tele[1]:Lerp(C.rim, 0.85), { CanCollide = false, CanQuery = false })
 			local glow = disc(f, if which == "i" then "GateInGlow" else "GateOutGlow", at(K, p[1], p[2] + 0.05, p[3]), 2.1, 0.08, col,
-				{ Material = Neon, Transparency = if which == "i" then 0.15 else 0.45, CanCollide = false, CanQuery = false })
+				{ Transparency = if which == "i" then 0 else 0.3, CanCollide = false, CanQuery = false })
 			glow:SetAttribute("Pair", k)
 			-- the arch over it: two posts and a lintel, across the way through
 			local side = dir:Cross(Vector3.yAxis)
@@ -492,7 +496,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			end
 			local l0 = Vector3.new(p[1], p[2], p[3]) - side * 3.25
 			local l1 = Vector3.new(p[1], p[2], p[3]) + side * 3.25
-			mk(f, "GateLintel", K.cf * CFrame.lookAt((l0 + l1) / 2 + Vector3.new(0, 4.85, 0), l1 + Vector3.new(0, 4.85, 0)), Vector3.new(0.7, 0.5, 6.5), col, { Material = Neon, CanCollide = false })
+			mk(f, "GateLintel", K.cf * CFrame.lookAt((l0 + l1) / 2 + Vector3.new(0, 4.85, 0), l1 + Vector3.new(0, 4.85, 0)), Vector3.new(0.9, 0.7, 6.6), col, { CanCollide = false })
 		end
 		table.insert(run.teleports, { hole = i, i = Vector3.new(tp.i[1], tp.i[2], tp.i[3]), o = Vector3.new(tp.o[1], tp.o[2], tp.o[3]), dir = dir, pair = k })
 	end
