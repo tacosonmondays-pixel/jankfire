@@ -35,6 +35,7 @@ crowd = bpy.data.collections.new('Crowd'); sc.collection.children.link(crowd)
 single = bpy.data.collections.new('Single'); sc.collection.children.link(single)
 flat = bpy.data.collections.new('Flat'); sc.collection.children.link(flat)
 decal = bpy.data.collections.new('Decal'); sc.collection.children.link(decal)  # (flat shapes on a model, no lines)
+seekc = bpy.data.collections.new('Seeker'); sc.collection.children.link(seekc)  # (the searcher: solid fill, its own crisp lines)
 
 # ---------------------------------------------------------------- the toon shader
 LDIR = Vector(cfg.get('light', (-0.6, -0.35, 0.72))).normalized()
@@ -127,6 +128,9 @@ HERO_T = {k: toon('hero_' + k, lin(v), DOT, CELLS, thr=cfg.get('single_thr', 0.2
 CROWD_T = {k: toon('crowd_' + k, lin(v), DOT, CELLS) for k, v in cfg.get('crowd_tones', {}).items()}
 if HERO_T: HERO_T['torchhead'] = M_LEG
 if CROWD_T: CROWD_T['torchhead'] = M_LEG
+# (round 2: the searcher read as a see-through ghost - its own tones, dots only on the faces turned furthest away)
+SEEK_T = {k: toon('seek_' + k, lin(v), DOT, CELLS, thr=cfg.get('seek_thr', -0.35), rmax=0.3) for k, v in cfg.get('seek_tones', {}).items()}
+if SEEK_T: SEEK_T['torchhead'] = M_LEG
 
 
 def setmat(o, m):
@@ -244,7 +248,7 @@ def r15_parts():
                'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', 0.98, 1.25, 0.98, rb),
                'LL': rbox_mesh('LL', 0.95, 1.2, 0.95, rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
                'HD': rhead_mesh(), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
-               'TB': rbox_mesh('TB', 0.34, 1.1, 0.34, 0.08), 'TH': rbox_mesh('TH', 0.58, 0.38, 0.58, 0.1)}
+               'TB': rbox_mesh('TB', 0.34, 1.1, 0.34, 0.08), 'TH': rbox_mesh('TH', cfg.get('torch_head', 0.58), 0.38, cfg.get('torch_head', 0.58), 0.1)}
     return R15
 
 
@@ -351,12 +355,19 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
             fk = cfg.get('face_k', 1.0)  # (bigger features read from above and at a small size)
             for ex in (-0.2, 0.2):
                 # (classic eyes: small upright ovals - round 1's big squares read as a skull, and as "U U")
-                n_ = 12; rx_, ry_ = 0.065 * fk, 0.12 * fk; cy_ = 0.17
+                n_ = 12; rx_, ry_ = 0.065 * fk, 0.12 * fk; cy_ = cfg.get('eye_y', 0.17)
                 vs_ = [(ex + rx_ * math.cos(2 * math.pi * q / n_), cy_ + ry_ * math.sin(2 * math.pi * q / n_), zz) for zz in (-0.67, -0.5) for q in range(n_)]
                 fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(q, (q + 1) % n_, n_ + (q + 1) % n_, n_ + q) for q in range(n_)]
                 me_ = bpy.data.meshes.new('eye'); me_.from_pydata(vs_, [], fs_); me_.update()
                 fo_ = bpy.data.objects.new('eye', me_); fo_.matrix_world = Mh; decal.objects.link(fo_); setmat(fo_, fm)
-            for k in range(7):
+            if cfg.get('mouth') == 'gasp':
+                # (a worried face: a small filled oval mouth under the eyes)
+                n_ = 14; rx_, ry_ = 0.075 * fk, 0.06 * fk; cy_ = cfg.get('mouth_y', -0.12)
+                vs_ = [(rx_ * math.cos(2 * math.pi * q / n_), cy_ + ry_ * math.sin(2 * math.pi * q / n_), zz) for zz in (-0.67, -0.5) for q in range(n_)]
+                fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(q, (q + 1) % n_, n_ + (q + 1) % n_, n_ + q) for q in range(n_)]
+                me_ = bpy.data.meshes.new('mouth'); me_.from_pydata(vs_, [], fs_); me_.update()
+                fo_ = bpy.data.objects.new('mouth', me_); fo_.matrix_world = Mh; decal.objects.link(fo_); setmat(fo_, fm)
+            for k in (range(7) if cfg.get('mouth', 'smile') == 'smile' else ()):
                 a0 = math.radians(205 + k * 18.5); a1 = math.radians(205 + (k + 1) * 18.5)
                 rr = 0.27 * min(fk, 1.15)
                 ax, ay = rr * math.cos(a0), 0.02 + rr * math.sin(a0)
@@ -555,7 +566,8 @@ for it in cfg['items']:
         continue
     elif kind == 'avatar':
         hero = it.get('hero', False)
-        obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if hero else crowd, (HERO_T or M_SINGLE) if hero else (CROWD_T or M_CROWD),
+        sk = it.get('seeker') and SEEK_T
+        obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if hero else seekc if sk else crowd, (HERO_T or M_SINGLE) if hero else SEEK_T if sk else (CROWD_T or M_CROWD),
                      face_mat=M_HDARK if hero else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
                      torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])))
         if it.get('name'): targets[it['name']] = obs
@@ -737,6 +749,10 @@ lineset('crowd_o', crowd, LINEW, LT * cfg.get('outline_k', 1.35))
 lineset('crowd_c', crowd, LINEW, LT * cfg.get('crease_k', 0.7), outline=False)
 lineset('single_o', single, LINEB, LTS * cfg.get('outline_k', 1.35))
 lineset('single_c', single, LINEB, LTS * cfg.get('crease_k', 0.7), outline=False)
+if seekc.objects:
+    SL = lin(cfg['col'].get('seek_line', cfg['col']['line']))
+    lineset('seek_o', seekc, SL, LT * cfg.get('outline_k', 1.35) * cfg.get('seek_k', 1.15))
+    lineset('seek_c', seekc, SL, LT * cfg.get('crease_k', 0.7), outline=False)
 sc.render.image_settings.file_format = 'PNG'
 if cfg.get('debug_normals'):
     dm = bpy.data.materials.new('dbg'); dm.use_nodes = True; nt = dm.node_tree
