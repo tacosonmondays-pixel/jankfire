@@ -102,7 +102,7 @@ function HuntRagdoll.down(f: any, v: Vector3, dur: number, minT: number): boolea
 	return true
 end
 
-local getUpTracks: { [Humanoid]: AnimationTrack } = {}
+local getUpTracks: { [Humanoid]: { [string]: AnimationTrack } } = {} -- (3 Dec: "back" / "front")
 local function up(f: any)
 	local r = down[f]
 	if not r then return end
@@ -124,6 +124,9 @@ local function up(f: any)
 			r.hum.PlatformStand = false
 			r.hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 			local root = r.model:FindFirstChild("HumanoidRootPart") :: BasePart?
+			-- (3 Dec) which way it lies, before it's stood up: the torso's front down = on its stomach (getUpFront)
+			local torso = (r.model:FindFirstChild("UpperTorso") or r.model:FindFirstChild("Torso")) :: BasePart?
+			local front = torso ~= nil and torso.CFrame.LookVector.Y < -0.4 and RG.getUpFront ~= nil
 			if root then -- (stand the stand-in up where it lies, facing the way it lies)
 				local lv = root.CFrame.LookVector
 				local flat = Vector3.new(lv.X, 0, lv.Z)
@@ -132,15 +135,18 @@ local function up(f: any)
 			end
 			local an = r.hum:FindFirstChildOfClass("Animator")
 			local rig = if r.hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"
-			local id = RG.getUp and RG.getUp[rig]
+			local id = if front then RG.getUpFront[rig] else (RG.getUp and RG.getUp[rig])
 			if an and id then
-				local tr = getUpTracks[r.hum]
+				local key = r.hum :: any
+				local set = getUpTracks[key] or {}
+				getUpTracks[key] = set
+				local tr = set[if front then "front" else "back"]
 				if not tr then
 					local a = Instance.new("Animation"); a.AnimationId = "rbxassetid://" .. tostring(id)
 					local ok, t = pcall(function() return (an :: Animator):LoadAnimation(a) end)
-					if ok and t then tr = t; t.Priority = Enum.AnimationPriority.Action4; t.Looped = false; getUpTracks[r.hum] = t end
+					if ok and t then tr = t; t.Priority = Enum.AnimationPriority.Action4; t.Looped = false; set[if front then "front" else "back"] = t end
 				end
-				if tr then tr:Play(0.05, 1, RG.riseSpeed or 1.8) end
+				if tr then tr:Play(0.05, 1, if front then (RG.riseSpeedFront or 2.6) else (RG.riseSpeed or 2.0)) end
 			end
 		end
 	else

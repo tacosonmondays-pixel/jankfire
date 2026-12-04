@@ -93,7 +93,7 @@ end
 -- and a button to unragdoll"): the server stands the joints down (HuntRagdoll); this client runs the body's physics
 local ragOn = false
 local collide: { [BasePart]: boolean } = {}
-local rising: AnimationTrack? = nil
+local rising: { [string]: AnimationTrack } = {} -- (3 Dec: "back" and "front", HuntConfig.RAGDOLL getUp / getUpFront)
 local function goLimp(v: Vector3)
 	local ch, hum, root = body()
 	if not (ch and hum and root) then return end
@@ -115,19 +115,24 @@ local function getUp()
 	for d, c in collide do if d.Parent then d.CanCollide = c end end
 	collide = {}
 	if not (ch and hum) then return end
+	-- (3 Dec) which way you lie: the torso's front down = on your stomach (the push-up clip), else on your back
+	local torso = (ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")) :: BasePart?
+	local front = torso ~= nil and torso.CFrame.LookVector.Y < -0.4
 	hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 	local RG = HC.RAGDOLL
 	local rig = if hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"
-	local id = RG and RG.getUp and RG.getUp[rig]
+	local kind = if front and RG and RG.getUpFront then "front" else "back"
+	local id = RG and (if kind == "front" then RG.getUpFront[rig] else (RG.getUp and RG.getUp[rig]))
 	local an = hum:FindFirstChildOfClass("Animator")
 	if id and an then -- (the vault's Getting Up mocap)
-		if not (rising and rising.Parent) then
+		local tr = rising[kind]
+		if not (tr and tr.Parent) then
 			local a = Instance.new("Animation"); a.AnimationId = "rbxassetid://" .. tostring(id)
 			local ok, t = pcall(function() return (an :: Animator):LoadAnimation(a) end)
-			rising = if ok then t else nil
-			if rising then rising.Priority = Enum.AnimationPriority.Action4; rising.Looped = false end
+			tr = if ok then t else nil
+			if tr then tr.Priority = Enum.AnimationPriority.Action4; tr.Looped = false; rising[kind] = tr end
 		end
-		if rising then rising:Play(0.05, 1, RG.riseSpeed or 1.8) end
+		if tr then tr:Play(0.05, 1, if kind == "front" then (RG.riseSpeedFront or 2.6) else (RG.riseSpeed or 2.0)) end
 	end
 end
 Remote.OnClientEvent:Connect(function(op: string, a: any)
@@ -217,9 +222,13 @@ Keys.began(function(io: any, gp: boolean)
 		pushDown = true
 		Remote:FireServer("hold")
 		told("hold")
+		-- (3 Dec, the Mixamo batch 09b: the body leans in while it winds)
+		local wind = if not lying then HuntAnims.track(hum, "superwind") else nil
+		if wind then wind.Priority = Enum.AnimationPriority.Action2; wind.Looped = false; wind:Play(0.1, 1, (wind.Length > 0 and wind.Length / MV.super.hold) or 1) end
 		task.delay(MV.super.hold + 0.03, function()
 			pushDown = false
 			local _, h2 = body()
+			if wind and wind.IsPlaying then wind:Stop(0.06) end
 			if not h2 or not inMode() or ragOn then return end
 			if not lying then local sv = HuntAnims.track(h2, "shove"); if sv then sv:Play(0.05, 1, 0.85) end end
 			Remote:FireServer("super", look())

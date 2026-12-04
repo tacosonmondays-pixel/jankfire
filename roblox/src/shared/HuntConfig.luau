@@ -76,7 +76,11 @@ H.MOVES = {
 
 -- the ragdoll (HuntRagdoll): immune s after getting up; the get-up (the vault's Mixamo Getting Up, mixamo_r15.py) plays
 -- at riseSpeed and takes riseTime s, no moving till it's done
-H.RAGDOLL = { immune = 2.0, riseTime = 1.5, riseSpeed = 1.8, getUp = { R15 = 139465552509277, R6 = 139224766499388 } }
+-- (3 Dec: the owner's new Mixamo batch, vault mixamo-03dec 25 and 26) the get-up from the back (getUp) and from the
+-- stomach (getUpFront: the torso's front faced down when the ragdoll ended), each at its own speed; the old clip was
+-- R15 139465552509277 / R6 139224766499388
+H.RAGDOLL = { immune = 2.0, riseTime = 1.5, riseSpeed = 2.0, riseSpeedFront = 2.6,
+	getUp = { R15 = 130831937660456, R6 = 140402702635479 }, getUpFront = { R15 = 81364918871453, R6 = 118464306562499 } }
 
 -- ------------------------------------------------------------------ the hider's animations (mocap: the owner's Mixamo
 -- clips in the vault, retargeted by tools/blender/mixamo_r15.py [--r6]; uploaded 26 Nov 2026). HuntAnims plays them.
@@ -85,11 +89,13 @@ H.RAGDOLL = { immune = 2.0, riseTime = 1.5, riseSpeed = 1.8, getUp = { R15 = 139
 H.ANIMS = {
 	R15 = {
 		idle = 79402510903596, haymaker = 132438005835323, jab = 123332468233314,
-		liedown = 139959671656219, lying = 132632727339007, shove = 73591106098734,
+		-- (3 Dec, the Mixamo batch 09 + 09b: the shove leans in and thrusts both hands out; the old one was 73591106098734 /
+		-- R6 126115043504756. superwind: SUPER PUSH's lean-in while it winds, 0.78 s)
+		liedown = 139959671656219, lying = 132632727339007, shove = 108316640874885, superwind = 104038964955526,
 	},
 	R6 = {
 		idle = 131309729157109, haymaker = 109065100096930, jab = 106574595043554,
-		liedown = 108959127320577, lying = 72487779516021, shove = 126115043504756, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
+		liedown = 108959127320577, lying = 72487779516021, shove = 75991996418158, superwind = 118358482483972, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
 	},
 	-- the haymaker's wind-up ends here (s): the clip waits at this pose while the punch is held, the rest plays on release
 	windAt = 0.53,
