@@ -19,7 +19,10 @@
 --         each key: smooth (ease in and out), or "l" linear. The last angle must be a whole number of turns (it ends
 --         where it started). A wrap row has no keys
 --   snd   { t s, name } recordings (store.json fl_*) played as the move passes t
---   fx    { t s, kind, args } effects (client FlourishFx: "glint", "glow"), no text or logos
+--   fx    { t s, kind, args } effects (client FlourishFx: "glint", "glow", "vfx" a bought-pack effect), no text or logos
+--   bal   true: the butterfly knife's own balisong inspect (GunParts' BAL_INSPECT flips) instead of a turn
+--   clip  an Anims clip of the hand and forearm under the move (from its start, delay included): the viewmodel plays
+--         it in first person, ThirdPerson on the body (tools/roblox/flourish_hand.py, timed from reference footage)
 --   delay s held at rest before the move starts (a draw)
 -- The hand and arm poses for a move come from mocap or the bought packs, never hand-keyed (poses-from-references):
 -- round 1 needs none; a spin is the weapon's own.
@@ -30,7 +33,7 @@ Flourish.IDLE_AFTER = 8
 Flourish.IDLE_RAND = 4
 Flourish.KINDS = { "draw", "inspect", "idle", "kill" }
 
-export type Move = { keys: { { any } }?, snd: { { any } }?, fx: { { any } }?, delay: number? }
+export type Move = { keys: { { any } }?, snd: { { any } }?, fx: { { any } }?, delay: number?, bal: boolean?, clip: string? }
 export type Row = { pivot: Vector3?, axis: string?, draw: Move?, inspect: Move?, idle: Move?, kill: Move? }
 
 Flourish.SKIN = {
@@ -40,20 +43,50 @@ Flourish.SKIN = {
 		pivot = Vector3.new(0, 0.0014, 0.0236), axis = "x",
 		-- two quick turns round the ring as it comes up, a catch
 		draw = { delay = 0.1, keys = { { 0, 0 }, { 0.36, -2 * TAU - 0.3 }, { 0.48, -2 * TAU } },
-			snd = { { 0.02, "fl_spin" }, { 0.19, "fl_spin" } } },
+			snd = { { 0.02, "fl_spin" }, { 0.19, "fl_spin" } }, clip = "fl_karambit_draw" },
 		-- two turns forward, one back, a half turn over into the other grip, held a moment, back, a settle
 		inspect = { keys = {
 			{ 0, 0 }, { 0.5, -2 * TAU }, { 0.62, -2 * TAU },
 			{ 1.0, -TAU },
 			{ 1.12, -TAU }, { 1.34, -TAU - math.pi - 0.12 }, { 1.44, -TAU - math.pi },
 			{ 1.8, -TAU - math.pi + 0.06 }, { 2.0, -TAU + 0.14 }, { 2.14, -TAU - 0.05 }, { 2.24, -TAU },
-		}, snd = { { 0.02, "fl_spin" }, { 0.26, "fl_spin" }, { 0.66, "fl_spin" }, { 1.13, "fl_spin" }, { 1.81, "fl_spin" } } },
+		}, snd = { { 0.02, "fl_spin" }, { 0.26, "fl_spin" }, { 0.66, "fl_spin" }, { 1.13, "fl_spin" }, { 1.81, "fl_spin" } },
+			clip = "fl_karambit_inspect" },
 		-- one lazy turn
-		idle = { keys = { { 0, 0 }, { 0.36, -TAU - 0.22 }, { 0.48, -TAU } }, snd = { { 0.02, "fl_spin" } } },
+		idle = { keys = { { 0, 0 }, { 0.36, -TAU - 0.22 }, { 0.48, -TAU } }, snd = { { 0.02, "fl_spin" } }, clip = "fl_karambit_idle" },
 		-- one quick turn
-		kill = { keys = { { 0, 0 }, { 0.26, -TAU - 0.2 }, { 0.36, -TAU } }, snd = { { 0.01, "fl_spin" } } },
+		kill = { keys = { { 0, 0 }, { 0.26, -TAU - 0.2 }, { 0.36, -TAU } }, snd = { { 0.01, "fl_spin" } }, clip = "fl_karambit_kill" },
 	},
 } :: { [string]: Row }
+
+-- (4 Dec 2026) ROUND 1 SKINS. Effects and recordings only: the gun's own class inspect (CLASS below) plays under an
+-- inspect like these (no turn of their own). vfx scale = of the weapon's size; tints from each set's palette
+local function set(ids: { string }, row: Row)
+	for _, id in ids do (Flourish.SKIN :: any)[id] = row end
+end
+-- the butterfly knife: I plays the balisong inspect it already does after a while holding it (GunParts)
+Flourish.SKIN.knife_butterfly = { inspect = { bal = true } }
+-- Seraph: a soft white-gold puff and a warm light as it comes out; a glow and pale sparkles while you look at it
+set({ "ar_seraph", "ar_seraph_tripo", "burst_seraph", "katana_seraph", "pistol_seraph", "sniper_seraph" }, {
+	draw = { fx = { { 0.05, "vfx", { name = "WF_Puff", scale = 0.06, tint = "fff4d6" } }, { 0.1, "glow", { color = "ffe9a8", dur = 0.6, peak = 1.6 } } } },
+	inspect = { fx = { { 0.1, "glow", { color = "ffe9a8", dur = 1.4, peak = 1.4 } }, { 0.3, "glint", { color = "fff1c2", n = 6, dur = 1.2 } } } },
+})
+-- Ducky (Royal Duck too): a squeak and a puff of pale blue bubbles on the draw; two squeaks on the inspect
+set({ "katana_ducky", "katana_ducky_tripo", "lmg_ducky", "pistol_ducky_tripo", "revolver_ducky", "smg_ducky_tripo", "sniper_ducky_tripo" }, {
+	draw = { snd = { { 0.12, "squeak" } }, fx = { { 0.1, "vfx", { name = "WF_Puff", scale = 0.05, tint = "bfe8ff" } } } },
+	inspect = { snd = { { 0.25, "squeak" }, { 1.0, "squeak" } },
+		fx = { { 0.2, "vfx", { name = "WF_Puff", scale = 0.05, tint = "bfe8ff" } }, { 0.95, "vfx", { name = "WF_Puff", scale = 0.05, tint = "bfe8ff" } } } },
+})
+-- Infernal: embers and a red-orange flare as it comes out; it glows like a coal while you look at it
+set({ "ar_infernal", "burst_infernal", "katana_infernal", "pistol_infernal", "sniper_infernal" }, {
+	draw = { fx = { { 0.05, "vfx", { name = "WF_GoldSparks", scale = 0.05, tint = "ff6a2a" } }, { 0.05, "glow", { color = "ff4a1a", dur = 0.7, peak = 2.2 } } } },
+	inspect = { fx = { { 0.1, "glow", { color = "ff4a1a", dur = 1.6, peak = 1.6 } }, { 0.4, "vfx", { name = "WF_GoldSparks", scale = 0.04, tint = "ff6a2a" } } } },
+})
+-- Tidecrest: a sea-green swirl and its own swing as it's drawn; a drift of pale pink puffs while you look at it
+Flourish.SKIN.katana_sakura = {
+	draw = { snd = { { 0.05, "skin_katana_sakura_swing" } }, fx = { { 0.08, "vfx", { name = "WF_Swirl", scale = 0.05, tint = "7fe0d0" } } } },
+	inspect = { fx = { { 0.2, "vfx", { name = "WF_Puff", scale = 0.05, tint = "ffc4dc" } }, { 1.0, "vfx", { name = "WF_Puff", scale = 0.05, tint = "ffc4dc" } } } },
+}
 
 -- a wrap's effects on top of the skin's moves (Roster wrap ids). colours from the wrap's own palette
 Flourish.WRAP = {
@@ -74,13 +107,16 @@ Flourish.WRAP = {
 -- held skin has no move of that kind of its own; a shot or aim cuts it (VM.cut). first person only for now: everyone
 -- else's view needs an R15 upload of the same clip (tools/blender/mixamo_r15.py)
 Flourish.CLASS = {
-	rifle = { inspect = "inspect_rifle" }, -- (34 "looking at rifle": rolled onto its side and back)
-	-- (pistol: the inspect_pistol clip, 33 a one-hand examine mirrored, is held back: in Play the gun ends up seen end-on
-	-- from behind with the forearm across the screen. it needs a better source clip before it goes on)
+	-- 34 "looking at rifle": rolled onto its side and back; 37 a rifle pull-out, 40% of its turn (mocap_hold.py --devk)
+	rifle = { inspect = "inspect_rifle", draw = "draw_rifle_mx" },
+	-- 36 a pistol draw from the back, 40% of its turn. no inspect: neither Mixamo examine (33 a bow turned, mirrored;
+	-- 35 a small object) turns a pistol over to show both sides without going end-on to the camera (parked 4 Dec)
+	pistol = { draw = "draw_pistol_mx" },
 } :: { [string]: { [string]: string } }
 Flourish.WEAPON = {
 	ar = "rifle", smg = "rifle", burst = "rifle", dmr = "rifle", lmg = "rifle", sniper = "rifle", lever = "rifle",
 	shotgun = "rifle", autoshot = "rifle",
+	pistol = "pistol", revolver = "pistol",
 } :: { [string]: string }
 function Flourish.classClip(wid: string?, kind: string): string?
 	local c = if wid then Flourish.WEAPON[wid] else nil
@@ -106,7 +142,7 @@ function Flourish.row(skin: string?, wrap: string?): Row?
 		for _, kind in Flourish.KINDS do
 			local a: any, b: any = S and (S :: any)[kind], (W :: any)[kind]
 			if a or b then
-				local mv: any = { keys = a and a.keys, delay = (a and a.delay) or (b and b.delay) or 0, snd = {}, fx = {} }
+				local mv: any = { keys = a and a.keys, bal = a and a.bal, clip = a and a.clip, delay = (a and a.delay) or (b and b.delay) or 0, snd = {}, fx = {} }
 				for _, src in { a, b } do
 					if src then
 						for _, e in src.snd or {} do table.insert(mv.snd, e) end

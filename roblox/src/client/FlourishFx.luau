@@ -5,9 +5,12 @@
 --   glint { color, n, dur }   n sparkles popping one after another on random spots of the weapon's pieces (Roblox's
 --                             own sparkle texture: nothing uploaded). Kintsugi's gold
 --   glow  { color, dur, peak } a light on the weapon that swells and fades (the living camos' lava lighting it up)
+--   vfx   { name, scale, tint } a bought-pack effect (VfxEmit, ReplicatedStorage.JankfireVfx) at the weapon's middle,
+--                             scale = of the weapon's size, tint multiplied in
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local FlourishFx = {}
+local VfxM: any = nil
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 
 local function hex(s: any, fallback: Color3): Color3
@@ -41,7 +44,9 @@ function FlourishFx.play(kind: string, root: BasePart, a: any)
 		local col = hex(args.color, Color3.fromRGB(255, 184, 32))
 		local n = tonumber(args.n) or 5
 		local dur = tonumber(args.dur) or 0.5
-		local size = extent(root) * 0.09
+		-- (main, 4 Dec: at 0.2 studs nobody saw them) a gold halo 0.45-0.7 studs with a white core, drawn in front of the
+		-- surface it sits on
+		local size = math.clamp(extent(root) * 0.25, 0.45, 0.7)
 		for i = 1, n do
 			task.delay((i - 1) / math.max(1, n) * dur, function()
 				local p = list[math.random(1, #list)]
@@ -50,21 +55,26 @@ function FlourishFx.play(kind: string, root: BasePart, a: any)
 				local h = p.Size * 0.45
 				at.Position = Vector3.new((math.random() * 2 - 1) * h.X, (math.random() * 2 - 1) * h.Y, (math.random() * 2 - 1) * h.Z)
 				at.Parent = p
-				local e = Instance.new("ParticleEmitter")
-				e.Texture = SPARK
-				e.Color = ColorSequence.new(col)
-				e.LightEmission = 1
-				e.LightInfluence = 0
-				e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, 0) })
-				e.Transparency = NumberSequence.new(0.05)
-				e.Lifetime = NumberRange.new(0.28, 0.36)
-				e.Speed = NumberRange.new(0)
-				e.Rotation = NumberRange.new(0, 360)
-				e.RotSpeed = NumberRange.new(-90, 90)
-				e.Rate = 0
-				e.LockedToPart = true
-				e.Parent = at
-				e:Emit(1)
+				for k, c in { col, Color3.new(1, 1, 1) } do
+					local s = if k == 1 then size else size * 0.4
+					local e = Instance.new("ParticleEmitter")
+					e.Texture = SPARK
+					e.Color = ColorSequence.new(c)
+					e.LightEmission = 1
+					e.LightInfluence = 0
+					e.Brightness = if k == 1 then 3 else 5
+					e.ZOffset = 0.4
+					e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, s), NumberSequenceKeypoint.new(1, 0) })
+					e.Transparency = NumberSequence.new(0)
+					e.Lifetime = NumberRange.new(0.34, 0.42)
+					e.Speed = NumberRange.new(0)
+					e.Rotation = NumberRange.new(0, 360)
+					e.RotSpeed = NumberRange.new(-90, 90)
+					e.Rate = 0
+					e.LockedToPart = true
+					e.Parent = at
+					e:Emit(1)
+				end
 				Debris:AddItem(at, 0.6)
 			end)
 		end
@@ -82,6 +92,18 @@ function FlourishFx.play(kind: string, root: BasePart, a: any)
 		up.Completed:Once(function() down:Play() end)
 		up:Play()
 		Debris:AddItem(l, dur + 0.3)
+	elseif kind == "vfx" then
+		if type(args.name) ~= "string" then return end
+		if not VfxM then
+			local ok, m = pcall(require, script.Parent:WaitForChild("VfxEmit"))
+			if ok then VfxM = m end
+		end
+		if not VfxM then return end
+		local m = root.Parent
+		local cf = root.CFrame
+		if m and m:IsA("Model") then cf = (m:GetBoundingBox()) end
+		VfxM.play(args.name, cf, { scale = (tonumber(args.scale) or 0.05) * extent(root),
+			tint = if args.tint then hex(args.tint, Color3.new(1, 1, 1)) else nil, parent = root })
 	end
 end
 

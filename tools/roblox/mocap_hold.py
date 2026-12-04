@@ -3,7 +3,7 @@
 # mocap_vm.py does the same for a mocap swing with the scythe; this one is for a gun in the fist, and the eye follows
 # the head (an inspect shows what the body looks at)
 #   py mocap_hold.py <clip.json from tools/blender/mocap_sample.py> <name> --wid ar --win a,e --dur d
-#        [--ref t | --grip <clip.json>@t] [--rotref t] [--hand L] [--posk 0.6] [--rotk 1] [--blend 0.3,0.3] [--every 2]
+#        [--ref t | --grip <clip.json>@t] [--rotref t] [--hand L] [--posk 0.6] [--rotk 1] [--turnk 1] [--devk 1] [--slerp] [--blend 0.3,0.3] [--every 2]
 #        [--warp s:t,s:t,...] [--event t,name ...] [--mjs out.txt] [--json out.json]
 # how:
 #   * the gun sits rigidly in the fist (the hand bone's frame times a fixed turn O; the grip point is the fist's middle,
@@ -119,11 +119,37 @@ if blend[0] > 0: keys.append({'t': 0, 'p': [0, 0, 0], 'r': [0, 0, 0], 'e': 'smoo
 idx = list(range(ia, ie + 1, every))
 if idx[-1] != ie: idx.append(ie)
 near = 0.0
+turnk = float(opt('--turnk', '1'))
+devk = float(opt('--devk', '1'))
+Rv0 = None
+wPrev = None
 for i in idx:
     pc = p_rest + posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref)
     near = max(near, -pc[2])
     pc[2] = min(pc[2], -0.18)  # (never into the camera)
     Rv = Rc[i].T @ H[i] @ O
+    if turnk != 1:  # (--turnk: the turn since the window's first frame, scaled along its own axis; real mocap, toned down)
+        if Rv0 is None: Rv0 = Rv
+        D = Rv @ Rv0.T
+        ca = max(-1.0, min(1.0, (np.trace(D) - 1) / 2)); th = math.acos(ca)
+        if th > 1e-6:
+            w = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]])
+            w = w / max(1e-9, np.linalg.norm(w))
+            if wPrev is not None and np.dot(w, wPrev) < 0:  # (past half a turn the axis flips: keep it going the same way)
+                w, th = -w, 2 * math.pi - th
+            wPrev = w
+            K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
+            a = th * turnk
+            Rv = (np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K) @ Rv0
+    if devk != 1:  # (--devk: how far the gun is turned from where it rests, scaled along that turn's own axis: a draw
+        # toned down. real mocap, less of it)
+        D = Rv @ R_rest.T
+        th = math.acos(max(-1.0, min(1.0, (np.trace(D) - 1) / 2)))
+        if th > 1e-6:
+            w = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]]); w = w / max(1e-9, np.linalg.norm(w))
+            K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
+            a = th * devk
+            Rv = (np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K) @ R_rest
     e = nearest(euler_xyz(Rv), prev); prev = e
     dr = (e - r_rest) * rotk
     first, last = i == idx[0], i == idx[-1]
@@ -140,6 +166,7 @@ for k in [a for a in args if a.startswith('--event')]:
     events.append([float(t), nm])
 
 clip = {'dur': dur, 'keys': keys, 'events': events, 'src': d['src'], 'win': [wa, we], 'wid': wid}
+if '--slerp' in args: clip['slerp'] = [round(float(x), 4) for x in r_rest]
 big = max(abs(x) for kk in keys for x in kk['r'])
 print('%s: %d keys over %.2f s from %s %.2f-%.2f s%s; biggest turn %.0f deg, nearest the eye %.2f m' % (
     name, len(keys), dur, d['src'], wa, we, ' (left hand, mirrored)' if left else '', math.degrees(big), near))
@@ -149,7 +176,7 @@ if '--json' in args:
     old[name] = clip; json.dump(old, open(path, 'w'), indent=1)
 if '--mjs' in args:  # the anims.mjs row (K(t, p, r, ease))
     fmt = lambda v: '[%s]' % ', '.join('%g' % x for x in v)
-    lines = ['  %s: { keys: [' % name]
+    lines = ['  %s: { %skeys: [' % (name, ('slerp: %s, ' % fmt(clip['slerp'])) if 'slerp' in clip else '')]
     for kk in keys: lines.append('    K(%g, %s, %s, %r),' % (kk['t'], fmt(kk['p']), fmt(kk['r']), kk['e']))
     lines.append('  ], events: [%s] },' % ', '.join('[%g, %r]' % (t, nm) for t, nm in events))
     open(opt('--mjs', ''), 'w', encoding='utf-8').write('\n'.join(lines).replace("'", "'") + '\n')

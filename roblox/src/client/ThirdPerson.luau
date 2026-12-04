@@ -997,6 +997,25 @@ function TP.cancelReload()
 	if r and r.clip and string.sub(r.clip.name, 1, 7) == "reload_" then r.clip = nil end
 end
 function TP.swing(alt: boolean, name: string?) local r = myRig(); if r then swingRig(r, alt, name) end end -- (name: a melee clip, the knife's stab)
+-- (4 Dec 2026, flourishes) your weapon's class inspect (Flourish.CLASS: an Anims clip with a tp upload, the rifle's
+-- mocap) on your own body: it replicates, and everyone else's rig takes it up from your FlourishK stamp (stepRig)
+function TP.flourish(name: string)
+	local r = myRig()
+	local A = Anims[name]
+	if r and A and A.tp and mocapSwing(r, A) then
+		local mo = (r :: any).mocap
+		if mo then mo.flourish = true end
+	end
+end
+-- a shot or aim cut it: your track stops (and so everyone's copy of it)
+function TP.cutFlourish()
+	local r = myRig()
+	local mo = r and (r :: any).mocap
+	if mo and mo.mine and mo.flourish then
+		if mo.track then pcall(function() mo.track:Stop(0.08) end) end
+		;(r :: any).mocap = nil
+	end
+end
 function TP.parry() local r = myRig(); if r then katRig(r, "guard") end end
 -- (the katana's held guard, 18 Nov 2026) a body's katana clip kept at time t while it's `name`: the guard stays up
 -- while its right click is held (Arsenal for yours, Katana.client for everyone else's, every frame)
@@ -1588,6 +1607,23 @@ local function stepRig(r: Rig, dt: number, now: number)
 	-- (20 Nov 2026) someone else's katana move from the pack: their client plays it on their own body (it replicates);
 	-- spot it by its id so the blend below takes their arms and blade from it
 	if r.cls == "katana" then katHandle(r) end -- (made before a clip needs it, so the Animator has it)
+	-- (4 Dec 2026, flourishes) someone else's class inspect: their FlourishK / FlourishT stamp starts the blend from the
+	-- track their body plays (found by its id, like a katana move's)
+	if not mo and not r.isMe and r.player then
+		local ft = r.player:GetAttribute("FlourishT")
+		if ft ~= (r :: any).flSeen then
+			local first = not (r :: any).flInit
+			;(r :: any).flSeen, (r :: any).flInit = ft, true
+			if not first and r.player:GetAttribute("FlourishK") == "inspect" then
+				local cc = (require(Shared:WaitForChild("Flourish")) :: any).classClip(r.wid, "inspect")
+				local A = if cc then Anims[cc] else nil
+				if A and A.tp and mocapSwing(r, A) then
+					mo = (r :: any).mocap
+					if mo then mo.flourish = true end
+				end
+			end
+		end
+	end
 	if not mo and not r.isMe and r.cls == "katana" and now - ((r :: any).moScan or 0) > 0.05 then
 		(r :: any).moScan = now
 		local an = hum:FindFirstChildOfClass("Animator")
@@ -1822,6 +1858,12 @@ local function stepRig(r: Rig, dt: number, now: number)
 				clip = if clip then clip.name else nil, t = if clip then clip.t else 0, anims = Anims,
 				ammo = (if r.isMe and mine.ammo then mine.ammo else w.mag) or 0, mag = w.mag or 0, reloading = reloading, now = now, firedT = r.lastFire,
 			}, w)
+			-- (4 Dec 2026) a flourish move's hand clip (the karambit's hand under its spins), over nothing or a draw
+			local rq = (r.parts :: any).flClipReq
+			if rq then
+				(r.parts :: any).flClipReq = nil
+				if Anims[rq] and (not r.clip or string.sub(r.clip.name, 1, 5) == "draw_") then r.clip = { name = rq, t = 0, rate = 1 } end
+			end
 		end
 		-- the pieces a reload takes out (a dropped mag) and your own gun in first person: hidden (and scoped in from
 		-- third person, TPScope: ShoulderCam took the camera into your head)

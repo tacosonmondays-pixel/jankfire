@@ -534,20 +534,23 @@ end
 -- (3 Dec 2026) your weapon's flourish (shared/Flourish.luau: a skin's inspect or kill move) on your viewmodel, and
 -- stamped by the server for everyone's view of you (FlourishServer). nothing happens for a weapon without that move
 function minigun.flourish(kind: string)
-	local ok = minigun.parts.flourish(VM.parts, kind)
-	if not ok and kind == "inspect" and not VM.playing() then
-		-- (the weapon's class inspect: mocap hands, Anims inspect_*; only when its skin has no inspect of its own)
+	local ok, turns = minigun.parts.flourish(VM.parts, kind)
+	if not turns and kind == "inspect" and not VM.playing() then
+		-- (the weapon's class inspect: mocap hands, Anims inspect_*; under a skin's inspect that doesn't turn it)
 		local cc = (require(Shared:WaitForChild("Flourish")) :: any).classClip(held, kind)
-		if cc and Anims[cc] then VM.play(cc); ok = true end
+		if cc and Anims[cc] then VM.play(cc); ok = true; if TP.flourish then TP.flourish(cc) end end -- (your body too, R15)
 	end
 	if not ok then return end
 	local r = Remotes:FindFirstChild("Flourish")
 	if r and r:IsA("RemoteEvent") then r:FireServer(kind) end
 end
--- a shot or aim cuts a class inspect: the gun eases back over 0.08 s (VM.cut)
+-- a shot or aim cuts a class inspect or a mocap draw (the _mx clips): the gun eases back over 0.08 s (VM.cut)
 function minigun.cutInspect()
 	local pc = VM.playing()
-	if pc and string.sub(pc, 1, 8) == "inspect_" then VM.cut(0.08) end
+	if pc and (string.sub(pc, 1, 8) == "inspect_" or string.sub(pc, -3) == "_mx" or string.sub(pc, 1, 3) == "fl_") then
+		VM.cut(0.08)
+		if TP.cutFlourish then TP.cutFlourish() end
+	end
 end
 function minigun.reloadBoth()
 	local wid = held

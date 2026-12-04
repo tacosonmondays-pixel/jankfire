@@ -1000,7 +1000,9 @@ function VM.set(wid: string, kat: number)
 	VM.model = m
 	swap = 0.2
 	follow = nil
-	VM.play(if wid == "katana" then "draw_katana" elseif w.draw and Anims[w.draw] then w.draw else "draw_gun")
+	-- (3 Dec 2026) a weapon class's mocap draw (Flourish.CLASS) when the weapon has no draw of its own
+	local cd = (require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("Flourish")) :: any).classClip(wid, "draw")
+	VM.play(if wid == "katana" then "draw_katana" elseif w.draw and Anims[w.draw] then w.draw elseif cd and Anims[cd] then cd else "draw_gun")
 end
 
 function VM.attachment(name: string, hand: number?): Vector3?
@@ -1330,6 +1332,12 @@ function VM.update(dt: number, c: Ctx)
 			clip = cn, t = ct, anims = Anims,
 			ammo = c.ammo or (pw.mag or 0), mag = pw.mag or 0, reloading = c.reloading == true, now = c.now, firedT = c.firedT,
 		}, pw)
+		-- (4 Dec 2026) a flourish move's hand clip (Flourish: the karambit's hand under its spins), over nothing or a draw
+		local rq = (VM.parts :: any).flClipReq
+		if rq then
+			(VM.parts :: any).flClipReq = nil
+			if Anims[rq] and (not clip or string.sub(clip.name, 1, 5) == "draw_") then VM.play(rq) end
+		end
 	end
 	if twin and (twin :: Twin).parts then -- (Lefty's slide and pieces, and its reload on its own dip)
 		local cn2, ct2 = dipClip((twin :: Twin).dip)

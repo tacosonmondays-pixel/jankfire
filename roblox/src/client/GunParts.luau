@@ -30,6 +30,8 @@ export type State = {
 	-- (a skin's flourish, Flourish.luau) the move playing, its clock, its next sound, the idle time, the owner's last
 	-- server stamp seen (and whether one has been read yet), whether this is your own first-person weapon
 	flMove: any?, flT: number?, flSnd: number?, flFx: number?, flIdle: number?, flSeen: any?, flInit: boolean?, flFP: boolean?,
+	flClipReq: string?, -- (the move's hand clip, waiting for the viewmodel or ThirdPerson to play it)
+	flKill: any?, flKillT: number?, -- (a kill's move waiting for the swing that made it to end)
 }
 -- your own last form switch (os.clock: Arsenal sets it); anyone else's is their FormT attribute (server time, Combat)
 GunParts.myFormT = -math.huge
@@ -87,7 +89,7 @@ function GunParts.attach(m: Model, root: BasePart, k: number, parts: { [string]:
 		if parts.heat and string.find(c.Name, parts.heat.piece, 1, true) then st.heatPiece = c end
 	end
 	st.owner = game:GetService("Players"):GetPlayerFromCharacter(m.Parent)
-	if fl and fl.draw then st.flMove, st.flT, st.flSnd, st.flFx = fl.draw, -(fl.draw.delay or 0), 1, 1 end -- (the draw: with the model)
+	if fl and fl.draw then st.flMove, st.flT, st.flSnd, st.flFx, st.flClipReq = fl.draw, -(fl.draw.delay or 0), 1, 1, fl.draw.clip end -- (the draw: with the model)
 	-- (a two-form weapon, the Scythe: the row says where each moving node goes in the other form, file metres; the
 	-- switch eases it from there to here about its root. the kit bakes turns into its meshes, so measuring the two
 	-- models would only slide the blade: guns-remodel, c0716af)
@@ -181,18 +183,24 @@ end
 GunParts.myBusyT = -math.huge
 local function flStart(st: State, mv: any): boolean
 	if not mv then return false end
-	st.flMove, st.flT, st.flSnd, st.flFx = mv, -(mv.delay or 0), 1, 1
+	st.flMove, st.flT, st.flSnd, st.flFx, st.flClipReq = mv, -(mv.delay or 0), 1, 1, mv.clip
 	return true
 end
--- your own inspect or kill (Arsenal): true if this weapon has that move (an idle move gives way; a kill cuts in)
-function GunParts.flourish(st: State?, kind: string): boolean
-	if not st then return false end
+-- your own inspect or kill (Arsenal): true if this weapon has that move (an idle move gives way; a kill cuts in), and
+-- whether the move turns the weapon itself (false: effects only, so the gun's class clip can play under it)
+function GunParts.flourish(st: State?, kind: string): (boolean, boolean)
+	if not st then return false, false end
 	local F = (st.parts :: any).flourish
 	local mv = F and F[kind]
-	if not mv then return false end
-	if st.flMove and kind ~= "kill" and st.flMove ~= F.idle then return false end
+	if not mv then return false, false end
+	if st.flMove and kind ~= "kill" and st.flMove ~= F.idle then return false, false end
+	if kind == "kill" then st.flKill, st.flKillT = mv, os.clock(); return true, true end -- (it waits for the swing: flStep)
+	if mv.bal then -- (the butterfly knife: its own balisong inspect)
+		if st.balSeq then return false, false end
+		st.balSeq, st.balT, st.balIdle = BAL_INSPECT, 0, 0
+	end
 	st.flIdle = 0
-	return flStart(st, mv)
+	return flStart(st, mv), mv.keys ~= nil or mv.bal == true
 end
 local function flStep(st: State, F: any, dt: number, c: Ctx): CFrame?
 	local clip = c.clip
@@ -203,7 +211,7 @@ local function flStep(st: State, F: any, dt: number, c: Ctx): CFrame?
 			st.flFP = cam ~= nil and st.root:IsDescendantOf(cam)
 		end
 	end
-	if (clip and string.sub(clip, 1, 5) ~= "draw_") or (st.flFP and os.clock() - GunParts.myBusyT < 0.5) then
+	if (clip and string.sub(clip, 1, 5) ~= "draw_" and string.sub(clip, 1, 8) ~= "inspect_" and string.sub(clip, 1, 3) ~= "fl_") or (st.flFP and os.clock() - GunParts.myBusyT < 0.5) then
 		st.flMove = nil; st.flIdle = 0
 	end
 	local o = st.owner
@@ -214,7 +222,25 @@ local function flStep(st: State, F: any, dt: number, c: Ctx): CFrame?
 		elseif ft ~= st.flSeen then
 			st.flSeen = ft
 			local kind = o:GetAttribute("FlourishK")
-			if not clip and type(kind) == "string" and (kind == "inspect" or kind == "kill") then st.flIdle = 0; flStart(st, F[kind]) end
+			if kind == "kill" and F.kill then
+				st.flKill, st.flKillT = F.kill, os.clock()
+			elseif not clip and type(kind) == "string" and kind == "inspect" then
+				st.flIdle = 0; flStart(st, F[kind])
+				if F[kind] and F[kind].bal and not st.balSeq then st.balSeq, st.balT, st.balIdle = BAL_INSPECT, 0, 0 end -- (the butterfly)
+			end
+		end
+	end
+	-- a kill's move starts once the swing that made it has ended (a swing's clip would cut it at once)
+	if st.flKill then
+		local m = st.root.Parent
+		if os.clock() - (st.flKillT or 0) > 1.5 then
+			st.flKill = nil
+			if m then m:SetAttribute("FlKill", "expired") end
+		elseif not clip and not (st.flFP and os.clock() - GunParts.myBusyT < 0.5) then
+			st.flIdle = 0; flStart(st, st.flKill); st.flKill = nil
+			if m then m:SetAttribute("FlKill", "started") end
+		elseif m and m:GetAttribute("FlKill") ~= "queued" then
+			m:SetAttribute("FlKill", "queued")
 		end
 	end
 	if not st.flMove then
