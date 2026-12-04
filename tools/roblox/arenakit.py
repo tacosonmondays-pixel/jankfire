@@ -367,7 +367,7 @@ def flush(budget=15000):
     print('MESHES %d, triangles %d, models: %s' % (len(objs), total, ', '.join('%s x%d' % kv for kv in sorted(count.items()))))
     return objs
 
-def render_previews(folder, views, prefix, sky=(0.55, 0.6, 0.7), sun_rot=(50, 0, -130), sun_energy=3.2):
+def render_previews(folder, views, prefix, sky=(0.55, 0.6, 0.7), sun_rot=(50, 0, -130), sun_energy=3.2, samples=24, denoise=False):
     os.makedirs(folder, exist_ok=True)
     sc = bpy.context.scene
     cam_data = bpy.data.cameras.new('cam'); cam_data.clip_end = 8000
@@ -379,7 +379,7 @@ def render_previews(folder, views, prefix, sky=(0.55, 0.6, 0.7), sun_rot=(50, 0,
     w.node_tree.nodes['Background'].inputs['Color'].default_value = (sky[0], sky[1], sky[2], 1)
     w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.9
     sc.world = w
-    sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = False
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = bool(denoise)
     sc.render.resolution_x, sc.render.resolution_y = 1000, 560
     sc.view_settings.view_transform = 'Standard'
     sc.render.image_settings.file_format = 'JPEG'
