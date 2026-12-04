@@ -259,10 +259,15 @@ local function kick(p: Player, i: Info)
 	if tp and (tp:GetAttribute("Trap") or tp:GetAttribute("Jail") or tp:GetAttribute("Quiz") or tp:GetAttribute("LoadoutWindow") ~= nil) then return stop("held") end
 	local mf = Fight.byPlayer[p]
 	if not mf or mf == tf or not Fight.allow(mf, tf) then return stop("a friend") end
-	local near = (troot.Position - root.Position).Magnitude <= H.kickReach
+	-- (3 Dec 2026, the Studio test: a reel comes in at about 120 studs/s and Move sets the body's place itself, so the
+	-- server, a beat behind, still saw the kicker where the reel began (16+ studs off) when the kick came in, and its
+	-- velocity reads about 0. the rope is the server's own and already on them, and the yank works at any rope length, so
+	-- the kick allows 30 studs more than kickReach)
+	local reach = H.kickReach + 30
+	local near = (troot.Position - root.Position).Magnitude <= reach
 	if not near then
 		for _, at in Fight.path(tf, 0.5) do
-			if (at - root.Position).Magnitude <= H.kickReach then near = true; break end
+			if (at - root.Position).Magnitude <= reach then near = true; break end
 		end
 	end
 	if not near then return stop("too far") end
