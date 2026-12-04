@@ -216,12 +216,19 @@ Lighting.ChildAdded:Connect(post)
 Settings.watch("gfx.bloom", function() for _, f in postPuts.bloom do f() end end)
 Settings.watch("gfx.colour", function() for _, f in postPuts.colour do f() end end)
 -- particles: Fx's bursts are scaled by Fx.density; emitters that run on their own have their Rate scaled (only
--- while below 100%: at full nothing is touched). KillFx reads Settings "gfx.particles" itself
-local baseRate: { [ParticleEmitter]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- while below 100%: at full nothing is touched but the ones scaled before). KillFx reads Settings "gfx.particles"
+-- itself. An emitter's own Rate is kept on it as the attribute JankBaseRate, set once the first time it's scaled (4 Dec:
+-- a weak-keyed table of them lost entries when Lua let go of an emitter, so the next pass took the scaled Rate as the
+-- base and compounded, and the pass back to 100% skipped it: it stayed slowed for good)
+local BASE = "JankBaseRate"
 local density = 1
 local function rate(pe: ParticleEmitter)
-	local b = baseRate[pe]
-	if b == nil then b = pe.Rate; baseRate[pe] = b end
+	local b = pe:GetAttribute(BASE)
+	if type(b) ~= "number" then
+		if density >= 1 then return end -- (never scaled: nothing to put back)
+		b = pe.Rate
+		pe:SetAttribute(BASE, b)
+	end
 	local want = (b :: number) * density
 	if pe.Rate ~= want then pe.Rate = want end
 end
@@ -236,7 +243,7 @@ Settings.watch("gfx.particles", function(v: any)
 	if was == density then return end
 	task.spawn(function()
 		for i, d in workspace:GetDescendants() do
-			if d:IsA("ParticleEmitter") and (density < 1 or baseRate[d] ~= nil) then rate(d) end
+			if d:IsA("ParticleEmitter") and (density < 1 or d:GetAttribute(BASE) ~= nil) then rate(d) end
 			if i % 4000 == 0 then task.wait() end
 		end
 	end)
