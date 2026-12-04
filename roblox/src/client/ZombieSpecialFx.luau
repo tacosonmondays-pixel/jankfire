@@ -133,7 +133,7 @@ function M.wind(m: Model, dur: number)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "ZmSpitGlow"
 	bb.Adornee = a :: any
-	bb.Size = UDim2.fromScale(1.6 * k, 1.6 * k)
+	bb.Size = UDim2.fromScale(1.1 * k, 1.1 * k)
 	bb.LightInfluence = 0
 	bb.Parent = a
 	local img = Instance.new("ImageLabel")
@@ -147,9 +147,9 @@ function M.wind(m: Model, dur: number)
 	img.Parent = bb
 	TweenService:Create(img, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(1.15, 1.15), ImageTransparency = 0.05 }):Play()
 	local l = Instance.new("PointLight")
-	l.Color = GREEN; l.Range = 9; l.Brightness = 0; l.Shadows = false
+	l.Color = GREEN; l.Range = 4.5; l.Brightness = 0; l.Shadows = false -- (4 Dec film: 9 / 3.2 lit the whole gym green)
 	l.Parent = a
-	TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 3.2 }):Play()
+	TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 1.3 }):Play()
 	-- drips off the jaw
 	local dr = Instance.new("ParticleEmitter")
 	dr.Texture = TEX.drops
@@ -324,7 +324,7 @@ function M.throw(from: Vector3, to: Vector3, secs: number, up: number, t0: numbe
 	core.ZIndex = 2
 	core.Parent = img
 	local l = Instance.new("PointLight")
-	l.Color = GREEN; l.Range = 10; l.Brightness = 1.8; l.Shadows = false
+	l.Color = GREEN; l.Range = 6; l.Brightness = 1.1; l.Shadows = false
 	l.Parent = part
 	-- the stringy streak behind it
 	local a0 = Instance.new("Attachment"); a0.Position = Vector3.new(0, 0.22, 0); a0.Parent = part
@@ -388,7 +388,7 @@ function M.land(at: Vector3, r: number, life: number, small: boolean?)
 	dc.Transparency = 0.04
 	dc.Parent = p
 	local gl = Instance.new("PointLight")
-	gl.Color = GREEN; gl.Range = r * 1.4; gl.Brightness = 0.7; gl.Shadows = false
+	gl.Color = GREEN; gl.Range = r * 0.9; gl.Brightness = 0.4; gl.Shadows = false
 	gl.Parent = p
 	local bub = Instance.new("ParticleEmitter")
 	bub.Texture = TEX.bubble
@@ -480,9 +480,9 @@ function M.bombWind(m: Model, dur: number)
 	a.Name = "ZmBombHand"
 	a.Parent = hand
 	local l = Instance.new("PointLight")
-	l.Color = ORANGE; l.Range = 10; l.Brightness = 0; l.Shadows = false
+	l.Color = ORANGE; l.Range = 5; l.Brightness = 0; l.Shadows = false
 	l.Parent = a
-	TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 3.4 }):Play()
+	TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 1.6 }):Play()
 	-- the cork's sputter: sparks and a thread of smoke
 	local c = Instance.new("Attachment")
 	c.Name = "ZmBombCork"
