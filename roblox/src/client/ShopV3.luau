@@ -339,6 +339,20 @@ function M.build(C: any, X: any)
 		if it.kind == "wrap" then return { kind = "wrap", id = it.item or it.id, weapon = "ar" } end
 		return nil
 	end
+	-- what an item shows in its tile or card: a hat on its own (on a gun it's a speck), a wrap on the rifle, a kill
+	-- effect or an emote as its still picture, playing only while the mouse is on its card (the live one can be empty
+	-- between its loops: a black box. main, 3 Dec), anything else in 3D
+	local function preview(card: GuiObject, view: GuiObject, kind: string, id: string, o: any?, it: any?, zoom: number)
+		if kind == "hat" then V.show(view, V.hat(id), SPIN, zoom * 1.05); return end
+		if Shop.isFlair(kind) then
+			pcall(V.flair, view, kind, id, false)
+			card.MouseEnter:Connect(function() pcall(V.flair, view, kind, id, true) end)
+			card.MouseLeave:Connect(function() pcall(V.flair, view, kind, id, false) end)
+			return
+		end
+		if kind == "wrap" then V.put(view, nil, { kind = "wrap", id = id, weapon = "ar" }, SPIN, zoom); return end
+		V.put(view, o, it, SPIN, zoom)
+	end
 
 	-- ---------------------------------------------------------------- previews built as they come near the view
 	local lazyQ: { any } = {}
@@ -508,7 +522,7 @@ function M.build(C: any, X: any)
 				local _, r = Shop.itemInfo(it.kind, it.id)
 				tint(tl, r)
 				local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.07, 0.12), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 5 }, tl)
-				lazy(view, function() if it.kind == "hat" then V.show(view, V.hat(it.id), SPIN, 0.9) else V.put(view, nil, onRifle(it) or it, SPIN, 0.86) end end)
+				lazy(view, function() preview(f, view, it.kind, it.id, nil, it, 0.86) end)
 				if i == nT and #list > nT then chip(tl, "+" .. (#list - nT), false, UDim2.new(1, -px(5), 0, px(5)), Vector2.new(1, 0), 7, px(14), px(8), px(3)) end
 			end
 		end
@@ -574,7 +588,7 @@ function M.build(C: any, X: any)
 		else
 			art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), -px(22) * u), Size = UDim2.new(1, -px(20), 0, px(140) * u), ZIndex = 3 }, c)
 		end
-		lazy(art, function() V.put(art, so, onRifle(so), SPIN, 0.7) end)
+		lazy(art, function() preview(c, art, so.kind, so.item, so, nil, 0.7) end)
 		grow(c, art)
 		local nm = label(c, so.name, px(17) * math.min(u, 1), K.INK, M.SANSX)
 		nm.ZIndex = 4; nm.Position = UDim2.new(0, px(14), 0, px(132) * u); nm.Size = UDim2.new(1, -px(28), 0, px(22) * u)
@@ -621,7 +635,7 @@ function M.build(C: any, X: any)
 		local feat = Shop.offer(rot.hero)
 		local fx = W / px(1260)
 		local leftW = if k then W else W * 820 / 1260
-		local fh = if k then math.min(px(300), bh() - 20) else px(420)
+		local fh = if k then math.min(px(240), bh() - 20) else px(420) -- (a phone: low enough that TODAY shows on the first screen)
 		local y = TOP
 		if feat then
 			local hu = fh / px(420)
@@ -648,7 +662,8 @@ function M.build(C: any, X: any)
 			dark(t, nil, 0.07)
 			tint(t, so.rarity)
 			local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.07, 0.12), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 2 }, t)
-			lazy(view, function() V.put(view, so, onRifle(so), SPIN, 0.86) end)
+			-- (a hat on its own, big: on a gun it was a speck. critics, 3 Dec)
+			lazy(view, function() preview(t, view, so.kind, so.item, so, nil, 0.86) end)
 			grow(t, view)
 			if Till.owns(so.kind, so.item, so.weapon) then chip(t, "OWNED", false, UDim2.new(0, px(6), 0, px(6)), nil, 4, px(12), px(8), px(3)) end
 			t.MouseButton1Click:Connect(function() ShopUI.inspect(id) end)
@@ -827,7 +842,9 @@ function M.build(C: any, X: any)
 			end
 			if #tiles > 0 then
 				y = heading(sc, "FINISHERS", "skins with their own finisher", y, "play")
-				local fper = if k then 4 else 7
+				-- (every finisher in one row on a PC, narrower when there are more than the mock's seven; a phone: even rows
+				-- of four. never a half-empty last row: main, 3 Dec)
+				local fper = if k then 4 else math.clamp(#tiles, 7, 9)
 				local fw = (W - (fper - 1) * gap) / fper
 				local fh = if k then px(140) else px(168)
 				for i, e in tiles do
@@ -1048,7 +1065,7 @@ function M.build(C: any, X: any)
 			local pg = kit and kit:FindFirstChild("hiT_propgun")
 			if pg and pg:IsA("Model") then view("hunt", pg:Clone()) end
 		end)
-		pcall(icon, "packs", "coin", 62, 6)
+		pcall(icon, "packs", "coin", 52, 10)
 		pcall(icon, "inventory", "grid", 46, 16)
 	end
 	-- the wallet: the kit's dark pills (coins with a "+" to COINS, tickets), the mock's sizes
