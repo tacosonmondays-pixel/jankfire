@@ -238,16 +238,18 @@ def rhead_mesh():
 
 
 R15 = None
+LIMB = {'LA': 1.4 if cfg.get('blocky') else 1.1, 'LL': 1.62 if cfg.get('blocky') else 1.2}  # (blocky: hand / foot length folded in)
 
 
 def r15_parts():
     global R15
     if R15 is None:
         rb = cfg.get('r15_bevel', 0.08)  # (round 1 avatars: heavier rounding merged the limbs into pillows)
+        BL = cfg.get('blocky')  # (the owner, 4 Dec: "no feet please. I want them to look like proper Roblox models")
         R15 = {'LT': rbox_mesh('LT', 2.0, 0.5, 1.0, rb), 'UT': rbox_mesh('UT', 2.0, 1.6, 1.0, rb),
-               'UA': rbox_mesh('UA', 0.95, 1.2, 0.95, rb), 'LA': rbox_mesh('LA', 0.9, 1.1, 0.9, rb),
-               'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', 0.98, 1.25, 0.98, rb),
-               'LL': rbox_mesh('LL', 0.95, 1.2, 0.95, rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
+               'UA': rbox_mesh('UA', *((1.0, 1.2, 1.0) if BL else (0.95, 1.2, 0.95)), rb), 'LA': rbox_mesh('LA', *((1.0, LIMB['LA'], 1.0) if BL else (0.9, 1.1, 0.9)), rb),
+               'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', *((1.0, 1.25, 1.0) if BL else (0.98, 1.25, 0.98)), rb),
+               'LL': rbox_mesh('LL', *((1.0, LIMB['LL'], 1.0) if BL else (0.95, 1.2, 0.95)), rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
                'HD': (rbox_mesh('HD', cfg.get('head_w', 1.22), cfg.get('head_h', 1.18), cfg.get('head_w', 1.22), cfg.get('head_round', 0.3)) if cfg.get('head') == 'block' else rhead_mesh()), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
                'TB': rbox_mesh('TB', cfg.get('torch_body', 0.34), 1.1, cfg.get('torch_body', 0.34), 0.08), 'TH': rbox_mesh('TH', cfg.get('torch_head', 0.58), 0.38, cfg.get('torch_head', 0.58), 0.1)}
     return R15
@@ -320,12 +322,12 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
     hands = {}
     for s, side in ((1, 'Right'), (-1, 'Left')):
         sh = cu + rt_u * (1.48 * s) + up_u * 0.55
-        wrist = limb([], sh, [('UA', side + 'Arm', side + 'ForeArm', 1.2, 0.42), ('LA', side + 'ForeArm', side + 'Hand', 1.1, 0.12)], back)
+        wrist = limb([], sh, [('UA', side + 'Arm', side + 'ForeArm', 1.2, 0.42), ('LA', side + 'ForeArm', side + 'Hand', LIMB['LA'], 0.12)], back)
         dh = _n(P[side + 'HandMiddle1'] - P[side + 'Hand'])
         placed.append(('HA', _frame(-dh, back), wrist + dh * 0.16))
         hands[side] = (wrist, _n(P[side + 'Hand'] - P[side + 'ForeArm']))
         hip = cl + rt_l * (0.5 * s) - up_l * 0.18
-        ankle = limb([], hip, [('UL', side + 'UpLeg', side + 'Leg', 1.25, 0.12), ('LL', side + 'Leg', side + 'Foot', 1.2, 0.1)], back_l)
+        ankle = limb([], hip, [('UL', side + 'UpLeg', side + 'Leg', 1.25, 0.12), ('LL', side + 'Leg', side + 'Foot', LIMB['LL'], 0.1)], back_l)
         toe = P[side + 'ToeBase'] - P[side + 'Foot']; toe = _n(Vector((toe.x, 0, toe.z)))
         placed.append(('FT', _frame(Vector((0, 1, 0)), -toe), ankle + toe * 0.28 + Vector((0, -0.12, 0))))
     if torch:
@@ -342,7 +344,7 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
     turn = Matrix.Rotation(-yaw, 3, 'Y')  # (Roblox yaw about +y; Blender's Z turn of `yaw` is this after the axis swap)
     obs = []
     for key, F, c in placed:
-        if key in skip_parts: continue
+        if key in skip_parts or (cfg.get('blocky') and key in ('FT', 'HA')): continue
         Rb = _C @ (turn @ F)
         cb = _C @ (turn @ (c - Vector((0, low, 0))))
         o = bpy.data.objects.new('r15_' + key, parts[key])
