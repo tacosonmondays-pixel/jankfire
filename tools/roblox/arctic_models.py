@@ -1050,7 +1050,9 @@ def pine(x, z, r, h, y0=0.0, m='ac_tree', segs=10, cheap=False, high=False):
         # boughs are see-through needles, not a solid faceted star; the snow still lies on the upper boughs
         # (critic B: "white snow saucers on a thin dark pole, far skinnier than the old trees") the old tier's own
         # silhouette as the dark core, and many bigger cards round and under it, attached at its rim
-        put(m, 'plastic', '233026', star_tier(x, ya, z, R * 0.86, yb - ya, 9 if not cheap else 7, rot + i * 0.35))   # (r2: darker: the core's facets read as shade)
+        # (4 Dec 2026, main: "harsh black holes between the card tiers") the core a deep needle green, not near-black: the
+        # gaps between the cards read as shade inside the boughs, not as voids
+        put(m, 'plastic', '2b4535', star_tier(x, ya, z, R * 0.86, yb - ya, 9 if not cheap else 7, rot + i * 0.35))
         pts = []
         nc = int((14 + 4.0 * R) * (0.7 if cheap else 1.0))
         for k in range(nc):
