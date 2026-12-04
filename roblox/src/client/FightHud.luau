@@ -98,8 +98,11 @@ function H.parryRing(state: string, k: number)
 end
 
 -- ---------------------------------------------------------------- damage numbers (over the victim, in the world)
-function H.dmgNum(at: Vector3, amount: number, head: boolean)
+function H.dmgNum(at: Vector3, amount: number, head: boolean, model: Instance?)
 	if Settings.get("hud.dmg") == false then return end -- (Settings > HUD: DAMAGE NUMBERS)
+	-- (4 Dec 2026, the owner: "Could the number above their head be more stylized like persona 5 font normal is white crit
+	-- is red?": HitPop draws it over their head, quick hits on one target adding up; this is the plain one if it can't)
+	if pcall(function() (require(script.Parent:WaitForChild("HitPop")) :: any).number(at, amount, head, model) end) then return end
 	local a = Instance.new("Attachment")
 	a.WorldPosition = at + Vector3.new(math.random() - 0.5, 1, math.random() - 0.5)
 	a.Parent = workspace.Terrain
@@ -480,8 +483,9 @@ feed.Size = UDim2.fromOffset(520, 6 * 31); feed.Parent = hud
 local fl = Instance.new("UIListLayout"); fl.HorizontalAlignment = Enum.HorizontalAlignment.Right; fl.Padding = UDim.new(0, 4)
 fl.SortOrder = Enum.SortOrder.LayoutOrder; fl.Parent = feed
 local feedN = 0
--- a line: who  | weapon  who (your own name in amber). the weapon's colour is the small chip before its name
-function H.feed(killer: string?, wid: string, victim: string, suffix: string?)
+-- a line: who  | weapon  who (your own name in amber). the weapon's colour is the small chip before its name. mk: the
+-- kill's marks (4 Dec 2026: NO SCOPE / AIRBORNE icons after the weapon, then the distance: KillMarks)
+function H.feed(killer: string?, wid: string, victim: string, suffix: string?, mk: any?)
 	if Settings.get("hud.feed") == false then return end -- (Settings > HUD: KILL FEED)
 	feedN += 1
 	local it = Items.list[wid]
@@ -521,8 +525,9 @@ function H.feed(killer: string?, wid: string, victim: string, suffix: string?)
 	end
 	if killer then cell(1, killer, sideColor(killer), T.FONT_HEAVY) end
 	if w then cell(3, w.name, Color3.fromRGB(214, 214, 214), T.FONT_BOLD, 12) end
-	cell(4, victim, sideColor(victim), T.FONT_HEAVY)
-	if suffix then cell(5, suffix, Color3.fromRGB(214, 214, 214), T.FONT_BOLD, 12) end
+	if mk then pcall(function() (require(script.Parent:WaitForChild("KillMarks")) :: any).row(row, mk, 18, 12, 4, Color3.fromRGB(214, 214, 214)) end) end
+	cell(10, victim, sideColor(victim), T.FONT_HEAVY)
+	if suffix then cell(11, suffix, Color3.fromRGB(214, 214, 214), T.FONT_BOLD, 12) end
 	row.Parent = feed
 	local lines = {}
 	for _, c in feed:GetChildren() do if c:IsA("Frame") then table.insert(lines, c) end end

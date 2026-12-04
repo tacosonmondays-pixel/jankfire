@@ -1114,7 +1114,9 @@ remote("Dmg").OnClientEvent:Connect(function(d: any)
 	if d.from == me.UserId then
 		H.hit(d.hs == true, d.ks == true)
 		if d.hs then Sfx.play(if d.ko then "headshot_ko" else "headshot") else Sfx.play("hit") end
-		if at then H.dmgNum(at, amt, d.hs == true) end
+		if at then H.dmgNum(at, amt, d.hs == true, d.model) end
+		-- (4 Dec 2026, the owner: "When you hit someone should they turn red?" the body you hit flashes red: HitPop)
+		pcall(function() (require(script.Parent:WaitForChild("HitPop")) :: any).flash(d.model, d.hs == true) end)
 	end
 	if d.to == me.UserId then
 		if d.hs then Sfx.play(if d.ko then "headshot_taken_ko" else "headshot_taken") else Sfx.play("hurt") end
@@ -1130,12 +1132,14 @@ remote("Kill").OnClientEvent:Connect(function(k: any)
 	local wid = if k.w == "void" and type(k.via) == "string" then k.via else k.w
 	local victim = tostring(k.v)
 	if not k.dummy then
-		H.feed(if type(k.k) == "string" then k.k else nil, wid, victim, if k.w == "void" then "into the smog" else nil)
+		H.feed(if type(k.k) == "string" then k.k else nil, wid, victim, if k.w == "void" then "into the smog" else nil, k.mk)
 	end
 	if k.kid == me.UserId then
 		Sfx.play("kill")
 		if wid == held then minigun.flourish("kill") end -- (3 Dec 2026: a skin's kill move, Flourish.luau)
 		Hud.callout(if k.dummy then "dummy down" else "killed " .. victim, 1.4)
+		-- (4 Dec 2026: the kill's marks, NO SCOPE / AIRBORNE / how far, big under the crosshair's line: KillMarks)
+		if k.mk then pcall(function() (require(script.Parent:WaitForChild("KillMarks")) :: any).banner(k.mk) end) end
 		if (k.w == "katana" or k.w == "parry") and type(k.kat) == "number" then
 			task.delay(0.9, function() Hud.callout(("KATANA GROWS · %d kills"):format(k.kat), 1.2) end)
 		end

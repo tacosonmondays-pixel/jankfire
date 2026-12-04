@@ -611,6 +611,7 @@ tabs = {
 		switch({ key = "gfx.bloom", label = "BLOOM", marks = "gfx.preset" })
 		switch({ key = "gfx.colour", label = "COLOR CORRECTION" })
 		switch({ key = "gfx.speedLines", label = "SPEED LINES", sub = "streaks and wind at speed" })
+		switch({ key = "gfx.hitFlash", label = "HIT FLASH", sub = "the body you hit flashes red" }) -- (4 Dec 2026, HitPop)
 		choice({ key = "gfx.view", label = "RENDER DISTANCE", options = { { "near", "NEAR" }, { "normal", "NORMAL" }, { "far", "FAR" } }, marks = "gfx.preset" })
 		section("OTHER PLAYERS")
 		switch({ key = "gfx.othersKill", label = "OTHER PLAYERS' KILL EFFECTS" })

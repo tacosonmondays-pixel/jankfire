@@ -161,6 +161,22 @@ local function nailHit(f: Fighter, t: Fighter, w: Weapons.Weapon, dir: Vector3)
 	if mine >= N.n then table.clear(log); pinTo(t, f, w, dir) end
 end
 
+-- the killing shot's marks (4 Dec 2026, the owner: "Can there be an icon for no scope and airborne shot with a sniper
+-- and have distance marker if it's a long shot?"): read here at the shot, handed to Fight.died round the hurt
+-- (Fight.shotMark) and sent with the Kill. only a scoped gun's shot (W.ads.scope: the sniper class) gets them:
+--   ns   NO SCOPE: fired with the server's own scope clock down (Rules.aim / f.aimT: the client's word isn't asked)
+--   air  AIRBORNE: fired with the shooter's feet 1.5+ studs over whatever is under them (a grapple swing counts)
+local airRay = RaycastParams.new()
+airRay.FilterType = Enum.RaycastFilterType.Exclude
+airRay.RespectCanCollide = true
+local function airborne(f: Fighter): boolean
+	local m, feet = Fight.model(f), Fight.feet(f)
+	if not m or not feet then return false end
+	airRay.FilterDescendantsInstances = { m }
+	local hit = workspace:Raycast(feet + Vector3.new(0, 0.5, 0), Vector3.new(0, -14, 0), airRay)
+	return hit == nil or feet.Y - hit.Position.Y >= 1.5
+end
+
 -- eye = where the bullet's last leg started (the shooter's eye, or the last wall a Revolver bullet bounced off).
 -- x = what the shot itself brings (the Fire handler): its damage multiplier (a fanned Revolver shot), a quick-scope
 -- or no-scope claim. the dummies' shots bring none. the gimmicks are all judged here, from the server's own clock:
@@ -199,10 +215,14 @@ local function applyHitscan(f: Fighter, t: Fighter, wid: string, n: number, h: n
 	local kb = if to.Magnitude > 1e-3 then Weapons.gunKb(w, n, to.Unit, extraKb) else nil
 	-- (a second form's hit is its weapon's: the Scythe's rifle kills with the Scythe, Weapons.base)
 	Fight.hitKs = if ks then true else nil
+	local scoped = f.kind == "player" and w.ads ~= nil and w.ads.scope == true
+	Fight.shotMark = if scoped then { by = f, scoped = true, ns = f.aimT == nil, air = airborne(f) } else nil
 	local done = Fight.hurt(t, dmg, f, Weapons.base(wid), h > 0, kb, if h > 0 then feet + Vector3.new(0, Weapons.BOX.bodyTop + 1, 0) else c)
+	Fight.shotMark = nil
 	Fight.hitKs = nil
-	-- a no-scope is a callout and nothing else: the hit landed, and the server's own clock says the scope was down
-	if done > 0 and w.noscope and x and x.ns and f.aimT == nil then
+	-- a no-scope is a callout and nothing else: the hit landed, and the server's own clock says the scope was down. a
+	-- killing one says it on the kill's own banner instead (its marks, Fight.died)
+	if done > 0 and t.alive and w.noscope and x and x.ns and f.aimT == nil then
 		callout(f, ("NO SCOPE %dm"):format(math.floor(to.Magnitude / S + 0.5)), 1.0)
 	end
 	-- (weapons batch A) a squirt soaks them, a nail counts toward the pin

@@ -329,6 +329,10 @@ end
 
 Fight.hitKs = nil :: boolean? -- (4 Dec 2026, grapple combat: the hit being applied is a kick-shot, Combat's applyHitscan)
 
+-- the long-shot marks' distances, metres (a scoped gun's kill; any other's)
+Fight.LONG_SCOPED, Fight.LONG_ANY = 40, 60
+Fight.shotMark = nil :: any -- (the shot being applied: Combat's applyHitscan, for the kill's marks)
+
 -- a death: the body flies apart with the hit (jank), the feed, the katana, the score
 function Fight.died(info: Rules.KillInfo, vel: Vector3?)
 	local v = info.v
@@ -386,11 +390,25 @@ function Fight.died(info: Rules.KillInfo, vel: Vector3?)
 		local vp = v.ref :: Player
 		vp:SetAttribute("Kat", 0); vp:SetAttribute("Deaths", v.deaths)
 	end
+	-- the kill's marks (4 Dec 2026, the owner: "Can there be an icon for no scope and airborne shot with a sniper and
+	-- have distance marker if it's a long shot?"): no-scope and airborne from the killing shot (Combat sets
+	-- Fight.shotMark round its hurt: a scoped gun only), and how far apart they were in the game's metres (Weapons.S,
+	-- the range signs' and the m/s line's), shown from 40 m on a scoped gun's kill and 60 m on anything else's
+	local mk = nil
+	if k and k ~= v and k.kind == "player" and info.w ~= "void" then
+		local sm = if Fight.shotMark and Fight.shotMark.by == k then Fight.shotMark else nil
+		local kr, vr = Fight.root(k), Fight.root(v)
+		local m = if kr and vr then math.floor((kr.Position - vr.Position).Magnitude / Weapons.S + 0.5) else 0
+		local far = m >= (if sm and sm.scoped then Fight.LONG_SCOPED else Fight.LONG_ANY)
+		if (sm and (sm.ns or sm.air)) or far then
+			mk = { ns = if sm and sm.ns then true else nil, air = if sm and sm.air then true else nil, m = if far then m else nil }
+		end
+	end
 	-- the feed (dummies never show in it, like the web game: the killer just gets "dummy down")
 	R.Kill:FireAllClients({
 		k = if k then k.name else nil, kid = if k and k.kind == "player" then (k.ref :: Player).UserId else nil,
 		v = v.name, vid = if v.kind == "player" then (v.ref :: Player).UserId else nil, dummy = v.kind == "dummy",
-		w = info.w, via = info.via, kat = if k then k.kat else nil,
+		w = info.w, via = info.via, kat = if k then k.kat else nil, mk = mk,
 	})
 	scheduleRespawn(v)
 	for _, fn in onKillHooks do fn(info) end
