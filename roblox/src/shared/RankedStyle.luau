@@ -165,7 +165,51 @@ DRAW.duck = function(b, s, c)
 	end
 end
 
+-- ------------------------------------------------------------------ the flat-3D emblems (3 Dec 2026)
+-- the owner: "can the ranked icons be flat 3d? like the rivals ones?". every tier of both ladders has a picture: a
+-- chunky low-poly emblem in flat colour bands with a rim light and a dark outline (tools/roblox/rank_emblems.py, our own
+-- designs, no text in them). each climb adds to the silhouette: Iron a plain shield, Bronze a bar and studs, Silver
+-- wings, Gold a crown point, Platinum gems, Diamond a crystal, Master horns and flames, Apex a crown and a halo; the
+-- party ladder is what each tier is made of. the division stays live: 1 to 3 pips under the picture (III one, I three).
+-- a tier with no picture, or USE_EMBLEMS = false, draws the frames below as before (and so do unranked and placements,
+-- which carry live dots)
+RankedStyle.USE_EMBLEMS = true
+RankedStyle.EMBLEMS = {} :: { [string]: string }
+-- (48 px and under: the same picture with a heavier outline, about 2 px at 32, so it holds on any background)
+RankedStyle.EMBLEMS_SMALL = {} :: { [string]: string }
+
+local function emblem(parent: Instance, s: number, v: any): Frame?
+	if not RankedStyle.USE_EMBLEMS or unranked(v) or placing(v) then return nil end
+	local img = (if s <= 48 then RankedStyle.EMBLEMS_SMALL[v.tier] else nil) or RankedStyle.EMBLEMS[v.tier]
+	if type(img) ~= "string" or img == "" then return nil end
+	local holder = new("Frame", { Name = if isParty(v) then "PartyBadge" else "RankedBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(s, s) }, parent)
+	local pips = v.div ~= nil
+	local artH = if pips then math.floor(s * 0.86) else s
+	new("ImageLabel", { Name = "Emblem", BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit,
+		Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(s, artH), ZIndex = 1 }, holder)
+	if pips then
+		local count = math.clamp(math.floor(v.div), 1, 3)
+		local c = if isParty(v) then (PARTY[v.tier] or PARTY.napkin).color else (metal[v.tier] or metal.iron).color
+		local dot = math.max(3, math.floor(s * 0.085))
+		for i = 1, count do
+			local p = box(holder, "Pip", s / 2 + (i - (count + 1) / 2) * dot * 1.8, s - dot * 0.9, dot, dot, c:Lerp(Color3.new(1, 1, 1), 0.3), 2)
+			round(p)
+			new("UIStroke", { Color = Color3.fromRGB(22, 20, 30), Thickness = math.max(1, math.floor(s / 48)) }, p) -- (the emblems' own outline)
+		end
+	end
+	return holder
+end
+-- (the pictures load once, when the first screen that shows ranks comes up, so a badge doesn't pop in late)
+task.defer(function()
+	if not game:GetService("RunService"):IsClient() then return end
+	local ids = {}
+	for _, t in { RankedStyle.EMBLEMS, RankedStyle.EMBLEMS_SMALL } do for _, id in t do table.insert(ids, id) end end
+	if #ids > 0 then pcall(function() game:GetService("ContentProvider"):PreloadAsync(ids) end) end
+end)
+
 local function partyBadge(parent: Instance, s: number, v: any): Frame
+	local pic = emblem(parent, s, v)
+	if pic then return pic end
 	local b = new("Frame", { Name = "PartyBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(s, s) }, parent)
 	if unranked(v) or placing(v) then
 		-- a hollow round tile: a dash, or a dot per placement match
@@ -253,6 +297,8 @@ end
 function RankedStyle.badge(parent: Instance, size: number, v: any): Frame
 	local s = math.max(16, math.floor(size))
 	if isParty(v) then return partyBadge(parent, s, v) end -- (Party Ranked: the classic modes' playful ladder)
+	local pic = emblem(parent, s, v)
+	if pic then return pic end
 	local box = new("Frame", { Name = "RankedBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(s, s) }, parent)
 	-- the shield: 0.62 of the box wide, its point near the bottom
 	local W = math.floor(s * 0.62)

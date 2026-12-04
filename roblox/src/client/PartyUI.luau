@@ -109,6 +109,17 @@ local function glyph(parent: Instance, kind: string?, x: number, y: number, s: n
 	return g
 end
 
+-- the ranked badges (Shared.RankedStyle), loaded when first needed
+local rsMod: any = false
+local function rankedStyle(): any
+	if rsMod == false then
+		rsMod = nil
+		local m = game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):FindFirstChild("RankedStyle")
+		if m then local ok, r = pcall(require, m); if ok then rsMod = r end end
+	end
+	return rsMod
+end
+
 local thumbs: { [number]: string } = {}
 local function headshot(parent: Instance, id: number, size: number, x: number, y: number, ring: boolean?): Frame
 	local h = new("Frame", { Name = "Head", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(70, 66, 96), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size) }, parent)
@@ -262,6 +273,16 @@ local function card(parent: Instance, x: number, y: number, w: number, h: number
 	hover(f, f:FindFirstChildOfClass("UIStroke"))
 	f.MouseButton1Click:Connect(function() if not o.far then viewCard(o.id) end end)
 	headshot(f, o.id, 46, 12, 10, false)
+	-- their best rank, a small emblem on the head's lower right (RankedStyle: the flat-3D emblems, 3 Dec 2026)
+	if type(o.rank) == "table" and o.rank.placed == true then
+		local RS = rankedStyle()
+		if RS then
+			pcall(function()
+				local b = RS.badge(f, 30, o.rank)
+				b.Position = UDim2.fromOffset(12 + 46 - 22, 10 + 46 - 24)
+			end)
+		end
+	end
 	local nm = text(f, "Name", o.display or o.name or "?", 15, WHITE, F_NAME); nm.Position = UDim2.fromOffset(68, 9); nm.Size = UDim2.new(1, -100, 0, 18)
 	nm.TextTruncate = Enum.TextTruncate.AtEnd
 	glyph(f, o.device, w - 28, 12, 14) -- (their platform, top right)
@@ -587,6 +608,13 @@ local function sample(on: boolean)
 	for i, s in SAMPLE do
 		local o = { id = -100 - i, display = s[1], name = s[2], device = s[3], inMatch = s[4] == "match", invited = s[4] == "sent", inviteLeft = 48,
 			hub = if i % 2 == 0 then myHub else "other" }
+		-- (a best rank on most of them, both ladders, for the rank badge on the card)
+		local tiers = { "bronze", "silver", "gold", "platinum", "diamond", "master", "apex", "cardboard", "duck" }
+		if i % 4 ~= 0 then
+			local t = tiers[(i - 1) % #tiers + 1]
+			o.rank = { tier = t, div = if t == "apex" or t == "duck" then nil else (i % 3) + 1, placed = true, n = 9,
+				ladder = if t == "cardboard" or t == "duck" then "party" else "duels" }
+		end
 		if s[4] == "far" then o.far = true; table.insert(friends, o) else table.insert(list, o) end
 		if i == 2 then table.insert(friends, { id = o.id }) end
 	end
