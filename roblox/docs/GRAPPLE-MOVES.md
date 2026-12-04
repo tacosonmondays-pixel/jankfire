@@ -123,7 +123,8 @@ design, built behind switches in `Config.hook` (metres here; the game's studs ar
   auto-aim. Ranked plays the same; `kickShot.on` is the switch.
 - **The slingshot** (`sling` = { `deg` 120, `time` 0.35 s }). Holding A or D (a stick, the thumbstick) at contact
   swings you round them that way before the finish.
-  - The arc goes to their back when it's 60-200 degrees round that side, else 120 degrees. It eases over 0.35 s at the
+  - The arc goes to their back when it's 60-200 degrees round that side, else 120 degrees. Already within 60 degrees of
+    their back, there's no swing: the finish runs at once. It eases over 0.35 s at the
     radius you reached them (at most 1.44 m), level with where you were on them, with the camera turning to face them.
   - Then the finish runs: a melee weapon strikes their back, a gun kicks them away from you.
 - **The backstab** (`backstab` = { `cone` 60, `mul` 1.5, `knife` 2 }).

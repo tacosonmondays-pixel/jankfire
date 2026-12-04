@@ -224,7 +224,8 @@ local function tieOn(tr: BasePart)
 end
 -- the SLINGSHOT (grapple combat): A or D held as you reach them (the tether's F, or a reel) swings you round them, that
 -- way, over sling.time: to their back when it's 60-200 degrees round that side, else sling.deg; level with where you
--- were on them, facing them all the way. then the finish (below). the server is told (the anti-cheat's grace)
+-- were on them, facing them all the way. then the finish (below). already behind them (within 60 degrees of their
+-- back): no swing, the finish at once. the server is told (the anti-cheat's grace)
 local function startSling(side: number): boolean
 	local H = Config.hook
 	local ch = player.Character
@@ -237,7 +238,8 @@ local function startSling(side: number): boolean
 	local lk = tr.CFrame.LookVector
 	local back = math.atan2(-lk.X, -lk.Z)
 	local d = ((back - a0) * side) % (2 * math.pi)
-	local deg = if d >= math.rad(60) and d <= math.rad(200) then d else math.rad(H.sling.deg)
+	if d < math.rad(60) or d > math.rad(300) then return false end -- (already behind them)
+	local deg = if d <= math.rad(200) then d else math.rad(H.sling.deg)
 	slingS = { t0 = os.clock(), dur = H.sling.time, a0 = a0, deg = deg * side, r = math.clamp(r.Magnitude, 3.5, H.kickContact * 0.9),
 		dy = root.Position.Y - tr.Position.Y, body = hookBody :: Model }
 	faceBody = { body = hookBody :: Model, untilT = os.clock() + H.sling.time + 0.3 }
