@@ -104,6 +104,7 @@ local moveSide = 0
 -- (4 Dec 2026, the FAST YANK, Config.hook.YANK_FAST) yankedS: you, yanked by someone: Main.server's plan, flown here
 -- (their keys and your ground friction can't eat it) till T
 local yankedS: { t0: number, s0: Vector3, land: Vector3, vel: Vector3, T: number, hump: number, by: Model? }? = nil
+local yankCut: Vector3? = nil -- (your yank's line to them: the next step cuts your speed along it, tryYank)
 -- the vfx session's modules beside this script, when they're there (KickFx: the kick's hit; ReelFx: the pull-in's and
 -- the super reel's speed lines, wind and zip, the arrival thump). rfKind: which ReelFx run is yours now
 local fxMods: { [string]: any } = {}
@@ -189,6 +190,9 @@ local function tryYank(): boolean
 			if along > 0 then
 				local cut = along * (1 - (Config.hook.yankKeep or 0.15))
 				st.vx -= line.X * cut; st.vz -= line.Z * cut
+				-- (the next step reads your speed back from the body: it's cut again there. Studio, 4 Dec: cut here alone,
+				-- the rope's speed carried on and you met them past where they landed)
+				yankCut = line
 				Body.kick() -- (Move's fling guard: our own change)
 			end
 		end
@@ -756,6 +760,16 @@ RunService.PreSimulation:Connect(function(dt: number)
 		end
 	end
 	st.vx, st.vy, st.vz = v.X, v.Y, v.Z
+	if yankCut then -- (your yank: your speed toward them mostly goes, Config.hook.yankKeep; tryYank)
+		local line = yankCut
+		yankCut = nil
+		local along = st.vx * line.X + st.vz * line.Z
+		if along > 0 then
+			local cut = along * (1 - (Config.hook.yankKeep or 0.15))
+			st.vx -= line.X * cut; st.vz -= line.Z * cut
+			Body.kick()
+		end
+	end
 	local grounded = not swimming and hum.FloorMaterial ~= Enum.Material.Air and v.Y < 1
 	st.onGround = grounded
 	st.groundTicks = if grounded then st.groundTicks + 1 else 0

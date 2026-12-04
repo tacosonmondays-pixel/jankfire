@@ -196,7 +196,10 @@ really hard to actually yank in?" Built behind `Config.hook.YANK_FAST` (off: the
     - Strafing: it arrives in about 0.3 s at about 4.9 studs in front and 6.4 to the side you were running.
     - Airborne: it arrives in about 0.25 s. Your own momentum from the rope carries you on past it (2 studs at the
       nearest). Fixed next: the yank takes over from the rope. Your speed toward them drops to `yankKeep` 0.15 of
-      itself on your side (across, up and down stay), matching what the server leads, so you meet in front.
+      itself on your side (across, up and down stay), matching what the server leads, so you meet in front. The cut is
+      made again in the next physics step, because Move reads your speed back from the body each step; cut only in
+      tryYank, it came straight back (v1848, Studio). Re-filmed airborne: your speed goes from about 33 to 5 at the yank,
+      and the dummy ends 2.8 studs in front (gap 3.3).
     - Clips: `grapple_fast_yank_strafing_sidecam_04dec.mp4`, `grapple_fast_yank_airborne_sidecam_04dec.mp4`.
   - A player being yanked (their own Move flies the plan) needs a second client: not tested.
 
