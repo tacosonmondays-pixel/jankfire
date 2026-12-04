@@ -11,9 +11,13 @@
 --     (standing or lying), every SPLAT.growEvery s the patch under them grows ("splatgrow", the same id each step, up
 --     to SPLAT.growSteps): the client adds a ragged ring of tiles at its edge and darkens the older ones a shade.
 --     Moving again ends it (it fades SPLAT.life s after its last step) and the trail takes over.
+--   * (4 Dec, the owner: "Can there be like blood effects coming off him?") each hit's "splat" also carries where the shot
+--     landed and which way it went (hit, dir, dmg): the client sprays pink pixel motes from there. A survivor under
+--     SPLAT.trailBelow carries the tag HuntBleed, and every screen drips a few faint motes off them.
 -- Floors only: a spot is the first floor straight under the body (a surface facing up), never a wall or a ceiling.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
@@ -49,15 +53,22 @@ local function hider(f: any): any
 	return nil
 end
 
--- a hit: a cluster under them
-Fight.onHurt(function(t: any, done: number, _by: any, _wid: string, _hs: boolean?)
+-- a hit: a cluster under them, and (4 Dec, the owner: "Can there be like blood effects coming off him?") where the shot
+-- landed and which way it went, so every screen sprays a burst of pink motes from there along the shot (with no floor
+-- under them, the burst alone: at = nil)
+Fight.onHurt(function(t: any, done: number, by: any, _wid: string, hs: boolean?)
 	if done <= 0 or not hider(t) then return end
 	local root = Fight.root(t)
 	if not root then return end
+	local hit: Vector3 = root.Position + Vector3.new(0, if hs then 2 else 0.6, 0)
+	local was = Fight.hitAt -- (Fight.hurt's hit point, when the caller knew it; a bot's or a trap's has none)
+	if typeof(was) == "Vector3" and (was - root.Position).Magnitude < 8 then hit = was end
+	local br = if by and by ~= t then Fight.root(by) else nil
+	local dir = if br then hit - br.Position else Vector3.zero
+	dir = if dir.Magnitude > 0.1 then dir.Unit else -root.CFrame.LookVector
 	local at = floorUnder(root.Position, Fight.model(t))
-	if not at then return end
 	local n = math.clamp(math.floor(done / PER + 0.5), MIN, MAX)
-	Remote:FireAllClients("splat", { at = at, n = n, seed = math.random(1, 1000000) })
+	Remote:FireAllClients("splat", { at = at, n = n, seed = math.random(1, 1000000), hit = hit, dir = dir, dmg = done })
 end)
 
 -- the wounded's trail: a tile every few studs they move; still, the patch under them grows
@@ -66,18 +77,32 @@ type Still = { pos: Vector3, nextGrow: number, id: number?, at: Vector3?, step: 
 local still: { [any]: Still } = {}
 local GROW_EVERY, GROW_STEPS = SP.growEvery or 1.5, SP.growSteps or 10
 local stackId = 0
+-- (4 Dec) the wounded's bodies carry the tag BLEED while they're under it: every screen drips faint motes off them
+local BLEED = "HuntBleed"
+local bleeding: { [Instance]: boolean } = {}
+local function bleed(want: { [Instance]: boolean })
+	for md in bleeding do
+		if not want[md] then bleeding[md] = nil; if md.Parent then CollectionService:RemoveTag(md, BLEED) end end
+	end
+	for md in want do
+		if not bleeding[md] then bleeding[md] = true; CollectionService:AddTag(md, BLEED) end
+	end
+end
 local nextT = 0
 RunService.Heartbeat:Connect(function()
 	local now = os.clock()
 	if now < nextT then return end
 	nextT = now + 0.2
 	local g = HuntRound.G
-	if not g then table.clear(last); table.clear(still); return end
+	if not g then table.clear(last); table.clear(still); if next(bleeding) then bleed({}) end; return end
+	local want: { [Instance]: boolean } = {}
 	for _, m in g.members do
 		local f = m.f
 		if m.role ~= "hider" or not m.alive or not f.alive then last[f] = nil; still[f] = nil; continue end
 		local hp, max = f.hp or 0, f.maxHp or 100
 		if hp <= 0 or hp / math.max(1, max) >= BELOW then last[f] = nil; still[f] = nil; continue end
+		local md = Fight.model(f)
+		if md then want[md] = true end
 		local root = Fight.root(f)
 		if not root then continue end
 		local p = root.Position
@@ -106,6 +131,7 @@ RunService.Heartbeat:Connect(function()
 		local at = floorUnder(p, Fight.model(f))
 		if at then Remote:FireAllClients("splat", { at = at, n = 1, trail = true, seed = math.random(1, 1000000) }) end
 	end
+	bleed(want)
 end)
 
 return HuntSplat

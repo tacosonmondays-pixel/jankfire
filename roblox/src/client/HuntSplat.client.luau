@@ -170,14 +170,188 @@ local function cluster(at: Vector3, n: number, seed: number, trail: boolean)
 	end
 end
 
+-- ------------------------------------------------------------------ the motes
+-- (4 Dec, the owner: "Can there be like blood effects coming off him?") pink pixel motes in the air, the tiles' language:
+-- a hit sprays a short burst of small square motes from where it landed, along the shot (more for more damage, the
+-- raspberry shade mixed in for a big hit); they tumble, fall and fade where they land. A body the server tags HuntBleed
+-- (a survivor under SPLAT.trailBelow) drips a few faint ones off its chest now and then, more while it moves. Pooled
+-- (the tiles' pool), moved by hand each frame (no physics), each step checked against what it falls onto; the settings'
+-- "gfx.particles" thins them (a phone more). The death break-up (HuntFx "shatter") is its own.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local me = Players.LocalPlayer
+local MO = SP.motes or {}
+local DR = MO.drip or {}
+local MSPEED, MSIZE = MO.speed or { 8, 16 }, MO.size or { 0.14, 0.24 }
+local MGRAV = MO.gravity or 110
+local MLIFE, MREST, MFADE = MO.life or 1.6, MO.rest or 0.35, MO.fade or 0.5
+local MCAP = MO.cap or 120
+local mrng = Random.new()
+
+local SettingsMod: any = nil
+local function particles(): number
+	if SettingsMod == nil then
+		local m = script.Parent:FindFirstChild("Settings")
+		local ok, res = false, nil
+		if m and m:IsA("ModuleScript") then ok, res = pcall(require, m) end
+		SettingsMod = if ok and type(res) == "table" and type(res.get) == "function" then res else false
+	end
+	local k = 1
+	if SettingsMod then
+		local ok, v = pcall(SettingsMod.get, "gfx.particles")
+		if ok and type(v) == "number" then k = math.clamp(v, 0.25, 1) end
+	end
+	if UIS.TouchEnabled and not UIS.KeyboardEnabled then k *= 0.6 end
+	return k
+end
+
+type Mote = { p: BasePart, pos: Vector3, vel: Vector3, spin: Vector3, ang: Vector3, born: number, landed: number?, see: number, size: number }
+local motes: { Mote } = {}
+local function dropMote(m: Mote)
+	m.p.Parent = nil
+	table.insert(spare, m.p)
+end
+local function mote(pos: Vector3, vel: Vector3, size: number, col: Color3, see: number)
+	if #motes >= MCAP then local old = table.remove(motes, 1); if old then dropMote(old) end end
+	local p = newPart()
+	p.Size = Vector3.new(size, size, size)
+	p.Color = col
+	p.Transparency = see
+	p.CFrame = CFrame.new(pos)
+	p.Parent = folder
+	table.insert(motes, { p = p, pos = pos, vel = vel, ang = Vector3.zero, born = os.clock(), see = see, size = size,
+		spin = Vector3.new(mrng:NextNumber(-14, 14), mrng:NextNumber(-14, 14), mrng:NextNumber(-14, 14)) })
+end
+
+-- a hit: n motes in a cone round the shot's way (kept near level, so most fly on past the body), a little lift each
+local function burst(hit: Vector3, dir: Vector3, dmg: number, seed: number)
+	refilter()
+	local r = Random.new(seed + 17)
+	local n = math.clamp(math.floor((MO.base or 6) + dmg * (MO.perDmg or 0.35) + 0.5), MO.min or 8, MO.max or 20)
+	n = math.max(3, math.floor(n * particles() + 0.5))
+	local big = dmg >= (MO.big or 25)
+	local d = Vector3.new(dir.X, dir.Y * 0.4, dir.Z)
+	d = if d.Magnitude > 0.05 then d.Unit else Vector3.xAxis
+	local right = d:Cross(Vector3.yAxis)
+	right = if right.Magnitude > 0.05 then right.Unit else Vector3.xAxis
+	local up = right:Cross(d).Unit
+	for _ = 1, n do
+		local a = r:NextNumber(0, math.pi * 2)
+		local s = r:NextNumber(0, MO.spread or 0.6)
+		local way = (d + (right * math.cos(a) + up * math.sin(a)) * s).Unit
+		local speed = r:NextNumber(MSPEED[1], MSPEED[2])
+		-- (about one in five puffs back out of the entry, slower: the shooter sees the hit on their side of the body too)
+		if r:NextNumber() < (MO.back or 0.2) then way = Vector3.new(-way.X, way.Y, -way.Z); speed *= 0.45 end
+		local v = way * speed + Vector3.new(0, r:NextNumber(1, 5), 0)
+		local col = if big and r:NextNumber() < 0.35 then SHADES[3] elseif r:NextNumber() < 0.5 then COL else DARK
+		mote(hit + way * 0.25, v, r:NextNumber(MSIZE[1], MSIZE[2]), col, MO.see or 0.15)
+	end
+end
+
+-- the wounded: every few seconds a few faint motes off the chest's surface (front, back or a side), falling
+local dripNext: { [Instance]: number } = {}
+local function drips(now: number)
+	local seen: { [Instance]: boolean } = {}
+	local cam = workspace.CurrentCamera
+	for _, md in CollectionService:GetTagged("HuntBleed") do
+		seen[md] = true
+		if not md:IsA("Model") or not md.Parent then continue end
+		local due = dripNext[md]
+		if not due then dripNext[md] = now + mrng:NextNumber(0.2, 0.8); continue end
+		if now < due then continue end
+		local torso = (md:FindFirstChild("UpperTorso") or md:FindFirstChild("Torso") or md:FindFirstChild("HumanoidRootPart")) :: BasePart?
+		if not torso then continue end
+		local root = md:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local vel = if root then root.AssemblyLinearVelocity else Vector3.zero
+		local moving = Vector3.new(vel.X, 0, vel.Z).Magnitude > 4
+		local gap = if moving then DR.moving or { 0.6, 1.2 } else DR.still or { 1, 2 }
+		dripNext[md] = now + mrng:NextNumber(gap[1], gap[2])
+		-- (your own chest in first person: they'd fall past your eyes)
+		if md == me.Character and cam then
+			local head = md:FindFirstChild("Head") :: BasePart?
+			if head and (cam.CFrame.Position - head.Position).Magnitude < 2 then continue end
+		end
+		local nr = if moving then DR.nMoving or { 2, 4 } else DR.nStill or { 1, 2 }
+		local n = math.max(1, math.floor(mrng:NextInteger(nr[1], nr[2]) * particles() + 0.5))
+		refilter()
+		local sz = torso.Size
+		for _ = 1, n do
+			local side = mrng:NextInteger(1, 4)
+			local hx, hz = sz.X / 2 + 0.06, sz.Z / 2 + 0.06
+			local off = if side == 1 then Vector3.new(mrng:NextNumber(-hx, hx) * 0.8, 0, -hz)
+				elseif side == 2 then Vector3.new(mrng:NextNumber(-hx, hx) * 0.8, 0, hz)
+				elseif side == 3 then Vector3.new(-hx, 0, mrng:NextNumber(-hz, hz))
+				else Vector3.new(hx, 0, mrng:NextNumber(-hz, hz))
+			off += Vector3.new(0, mrng:NextNumber(-0.45, 0.15) * sz.Y, 0)
+			local pos = (torso.CFrame * CFrame.new(off)).Position
+			local v = Vector3.new(vel.X * 0.3 + mrng:NextNumber(-1.2, 1.2), mrng:NextNumber(-2, 0.5), vel.Z * 0.3 + mrng:NextNumber(-1.2, 1.2))
+			local size = DR.size or { 0.1, 0.16 }
+			mote(pos, v, mrng:NextNumber(size[1], size[2]), if mrng:NextNumber() < 0.5 then COL else DARK, DR.see or 0.4)
+		end
+	end
+	for md in dripNext do if not seen[md] then dripNext[md] = nil end end
+end
+
+-- every frame: the motes in the air fall and tumble (a step that meets a floor lands there, lying flat; a wall stops it
+-- going on and it slides down); a landed one lies MREST s, then fades over MFADE s and goes back to the pool
+local mParts: { BasePart } = {}
+local mCFs: { CFrame } = {}
+RunService.Heartbeat:Connect(function(dt: number)
+	if #motes == 0 then return end
+	dt = math.min(dt, 1 / 20)
+	local now = os.clock()
+	table.clear(mParts); table.clear(mCFs)
+	local i = 1
+	while i <= #motes do
+		local m = motes[i]
+		if m.landed then
+			local since = now - (m.landed :: number)
+			if since > MREST then
+				local k = math.clamp((since - MREST) / MFADE, 0, 1)
+				if k >= 1 then dropMote(m); table.remove(motes, i); continue end
+				m.p.Transparency = m.see + (1 - m.see) * k
+			end
+		elseif now - m.born > MLIFE then
+			dropMote(m); table.remove(motes, i); continue
+		else
+			local v = m.vel - Vector3.new(0, MGRAV * dt, 0)
+			local step = (m.vel + v) * (0.5 * dt)
+			local hit = workspace:Raycast(m.pos, step, rp)
+			if hit and hit.Normal.Y > 0.7 then
+				m.pos = hit.Position + hit.Normal * (m.size * 0.5)
+				m.landed = now
+				m.ang = Vector3.new(0, m.ang.Y, 0)
+			elseif hit then
+				m.pos = hit.Position + hit.Normal * (m.size * 0.6)
+				m.vel = Vector3.new(0, math.min(v.Y, 0), 0) + hit.Normal * 1.5
+			else
+				m.pos += step
+				m.vel = v
+				m.ang += m.spin * dt
+			end
+			table.insert(mParts, m.p)
+			table.insert(mCFs, CFrame.new(m.pos) * CFrame.Angles(m.ang.X, m.ang.Y, m.ang.Z))
+		end
+		i += 1
+	end
+	if #mParts > 0 then workspace:BulkMoveTo(mParts, mCFs, Enum.BulkMoveMode.FireCFrameChanged) end
+end)
+
 local function clearAll()
 	for _, t in live do free(t) end
 	table.clear(live)
+	for _, m in motes do dropMote(m) end
+	table.clear(motes)
+	table.clear(dripNext)
 end
 
 Remote.OnClientEvent:Connect(function(op: string, a: any)
-	if op == "splat" and type(a) == "table" and typeof(a.at) == "Vector3" then
-		cluster(a.at, math.clamp(tonumber(a.n) or 1, 1, 30), tonumber(a.seed) or 1, a.trail == true)
+	if op == "splat" and type(a) == "table" then
+		if typeof(a.hit) == "Vector3" and typeof(a.dir) == "Vector3" then
+			burst(a.hit, a.dir, math.clamp(tonumber(a.dmg) or 10, 0, 200), tonumber(a.seed) or 1)
+		end
+		if typeof(a.at) == "Vector3" then cluster(a.at, math.clamp(tonumber(a.n) or 1, 1, 30), tonumber(a.seed) or 1, a.trail == true) end
 	elseif op == "splatgrow" and type(a) == "table" and typeof(a.at) == "Vector3" and type(a.id) == "number" then
 		grow(a.id, a.at, tonumber(a.step) or 1, tonumber(a.seed) or 1)
 	elseif op == "results" then
@@ -192,6 +366,7 @@ RunService.Heartbeat:Connect(function()
 	local now = os.clock()
 	if now < nextT then return end
 	nextT = now + 0.25
+	drips(now)
 	local i = 1
 	while i <= #live do
 		local t = live[i]

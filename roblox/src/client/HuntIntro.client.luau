@@ -898,3 +898,36 @@ end)
 me:GetAttributeChangedSignal("Hunt"):Connect(function()
 	if me:GetAttribute("Hunt") ~= "round" and running then stop() end
 end)
+
+-- (4 Dec, the finishers: the film's 1.7-2.1 s hold under 0.3 s of lag was plain download time, which only an earlier
+-- start can cut) a few seconds into THE HOUSE's lobby, the film's clips (both rigs), its sounds and the TV's static
+-- pictures are fetched once in the background, so a round's prewarm finds them in and holds only for what's left
+local fetched = false
+local function fetchAhead()
+	if fetched or me:GetAttribute("Hunt") ~= "lobby" then return end
+	fetched = true
+	task.delay(4, function()
+		local list: { Instance } = {}
+		local function anim(id: any)
+			if type(id) ~= "number" then return end
+			local a = Instance.new("Animation"); a.AnimationId = "rbxassetid://" .. id; table.insert(list, a)
+		end
+		for _, rig in { "R15", "R6" } do
+			for _, id in (HC.INTRO.anims[rig] or {}) :: any do anim(id) end
+			anim(HC.ANIMS[rig] and HC.ANIMS[rig].idle)
+			anim(HC.INTRO.lookAround and HC.INTRO.lookAround[rig])
+		end
+		for _, s in HC.INTRO.sounds or {} do
+			if type(s) == "table" and type(s.id) == "number" then
+				local snd = Instance.new("Sound"); snd.SoundId = "rbxassetid://" .. s.id; table.insert(list, snd)
+			end
+		end
+		for _, id in HC.INTRO.static or {} do
+			local l = Instance.new("ImageLabel"); l.Image = "rbxassetid://" .. tostring(id); table.insert(list, l)
+		end
+		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+		if RunService:IsStudio() then print(("[HuntIntro] fetched ahead in the lobby: %d assets"):format(#list)) end
+	end)
+end
+me:GetAttributeChangedSignal("Hunt"):Connect(fetchAhead)
+fetchAhead()

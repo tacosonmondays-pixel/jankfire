@@ -1381,11 +1381,11 @@ def lamp(M):
     cyl('fff1d6', 0, 5.0, 0, 0.32, 0.6, M, segs=12, bev=0.15, kind='neon')                 # the bulb
 
 def coatrack(M):
-    """the hall's wall coat rack at a real height: a board with hooks at 4.6 (over an R15's shoulders), two coats hung
-    from it (6 wide, 1.5 out from the wall)"""
+    """the hall's wall coat rack at a real height: a board with bare hooks at 4.6 (over an R15's shoulders) and a hat shelf
+    over them (6 wide, 0.9 out from the wall)"""
     # (4 Dec 2026, the room critic: "the coats read as flat bevelled slabs, like jerry cans") the board, its hooks, a hat
-    # shelf over them on two brackets with a hat and a box on it; two long coats that HANG: a body that narrows at the
-    # shoulders and flares to its hem, soft folds down it, a collar (or a hood) at the hook, sleeves hanging at its sides
+    # shelf over them on two brackets with a hat and a box on it. (4 Dec, the owner: "Can you get rid of the coats on the
+    # hooks, they look ugly": no coats hang from it any more; the hooks stay bare)
     B(WALNUT, -3, 4.1, -0.45, 3, 4.62, 0.12, M, bev=0.1)
     B(WALNUT, -3.1, 4.66, -0.45, 3.1, 4.84, 0.9, M, bev=0.06)                                       # the hat shelf
     for x in (-2.6, 2.6): B(WALNUT, x - 0.12, 4.15, 0.1, x + 0.12, 4.68, 0.75, M, bev=0.04)        # its brackets
@@ -1394,29 +1394,6 @@ def coatrack(M):
     for x in (-2.2, -0.75, 0.75, 2.2):
         rod(STEEL, (x, 4.35, 0.12), (x, 4.42, 0.55), 0.06, M, segs=8)
         ball(STEEL, x, 4.46, 0.58, 0.08, M, segs=8, rings=6)
-    for (x, c, hood) in ((-2.2, '6f7a80', True), (0.75, 'a08a6a', False)):
-        dk = ''.join('%02x' % max(0, int(int(c[i:i + 2], 16) * 0.82)) for i in (0, 2, 4))
-        zc = 0.72
-        # the body: rounded sections from the shoulders down to a flared hem, a slight fold wave in each
-        rings = []
-        for (y, w, d) in ((4.3, 1.1, 0.5), (4.05, 1.55, 0.62), (3.3, 1.5, 0.66), (2.3, 1.62, 0.7), (1.45, 1.8, 0.74), (1.3, 1.78, 0.7)):
-            rings.append(ring_xz(w, d, min(0.3, d * 0.48), y, x, zc))
-        loft(c, rings, M, bev=0.0)
-        for k in (-1, 0, 1):                                                                         # soft folds down its front
-            fx = x + k * 0.42
-            loft(dk, [ring_xz(0.16, 0.1, 0.05, 1.32, fx, zc + 0.33 + 0.02 * abs(k)), ring_xz(0.12, 0.08, 0.04, 2.6, fx, zc + 0.31 + 0.02 * abs(k)),
-                      ring_xz(0.04, 0.04, 0.02, 3.2, fx, zc + 0.31)], M, bev=0.0)
-        for sx in (-1, 1):                                                                           # sleeves hanging at its sides
-            loft(c, [ring_xz(0.42, 0.42, 0.18, 4.05, x + sx * 0.72, zc), ring_xz(0.4, 0.42, 0.18, 3.1, x + sx * 0.84, zc + 0.04),
-                     ring_xz(0.36, 0.38, 0.16, 2.25, x + sx * 0.86, zc + 0.1), ring_xz(0.34, 0.36, 0.15, 2.15, x + sx * 0.86, zc + 0.1)], M, bev=0.0)
-            loft(dk, [ring_xz(0.38, 0.38, 0.16, 2.25, x + sx * 0.86, zc + 0.1), ring_xz(0.38, 0.38, 0.16, 2.05, x + sx * 0.86, zc + 0.1)], M, bev=0.0)   # a cuff
-        if hood:                                                                                     # a hood hanging down its back
-            loft(c, [ring_xz(0.9, 0.5, 0.22, 3.75, x, zc - 0.12), ring_xz(1.05, 0.6, 0.26, 4.2, x, zc - 0.1), ring_xz(0.85, 0.55, 0.24, 4.55, x, zc - 0.08),
-                     ring_xz(0.4, 0.3, 0.12, 4.72, x, zc - 0.05)], M, bev=0.0)
-        else:                                                                                        # a turned-up collar
-            loft(dk, [ring_xz(1.15, 0.6, 0.25, 4.15, x, zc), ring_xz(1.2, 0.62, 0.27, 4.45, x, zc), ring_xz(1.05, 0.55, 0.24, 4.6, x, zc)], M, bev=0.0)
-            for yb in (3.6, 3.0, 2.4):                                                               # buttons
-                cyl_z('3a3632', zc + 0.33, zc + 0.39, x + 0.1, yb, 0.06, M, segs=8)
 
 def rail(M):
     """a clothes rail at a real height (12 x 7 x 2.5): two uprights on feet, the bar at 6.4, clothes on hangers"""
