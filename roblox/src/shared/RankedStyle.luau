@@ -165,45 +165,87 @@ DRAW.duck = function(b, s, c)
 	end
 end
 
--- ------------------------------------------------------------------ the flat-3D emblems (3 Dec 2026)
--- the owner: "can the ranked icons be flat 3d? like the rivals ones?", then "face forward" and "they can be better"
--- (4 Dec). every tier of both ladders has a picture: a front-facing emblem of bevelled, polished parts with a thin
--- outline (tools/roblox/rank_emblems.py, our own designs, no text in them). each climb adds to the silhouette: Iron a
--- riveted shield, Bronze a buckler, Silver a winged kite, Gold a crown and blades, Platinum a laurel crest, Diamond a
--- crystal crown, Master horns and bat wings, Apex a crimson star on gold wings; one crosshair on them all, its metal
--- climbing. the party ladder is what each tier is made of, on a medallion. the division stays live: 1 to 3 pips under
--- the picture (III one, I three). a tier with no picture, or USE_EMBLEMS = false, draws the frames below as before (and
--- so do unranked and placements, which carry live dots)
+-- ------------------------------------------------------------------ the rank emblems (4 Dec 2026)
+-- the owner: "can the ranked icons be flat 3d? like the rivals ones?", then, after our own Blender set (rank_emblems.py,
+-- kept, retired): "can you find free ranked emblems we can use?" and "Use pack A": the RhosGFX "Vector Ranks" pack
+-- (CC0, no credit required, no text). tools/roblox/rank_pack_build.py renders the picks from its SVGs: the main ladder
+-- on its outlined Shields, Iron to Apex climbing its rank steps and colourways (Onyx 1, Bronze 2, Silver 4, Gold 5,
+-- Platinum 7, Sapphire 9, Amethyst 11, Ruby 12: Apex is the big winged crest); the party ladder on its Hexagons (Silver
+-- 1 to Gold 12), so the two never mix. the division stays live: 1 to 3 pips under the picture (III one, I three). a
+-- tier with no picture, or USE_EMBLEMS = false, draws the frames below as before (and so do unranked and placements,
+-- which carry live dots)
 RankedStyle.USE_EMBLEMS = true
-RankedStyle.EMBLEMS = {} :: { [string]: string }
--- (48 px and under: the same picture with a heavier outline, about 2 px at 32, so it holds on any background)
-RankedStyle.EMBLEMS_SMALL = {} :: { [string]: string }
+-- (uploaded 4 Dec 2026 as Images: tools/roblox/rank_pack_build.py, 512 px each)
+RankedStyle.EMBLEMS = {
+	iron = "rbxassetid://71178679265116",
+	bronze = "rbxassetid://85261661017638",
+	silver = "rbxassetid://76676810786559",
+	gold = "rbxassetid://109242235541037",
+	platinum = "rbxassetid://97030732632061",
+	diamond = "rbxassetid://88624900728515",
+	master = "rbxassetid://82003090286297",
+	apex = "rbxassetid://124828786300396",
+	napkin = "rbxassetid://117265173242053",
+	cardboard = "rbxassetid://79404557571094",
+	paperbag = "rbxassetid://140485671817937",
+	ducttape = "rbxassetid://115556955258463",
+	sheetmetal = "rbxassetid://114623595114721",
+	glass = "rbxassetid://106047254932425",
+	duck = "rbxassetid://98745710986780",
+} :: { [string]: string }
+-- (48 px and under: the same emblem filling its frame, with a thin light keyline, so it holds on dark panels too)
+RankedStyle.EMBLEMS_SMALL = {
+	iron = "rbxassetid://130082479640863",
+	bronze = "rbxassetid://95607350252874",
+	silver = "rbxassetid://136821775326244",
+	gold = "rbxassetid://124837569374857",
+	platinum = "rbxassetid://113198712811287",
+	diamond = "rbxassetid://126997708135517",
+	master = "rbxassetid://99532279255413",
+	apex = "rbxassetid://104226962735109",
+	napkin = "rbxassetid://83980199942898",
+	cardboard = "rbxassetid://97284708717887",
+	paperbag = "rbxassetid://123475588785486",
+	ducttape = "rbxassetid://104363174472935",
+	sheetmetal = "rbxassetid://114916632201540",
+	glass = "rbxassetid://74294105700084",
+	duck = "rbxassetid://71493217994178",
+} :: { [string]: string }
 
 -- ------------------------------------------------------------------ the higher tiers' effects (4 Dec 2026)
 -- the owner: "can the higher ones also have effects?". live UI layers over the still picture (it stays clean at 32 px):
---   Gold a shine sweep; Platinum the shine and a pale glow; Diamond shine, glow and glints on its crystal tips; Master
+--   Gold a shine sweep; Platinum the shine and a pale glow; Diamond shine, glow and glints on its star tips; Master
 --   a slow purple glow pulse and embers drifting up; Apex a slowly turning ray burst, a crimson and gold glow pulse,
 --   glints and the shine; the party ladder's Glass a glint, the Duck a gold shine and glints
 -- painted textures only: the game's soft glow and four-point sparkle, the rays from the licensed VFX Designer library
--- (holy_burst), the shine a white silhouette of the emblem under a moving gradient. full effects over 48 px; at 48 and
+-- (light_rays: one painted ray fanned, tools/roblox/rank_fx_rays.py), the shine a white silhouette of the emblem under a moving gradient. full effects over 48 px; at 48 and
 -- under a faint still glow, no motion. tweens only, nothing written every frame: one slow loop per big badge starts the
 -- timed ones, holds while its screen is hidden, and ends with the badge. Settings > RANK EFFECTS (gfx.rankFx) or the
 -- particles slider at 0 turns them off
 RankedStyle.FX_ON = true
-RankedStyle.FX_TEX = { glow = "rbxassetid://107753175681578", sparkle = "rbxassetid://118739981349944", rays = "" }
-RankedStyle.SHINE = {} :: { [string]: string } -- (each effect tier's white silhouette: the shine's mask)
+RankedStyle.FX_TEX = { glow = "rbxassetid://107753175681578", sparkle = "rbxassetid://118739981349944", rays = "rbxassetid://123027865015530" }
+RankedStyle.SHINE = {
+	gold = "rbxassetid://101757007064377",
+	platinum = "rbxassetid://72530198540075",
+	diamond = "rbxassetid://108125810398279",
+	master = "rbxassetid://109402913886929",
+	apex = "rbxassetid://91666803601312",
+	glass = "rbxassetid://91232588302262",
+	duck = "rbxassetid://84596547357385",
+} :: { [string]: string } -- (each effect tier's white silhouette: the shine's mask)
 local FX: { [string]: any } = {
 	gold = { shine = 3.8 },
 	platinum = { shine = 3.6, glow = Color3.fromRGB(196, 255, 232) },
-	diamond = { shine = 3.4, glow = Color3.fromRGB(110, 160, 255), glints = { Vector2.new(0.5, 0.12), Vector2.new(0.3, 0.28), Vector2.new(0.72, 0.28) } },
+	-- (glints in the picture's own 0-1 square: the tips of the pack's star, crown and gems)
+	diamond = { shine = 3.4, glow = Color3.fromRGB(110, 160, 255), glints = { Vector2.new(0.49, 0.12), Vector2.new(0.3, 0.33), Vector2.new(0.69, 0.33) } },
 	master = { glow = Color3.fromRGB(170, 90, 255), pulse = 2.6, embers = Color3.fromRGB(230, 180, 255) },
 	-- (main on the preview: Apex's burst read as an orange smudge small. the rays crisp and thin now (the library's single
 	-- painted ray, fanned), the warm glow softer and its pulse gentler: a halo, not an explosion)
 	apex = { shine = 3.0, glow = Color3.fromRGB(255, 70, 70), glow2 = Color3.fromRGB(255, 196, 90), pulse = 2.2, rays = Color3.fromRGB(255, 222, 170),
 		glowA = 0.64, glowPeak = 0.42, glow2A = 0.78, glow2Peak = 0.58, raysA = 0.25, raysSize = 1.9,
-		glints = { Vector2.new(0.5, 0.2), Vector2.new(0.16, 0.6), Vector2.new(0.84, 0.6) } },
-	glass = { shine = 4.2, glints = { Vector2.new(0.66, 0.3) } },
-	duck = { shine = 3.6, glow = Color3.fromRGB(255, 214, 90), glints = { Vector2.new(0.66, 0.1), Vector2.new(0.3, 0.5) } },
+		glints = { Vector2.new(0.49, 0.06), Vector2.new(0.31, 0.36), Vector2.new(0.67, 0.36) } },
+	glass = { shine = 4.2, glints = { Vector2.new(0.48, 0.07) } },
+	duck = { shine = 3.6, glow = Color3.fromRGB(255, 214, 90), glints = { Vector2.new(0.5, 0.08), Vector2.new(0.87, 0.43) } },
 }
 RankedStyle.FX = FX
 local TweenService = game:GetService("TweenService")
@@ -268,7 +310,7 @@ local function addFx(holder: Frame, s: number, artH: number, v: any)
 	local glints: { ImageLabel } = {}
 	for i, at in fx.glints or {} do
 		glints[i] = new("ImageLabel", { Name = "FxGlint", BackgroundTransparency = 1, Image = T.sparkle, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(at.X * s, at.Y * artH), Size = UDim2.fromOffset(0, 0), ZIndex = 4 }, holder)
+			Position = UDim2.fromOffset(s / 2 + (at.X - 0.5) * artH, at.Y * artH), Size = UDim2.fromOffset(0, 0), ZIndex = 4 }, holder)
 	end
 	local embers: { ImageLabel } = {}
 	if fx.embers then
