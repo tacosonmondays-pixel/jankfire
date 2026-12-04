@@ -1,7 +1,7 @@
 --!strict
 -- HOUSE HUNT's hit marks on every screen (4 Dec 2026; server/HuntSplat picks the spots: a cluster under a survivor at
--- each hit, single tiles behind a wounded one). Pink pixel tiles in the pink cube break-up's language: square,
--- flat-shaded, a slight glow, no gloss, no drips, no puddle shapes. Each cluster sits on a grid of SPLAT.tile studs,
+-- each hit, single tiles behind a wounded one). Flat magenta pixel tiles (the owner's #FC00E0): square, flat-shaded,
+-- no gloss, no puddle shapes, no volume. Each cluster sits on a grid of SPLAT.tile studs,
 -- each tile checked onto the floor it lies on (none left hanging off a step or an edge), and fades out after
 -- SPLAT.life s (a trail tile SPLAT.trailLife). Pooled parts, at most SPLAT.cap on screen (the oldest goes first, a
 -- growing patch's last); no collisions, no queries, no shadows. Cleared at a round's end.
@@ -17,8 +17,8 @@ local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Hunt
 local Remote = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Hunt") :: RemoteEvent
 
 local SP = HC.SPLAT or {}
-local COL = SP.color or Color3.fromRGB(255, 176, 204)
-local DARK = SP.dark or Color3.fromRGB(236, 140, 178)
+local COL = SP.color or Color3.fromRGB(252, 0, 224)
+local DARK = SP.dark or Color3.fromRGB(214, 0, 190)
 local TILE = SP.tile or 0.4
 local LIFE, TRAIL_LIFE = SP.life or 25, SP.trailLife or 20
 local CAP = SP.cap or 150
@@ -36,8 +36,8 @@ folder.Parent = workspace
 type Tile = { p: BasePart, born: number, life: number, fading: boolean, stack: number? }
 local live: { Tile } = {}
 local spare: { BasePart } = {}
-local SHADES: { Color3 } = SP.shades or { Color3.fromRGB(255, 176, 204), Color3.fromRGB(236, 140, 178),
-	Color3.fromRGB(212, 96, 150), Color3.fromRGB(170, 52, 108) }
+local SHADES: { Color3 } = SP.shades or { Color3.fromRGB(252, 0, 224), Color3.fromRGB(214, 0, 190),
+	Color3.fromRGB(176, 0, 156), Color3.fromRGB(138, 0, 122) }
 local GROW_R = SP.growRadius or 3.5
 -- (4 Dec, the Play test: on the 0.4 grid a full patch was 150 tiles, the whole cap: its middle was dropped for room
 -- and each new trail tile pushed out the one before) a patch steps on a coarser grid, growCell tiles a side
@@ -170,23 +170,27 @@ local function cluster(at: Vector3, n: number, seed: number, trail: boolean)
 	end
 end
 
--- ------------------------------------------------------------------ the motes
--- (4 Dec, the owner: "Can there be like blood effects coming off him?") pink pixel motes in the air, the tiles' language:
--- a hit sprays a short burst of small square motes from where it landed, along the shot (more for more damage, the
--- raspberry shade mixed in for a big hit); they tumble, fall and fade where they land. A body the server tags HuntBleed
--- (a survivor under SPLAT.trailBelow) drips a few faint ones off its chest now and then, more while it moves. Pooled
--- (the tiles' pool), moved by hand each frame (no physics), each step checked against what it falls onto; the settings'
--- "gfx.particles" thins them (a phone more). The death break-up (HuntFx "shatter") is its own.
+-- ------------------------------------------------------------------ the flat squares on the body
+-- (4 Dec, the owner: "Instead of cubes I wanted 2D tiles like dripping off over time around the body if they're
+-- bleeding. The cubes look like chunks of meat which I think will definitely flag") nothing with volume, nothing that
+-- tumbles: every square here is a flat camera-facing square (a BillboardGui with one Frame, on an Attachment in the
+-- Terrain), depth-tested so the body hides the ones on its far side, in the tiles' magenta.
+--   * a body the server tags HuntBleed (a survivor under SPLAT.trailBelow): every SPLAT.drip.still s (.moving while it
+--     moves) a few squares appear on its skin, most on the last hit's side, and slide down the body; past its lower
+--     edge each one drops, falls and lands as a floor tile.
+--   * a hit: a tiny flicker of SPLAT.flick.min..max squares on the skin at the wound, gone in .life s
+--   * the death break-up (Remote "shatter"): SPLAT.fall.n squares drop off the body and land as tiles
+-- Pooled, at most SPLAT.flat.cap on screen, thinned by the settings' "gfx.particles" (a phone more).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local me = Players.LocalPlayer
-local MO = SP.motes or {}
-local DR = MO.drip or {}
-local MSPEED, MSIZE = MO.speed or { 8, 16 }, MO.size or { 0.17, 0.28 }
-local MGRAV = MO.gravity or 90
-local MLIFE, MREST, MFADE = MO.life or 1.6, MO.rest or 0.35, MO.fade or 0.5
-local MCAP = MO.cap or 120
+local DR = SP.drip or {}
+local FL = SP.flick or {}
+local FA = SP.fall or {}
+local FCAP = (SP.flat and SP.flat.cap) or 60
+local LIGHT = (SP.flat and SP.flat.light) or 0.8
+local GRAV = DR.gravity or 70
 local mrng = Random.new()
 
 local SettingsMod: any = nil
@@ -206,157 +210,242 @@ local function particles(): number
 	return k
 end
 
-type Mote = { p: BasePart, pos: Vector3, vel: Vector3, spin: Vector3, ang: Vector3, born: number, landed: number?, see: number, size: number }
-local motes: { Mote } = {}
-local function dropMote(m: Mote)
-	m.p.Parent = nil
-	table.insert(spare, m.p)
+type Gfx = { a: Attachment, g: BillboardGui, f: Frame }
+type Sq = { gfx: Gfx, see: number, born: number, life: number?, -- (life: a flick's, it fades out over it)
+	part: BasePart?, off: Vector3, n: Vector3, speed: number, -- (on the skin: the body part, the spot and the face, local)
+	pos: Vector3, vel: Vector3, falling: boolean, size: number, col: Color3, src: Instance? } -- (src: the body it came off)
+local squares: { Sq } = {}
+local sqSpare: { Gfx } = {}
+local function dropSq(q: Sq)
+	q.gfx.a.Parent = nil
+	table.insert(sqSpare, q.gfx)
 end
-local function mote(pos: Vector3, vel: Vector3, size: number, col: Color3, see: number)
-	if #motes >= MCAP then local old = table.remove(motes, 1); if old then dropMote(old) end end
-	local p = newPart()
-	p.Size = Vector3.new(size, size, size)
-	p.Color = col
-	p.Transparency = see
-	p.CFrame = CFrame.new(pos)
-	p.Parent = folder
-	table.insert(motes, { p = p, pos = pos, vel = vel, ang = Vector3.zero, born = os.clock(), see = see, size = size,
-		spin = Vector3.new(mrng:NextNumber(-14, 14), mrng:NextNumber(-14, 14), mrng:NextNumber(-14, 14)) })
+local function newSq(size: number, col: Color3, see: number, at: Vector3): Sq
+	if #squares >= FCAP then local old = table.remove(squares, 1); if old then dropSq(old) end end
+	local gfx = table.remove(sqSpare)
+	if not gfx then
+		local a = Instance.new("Attachment"); a.Name = "HuntSquare"
+		local g = Instance.new("BillboardGui"); g.LightInfluence = LIGHT; g.AlwaysOnTop = false; g.MaxDistance = 150
+		local f = Instance.new("Frame"); f.BorderSizePixel = 0; f.Size = UDim2.fromScale(1, 1); f.Parent = g
+		g.Adornee = a; g.Parent = a
+		gfx = { a = a, g = g, f = f }
+	end
+	local G = gfx :: Gfx
+	G.g.Size = UDim2.new(size, 0, size, 0) -- (a BillboardGui's scale is in studs)
+	G.f.BackgroundColor3 = col
+	G.f.BackgroundTransparency = see
+	G.a.Position = at -- (the Terrain sits at the origin: Position is the world spot)
+	G.a.Parent = workspace.Terrain
+	local q: Sq = { gfx = G, see = see, born = os.clock(), off = Vector3.zero, n = Vector3.zero, speed = 0, pos = at,
+		vel = Vector3.zero, falling = false, size = size, col = col }
+	table.insert(squares, q)
+	return q
 end
 
--- a hit: n motes in a cone round the shot's way (kept near level, so most fly on past the body), a little lift each
-local function burst(hit: Vector3, dir: Vector3, dmg: number, seed: number)
-	refilter()
+-- the body's own visible parts (no root box, no hats or hair): where squares sit and what a hit ray lands on
+local function skinOf(md: Instance): { BasePart }
+	local list: { BasePart } = {}
+	for _, c in md:GetChildren() do
+		if c:IsA("BasePart") and c.Name ~= "HumanoidRootPart" and c.Transparency < 0.9 then table.insert(list, c) end
+	end
+	return list
+end
+local skinRay = RaycastParams.new()
+skinRay.FilterType = Enum.RaycastFilterType.Include
+-- a world normal on a part -> the part's box face it belongs to (a local axis), sideways faces only
+local function faceOf(part: BasePart, nWorld: Vector3): Vector3
+	local l = part.CFrame:VectorToObjectSpace(nWorld)
+	if math.abs(l.X) >= math.abs(l.Z) then return Vector3.new(if l.X >= 0 then 1 else -1, 0, 0) end
+	return Vector3.new(0, 0, if l.Z >= 0 then 1 else -1)
+end
+local function onFace(part: BasePart, n: Vector3, u: number, v: number): Vector3
+	-- (u across the face, v up it, both -1..1; just outside the skin)
+	local h = part.Size / 2
+	if n.X ~= 0 then return Vector3.new(n.X * (h.X + 0.03), v * h.Y, u * h.Z) end
+	return Vector3.new(u * h.X, v * h.Y, n.Z * (h.Z + 0.03))
+end
+
+-- the last hit on each bleeding body: its part, its face and how high up it (wounds[model])
+type Wound = { part: BasePart, n: Vector3, v: number }
+local wounds: { [Instance]: Wound } = {}
+
+-- a hit: where it landed on the skin (a ray along the shot onto the body), a tiny flicker there, the wound kept
+local function hitAt(md: Instance?, hit: Vector3, dir: Vector3, seed: number)
 	local r = Random.new(seed + 17)
-	local n = math.clamp(math.floor((MO.base or 6) + dmg * (MO.perDmg or 0.35) + 0.5), MO.min or 8, MO.max or 20)
-	n = math.max(3, math.floor(n * particles() + 0.5))
-	local big = dmg >= (MO.big or 25)
-	local d = Vector3.new(dir.X, dir.Y * 0.4, dir.Z)
-	d = if d.Magnitude > 0.05 then d.Unit else Vector3.xAxis
-	local right = d:Cross(Vector3.yAxis)
+	local d = if dir.Magnitude > 0.05 then dir.Unit else Vector3.xAxis
+	local spot, nW, part = hit, -d, nil :: BasePart?
+	if md and md.Parent then
+		skinRay.FilterDescendantsInstances = skinOf(md)
+		local h = workspace:Raycast(hit - d * 4, d * 6, skinRay)
+		if h and h.Instance:IsA("BasePart") then spot, nW, part = h.Position, h.Normal, h.Instance :: BasePart end
+	end
+	if md and part then
+		local n = faceOf(part, nW)
+		local lp = part.CFrame:PointToObjectSpace(spot)
+		wounds[md] = { part = part, n = n, v = math.clamp(lp.Y / math.max(0.1, part.Size.Y / 2), -0.9, 0.9) }
+	end
+	local k = particles()
+	local n = math.max(2, math.floor(r:NextInteger(FL.min or 3, FL.max or 6) * k + 0.5))
+	local right = nW:Cross(Vector3.yAxis)
 	right = if right.Magnitude > 0.05 then right.Unit else Vector3.xAxis
-	local up = right:Cross(d).Unit
+	local up = right:Cross(nW).Unit
+	local sz = FL.size or { 0.12, 0.22 }
 	for _ = 1, n do
-		-- (MO.back of them puff back out of the entry toward the shooter, slower and wider: the shooter sees the hit on
-		-- their side of the body too; the rest fly on out along the shot)
-		local back = r:NextNumber() < (MO.back or 0.4)
-		local a = r:NextNumber(0, math.pi * 2)
-		local s = r:NextNumber(0, if back then MO.backSpread or 1.1 else MO.spread or 0.85)
-		local axis = if back then -d else d
-		local way = (axis + (right * math.cos(a) + up * math.sin(a)) * s).Unit
-		local speed = r:NextNumber(MSPEED[1], MSPEED[2]) * (if back then 0.5 else 1)
-		local v = way * speed + Vector3.new(0, r:NextNumber(1, 5), 0)
-		local col = if big and r:NextNumber() < 0.35 then SHADES[3] elseif r:NextNumber() < 0.5 then COL else DARK
-		local from = if back then hit - d * 0.3 else hit + d * 0.25
-		mote(from + way * 0.1, v, r:NextNumber(MSIZE[1], MSIZE[2]), col, MO.see or 0.15)
+		local sp = FL.spread or 0.3
+		local at = spot + nW * 0.06 + right * r:NextNumber(-sp, sp) + up * r:NextNumber(-sp, sp)
+		local q = newSq(r:NextNumber(sz[1], sz[2]), COL, FL.see or 0.15, at)
+		q.life = FL.life or 0.3
+		q.vel = nW * r:NextNumber(0.3, 0.8)
+		q.falling = false
 	end
 end
 
--- the wounded: every few seconds a few faint motes off the chest's surface (front, back or a side), falling
+-- a square on the skin: on the wound's face (woundSide of them) or any side of the torso, high on it
+local function onSkin(md: Instance, w: Wound?)
+	local part: BasePart?, n: Vector3, v: number
+	if w and w.part.Parent == md and mrng:NextNumber() < (DR.woundSide or 0.7) then
+		part, n, v = w.part, w.n, math.clamp(w.v + mrng:NextNumber(-0.3, 0.3), -0.8, 0.9)
+	else
+		part = (md:FindFirstChild("UpperTorso") or md:FindFirstChild("Torso")) :: BasePart?
+		local faces = { Vector3.new(0, 0, -1), Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0), Vector3.new(1, 0, 0) }
+		n = faces[mrng:NextInteger(1, 4)]
+		v = mrng:NextNumber(-0.1, 0.8)
+	end
+	if not part then return end
+	local sz = DR.size or { 0.16, 0.24 }
+	local q = newSq(mrng:NextNumber(sz[1], sz[2]), if mrng:NextNumber() < 0.7 then COL else DARK, DR.see or 0.15, part.Position)
+	q.part, q.n, q.src = part, n, md
+	q.off = onFace(part, n, mrng:NextNumber(-0.75, 0.75), v)
+	local spd = DR.speed or { 0.35, 0.8 }
+	q.speed = mrng:NextNumber(spd[1], spd[2])
+end
+
+-- the wounded: every so often a few squares on the skin (more while moving)
 local dripNext: { [Instance]: number } = {}
 local function drips(now: number)
 	local seen: { [Instance]: boolean } = {}
 	local cam = workspace.CurrentCamera
+	refilter() -- (the falling squares' floor test skips every player's body)
 	for _, md in CollectionService:GetTagged("HuntBleed") do
 		seen[md] = true
 		if not md:IsA("Model") or not md.Parent then continue end
 		local due = dripNext[md]
-		if not due then dripNext[md] = now + mrng:NextNumber(0.2, 0.8); continue end
+		if not due then dripNext[md] = now + mrng:NextNumber(0.2, 0.6); continue end
 		if now < due then continue end
-		local torso = (md:FindFirstChild("UpperTorso") or md:FindFirstChild("Torso") or md:FindFirstChild("HumanoidRootPart")) :: BasePart?
-		if not torso then continue end
 		local root = md:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local vel = if root then root.AssemblyLinearVelocity else Vector3.zero
 		local moving = Vector3.new(vel.X, 0, vel.Z).Magnitude > 4
-		local gap = if moving then DR.moving or { 0.6, 1.2 } else DR.still or { 1, 2 }
+		local gap = if moving then DR.moving or { 0.5, 0.9 } else DR.still or { 1, 1.6 }
 		dripNext[md] = now + mrng:NextNumber(gap[1], gap[2])
-		-- (your own chest in first person: they'd fall past your eyes)
+		-- (your own chest in first person: they'd sit in front of your eyes)
 		if md == me.Character and cam then
 			local head = md:FindFirstChild("Head") :: BasePart?
 			if head and (cam.CFrame.Position - head.Position).Magnitude < 2 then continue end
 		end
-		local nr = if moving then DR.nMoving or { 2, 4 } else DR.nStill or { 1, 2 }
+		local nr = if moving then DR.nMoving or { 2, 3 } else DR.nStill or { 1, 2 }
 		local n = math.max(1, math.floor(mrng:NextInteger(nr[1], nr[2]) * particles() + 0.5))
-		refilter()
-		local sz = torso.Size
-		for _ = 1, n do
-			local side = mrng:NextInteger(1, 4)
-			local hx, hz = sz.X / 2 + 0.06, sz.Z / 2 + 0.06
-			local off = if side == 1 then Vector3.new(mrng:NextNumber(-hx, hx) * 0.8, 0, -hz)
-				elseif side == 2 then Vector3.new(mrng:NextNumber(-hx, hx) * 0.8, 0, hz)
-				elseif side == 3 then Vector3.new(-hx, 0, mrng:NextNumber(-hz, hz))
-				else Vector3.new(hx, 0, mrng:NextNumber(-hz, hz))
-			off += Vector3.new(0, mrng:NextNumber(-0.45, 0.15) * sz.Y, 0)
-			local pos = (torso.CFrame * CFrame.new(off)).Position
-			local v = Vector3.new(vel.X * 0.3 + mrng:NextNumber(-1.2, 1.2), mrng:NextNumber(-2, 0.5), vel.Z * 0.3 + mrng:NextNumber(-1.2, 1.2))
-			local size = DR.size or { 0.1, 0.16 }
-			mote(pos, v, mrng:NextNumber(size[1], size[2]), if mrng:NextNumber() < 0.5 then COL else DARK, DR.see or 0.4)
-		end
+		for _ = 1, n do onSkin(md, wounds[md]) end
 	end
-	for md in dripNext do if not seen[md] then dripNext[md] = nil end end
+	for md in dripNext do if not seen[md] then dripNext[md] = nil; wounds[md] = nil end end
 end
 
--- every frame: the motes in the air fall and tumble (a step that meets a floor lands there, lying flat; a wall stops it
--- going on and it slides down); a landed one lies MREST s, then fades over MFADE s and goes back to the pool
-local mParts: { BasePart } = {}
-local mCFs: { CFrame } = {}
+-- the death break-up: a few squares drop off the body where it stood and land as tiles
+local function fallOff(md: Instance?)
+	if not (md and md:IsA("Model") and md.Parent) then return end
+	local torso = (md:FindFirstChild("UpperTorso") or md:FindFirstChild("Torso") or md:FindFirstChild("HumanoidRootPart")) :: BasePart?
+	if not torso then return end
+	refilter()
+	local n = math.max(3, math.floor((FA.n or 10) * particles() + 0.5))
+	local sz = FA.size or { 0.16, 0.26 }
+	for _ = 1, n do
+		local at = (torso.CFrame * CFrame.new(mrng:NextNumber(-0.9, 0.9), mrng:NextNumber(-1.2, 0.6), mrng:NextNumber(-0.6, 0.6))).Position
+		local q = newSq(mrng:NextNumber(sz[1], sz[2]), if mrng:NextNumber() < 0.6 then COL else DARK, DR.see or 0.15, at)
+		q.falling, q.src = true, md
+		q.vel = Vector3.new(mrng:NextNumber(-1.5, 1.5), mrng:NextNumber(-1, 1.5), mrng:NextNumber(-1.5, 1.5))
+	end
+end
+
+-- every frame: a flick fades where it is; a square on the skin slides down its face (along the world's down, as the
+-- face lies), and past the face's edge drops off; a falling one falls and, on a floor, becomes a tile there
+local WORLD_DOWN = Vector3.new(0, -1, 0)
 RunService.Heartbeat:Connect(function(dt: number)
-	if #motes == 0 then return end
+	if #squares == 0 then return end
 	dt = math.min(dt, 1 / 20)
 	local now = os.clock()
-	table.clear(mParts); table.clear(mCFs)
 	local i = 1
-	while i <= #motes do
-		local m = motes[i]
-		if m.landed then
-			local since = now - (m.landed :: number)
-			if since > MREST then
-				local k = math.clamp((since - MREST) / MFADE, 0, 1)
-				if k >= 1 then dropMote(m); table.remove(motes, i); continue end
-				m.p.Transparency = m.see + (1 - m.see) * k
-			end
-		elseif now - m.born > MLIFE then
-			dropMote(m); table.remove(motes, i); continue
-		else
-			local v = m.vel - Vector3.new(0, MGRAV * dt, 0)
-			local step = (m.vel + v) * (0.5 * dt)
-			local hit = workspace:Raycast(m.pos, step, rp)
-			if hit and hit.Normal.Y > 0.7 then
-				m.pos = hit.Position + hit.Normal * (m.size * 0.5)
-				m.landed = now
-				m.ang = Vector3.new(0, m.ang.Y, 0)
-			elseif hit then
-				m.pos = hit.Position + hit.Normal * (m.size * 0.6)
-				m.vel = Vector3.new(0, math.min(v.Y, 0), 0) + hit.Normal * 1.5
+	while i <= #squares do
+		local q = squares[i]
+		local gone = false
+		if q.life then
+			local k = (now - q.born) / (q.life :: number)
+			if k >= 1 then gone = true
 			else
-				m.pos += step
-				m.vel = v
-				m.ang += m.spin * dt
+				q.pos += q.vel * dt
+				q.gfx.f.BackgroundTransparency = q.see + (1 - q.see) * k * k
 			end
-			table.insert(mParts, m.p)
-			table.insert(mCFs, CFrame.new(m.pos) * CFrame.Angles(m.ang.X, m.ang.Y, m.ang.Z))
+		elseif not q.falling then
+			local part = q.part
+			if not (part and part.Parent) or now - q.born > 12 then gone = true
+			else
+				local dl = part.CFrame:VectorToObjectSpace(WORLD_DOWN)
+				local t = dl - q.n * q.n:Dot(dl)
+				if q.n:Dot(dl) > 0.6 then
+					q.falling = true -- (a face looking at the floor: it drops at once)
+				else
+					if t.Magnitude < 0.25 then t = Vector3.new(0, -0.3, 0) end -- (a face looking up: it creeps down the body)
+					q.off += t.Unit * q.speed * dt
+					local h = part.Size / 2
+					local out = math.abs(q.off.Y) > h.Y or (q.n.X ~= 0 and math.abs(q.off.Z) > h.Z) or (q.n.Z ~= 0 and math.abs(q.off.X) > h.X)
+					q.pos = (part.CFrame * CFrame.new(q.off)).Position
+					if out then
+						q.falling = true
+						q.vel = part.AssemblyLinearVelocity * 0.4 + part.CFrame:VectorToWorldSpace(q.n) * 0.3
+					end
+				end
+			end
+		else
+			local v = q.vel - Vector3.new(0, GRAV * dt, 0)
+			local step = (q.vel + v) * (0.5 * dt)
+			local hit = workspace:Raycast(q.pos, step, rp)
+			if hit and q.src and hit.Instance:IsDescendantOf(q.src) then hit = nil end -- (never onto the body it came off)
+			if hit and hit.Normal.Y > 0.7 then
+				-- (landed: a floor tile there, over a patch's tiles so it never flickers with them)
+				place(hit.Position, TILE * 0.75, q.col, TRAIL_LIFE, 0.016, seeOf(1))
+				gone = true
+			elseif hit then
+				q.pos = hit.Position + hit.Normal * 0.05
+				q.vel = Vector3.new(0, math.min(v.Y, 0), 0)
+			else
+				q.pos += step
+				q.vel = v
+			end
+			if now - q.born > 14 then gone = true end
 		end
+		if gone then dropSq(q); table.remove(squares, i); continue end
+		q.gfx.a.Position = q.pos
 		i += 1
 	end
-	if #mParts > 0 then workspace:BulkMoveTo(mParts, mCFs, Enum.BulkMoveMode.FireCFrameChanged) end
 end)
 
 local function clearAll()
 	for _, t in live do free(t) end
 	table.clear(live)
-	for _, m in motes do dropMote(m) end
-	table.clear(motes)
+	for _, q in squares do dropSq(q) end
+	table.clear(squares)
 	table.clear(dripNext)
+	table.clear(wounds)
 end
 
 Remote.OnClientEvent:Connect(function(op: string, a: any)
 	if op == "splat" and type(a) == "table" then
 		if typeof(a.hit) == "Vector3" and typeof(a.dir) == "Vector3" then
-			burst(a.hit, a.dir, math.clamp(tonumber(a.dmg) or 10, 0, 200), tonumber(a.seed) or 1)
+			hitAt(if typeof(a.who) == "Instance" then a.who else nil, a.hit, a.dir, tonumber(a.seed) or 1)
 		end
 		if typeof(a.at) == "Vector3" then cluster(a.at, math.clamp(tonumber(a.n) or 1, 1, 30), tonumber(a.seed) or 1, a.trail == true) end
 	elseif op == "splatgrow" and type(a) == "table" and typeof(a.at) == "Vector3" and type(a.id) == "number" then
 		grow(a.id, a.at, tonumber(a.step) or 1, tonumber(a.seed) or 1)
+	elseif op == "shatter" then
+		fallOff(if typeof(a) == "Instance" then a else nil)
 	elseif op == "results" then
 		clearAll()
 		table.clear(stacks)

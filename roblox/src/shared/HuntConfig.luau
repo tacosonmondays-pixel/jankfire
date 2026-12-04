@@ -48,7 +48,9 @@ H.SPAR = { knock = 0.25, push = 10, up = 4 }
 -- step studs (stepCrawl lying), so a hunter can track the wounded. tile = the grid (studs), life / trailLife = s before
 -- a tile fades, cap = tiles on screen at most; material = the tiles' (SmoothPlastic: flat; Neon: a glow)
 H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCrawl = 7, tile = 0.4, life = 25,
-	trailLife = 20, cap = 150, color = Color3.fromRGB(255, 176, 204), dark = Color3.fromRGB(236, 140, 178),
+	-- (4 Dec, the owner's colour, from their splatter picture: "the color of the blood at the brightest and least
+	-- translucent be this color": #FC00E0, 252, 0, 224) color = the fresh tone, dark = the next step down the same magenta
+	trailLife = 20, cap = 150, color = Color3.fromRGB(252, 0, 224), dark = Color3.fromRGB(214, 0, 190),
 	material = "SmoothPlastic",
 	-- (4 Dec, the owner: "Can the blood be a bit more transparent?") see = a fresh tile's Transparency (the floor shows
 	-- through); a patch's darker shades get a little more solid (seeShades, by shade), so a long stack still reads deeper
@@ -56,18 +58,20 @@ H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCr
 	-- (the owner: "If you're bleeding out and standing still it stacks! And gets darker") still under trailBelow, the patch
 	-- under them grows every growEvery s (up to growSteps), out to growRadius studs; its older tiles step down shades
 	growEvery = 1.5, growSteps = 10, growRadius = 3.5, growCell = 2, -- (growCell: a patch's grid, in tiles a side)
-	shades = { Color3.fromRGB(255, 176, 204), Color3.fromRGB(236, 140, 178), Color3.fromRGB(212, 96, 150), Color3.fromRGB(170, 52, 108) },
-	-- (4 Dec, the owner: "Can there be like blood effects coming off him?") pink pixel MOTES in the air, the tiles' language:
-	-- a hit sprays base + perDmg * damage of them (min..max) from where it landed along the shot, in a cone (spread = the
-	-- tan of its half angle), speed studs/s, falling at gravity; a hit of big damage or more mixes in the raspberry shade.
-	-- see = their Transparency, life = s at most in the air, rest = s lying before a fade of fade s, cap = on screen.
-	-- back = the share that puffs back out of the entry toward the shooter (slower, in a wider cone of backSpread), so the
-	-- shooter sees the hit on their side of the body (Studio 4 Dec: at 0.2 in a 0.6 cone, from the hunter's eye 14 studs
-	-- off the burst all but vanished behind the body).
-	-- drip: a survivor under trailBelow drips nStill (nMoving) faint ones every still (moving) s, smaller
-	motes = { base = 6, perDmg = 0.35, min = 10, max = 20, spread = 0.85, back = 0.4, backSpread = 1.1, speed = { 8, 16 },
-		size = { 0.17, 0.28 }, gravity = 90, big = 25, see = 0.15, life = 1.6, rest = 0.35, fade = 0.5, cap = 120,
-		drip = { still = { 1, 2 }, moving = { 0.6, 1.2 }, nStill = { 1, 2 }, nMoving = { 2, 4 }, size = { 0.12, 0.18 }, see = 0.4 } } }
+	-- (the same magenta deeper at each step, never toward red or brown)
+	shades = { Color3.fromRGB(252, 0, 224), Color3.fromRGB(214, 0, 190), Color3.fromRGB(176, 0, 156), Color3.fromRGB(138, 0, 122) },
+	-- (4 Dec, the owner: "Instead of cubes I wanted 2D tiles like dripping off over time around the body if they're
+	-- bleeding. The cubes look like chunks of meat which I think will definitely flag") flat 2D squares only: camera-facing
+	-- squares with no volume, nothing that tumbles. drip: a survivor under trailBelow gets nStill (nMoving) squares on the
+	-- skin every still (moving) s, woundSide of them on the last hit's side, each sliding down the body at speed studs/s,
+	-- then dropping off its lower edge, falling at gravity and landing as a floor tile; see = their Transparency (the
+	-- least of any, so the most solid magenta is the owner's colour). flick: a hit's tiny flicker of min..max squares at
+	-- the wound, gone in life s. fall: the death break-up's squares (n) dropping off the body. flat.cap = squares at most
+	drip = { still = { 1, 1.6 }, moving = { 0.5, 0.9 }, nStill = { 1, 2 }, nMoving = { 2, 3 }, speed = { 0.35, 0.8 },
+		size = { 0.16, 0.24 }, see = 0.15, gravity = 70, woundSide = 0.7 },
+	flick = { min = 3, max = 6, size = { 0.12, 0.22 }, spread = 0.3, life = 0.3, see = 0.15 },
+	fall = { n = 10, size = { 0.16, 0.26 } },
+	flat = { cap = 60, light = 0.8 } }
 -- (Studio v1760: the corners away from the lamps went near black at fill 0.45, range 20: 0.8, 26)
 H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.8, fillRange = 26, fade = 0.15, outside = { porch = true, patio = true } }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)

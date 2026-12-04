@@ -12,8 +12,9 @@
 --     to SPLAT.growSteps): the client adds a ragged ring of tiles at its edge and darkens the older ones a shade.
 --     Moving again ends it (it fades SPLAT.life s after its last step) and the trail takes over.
 --   * (4 Dec, the owner: "Can there be like blood effects coming off him?") each hit's "splat" also carries where the shot
---     landed and which way it went (hit, dir, dmg): the client sprays pink pixel motes from there. A survivor under
---     SPLAT.trailBelow carries the tag HuntBleed, and every screen drips a few faint motes off them.
+--     landed, which way it went and whose body (hit, dir, dmg, who): the client flickers flat squares at the wound. A
+--     survivor under SPLAT.trailBelow carries the tag HuntBleed, and every screen drips flat squares down their body
+--     (4 Dec, the owner: flat 2D tiles, never cubes: "The cubes look like chunks of meat").
 -- Floors only: a spot is the first floor straight under the body (a surface facing up), never a wall or a ceiling.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -66,9 +67,11 @@ Fight.onHurt(function(t: any, done: number, by: any, _wid: string, hs: boolean?)
 	local br = if by and by ~= t then Fight.root(by) else nil
 	local dir = if br then hit - br.Position else Vector3.zero
 	dir = if dir.Magnitude > 0.1 then dir.Unit else -root.CFrame.LookVector
-	local at = floorUnder(root.Position, Fight.model(t))
+	local md = Fight.model(t)
+	local at = floorUnder(root.Position, md)
 	local n = math.clamp(math.floor(done / PER + 0.5), MIN, MAX)
-	Remote:FireAllClients("splat", { at = at, n = n, seed = math.random(1, 1000000), hit = hit, dir = dir, dmg = done })
+	-- (who: the body, so each screen finds the wound on its skin: the flat squares' flicker, then the drips' side)
+	Remote:FireAllClients("splat", { at = at, n = n, seed = math.random(1, 1000000), hit = hit, dir = dir, dmg = done, who = md })
 end)
 
 -- the wounded's trail: a tile every few studs they move; still, the patch under them grows

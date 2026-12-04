@@ -1,8 +1,8 @@
 --!strict
 -- HOLDOUT's world effects on your screen (26 Nov 2026; roblox/docs/HUNT.md sections 5-6).
 --   "shatter" (model): a body that died in a round breaks into plain cubes, each part into a few in its own colour (the
---     avatar's own colours, its hat too), with about a dozen small dark-red cubes; they fly with the hit, bounce, and fade
---     out in 4 s (the red ones in 1.5 s). Plain Parts made here: nothing uploaded, no body parts, no realistic blood
+--     avatar's own colours, its hat too); they fly with the hit, bounce, and fade out in 4 s. (The blood is flat squares
+--     on the same event, HuntSplat.client: no pink cubes since 4 Dec.) Plain Parts made here: nothing uploaded, no body parts, no realistic blood
 --     (the maturity questionnaire's "unrealistic" blood and violence: see the doc)
 --   "pulse" (models, s): the gunman's PULSE, hiders near him outlined through walls for a moment (his screen only)
 --   "tracks" (points): the gunman's TRACKS, footprints where hiders ran (his screen only, faded in a few seconds)
@@ -70,12 +70,8 @@ local function shatter(model: Instance?)
 			made += 1
 		end end end
 	end
-	-- a dozen small pink cubes (cartoon, never a spray or a pool)
-	for _ = 1, 12 do
-		local e = rng:NextNumber(0.22, 0.4)
-		local dir = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.2, 1), rng:NextNumber(-1, 1)).Unit
-		cube(Vector3.new(e, e, e), CFrame.new(centre + dir * 0.8), BLOOD, v0 * 0.3 + dir * rng:NextNumber(10, 20), 1.5, into)
-	end
+	-- (4 Dec, the owner: "The cubes look like chunks of meat which I think will definitely flag": the dozen small pink
+	-- cubes that flew off here are gone; HuntSplat.client drops flat magenta squares off the body on the same "shatter")
 	-- (the face and clothes go with the parts: decals on a hidden part don't draw)
 end
 
