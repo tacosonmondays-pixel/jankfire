@@ -668,7 +668,9 @@ def bathtub(M):
     loft(WHITE, rings, M, bev=0.0)
     # (4 Dec 2026, the room critic: "a plain white box") a rolled rim lip proud all round, a recessed plinth at its foot,
     # and the apron's panels picked out with a moulding on both long sides and the foot
-    loft(OFFWHITE, [ring_xz(7.16, 15.16, 0.7, 1.86), ring_xz(7.22, 15.22, 0.72, 1.96), ring_xz(7.16, 15.16, 0.7, 2.06), ring_xz(6.9, 14.9, 0.62, 2.08)], M, bev=0.0)
+    # (4 Dec 2026, hunt-mode: "no basin: one solid white slab from above": the lip's loft was capped at its inner ring, a lid
+    # over the whole tub) the lip is a CLOSED ring section: its inner edge joins back to its outer foot, no cap
+    loft(OFFWHITE, [ring_xz(7.16, 15.16, 0.7, 1.86), ring_xz(7.22, 15.22, 0.72, 1.96), ring_xz(7.16, 15.16, 0.7, 2.06), ring_xz(6.9, 14.9, 0.62, 2.08)], M, bev=0.0, closed=True)
     loft(OFFWHITE, [ring_xz(6.7, 14.7, 0.45, 0.0), ring_xz(6.7, 14.7, 0.45, 0.22)], M, bev=0.02)
     for sx in (-1, 1):
         for (za, zb) in ((-6.6, -0.25), (0.25, 6.6)):
