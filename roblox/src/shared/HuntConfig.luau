@@ -61,11 +61,13 @@ H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCr
 	-- a hit sprays base + perDmg * damage of them (min..max) from where it landed along the shot, in a cone (spread = the
 	-- tan of its half angle), speed studs/s, falling at gravity; a hit of big damage or more mixes in the raspberry shade.
 	-- see = their Transparency, life = s at most in the air, rest = s lying before a fade of fade s, cap = on screen.
-	-- back = the share that puffs back out of the entry (slower), so the shooter sees it on their side of the body.
+	-- back = the share that puffs back out of the entry toward the shooter (slower, in a wider cone of backSpread), so the
+	-- shooter sees the hit on their side of the body (Studio 4 Dec: at 0.2 in a 0.6 cone, from the hunter's eye 14 studs
+	-- off the burst all but vanished behind the body).
 	-- drip: a survivor under trailBelow drips nStill (nMoving) faint ones every still (moving) s, smaller
-	motes = { base = 6, perDmg = 0.35, min = 8, max = 20, spread = 0.6, back = 0.2, speed = { 8, 16 }, size = { 0.14, 0.24 }, gravity = 110,
-		big = 25, see = 0.15, life = 1.6, rest = 0.35, fade = 0.5, cap = 120,
-		drip = { still = { 1, 2 }, moving = { 0.6, 1.2 }, nStill = { 1, 2 }, nMoving = { 2, 4 }, size = { 0.1, 0.16 }, see = 0.4 } } }
+	motes = { base = 6, perDmg = 0.35, min = 10, max = 20, spread = 0.85, back = 0.4, backSpread = 1.1, speed = { 8, 16 },
+		size = { 0.17, 0.28 }, gravity = 90, big = 25, see = 0.15, life = 1.6, rest = 0.35, fade = 0.5, cap = 120,
+		drip = { still = { 1, 2 }, moving = { 0.6, 1.2 }, nStill = { 1, 2 }, nMoving = { 2, 4 }, size = { 0.12, 0.18 }, see = 0.4 } } }
 -- (Studio v1760: the corners away from the lamps went near black at fill 0.45, range 20: 0.8, 26)
 H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.8, fillRange = 26, fade = 0.15, outside = { porch = true, patio = true } }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)

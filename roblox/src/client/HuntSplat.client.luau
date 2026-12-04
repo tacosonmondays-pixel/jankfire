@@ -183,8 +183,8 @@ local UIS = game:GetService("UserInputService")
 local me = Players.LocalPlayer
 local MO = SP.motes or {}
 local DR = MO.drip or {}
-local MSPEED, MSIZE = MO.speed or { 8, 16 }, MO.size or { 0.14, 0.24 }
-local MGRAV = MO.gravity or 110
+local MSPEED, MSIZE = MO.speed or { 8, 16 }, MO.size or { 0.17, 0.28 }
+local MGRAV = MO.gravity or 90
 local MLIFE, MREST, MFADE = MO.life or 1.6, MO.rest or 0.35, MO.fade or 0.5
 local MCAP = MO.cap or 120
 local mrng = Random.new()
@@ -237,15 +237,18 @@ local function burst(hit: Vector3, dir: Vector3, dmg: number, seed: number)
 	right = if right.Magnitude > 0.05 then right.Unit else Vector3.xAxis
 	local up = right:Cross(d).Unit
 	for _ = 1, n do
+		-- (MO.back of them puff back out of the entry toward the shooter, slower and wider: the shooter sees the hit on
+		-- their side of the body too; the rest fly on out along the shot)
+		local back = r:NextNumber() < (MO.back or 0.4)
 		local a = r:NextNumber(0, math.pi * 2)
-		local s = r:NextNumber(0, MO.spread or 0.6)
-		local way = (d + (right * math.cos(a) + up * math.sin(a)) * s).Unit
-		local speed = r:NextNumber(MSPEED[1], MSPEED[2])
-		-- (about one in five puffs back out of the entry, slower: the shooter sees the hit on their side of the body too)
-		if r:NextNumber() < (MO.back or 0.2) then way = Vector3.new(-way.X, way.Y, -way.Z); speed *= 0.45 end
+		local s = r:NextNumber(0, if back then MO.backSpread or 1.1 else MO.spread or 0.85)
+		local axis = if back then -d else d
+		local way = (axis + (right * math.cos(a) + up * math.sin(a)) * s).Unit
+		local speed = r:NextNumber(MSPEED[1], MSPEED[2]) * (if back then 0.5 else 1)
 		local v = way * speed + Vector3.new(0, r:NextNumber(1, 5), 0)
 		local col = if big and r:NextNumber() < 0.35 then SHADES[3] elseif r:NextNumber() < 0.5 then COL else DARK
-		mote(hit + way * 0.25, v, r:NextNumber(MSIZE[1], MSIZE[2]), col, MO.see or 0.15)
+		local from = if back then hit - d * 0.3 else hit + d * 0.25
+		mote(from + way * 0.1, v, r:NextNumber(MSIZE[1], MSIZE[2]), col, MO.see or 0.15)
 	end
 end
 
