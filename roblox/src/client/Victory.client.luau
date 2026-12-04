@@ -352,7 +352,7 @@ local function begin(msg: any, test: boolean?)
 		me:SetAttribute("LoadoutOpen", true)
 		controls(false)
 		hideScreens()
-		if not Scene.start(msg) then
+		if not Scene.start(msg) then -- (yields: the cover's wait, ~0.3 s)
 			-- (no stage: straight to the card)
 			showCard(r)
 			report(r)
@@ -407,8 +407,8 @@ end
 if R then
 	R.OnClientEvent:Connect(function(msg: any)
 		if type(msg) ~= "table" or not V.ON then return end
-		-- (the match is won: what the scene will show, kept and loaded now - Scene.warm yields, so on its own thread)
-		if msg.t == "warm" then task.spawn(Scene.warm, msg.spot, msg.uids); return end
+		-- (the match is won: what the scene will show, kept and loaded now, in the background - Scene.warm)
+		if msg.t == "warm" then task.spawn(Scene.warm, msg.spot, msg.uids, msg.youWon); return end
 		if msg.t ~= "scene" then return end
 		begin(msg)
 	end)

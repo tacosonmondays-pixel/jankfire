@@ -114,21 +114,33 @@ in the same folder.
   - builds the winners' bodies at once, into the scene's own folder, parked far below THE RISER. A body put in the
     world for the first time drew grey for a few frames while its clothes went on; one moved to another folder went
     invisible for 2-3 frames while an R15 body redid its clothes. The scene takes these bodies where they are.
-  - runs `CineKit.prewarm` on every lens the scene will use (the walk-in close lens, the wide, the losers', the hold,
-    the walk-in starts, the Forest path), THE RISER's kit, the stings, every pose and walk clip and the bodies' looks:
-    ZoneCull keeps those map pieces and their assets load. 0.2-2.8 s per map in Studio, all "ok".
-  - Classic modes end another way: their scene starts the same warm itself. THE RISER's meshes are Precise (Edit).
+  - starts `CineKit.prewarmStart` (the spec form, 3 Dec; it returns at once and works in the background) on every lens
+    the scene will use (the walk-in close lens, the wide, the losers', the hold, the walk-in starts, the Forest path's
+    four lenses, THE RISER's lenses), THE RISER's kit, the stings, every pose and walk clip and the bodies' looks:
+    ZoneCull keeps those map pieces and their assets load. No `need`: the bodies are client copies of characters that
+    have been here all match, and the sets are ours. Done in 0.4-0.5 s at 0.3 s replication lag, all in.
+  - Scene.start awaits it under CineKit's black cover (hold + draw): with the bodies already on their marks, the camera
+    visits every view for 2 frames, so each mesh, texture and body is drawn once; then the scene's clock starts, its
+    first 6 frames are drawn under the cover and it lifts (`reveal(6)`). The cover is up ~0.3 s. Scene.start yields for
+    it. A held start (after a finisher's cinematic) has no cover and keeps the old black lead.
+  - Classic modes end another way: their scene starts the same warm itself and waits at most 1.2 s for it. THE
+    RISER's meshes are Precise (Edit).
   - The first-person viewmodel (workspace.CurrentCamera) and the pet are hidden every frame from the scene's first
     frame. Scene.start doesn't step itself: the bound step runs after the viewmodel's and the pet's own.
   - Each ready body gets its weapon at the warm too, and with no map spot the warm puts THE RISER in the workspace
     (48,000 studs out, kept there between matches): preloaded isn't drawn, a mesh cloned on the first frame lags.
   - Every body copy is stripped of TPGun / TPItem / TPRigArms / HeldWeapon and every tag the moment it's made
     (ThirdPerson draws on a TPRig-tagged copy).
-  - The scene opens black for at least 3 frames and 0.1 s: the scene's light comes in on its first frame and the
-    renderer catches up a frame later, and an R6 body's clothes could lag 3 frames (v1618: Station and THE RISER
-    clean from the first visible frame, fresh Play).
+  - With no cover (a held start), the scene opens black for at least 3 frames and 0.1 s: the scene's light comes in
+    on its first frame and the renderer catches up a frame later, and an R6 body's clothes could lag 3 frames.
+  - v1835 (4 Dec): Studio replication lag 0.3 s, fresh Play, 4v4. Station, the Forest walk, Crate's spot and THE
+    RISER were all complete from the first visible frame (bodies dressed, weapons, set and map), and popscan found
+    nothing in the first 1.5 s.
   - Test it: `JankVictoryTest("warm", player)` sends the warm (a ghost match ends on its clock, never through a round);
-    call it ~1.2 s before the ghost's end. Frame check: record, `tools/roblox/vid_all.py`, `popscan.py`.
+    call it ~1.2 s before the ghost's end. Frame check: record, `tools/roblox/vid_all.py`, `popscan.py`. Start the
+    recording before the ghost match (video_capture starts ~3 s late). Lag: `settings().Network.IncomingReplicationLag
+    = 0.3` in Edit before Play, back to 0 after. THE RISER on a map with a spot: rename the arena copy's `Victory` model
+    (one with a `Hero` part) once the ghost has started, and rename it back after.
 - **Phone:** the card follows TouchTest's `fake:WxH` box (player attribute `FakeScreen`); on a short screen it pins near
   the top and shrinks to fit (a 4v4 card with the PLAY AGAIN row fits 844x390 with room).
 

@@ -1088,10 +1088,6 @@ function Scene.start(msg: any, opts: any?): boolean
 		blur.Name = "JankVictoryFearBlur"; blur.Size = 0; blur.Parent = cam
 		s.walk = { P = pathOf(spot.path), bodies = {}, tStop = math.max(1, len - V.WALK.startleAt), fear = fearGui(), blur = blur }
 		walkBodies(s, stage, folder)
-		if not (opts and opts.quiet) then
-			s.walk.amb = walkSound("WalkAmb", true)
-			s.walk.heart = walkSound("Heartbeat", true)
-		end
 	else
 		arriveBodies(s, ends, folder, spot == nil)
 		-- (the winners: the close lens, then the wide from the cut - the old crane lens goes)
@@ -1101,12 +1097,42 @@ function Scene.start(msg: any, opts: any?): boolean
 			wide.t0 = A.cut
 			s.shots = { wide }
 		end
-		if not (opts and opts.quiet) then s.sting = sting(win) end
 	end
-	-- the black lead (finishers' lesson, 27 Nov): the scene's light (THE RISER's look, a spot's lamps) comes in on its first
-	-- frame and the renderer catches up a frame later; a body or a mesh new to the screen can lag a few frames too. the
-	-- first frames are held black, at least 3 and 0.1 s, as a cut from the game reads
-	do
+	-- THE COVER (3 Dec, CineKit's spec form - finishers' 0bb4f5f): the prewarm is awaited under a black cover, and with
+	-- the bodies on their marks the camera visits every view the scene will see, so each mesh, texture and body is drawn
+	-- once before the first frame; our own first frames are drawn under it, then it lifts (reveal). a scene with no warm
+	-- before it (a classic mode's end) starts one now and waits less. YIELDS (the cover's wait: ~0.3 s when the warm came
+	-- at the win, at most 2.5 s); the scene's clock starts after it
+	local w = warmNow
+	local late = false
+	if not w and not warming and not s.hold then
+		local uids = {}
+		for _, e in stage do if type(e.uid) == "number" then table.insert(uids, e.uid) end end
+		w = Scene.warm(spot, uids, win)
+		late = true
+	end
+	local covered = false
+	if w and w.await and not s.hold then
+		pcall(w.await, { hold = true, draw = true, timeout = if late then 1.2 else 2.5 })
+		if st ~= s then -- (stopped while it waited: the cover goes, nothing more)
+			if w.covered then w.reveal(0) end
+			return true
+		end
+		covered = w.covered == true
+	end
+	s.t0 = os.clock()
+	if not (opts and opts.quiet) then
+		if s.walk then
+			s.walk.amb = walkSound("WalkAmb", true)
+			s.walk.heart = walkSound("Heartbeat", true)
+		else
+			s.sting = sting(win)
+		end
+	end
+	if not covered then
+		-- the black lead (finishers' lesson, 27 Nov; a held start, or no warm to cover it): the scene's light (THE RISER's
+		-- look, a spot's lamps) comes in on its first frame and the renderer catches up a frame later; a body or a mesh new
+		-- to the screen can lag a few frames too. the first frames are held black, at least 3 and 0.1 s
 		local g = Instance.new("ScreenGui")
 		g.Name = "JankVictoryLead"; g.ResetOnSpawn = false; g.IgnoreGuiInset = true; g.DisplayOrder = 60
 		local f = Instance.new("Frame")
@@ -1117,35 +1143,58 @@ function Scene.start(msg: any, opts: any?): boolean
 	-- (no step() here: called from the remote's handler it ran before the viewmodel's and the pet's own render steps, which
 	-- put them back on the scene's first frame - the 27 Nov frame check. the bound step, after theirs, draws that frame)
 	RunService:BindToRenderStep("JankVictoryCam", Enum.RenderPriority.Last.Value + 80, step)
-	if not warmNow and not warming then -- (no warm before it: a classic mode's end)
-		local uids = {}
-		for _, e in stage do if type(e.uid) == "number" then table.insert(uids, e.uid) end end
-		task.spawn(Scene.warm, spot, uids)
-	end
+	-- (the cover lifts once our first frames are drawn under it: 6, ~0.1 s, as the old lead - an R6 body's clothes lagged 3)
+	if covered and w then w.reveal(6) end
 	return true
 end
 
 -- THE PREWARM (27 Nov, the owner: "Things pop in because it renders as the clip plays"; roblox/docs/PERFORMANCE.md,
--- "Films: nothing pops in"). VictoryServer sends the map's spot the moment the match is won (1.2 s before its end):
--- CineKit.prewarm keeps every map piece the scene's lenses will see (ZoneCull) and preloads what they, THE RISER's kit,
--- the stings and every pose and walk use, before the first frame. YIELDS (at most 4 s): call it on its own thread.
--- released when the scene stops (or after 30 s if no scene comes)
-function Scene.warm(spot: any?, uids: { number }?): any?
+-- "Films: nothing pops in"). VictoryServer sends the map's spot the moment the match is won (1.2 s before its end).
+-- CineKit's spec form since 3 Dec (prewarmStart, finishers' 0bb4f5f): returns at once, the work runs in the background -
+-- ZoneCull keeps every map piece the scene's lenses will see, and what they, THE RISER's kit, the stings and every pose
+-- and walk use is preloaded; Scene.start awaits it under the cover and its draw pass visits the views below. need: none
+-- (the bodies are client copies of characters here all match; the sets are ours). released when the scene stops (or
+-- after 30 s if no scene comes)
+function Scene.warm(spot: any?, uids: { number }?, win: boolean?): any?
 	Scene.unwarm()
-	-- (marked at once: a prewarm runs past the 1.2 s lead on a heavy map, and the scene mustn't start a second one - nor
-	-- build a second set of bodies once it is on: the 27 Nov frame check, a stray body at the lens on DesertV2)
+	-- (marked at once: the scene mustn't start a second one - nor build a second set of bodies once it is on: the 27 Nov
+	-- frame check, a stray body at the lens on DesertV2)
 	warming = true
 	if not st then prebuild(uids or {}) end
-	local shots, points = {}, {}
+	local shots, points, views = {}, {}, {}
+	local function view(at: Vector3, look: Vector3, fov: number?)
+		table.insert(views, { cf = CFrame.lookAt(at, look), fov = fov })
+	end
 	if type(spot) == "table" and typeof(spot.hero) == "CFrame" then
 		if spot.kind == "walk" and type(spot.path) == "table" then
 			-- (the walk's lenses ride the path: in front, at the sides, behind)
+			local path: { Vector3 } = {}
 			for _, c in spot.path do
 				if typeof(c) ~= "CFrame" then continue end
 				local p, rv, fv = c.Position, c.RightVector, c.LookVector
+				table.insert(path, p)
 				for _, o in { Vector3.new(0, 4, 0), rv * 12 + Vector3.new(0, 2, 0), -rv * 12 + Vector3.new(0, 2, 0), fv * 10 + Vector3.new(0, 4, 0), -fv * 10 + Vector3.new(0, 6, 0) } do
 					table.insert(points, p + o)
 				end
+			end
+			-- the draw pass's views, walkCam's lenses: TRACK at the start, LOW a third in, BEHIND past half, the STARTLE
+			local n = #path
+			if n >= 2 then
+				local U = Vector3.yAxis
+				local function at(i: number): (Vector3, Vector3, Vector3)
+					i = math.clamp(i, 1, n)
+					local a, b = path[math.max(1, math.min(i, n - 1))], path[math.max(2, math.min(i + 1, n))]
+					local f = flat(b - a)
+					return path[i], f, f:Cross(U)
+				end
+				local p, f, r = at(1)
+				view(p + f * 9.5 + U * 4.2 + r * 0.9, p + U * 3.3, 46)
+				p, f, r = at(math.ceil(n * 0.3))
+				view(p - r * 12.5 + U * 1.2, p + U * 3.2, 46)
+				p, f, r = at(math.ceil(n * 0.6))
+				view(p - f * 11 + U * 6.8, p + f * 16 + U * 2.2, 58)
+				p, f, r = at(n)
+				view(p + f * 10.5 + U * 3.1, p + U * 1.2, 46)
 			end
 		else
 			local hero = spot.hero :: CFrame
@@ -1169,6 +1218,14 @@ function Scene.warm(spot: any?, uids: { number }?): any?
 				if typeof(m) == "CFrame" then table.insert(points, m.Position + U * 3); table.insert(points, m.Position - flat(m.LookVector) * 5.5 + U * 3) end
 			end
 		end
+	else
+		-- (no spot of its own: THE RISER's lenses, in its frame)
+		local frame = frameFor()
+		for _, sh in shotsFor(win ~= false, V.LEN) do
+			for _, e in { sh.from, sh.to } do view(frame:PointToWorldSpace(e.at), frame:PointToWorldSpace(e.look), e.fov) end
+		end
+		local h = holdOf(win ~= false)
+		view(frame:PointToWorldSpace(h.at), frame:PointToWorldSpace(h.look), h.fov)
 	end
 	local sets = {}
 	local k = kitOf()
@@ -1196,7 +1253,7 @@ function Scene.warm(spot: any?, uids: { number }?): any?
 	for _, t in { V.WALK, V.ARRIVE } do
 		for _, v in t do if type(v) == "string" and string.sub(v, 1, 13) == "rbxassetid://" then table.insert(anims, v) end end
 	end
-	local ok, w = pcall(CineKit.prewarm, shots, { key = "JankVictoryWarm", points = points, sets = sets, anims = anims, timeout = 4, keepFor = 30 })
+	local ok, w = pcall(CineKit.prewarmStart, { key = "JankVictoryWarm", shots = shots, views = views, points = points, sets = sets, anims = anims, keepFor = 30 })
 	warming = false
 	if not ok then
 		if RunService:IsStudio() then warn("[jankfire] victory prewarm: " .. tostring(w)) end
@@ -1204,7 +1261,11 @@ function Scene.warm(spot: any?, uids: { number }?): any?
 	end
 	warmNow = w
 	if RunService:IsStudio() then
-		print(("[jankfire] victory prewarm: ok %s, %.2f s, %d assets, %d pieces, %d shots, %d points"):format(tostring(w.ok), w.waited, w.assets, #w.pieces, #shots, #points))
+		task.spawn(function()
+			local t0 = os.clock()
+			while not w.done and os.clock() - t0 < 10 do task.wait(0.05) end
+			print(("[jankfire] victory prewarm: done %s, all in %s, %.2f s, %d assets, %d pieces, %d views"):format(tostring(w.done), tostring(w.allIn), os.clock() - t0, w.assets, #w.pieces, #w.views))
+		end)
 	end
 	return w
 end
