@@ -604,8 +604,35 @@ function L.pool(kind: string): { Item }
 	return out
 end
 
--- "coming soon": nothing of this kind is on Roblox yet
+-- (4 Dec 2026, main: an event's Spray Can stays COMING SOON "until every one of the nine wraps draws its real
+-- picture", gated on the pictures, not a flag) a wrap is ready once its picture is in the place
+-- (ReplicatedStorage.JankfireWraps.<id>, the wraps session's WrapBook) and, if it moves (Exotic), its frames too
+-- (ReplicatedStorage.JankfireWrapLiving.<id>, WrapLivingBook: the Christmas pair are flipbooks)
+function L.wrapReady(id: string): boolean
+	local lib = ReplicatedStorage:FindFirstChild("JankfireWraps")
+	local sa = lib and lib:FindFirstChild(id)
+	if not (sa and sa:IsA("SurfaceAppearance")) then return false end
+	local w = Roster.wrapById[id]
+	if w and w.rarity == "exotic" then
+		local live = ReplicatedStorage:FindFirstChild("JankfireWrapLiving")
+		local f = live and live:FindFirstChild(id)
+		if not (f and #f:GetChildren() >= 2) then return false end
+	end
+	return true
+end
+-- an event's container with a wrap of its event that isn't ready yet (the wraps that would roll in it, VIP ones aside)
+function L.waiting(kind: string): { string }
+	local out = {}
+	local c = L.CONTAINERS[kind]
+	if not (c and c.event and table.find(c.types, "wrap")) then return out end
+	for _, w in Roster.wraps do
+		if L.eventOf("wrap", w.id) == c.event and w.rarity ~= "free" and not L.wrapReady(w.id) then table.insert(out, w.id) end
+	end
+	return out
+end
+-- "coming soon": nothing of this kind is on Roblox yet (or, an event's, one of its wraps has no picture yet)
 function L.soon(kind: string): boolean
+	if #L.waiting(kind) > 0 then return true end
 	return #L.cosmetics(kind) == 0
 end
 

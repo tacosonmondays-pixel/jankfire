@@ -699,6 +699,9 @@ local function redeem(s: State, kind: unknown, cur: unknown): any
 		local c = if EV and type(kind) == "string" then EV.XMAS.prices[kind] else nil
 		if not c then return { ok = false, why = "canes can't buy that" } end
 		if not evLive() then return { ok = false, why = "the event is over" } end
+		-- (4 Dec 2026: an event's container that's still COMING SOON, e.g. a wrap without its picture: LootTable.soon)
+		local okLT, LT = pcall(function() return require(Shared:WaitForChild("LootTable") :: ModuleScript) end)
+		if okLT and type(LT.soon) == "function" and LT.soon(kind :: string) then return { ok = false, why = "coming soon" } end
 		price = { canes = c }
 		ev = evOf(d)
 	end
