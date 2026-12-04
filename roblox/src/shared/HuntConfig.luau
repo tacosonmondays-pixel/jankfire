@@ -50,6 +50,9 @@ H.SPAR = { knock = 0.25, push = 10, up = 4 }
 H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCrawl = 7, tile = 0.4, life = 25,
 	trailLife = 20, cap = 150, color = Color3.fromRGB(255, 176, 204), dark = Color3.fromRGB(236, 140, 178),
 	material = "SmoothPlastic",
+	-- (4 Dec, the owner: "Can the blood be a bit more transparent?") see = a fresh tile's Transparency (the floor shows
+	-- through); a patch's darker shades get a little more solid (seeShades, by shade), so a long stack still reads deeper
+	see = 0.4, seeShades = { 0.4, 0.34, 0.28, 0.22 },
 	-- (the owner: "If you're bleeding out and standing still it stacks! And gets darker") still under trailBelow, the patch
 	-- under them grows every growEvery s (up to growSteps), out to growRadius studs; its older tiles step down shades
 	growEvery = 1.5, growSteps = 10, growRadius = 3.5, growCell = 2, -- (growCell: a patch's grid, in tiles a side)

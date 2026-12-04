@@ -23,6 +23,11 @@ local TILE = SP.tile or 0.4
 local LIFE, TRAIL_LIFE = SP.life or 25, SP.trailLife or 20
 local CAP = SP.cap or 150
 local FADE = 2
+-- (4 Dec, the owner: "Can the blood be a bit more transparent?") the floor shows through every tile; a patch's darker
+-- shades a little less (SPLAT.seeShades), so a stack still reads deeper as it grows
+local SEE = SP.see or 0.4
+local SEE_SHADES: { number } = SP.seeShades or { 0.4, 0.34, 0.28, 0.22 }
+local function seeOf(shade: number): number return SEE_SHADES[math.clamp(shade, 1, #SEE_SHADES)] or SEE end
 
 local folder = Instance.new("Folder")
 folder.Name = "HuntSplats"
@@ -66,7 +71,7 @@ local function refilter()
 	rp.FilterDescendantsInstances = skip
 end
 
-local function place(at: Vector3, size: number, col: Color3, life: number, jitterY: number): boolean
+local function place(at: Vector3, size: number, col: Color3, life: number, jitterY: number, see: number?): boolean
 	-- on the floor right here (the same floor as the cluster's middle, give or take a rug)
 	local hit = workspace:Raycast(at + Vector3.new(0, 0.6, 0), Vector3.new(0, -1.4, 0), rp)
 	if not hit or hit.Normal.Y < 0.7 then return false end
@@ -83,7 +88,7 @@ local function place(at: Vector3, size: number, col: Color3, life: number, jitte
 	local p = newPart()
 	p.Size = Vector3.new(size, 0.04, size)
 	p.Color = col
-	p.Transparency = 0
+	p.Transparency = see or SEE
 	p.CFrame = CFrame.new(Vector3.new(at.X, hit.Position.Y + 0.025 + jitterY, at.Z))
 	p.Parent = folder
 	table.insert(live, { p = p, born = os.clock(), life = life, fading = false })
@@ -106,13 +111,13 @@ local function grow(id: number, at: Vector3, step: number, seed: number)
 	local now = os.clock()
 	for _, c in st.cells do
 		c.shade = math.min(#SHADES, c.shade + 1)
-		if c.t.p and c.t.p.Parent then c.t.p.Color = SHADES[c.shade]; c.t.born = now; c.t.fading = false; c.t.p.Transparency = 0 end
+		if c.t.p and c.t.p.Parent then c.t.p.Color = SHADES[c.shade]; c.t.born = now; c.t.fading = false; c.t.p.Transparency = seeOf(c.shade) end
 	end
 	local function add(gx: number, gz: number)
 		local key = gx .. "," .. gz
 		if st.cells[key] then return end
 		if math.sqrt(gx * gx + gz * gz) * GCELL > GROW_R then return end
-		if place(Vector3.new(cx + gx * GCELL, at.Y, cz + gz * GCELL), GCELL, SHADES[1], LIFE, ((gx + gz) % 4) * 0.004) then
+		if place(Vector3.new(cx + gx * GCELL, at.Y, cz + gz * GCELL), GCELL, SHADES[1], LIFE, ((gx + gz) % 4) * 0.004, seeOf(1)) then
 			local t = live[#live]
 			t.stack = id
 			st.cells[key] = { t = t, shade = 1 }
@@ -142,7 +147,7 @@ local function cluster(at: Vector3, n: number, seed: number, trail: boolean)
 	local snap = function(v: number) return math.floor(v / TILE + 0.5) * TILE end
 	local cx, cz = snap(at.X), snap(at.Z)
 	if trail then
-		place(Vector3.new(cx + rnd:NextNumber(-0.2, 0.2), at.Y, cz + rnd:NextNumber(-0.2, 0.2)), TILE * (if rnd:NextNumber() < 0.3 then 1.5 else 1), DARK, TRAIL_LIFE, 0)
+		place(Vector3.new(cx + rnd:NextNumber(-0.2, 0.2), at.Y, cz + rnd:NextNumber(-0.2, 0.2)), TILE * (if rnd:NextNumber() < 0.3 then 1.5 else 1), DARK, TRAIL_LIFE, 0, seeOf(2))
 		return
 	end
 	local used: { [string]: boolean } = {}
@@ -158,9 +163,10 @@ local function cluster(at: Vector3, n: number, seed: number, trail: boolean)
 		used[key] = true
 		local big = rnd:NextNumber() < 0.25
 		local size = if big then TILE * 2 else TILE
-		local col = if rnd:NextNumber() < 0.35 then DARK else COL
+		local dark = rnd:NextNumber() < 0.35
+		local col = if dark then DARK else COL
 		-- (overlapping tiles sit a hair apart: no flicker between two at the same height)
-		if place(Vector3.new(cx + gx * TILE, at.Y, cz + gz * TILE), size, col, LIFE, (placed % 4) * 0.004) then placed += 1 end
+		if place(Vector3.new(cx + gx * TILE, at.Y, cz + gz * TILE), size, col, LIFE, (placed % 4) * 0.004, seeOf(if dark then 2 else 1)) then placed += 1 end
 	end
 end
 
