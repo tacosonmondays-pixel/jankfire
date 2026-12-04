@@ -1204,8 +1204,10 @@ def ar_gingerbread():
     for side in (-1, 1):
         xg = side * (HG1[1] + HG1[3])
         drop_on('guard_wzN__gum', 'guard_wzN__icing', (xg, -0.002, -0.41 - 0.02 * side), (side, 0.18, 0.08 * side), 0.028, 0.03, ring=False)
-    for z, rb, h, n in ((0.03, 0.0225, 0.026, (0.12, 1, -0.06)), (-0.07, 0.0165, 0.018, (-0.1, 1, 0.08))):
-        drop_on('body_wzN__gum', 'body_wzN__icing', (0, 0.0972, z), n, rb, h, ring=False)
+    # (sunk in the top icing as broad domes: their tops (y 0.106) stay well under the aim line (y 0.114) and the front
+    # post's tip, so nothing on the top blocks the sight picture)
+    for z, y, rb, h, n in ((0.03, 0.0865, 0.026, 0.02, (0.05, 1, -0.03)), (-0.07, 0.0875, 0.019, 0.0185, (-0.04, 1, 0.03))):
+        drop_on('body_wzN__gum', 'body_wzN__icing', (0, y, z), n, rb, h, ring=False)
     BUDGET = {'body_wzN__icing': 1440, 'stock_wzN__icing': 640, 'body_wzN__gum': 330, 'guard_wzN__gum': 420}
     for piece in BUDGET:
         parts = [fd for pc, fd in I + G if pc == piece]
@@ -1712,6 +1714,7 @@ if __name__ == '__main__':
             print('ZF %s before the fix: %d pairs' % (key, len(lines)))
             for ln in lines[:12]: print(ln)
             if lines: zf_where(g, K_)
+            if os.environ.get('JF_ZFONLY'): continue    # (the pair check alone, no bake)
             if not os.environ.get('JF_NOZFIX'): gun_zfix.zfix(g, log=print)
             p, lo, hi, tris, n = g.export(out_dir)
             print('BUILT', key, tris, 'tris', n, 'pieces', 'lo', lo, 'hi', hi, '->', p)
