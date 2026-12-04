@@ -34,6 +34,260 @@ LEAF, LEAF2, TRUNK, ROPE = '6f7f52', '5f6e46', '8f7457', 'b9a07a'
 DUNE, DUNE2 = 'd8bf96', 'cdb289'
 LAMP = 'ffd9a8'
 HIT = {k: (v[0], v[1], v[2]) for k, v in L.MATS.items()}
+BRASS = '7a6440'
+
+# ---------------------------------------------------------------- one-piece builders (3 Dec 2026, the batch 4 prop audit; the owner: "can
+# they be one piece? it looks ugly when you can tell they're like 3 different pieces")
+import fusekit as FK
+I4 = Matrix.Identity(4)
+UPm = Rx(-math.pi / 2)
+def fz(m, col, solids, cuts=(), bevel=0.15, segs=3, mode='after', angle=30, kind='plastic'):
+    K.put(m, kind, col, FK.fuse(kind, col, list(solids), cuts=list(cuts), bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False))
+def fcarve(m, col, solids, cuts, bevel=0.2, segs=3, cut_bevel=0.04, cuts1=(), kind='plastic'):
+    bm = FK.fuse(kind, col, list(solids), cuts=list(cuts1), bevel=bevel, segs=segs, emit=False)
+    K.put(m, kind, col, FK.fuse(kind, col, [FK.bm_solid(bm)], cuts=list(cuts), bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False))
+def fall(m, col, solids, kind='plastic'):
+    for o in solids:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if d.users == 0: bpy.data.meshes.remove(d)
+        K.put(m, kind, col, bm)
+def fb(x0, y0, z0, x1, y1, z1, M=None):
+    return FK.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), M=M if M is not None else I4)
+def flathe(prof, x, y, z, segs=28):
+    return FK.lathe_solid(prof, segs=segs, M=Tr(x, y, z) @ UPm)
+def fcyY(x, y0, z, r, h, segs=24):
+    return FK.cyl(r, y0, y0 + h, segs=segs, axis='y', M=Tr(x, 0, z))
+def frod(a, b, r, segs=10):
+    a, b = Vector(a), Vector(b)
+    q = Vector((0, 1, 0)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
+    Ln = (b - a).length
+    return FK.cyl(r, -Ln / 2, Ln / 2, segs=segs, axis='y', M=Tr(*((a + b) / 2)) @ q)
+
+def arch_bm(ax, x, y0, z, r, h, w0, w1, n=12):
+    """a round-headed outline (width 2r, height h from y0) pushed along its face's normal from w0 to w1: ONE prism"""
+    pts = [(-r, y0), (r, y0)] + [(r * math.cos(math.pi * k / n), y0 + h - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    w0, w1 = min(w0, w1), max(w0, w1)
+    def P(u, v, w): return (x + u, v, z + w) if ax == 'z' else (x + w, v, z + u)
+    bm = bmesh.new()
+    a = [bm.verts.new(P(u, v, w0)) for (u, v) in pts]
+    b = [bm.verts.new(P(u, v, w1)) for (u, v) in pts]
+    bm.faces.new(a); bm.faces.new(b)
+    for i in range(len(pts)):
+        j = (i + 1) % len(pts)
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    return bm
+
+def outline_bm(ax, x, z, pts, w0, w1):
+    """an outline [(u, y)] on an axis face (u along the face: x for 'z' faces, z for 'x' faces, from x or z) pushed along
+    the face's normal from w0 to w1: ONE prism"""
+    w0, w1 = min(w0, w1), max(w0, w1)
+    def P(u, v, w): return (x + u, v, z + w) if ax == 'z' else (x + w, v, z + u)
+    bm = bmesh.new()
+    a = [bm.verts.new(P(u, v, w0)) for (u, v) in pts]
+    b = [bm.verts.new(P(u, v, w1)) for (u, v) in pts]
+    bm.faces.new(a); bm.faces.new(b)
+    for i in range(len(pts)):
+        j = (i + 1) % len(pts)
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    return bm
+
+def valance_pts(u0, u1, ytop, drop, n=None):
+    """a scalloped strip: the top edge u0..u1 at ytop, the bottom edge a row of scallops dipping by drop"""
+    n = n or max(2, int((u1 - u0) / 1.3))
+    pts = [(u0, ytop), (u1, ytop)]
+    for i in range(n - 1, -1, -1):
+        a_, b_ = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+        for k in range(6, -1, -1):
+            s = k / 6
+            pts.append((a_ + (b_ - a_) * s, ytop - 0.35 - drop * math.sin(math.pi * s)))
+    out = []
+    for p in pts:
+        if not out or (abs(out[-1][0] - p[0]) > 1e-6 or abs(out[-1][1] - p[1]) > 1e-6): out.append(p)
+    if abs(out[-1][0] - out[0][0]) < 1e-6 and abs(out[-1][1] - out[0][1]) < 1e-6: out.pop()
+    return out
+
+def sack(m, x, y, z, s=1.0):
+    """a grain sack, its neck tied (lathe) and the tie"""
+    fz(m, CLOTH2, [flathe([(0.0, 0.0), (0.55 * s, 0.0), (0.7 * s, 0.3 * s), (0.72 * s, 0.8 * s), (0.55 * s, 1.15 * s), (0.25 * s, 1.3 * s), (0.18 * s, 1.45 * s),
+                           (0.32 * s, 1.6 * s), (0.0, 1.66 * s)], x, y, z, segs=14)], bevel=0.0)
+    fall(m, ROPE, [FK.lathe_solid([(0.0, 0.0), (0.24 * s, 0.0), (0.24 * s, 0.1 * s), (0.0, 0.1 * s)], segs=12, M=Tr(x, y + 1.36 * s, z) @ UPm)])
+
+def produce_crate(m, x, y, z, along, seed):
+    """a shallow crate of produce: ONE open crate, two rows of round fruit"""
+    rr = random.Random(seed)
+    hx, hz = (1.0, 0.7) if along else (0.7, 1.0)
+    fcarve(m, WOOD2, [fb(x - hx, y, z - hz, x + hx, y + 0.7, z + hz)], [], bevel=0.08, segs=2, cuts1=[fb(x - hx + 0.14, y + 0.15, z - hz + 0.14, x + hx - 0.14, y + 2, z + hz - 0.14)])
+    col = rr.choice((CLAY, LEAF2, 'c9a95a', 'a5634a'))
+    fr = []
+    for i in range(3):
+        for j in range(2):
+            u, v = -0.6 + 0.6 * i, -0.3 + 0.6 * j
+            fx, fzz = (x + u, z + v) if along else (x + v, z + u)
+            fr.append(flathe([(0.0, -0.3), (0.22, -0.26), (0.3, 0.0), (0.22, 0.26), (0.0, 0.3)], fx, y + 0.62, fzz, segs=10))
+    fall(m, col, fr)
+
+def souk_lantern(x, y, z):
+    """a brass souk lantern (batch 4: "white blobs"): a cup, six ribs, a domed cap with its finial, the chain up to the
+    beams; the warm glass glowing inside the ribs"""
+    m = 'bz_lamp'
+    fall(m, LAMP, [flathe([(0.0, 0.0), (0.42, 0.08), (0.56, 0.55), (0.54, 1.05), (0.4, 1.42), (0.0, 1.5)], x, y, z, segs=6)], kind='neon')
+    parts = [flathe([(0.0, -0.5), (0.18, -0.46), (0.55, -0.08), (0.66, 0.06), (0.5, 0.12), (0.0, 0.12)], x, y, z, segs=12),
+             flathe([(0.0, 0.0), (0.72, 0.0), (0.68, 0.16), (0.5, 0.42), (0.22, 0.72), (0.12, 1.05), (0.2, 1.15), (0.0, 1.3)], x, y + 1.4, z, segs=12)]
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + math.pi / 6
+        parts.append(frod((x + 0.6 * math.cos(a), y + 0.04, z + 0.6 * math.sin(a)), (x + 0.6 * math.cos(a), y + 1.48, z + 0.6 * math.sin(a)), 0.065, segs=6))
+    parts.append(frod((x, y + 2.6, z), (x, 9.3, z), 0.07, segs=6))
+    fz(m, BRASS, parts, bevel=0.03, segs=1)
+
+def rr_pts(hx, hz, r, n=6):
+    pts = []
+    for (cx, cz, a0) in ((hx - r, hz - r, 0.0), (-hx + r, hz - r, 90.0), (-hx + r, -hz + r, 180.0), (hx - r, -hz + r, 270.0)):
+        for k in range(n + 1):
+            a = math.radians(a0 + 90.0 * k / n)
+            pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
+    return pts
+def rr_prism(cx, cz, hx, hz, r, y0, y1):
+    return FK.prism_solid([(cx + a, cz + b) for (a, b) in rr_pts(hx, hz, r)][::-1], y0, y1)
+
+def hall_fountain():
+    """the market hall's fountain (batch 4: "a platform with a cube on it"): ONE stone basin, rounded, with its coping
+    and a plinth step, water in it; ONE turned pedestal rising to a bowl with a spout, water in the bowl"""
+    m = 'bz_hall'
+    cx, cz = 0.0, -56.0
+    fcarve(m, STONE, [rr_prism(cx, cz, 7.0, 10.0, 2.2, 0.0, 3.2), rr_prism(cx, cz, 7.35, 10.35, 2.45, 2.95, 3.6), rr_prism(cx, cz, 7.6, 10.6, 2.6, 0.0, 0.45)],
+           [], bevel=0.22, segs=3, cuts1=[rr_prism(cx, cz, 6.0, 9.0, 1.6, 0.9, 5.0)])
+    fall(m, TEAL, [rr_prism(cx, cz, 6.02, 9.02, 1.62, 2.55, 2.75)], kind='glass')
+    fz(m, STONE, [flathe([(0.0, 0.0), (2.0, 0.0), (2.0, 0.4), (1.4, 0.9), (1.1, 1.6), (0.9, 2.1), (0.9, 5.6), (1.2, 5.9), (2.3, 6.5), (2.6, 7.4), (2.4, 7.6), (0.0, 7.6)], cx, 0.9, cz, segs=32),
+                  flathe([(0.0, 0.0), (0.45, 0.0), (0.3, 0.6), (0.12, 0.95), (0.0, 1.05)], cx, 8.4, cz, segs=16)], bevel=0.0)
+    fall(m, TEAL, [fcyY(cx, 8.25, cz, 2.2, 0.12, segs=32)], kind='glass')
+
+def well(cx, cz, r, top):
+    """a street well (batch 4: "a well with a lone post"): ONE stone well-head, battered, with its moulded coping and
+    the dark water deep in it; a timber frame (two square posts, a beam and a little gabled roof), the winch drum with
+    its crank, the rope and a bucket"""
+    m = 'bz_pot'
+    fcarve(m, STONE, [flathe([(0.0, 0.0), (r + 0.35, 0.0), (r + 0.35, 0.5), (r, 0.8), (r, top - 0.7), (r + 0.3, top - 0.45), (r + 0.3, top), (0.0, top)], cx, 0.0, cz, segs=32)],
+           [], bevel=0.0, cuts1=[fcyY(cx, 1.0, cz, r - 0.75, top + 2.0, segs=32)])
+    fall(m, '2e3b3c', [fcyY(cx, top - 2.6, cz, r - 0.72, 0.1, segs=32)])
+    fr = []
+    for s in (-1, 1):
+        px = cx + s * (r - 0.25)
+        fr.append(fb(px - 0.38, top - 0.3, cz - 0.38, px + 0.38, top + 5.0, cz + 0.38))
+    fr.append(fb(cx - r - 0.3, top + 4.7, cz - 0.42, cx + r + 0.3, top + 5.35, cz + 0.42))
+    fz(m, WOOD2, fr, bevel=0.12, segs=2)
+    fz(m, WOOD, [fb(cx - r - 0.8, -0.14, 0.0, cx + r + 0.8, 0.14, 2.4, M=Tr(0, top + 5.9, cz) @ Rx(0.6)),          # the little gabled roof
+                 fb(cx - r - 0.8, -0.14, -2.4, cx + r + 0.8, 0.14, 0.0, M=Tr(0, top + 5.9, cz) @ Rx(-0.6))], bevel=0.06, segs=1)
+    dr = [FK.cyl(0.55, cx - r + 0.75, cx + r - 0.75, segs=16, axis='x', M=Tr(0, top + 3.3, cz)),
+          frod((cx + r + 0.15, top + 3.3, cz), (cx + r + 0.15, top + 2.3, cz), 0.12, segs=6), frod((cx + r + 0.15, top + 2.3, cz), (cx + r + 0.75, top + 2.3, cz), 0.12, segs=6)]
+    fz(m, WOOD, dr, bevel=0.04, segs=1)
+    fall(m, ROPE, [frod((cx, top + 2.8, cz), (cx, top + 0.95, cz), 0.07, segs=6)])
+    fz(m, WOOD2, [flathe([(0.0, 0.0), (0.42, 0.0), (0.55, 0.9), (0.48, 0.9), (0.38, 0.1), (0.0, 0.1)], cx, top + 0.1, cz, segs=14)], bevel=0.0)
+
+def stair_house(x0, z0, x1, top, z1):
+    """a stair-house on a roof (batch 4: "a plain cube"): ONE plaster body with its arched doorway cut in (dark at the
+    back), a rounded cap proud of its top, two beam ends under the cap"""
+    m = 'bz_house'
+    sg = 1 if x0 < 0 else -1
+    fx = x1 if x0 < 0 else x0
+    zc = (z0 + z1) / 2
+    door = FK.bm_solid(arch_bm('x', fx, H, zc, 1.3, 5.4, -sg * 0.6, sg * 1.0))
+    fcarve(m, PLASTER2, [fb(x0, H - 0.1, z0, x1, top - 0.6, z1)], [door], bevel=0.4, segs=3, cut_bevel=0.05)
+    K.put(m, 'plastic', DARK, arch_bm('x', fx - sg * 0.46, H, zc, 1.26, 5.36, -sg * 0.06, 0.0))   # (0.08 clear of the recess: zfightfix's tolerance is 0.02)
+    fz(m, PLASTER, [fb(x0 - 0.25, top - 0.75, z0 - 0.25, x1 + 0.25, top, z1 + 0.25)], bevel=0.3, segs=3)
+    for zz in (z0 + 1.4, z1 - 1.4):
+        a_, b_ = sorted((fx - sg * 0.2, fx + sg * 0.7))
+        B('bz_wood', WOOD, a_, top - 1.55, zz - 0.38, b_, top - 0.8, zz + 0.38, bev=0.1)
+
+def dune(x, z, Ld, Wd, Hd, yaw, col, nu=40, nv=24):
+    """a crescent dune (batch 4: "pancakes"): a gentle windward slope up to a sharp crest, a steep lee face, the crest
+    bending downwind toward its horns; a height field, its edges sunk into the plain"""
+    bm = bmesh.new()
+    rows = []
+    for i in range(nu + 1):
+        u = -Ld / 2 + Ld * i / nu
+        row = []
+        for j in range(nv + 1):
+            v = -Wd / 2 + Wd * j / nv
+            q = (2 * v / Wd) ** 2
+            g = max(0.0, 1 - q) ** 0.6
+            c = 0.12 * Ld + 0.3 * Ld * q
+            tt = u - c
+            f = max(0.0, 1 + tt / (0.62 * Ld)) ** 1.5 if tt < 0 else max(0.0, 1 - tt / (0.1 * Ld + 0.1 * Ld * q))
+            row.append(bm.verts.new((u, Hd * f * g - 0.6, v)))
+        rows.append(row)
+    for i in range(nu):
+        for j in range(nv):
+            bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]))
+    for f in bm.faces:
+        if f.normal.y < 0: f.normal_flip()
+    K.put('bz_far', 'plastic', col, bm, Tr(x, -1.4, z) @ Ry(yaw))
+
+def far_hamlet(x, z, h, seed):
+    """a far tower and its hamlet on the dunes (batch 4: thin "pillars"): a stout battered tower with a crenellated
+    top and a dome, two low houses against it: ONE plaster body"""
+    r = random.Random(seed)
+    parts = [flathe([(0.0, 0.0), (10.5, 0.0), (9.0, h), (0.0, h)], x, -1.0, z, segs=4)]
+    parts.append(fb(x + 6.0, -1.0, z - 9.0, x + 22.0, 10.0 + r.random() * 4, z + 5.0))
+    parts.append(fb(x - 20.0, -1.0, z - 4.0, x - 5.0, 8.0 + r.random() * 4, z + 10.0))
+    for k in range(8):
+        a = math.pi * k / 4
+        parts.append(fb(x + 7.0 * math.cos(a) - 1.4, h - 0.2, z + 7.0 * math.sin(a) - 1.4, x + 7.0 * math.cos(a) + 1.4, h + 2.4, z + 7.0 * math.sin(a) + 1.4))
+    fz('bz_far', PLASTER2, parts, bevel=0.6, segs=2)
+    dome('bz_far', PLASTER, x, h - 0.3, z, 5.0, 5.5, segs=16, steps=5)
+
+def frond_pt(base, yaw, length, width, droop, lift):
+    """a leaf card closing to a point (the owner's foliage rule: leaf cards, not blobs)"""
+    bm = bmesh.new()
+    n = 15
+    top_, bot = [], []
+    for i in range(n + 1):
+        tt = i / n
+        xx = length * tt
+        yy = lift * length * tt - droop * length * tt * tt
+        w = max(0.012, width * math.sin(math.pi * min(0.97, 0.15 + tt * 0.95)) * (1 - 0.15 * tt) * (1.0 - tt ** 3))
+        if 0 < i < n: w *= 0.78 if i % 2 else 1.0
+        fold = 0.18 * w
+        top_.append([Vector((xx, yy + fold * f, s * w)) for (s, f) in ((-1, 0.0), (0, 1.0), (1, 0.0))])
+        bot.append([Vector((xx, yy + fold * f - 0.1, s * w)) for (s, f) in ((-1, 0.0), (0, 1.0), (1, 0.0))])
+    M = Matrix.Translation(base) @ Matrix.Rotation(yaw, 4, 'Y')
+    T_ = [[bm.verts.new(M @ v) for v in r_] for r_ in top_]
+    B_ = [[bm.verts.new(M @ v) for v in r_] for r_ in bot]
+    for i in range(n):
+        for k in range(2):
+            bm.faces.new((T_[i][k], T_[i + 1][k], T_[i + 1][k + 1], T_[i][k + 1]))
+            bm.faces.new((B_[i][k + 1], B_[i + 1][k + 1], B_[i + 1][k], B_[i][k]))
+        for k in (0, 2):
+            bm.faces.new((T_[i][k], B_[i][k], B_[i + 1][k], T_[i + 1][k]))
+    bm.faces.new((T_[0][0], T_[0][1], T_[0][2], B_[0][2], B_[0][1], B_[0][0]))
+    bm.faces.new((T_[n][2], T_[n][1], T_[n][0], B_[n][0], B_[n][1], B_[n][2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+def wall_ring(m, col, prof, nseg=128):
+    """the oval town wall's run swept round the ellipse in one piece (batch 4: "a square base": 64 boxes met at angles):
+    prof [(offset outward from the wall line, y)], closed"""
+    bm = bmesh.new()
+    rings = []
+    for k in range(nseg):
+        t_ = 2 * math.pi * k / nseg
+        p = Vector((L.A_ * math.cos(t_), 0, L.B_ * math.sin(t_)))
+        tg = Vector((-L.A_ * math.sin(t_), 0, L.B_ * math.cos(t_))).normalized()
+        nrm = Vector((tg.z, 0, -tg.x))
+        if nrm.dot(p) < 0: nrm = -nrm
+        rings.append([bm.verts.new(p + nrm * o + Vector((0, y, 0))) for (o, y) in prof])
+    n = len(prof)
+    for k in range(nseg):
+        a_, b_ = rings[k], rings[(k + 1) % nseg]
+        for j in range(n):
+            bm.faces.new((a_[j], a_[(j + 1) % n], b_[(j + 1) % n], b_[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(m, 'plastic', col, bm)
 
 def openp(x, y, z):
     return not L.segment_blocked((x, y, z), (x, y, z))
@@ -44,15 +298,10 @@ def dome(m, col, x, y, z, r, h, segs=20, steps=6, kind='plastic'):
     lathe(m, col, prof, x, y, z, segs=segs, kind=kind)
 
 def arched(m, col, face, x, y0, z, w, h, depth=0.3):
-    """a round-headed opening shape (dark recess) on an axis face: face = ('x' | 'z', outward sign)"""
+    """a round-headed opening shape (dark recess) on an axis face: face = ('x' | 'z', outward sign). ONE prism (batch 4:
+    a box and a cylinder met in a crease)"""
     ax, sg = face
-    r = w / 2
-    if ax == 'z':
-        B(m, col, x - r, y0, z - sg * depth, x + r, y0 + h - r, z + sg * 0.05, bev=0.0)
-        cylz(m, col, z - sg * depth, z + sg * 0.09, x, y0 + h - r, r, segs=12, bev=0.0)
-    else:
-        B(m, col, x - sg * depth, y0, z - r, x + sg * 0.05, y0 + h - r, z + r, bev=0.0)
-        cylx(m, col, x - sg * depth, x + sg * 0.09, y0 + h - r, z, r, segs=12, bev=0.0)
+    K.put(m, 'plastic', col, arch_bm(ax, x, y0, z, w / 2, h, -sg * depth, sg * 0.05))
 
 def face_dress(m, x0, z0, x1, z1, top, seed):
     """windows, a door or two, beam ends on each face of a building box that looks onto open ground"""
@@ -80,8 +329,9 @@ def face_dress(m, x0, z0, x1, z1, top, seed):
         while u < a1 - 1.5:
             px, pz = (u, c + sg * 1.0) if ax == 'z' else (c + sg * 1.0, u)
             if openp(px, top - 2.5, pz):
-                if ax == 'z': cylz('bz_wood', WOOD, c - sg * 0.2, c + sg * 0.9, u, top - 2.4, 0.38, segs=8, bev=0.06)
-                else: cylx('bz_wood', WOOD, c - sg * 0.2, c + sg * 0.9, top - 2.4, u, 0.38, segs=8, bev=0.06)
+                a_, b_ = sorted((c - sg * 0.2, c + sg * 0.75))           # (batch 4: square timber ends, not round pegs)
+                if ax == 'z': B('bz_wood', WOOD, u - 0.4, top - 2.8, a_, u + 0.4, top - 2.0, b_, bev=0.12)
+                else: B('bz_wood', WOOD, a_, top - 2.8, u - 0.4, b_, top - 2.0, u + 0.4, bev=0.12)
             u += 3.2
 
 def house(x0, z0, x1, z1, top, seed, col=None):
@@ -110,40 +360,68 @@ def palm(x, z, h):
         L1 = 7.5 + rnd.random() * 2
         mid = top + d * (L1 * 0.5) + Vector((0, 1.6, 0))
         end = top + d * L1 + Vector((0, -2.8, 0))
-        bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
-        bmesh.ops.scale(bm, vec=(L1 / 2, 0.35, 1.25), verts=bm.verts)
-        dirv = (end - top).normalized()
-        yaw = math.atan2(-dirv.z, dirv.x)
-        pitch = math.asin(max(-1, min(1, dirv.y)))
-        M = Tr(mid.x, mid.y - 0.8, mid.z) @ Ry(yaw) @ Rz(pitch)
-        K.put(m, 'plastic', LEAF if i % 2 else LEAF2, bm, M)
-    sphere(m, '7d6449', top.x, top.y - 0.3, top.z, 1.1, segs=10, rings_=6)
+        yaw = math.atan2(-d.z, d.x)                       # (batch 4: leaf cards, not squashed balls)
+        K.put(m, 'plastic', LEAF if i % 2 else LEAF2, frond_pt(top + Vector((0, -0.4, 0)), yaw, L1, 1.9, 0.8 + (i % 3) * 0.12, 0.75))
+    fz(m, '7d6449', [flathe([(0.0, -1.3), (0.9, -1.2), (1.45, -0.6), (1.5, 0.1), (1.1, 0.6), (0.5, 0.85), (0.0, 0.9)], top.x, top.y - 0.3, top.z, segs=16)], bevel=0.0)
 
 def stall_dress(x0, z0, x1, z1, top, seed):
+    """a market stall on its counter box (batch 4: "a box on thin poles, blobs on it"): ONE wooden counter with its
+    panels sunk and a kick recess, a thick top board; produce in a crate, sacks with tied necks or a pot; four stout
+    poles; the awning a framed cloth with a scalloped valance along both long sides"""
     m = 'bz_stall'
     r = random.Random(seed)
-    B(m, WOOD, x0, 0, z0, x1, top - 0.35, z1, bev=0.3)
-    B(m, WOOD2, x0 - 0.15, top - 0.4, z0 - 0.15, x1 + 0.15, top, z1 + 0.15, bev=0.12)
-    # goods on the counter: sacks, a few pots
+    along = (x1 - x0) >= (z1 - z0)
+    ln = (x1 - x0) if along else (z1 - z0)
+    n = max(2, int(ln / 2.2))
+    cuts = []
+    for k in range(n):
+        a_ = (x0 if along else z0) + 0.5 + k * (ln - 1.0) / n
+        b_ = a_ + (ln - 1.0) / n - 0.3
+        if along: cuts += [fb(a_, 0.8, z0 - 1, b_, top - 1.0, z0 + 0.12), fb(a_, 0.8, z1 - 0.12, b_, top - 1.0, z1 + 1)]
+        else: cuts += [fb(x0 - 1, 0.8, a_, x0 + 0.12, top - 1.0, b_), fb(x1 - 0.12, 0.8, a_, x1 + 1, top - 1.0, b_)]
+    if along: cuts += [fb(x0 - 1, -1, z0 - 1, x1 + 1, 0.4, z0 + 0.22), fb(x0 - 1, -1, z1 - 0.22, x1 + 1, 0.4, z1 + 1)]
+    else: cuts += [fb(x0 - 1, -1, z0 - 1, x0 + 0.22, 0.4, z1 + 1), fb(x1 - 0.22, -1, z0 - 1, x1 + 1, 0.4, z1 + 1)]
+    fcarve(m, WOOD, [fb(x0, 0, z0, x1, top - 0.4, z1)], cuts, bevel=0.25, segs=2, cut_bevel=0.03)
+    fz(m, WOOD2, [fb(x0 - 0.18, top - 0.45, z0 - 0.18, x1 + 0.18, top, z1 + 0.18)], bevel=0.12, segs=2)
     for i in range(3):
         u = (i + 0.5) / 3
-        gx, gz = x0 + (x1 - x0) * u, (z0 + z1) / 2
-        if (x1 - x0) < (z1 - z0): gx, gz = (x0 + x1) / 2, z0 + (z1 - z0) * u
-        if r.random() < 0.5: blob(m, CLOTH2, gx, top + 0.45, gz, 0.9, sy=0.8, sub=1)
+        gx, gz = (x0 + (x1 - x0) * u, (z0 + z1) / 2) if along else ((x0 + x1) / 2, z0 + (z1 - z0) * u)
+        kind = r.randrange(3)
+        if kind == 0: produce_crate(m, gx, top, gz, along, seed * 7 + i)
+        elif kind == 1: sack(m, gx, top, gz, 0.85)
         else: round_pot(m, gx, gz, 0.6, 1.2, y0=top, col=CLAY)
-    # the awning on four poles over it
+    poles = []
     for (px, pz) in ((x0 + 0.3, z0 + 0.3), (x1 - 0.3, z0 + 0.3), (x0 + 0.3, z1 - 0.3), (x1 - 0.3, z1 - 0.3)):
-        cyl(m, WOOD2, px, top, pz, 0.15, 8.0 - top, segs=6, bev=0.0)
-    B('bz_cloth', [CLOTH, CLOTH2, CLOTH3][seed % 3], x0 - 0.8, 7.8, z0 - 0.8, x1 + 0.8, 8.15, z1 + 0.8, bev=0.08)
+        poles += [fcyY(px, top - 0.1, pz, 0.22, 7.95 - top, segs=8), fb(px - 0.32, 7.55, pz - 0.32, px + 0.32, 7.85, pz + 0.32)]
+    fz(m, WOOD2, poles, bevel=0.05, segs=1)
+    col = [CLOTH, CLOTH2, CLOTH3][seed % 3]
+    fz(m, WOOD2, [fb(x0 - 0.85, 7.8, z0 - 0.85, x1 + 0.85, 8.05, z0 - 0.6), fb(x0 - 0.85, 7.8, z1 + 0.6, x1 + 0.85, 8.05, z1 + 0.85),
+                  fb(x0 - 0.85, 7.8, z0 - 0.6, x0 - 0.6, 8.05, z1 + 0.6), fb(x1 + 0.6, 7.8, z0 - 0.6, x1 + 0.85, 8.05, z1 + 0.6)], bevel=0.05, segs=1)
+    B('bz_cloth', col, x0 - 0.7, 8.0, z0 - 0.7, x1 + 0.7, 8.22, z1 + 0.7, bev=0.06)
+    if along:
+        for zz in (z0 - 0.78, z1 + 0.78):
+            K.put('bz_cloth', 'plastic', col, outline_bm('z', 0.0, zz, valance_pts(x0 - 0.8, x1 + 0.8, 8.0, 0.45), -0.05, 0.05))
+    else:
+        for xx in (x0 - 0.78, x1 + 0.78):
+            K.put('bz_cloth', 'plastic', col, outline_bm('x', xx, 0.0, valance_pts(z0 - 0.8, z1 + 0.8, 8.0, 0.45), -0.05, 0.05))
 
 def springboard(p):
+    """a canvas springboard on its pad (batch 4: "a daybed with ball knobs"): ONE wooden frame (rails, four stout legs),
+    the canvas let in a little below the rails, laced to them"""
     x0, y0, z0, x1, y1, z1 = p[:6]
     m = 'bz_pad'
-    B(m, WOOD, x0, 0, z0, x1, y1, z1, bev=0.25)
-    B(m, TEAL, x0 + 0.5, y1 - 0.25, z0 + 0.5, x1 - 0.5, y1 + 0.05, z1 - 0.5, bev=0.1)
-    for (px, pz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
-        sphere(m, WOOD2, px, y1, pz, 0.35, segs=8, rings_=5)
+    fr = [fb(x0, y1 - 0.75, z0, x1, y1, z0 + 0.7), fb(x0, y1 - 0.75, z1 - 0.7, x1, y1, z1), fb(x0, y1 - 0.75, z0 + 0.5, x0 + 0.7, y1, z1 - 0.5),
+          fb(x1 - 0.7, y1 - 0.75, z0 + 0.5, x1, y1, z1 - 0.5)]
+    for (px, pz) in ((x0, z0), (x1 - 0.8, z0), (x0, z1 - 0.8), (x1 - 0.8, z1 - 0.8)):
+        fr.append(fb(px + 0.03, 0.0, pz + 0.03, px + 0.77, y1 - 0.6, pz + 0.77))
+    fz(m, WOOD, fr, bevel=0.15, segs=2)
+    B(m, TEAL, x0 + 0.6, y1 - 0.4, z0 + 0.6, x1 - 0.6, y1 - 0.18, z1 - 0.6, bev=0.08)
+    lace = []
+    for k in range(int((x1 - x0 - 1.4) / 0.9) + 1):
+        xx = x0 + 0.9 + k * 0.9
+        for (za, zb) in ((z0 + 0.35, z0 + 0.75), (z1 - 0.75, z1 - 0.35)):
+            lace.append(frod((xx, y1 - 0.2, za), (xx, y1 - 0.25, zb), 0.06, segs=5))
+    fall(m, ROPE, lace)
 
 def rope_rail(m, a, b, y, posts=3.0):
     p0, p1 = Vector((a[0], y, a[1])), Vector((b[0], y, b[1]))
@@ -206,8 +484,7 @@ for s in (1, -1):
         B('bz_wood', WOOD2, X(xx) - 0.35, 9.0, -58.0, X(xx) + 0.35, 10.0, -38.0, bev=0.1)
         xx += 5.0
     for xx in (-118.0, -98.0, -78.0, -58.0):
-        cyl('bz_wood', WOOD2, X(xx), 7.4, -48.0, 0.06, 1.6, segs=4, bev=0.0)
-        lathe('bz_lamp', LAMP, [(0, 0), (0.55, 0.25), (0.7, 0.8), (0.5, 1.4), (0, 1.5)], X(xx), 6.0, -48.0, segs=10, kind='neon')
+        souk_lantern(X(xx), 6.0, -48.0)
         light('point', X(xx), 6.6, -48.0, (0, -1, 0), 1.1, 22, 0, 'ffcf96')
     for xe in (-128.0, -40.0):
         B('bz_house', PLASTER, X(xe) - 0.5, 8.6, -58.0, X(xe) + 0.5, 10.4, -38.0, bev=0.3)
@@ -225,11 +502,7 @@ for xx in range(-28, 29, 8):
 for (cx, cz, r, y0, y1, mm) in L.ROUNDS:
     if mm == 'stone' and r < 2 and y1 <= 14.01:
         lathe(mh, STONE, [(0, 0), (r + 0.5, 0), (r + 0.5, 0.8), (r, 1.2), (r, y1 - 1.4), (r + 0.6, y1 - 0.6), (r + 0.6, y1), (0, y1)], cx, 0, cz, segs=14)
-B(mh, STONE, -7.0, 0.0, -66.0, 7.0, 3.5, -46.0, bev=0.5)
-B(mh, TEAL, -6.2, 3.0, -65.2, 6.2, 3.42, -46.8, bev=0.0, kind='glass')         # the basin's water
-B(mh, STONE, -2.5, 3.5, -58.0, 2.5, 9.0, -54.0, bev=0.4)
-for (ox, oz) in ((0, -64.0), (0, -48.0)):
-    lathe(mh, STONE, [(0, 0), (1.4, 0), (1.0, 1.2), (0.6, 2.0), (0, 2.2)], ox, 3.5, oz, segs=10)
+hall_fountain()
 lathe(mh, PLASTER, [(0, 0), (11.0, 0), (11.0, 8.4), (11.5, 8.8), (11.5, 9.2), (0, 9.2)], 0, H, -60.0, segs=40)
 dome(mh, TEAL, 0, H + 9.0, -60.0, 11.0, 10.5, segs=36, steps=8)
 cyl(mh, STONE, 0, H + 19.3, -60.0, 0.5, 3.0, segs=10, bev=0.12)
@@ -283,8 +556,7 @@ for (x0, z0, x1, z1) in L.PARAPETS:
 for b in L.SOLID:
     x0, y0, z0, x1, y1, z1, mm = b
     if mm == 'block' and abs(y0 - H) < 0.01 and y1 < H + 8:
-        B('bz_house', PLASTER2, x0, H, z0, x1, y1, z1, bev=0.4)
-        arched('bz_house', DARK, ('x', 1 if x0 < 0 else -1), x1 if x0 < 0 else x0, H, (z0 + z1) / 2, 2.6, 5.4, depth=0.4)
+        stair_house(x0, z0, x1, y1, z1)
     if mm == 'wood' and abs(y0 - H) < 0.01 and y1 > H + 2:
         for k in range(4):
             xa = x0 + (x1 - x0) * k / 4
@@ -294,10 +566,7 @@ for b in L.SOLID:
 for (cx, cz, r, y0, y1, mm) in L.ROUNDS:
     if mm == 'pot': round_pot('bz_pot', cx, cz, r, y1 - y0, y0=y0, col=CLAY if y0 < 1 else PLASTER2)
     if mm == 'stone' and r > 3:
-        lathe('bz_pot', STONE, [(0, 0), (r, 0), (r, y1 - 0.4), (r - 0.3, y1), (r - 0.9, y1), (r - 0.9, y1 - 0.6), (0, y1 - 0.6)], cx, 0, cz, segs=20)
-        for s2 in (-1, 1):
-            cyl('bz_wood', WOOD2, cx + s2 * (r - 0.4), y1, cz, 0.2, 4.0, segs=6, bev=0.0)
-        cylx('bz_wood', WOOD2, cx - r + 0.2, cx + r - 0.2, y1 + 3.8, cz, 0.2, segs=6, bev=0.0)
+        well(cx, cz, r, y1)
 for (x, z) in L.PALMS: palm(x, z, 24.0 + rnd.random() * 4)
 # bridges: plank decks, rope rails
 for (x0, z0, x1, z1) in L.BRIDGES:
@@ -390,12 +659,11 @@ for k in range(NW):
     nrm = Vector((dv.z, 0, -dv.x)).normalized()
     if nrm.dot(mid) < 0: nrm = -nrm
     yaw = math.atan2(-dv.z, dv.x)
-    c = mid + nrm * 3.0
-    Bc(mw, STONE, c.x, 1.5, c.z, dv.length + 0.6, 3.0, 6.4, bev=0.3, yaw=yaw)
-    Bc(mw, PLASTER2, c.x, 16.5, c.z, dv.length + 0.6, 27.0, 6.0, bev=0.3, yaw=yaw)
     for j in range(2):
         q = p0.lerp(p1, 0.25 + 0.5 * j) + nrm * 0.8
         Bc(mw, PLASTER2, q.x, 31.6, q.z, dv.length * 0.3, 3.2, 1.6, bev=0.3, yaw=yaw)
+wall_ring(mw, STONE, [(-0.2, 0.0), (6.6, 0.0), (6.6, 0.4), (6.25, 3.0), (-0.2, 3.0)])                 # (batch 4: one battered plinth)
+wall_ring(mw, PLASTER2, [(0.0, 2.95), (6.0, 2.95), (6.0, 30.0), (0.0, 30.0)])
 for s in (1, -1):
     gx = s * (L.A_ - 0.2)
     B(mw, STONE, gx - s * 0.1, 0.0, -12.0, gx + s * 2.0, 22.0, -9.0, bev=0.4); B(mw, STONE, gx - s * 0.1, 0.0, 9.0, gx + s * 2.0, 22.0, 12.0, bev=0.4)
@@ -415,14 +683,13 @@ for k in range(30):
     rr = 260 + rnd.random() * 420
     x, z = rr * math.cos(a), rr * math.sin(a)
     if abs(x) > 880 or abs(z) > 880: continue
-    blob(mf, DUNE if k % 2 else DUNE2, x, -2.0, z, 40 + rnd.random() * 70, sy=0.22 + rnd.random() * 0.1, sub=2, sx=1.6)
+    dune(x, z, 90 + rnd.random() * 90, 120 + rnd.random() * 100, 14 + rnd.random() * 16, -0.6 + rnd.random() * 0.5, DUNE if k % 2 else DUNE2)
 for k in range(9):
     a = 2 * math.pi * k / 9 + 0.3
     rr = 300 + rnd.random() * 200
     x, z = rr * math.cos(a), rr * math.sin(a)
     h = 40 + rnd.random() * 40
-    B(mf, PLASTER2, x - 6, 0, z - 6, x + 6, h, z + 6, bev=1.0)
-    dome(mf, PLASTER, x, h - 0.5, z, 6.5, 6.0, segs=14, steps=4)
+    far_hamlet(x, z, 24 + (h - 40) * 0.3, 500 + k)
 
 # ================================================================ the layout and the kit
 # (the hit boxes with the wall box applied: no lid, the walls pushed out, the step: wallbox.py)
