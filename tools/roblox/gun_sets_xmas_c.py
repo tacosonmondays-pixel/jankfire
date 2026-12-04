@@ -60,8 +60,8 @@ META = {
 }
 
 # the palettes (a step calmer and darker than they look in Blender: the game's lamps push warm colours to orange)
-GINGER, ICING, GUM, CHOC, CANDY = '7d4a25', 'efe8dc', 'b52a33', '2d1c14', '9c1b25'
-PINE, BARK, BARKD, NEEDLE, GOLD, RED, BLACKG = '2f5a37', '6a4a2c', '4a3423', '2b6a4a', 'b8923c', 'b0262f', '18201a'
+GINGER, ICING, GUM, CHOC, CANDY = '7d4a25', 'e4d7c0', 'b52a33', '3a2418', '9c1b25'
+PINE, PINEDK, BARK, BARKD, NEEDLE, GOLD, RED, BLACKG, TWINE = '2f5a37', '24452c', '6a4a2c', '34231a', '4a904c', 'b8923c', 'b0262f', '18201a', '9c8660'
 
 # effects notes for the effects session (none needed: an epic and a rare carry no idle effects)
 FX = {}
@@ -535,7 +535,7 @@ def gumdrop(c, n, rb, h, sink=0.003):
     c = np.asarray(c, float); n = np.asarray(n, float); n = n / np.linalg.norm(n)
     rt = 0.64 * rb
     gum = fcone(c - n * sink, c + n * max(h - rt, 0.002), rb, rt)
-    ring = ftorus(c + n * 0.0004, n, rb * 0.98, 0.0027)
+    ring = ftorus(c + n * 0.0004, n, rb * 0.98, 0.0031)
     return gum, ring
 
 
@@ -579,6 +579,7 @@ def _sstep(a, b, x):
 
 # each material: (pos (N, 3) weapon frame, nrm (N, 3) weapon frame, base linear rgb) -> linear rgb (N, 3)
 CRUMB = []   # (z, y, r): the tooth arcs of a bite (set by the bake from g.crumb): the crumb shows there
+MAN = None   # (zc, yc, xface): the gingerbread man relief (set by the bake from g.man): baked darker than the stock
 
 
 def m_gingerbread(p, n, c):
@@ -586,15 +587,19 @@ def m_gingerbread(p, n, c):
     col = c[None, :] * m[:, None]
     warm = np.clip(fbm(p * 14, 2, 3) - 0.42, 0, 1)[:, None]          # golden-baked patches, a touch lighter and warmer
     col = col * (1 + 0.35 * warm * np.array([0.5, 0.32, 0.05])[None, :])
-    dark = _sstep(0.85, 0.9, vnoise(p * 170, 4)) * _sstep(0.38, 0.6, fbm(p * 9, 2, 41))   # dark speckles (spice), in patches
+    dark = _sstep(0.88, 0.92, vnoise(p * 150, 4)) * _sstep(0.45, 0.65, fbm(p * 9, 2, 41))   # dark speckles (spice), in patches
     col *= (1 - 0.45 * dark)[:, None]
     fleck = _sstep(0.89, 0.95, vnoise(p * 210 + 7.3, 5)) * _sstep(0.35, 0.6, fbm(p * 7 + 3.1, 2, 42))   # pale flecks (sugar)
     col = col + (np.array([0.6, 0.44, 0.27])[None, :] - col) * (0.4 * fleck)[:, None]
     if CRUMB:
         d = np.min(np.stack([np.abs(np.hypot(p[:, 2] - z, p[:, 1] - y) - r) for z, y, r in CRUMB]), 0)
         cr = _sstep(0.0045, 0.0012, d)
-        crumb = c[None, :] * np.array([1.45, 1.35, 1.2])[None, :] * (1 - 0.35 * _sstep(0.6, 0.75, vnoise(p * 900, 33)))[:, None]
+        crumb = c[None, :] * np.array([1.4, 1.32, 1.18])[None, :] * (1 - 0.1 * _sstep(0.55, 0.8, vnoise(p * 300, 33)))[:, None]
         col = col * (1 - cr)[:, None] + crumb * cr[:, None]
+    if MAN:
+        zc, yc, xf = MAN
+        on_ = _sstep(xf + 0.0024, xf + 0.0036, np.abs(p[:, 0])) * _sstep(0.0012, -0.0008, man_d2(man_shape(zc, yc), p[:, 2], p[:, 1]))
+        col = col * (1 - 0.3 * on_)[:, None]
     return col
 
 
@@ -656,8 +661,8 @@ def m_wood(p, n, c):
 
 
 def m_needle(p, n, c):
-    up = _sstep(0.052, 0.09, p[:, 1])                                   # fresh lighter tips higher up
-    col = c[None, :] * (0.86 + 0.2 * up)[:, None]
+    up = _sstep(0.036, 0.062, -p[:, 0])                                 # fresh lighter tips further out
+    col = c[None, :] * (0.84 + 0.14 * up)[:, None]
     col = col * (1 + 0.1 * (fbm(p * 140, 2, 16) - 0.5))[:, None]
     col = col + (np.array([0.12, 0.24, 0.08])[None, :] - col) * (0.1 * up)[:, None]
     return col
@@ -686,7 +691,7 @@ def m_plain(p, n, c):
 
 MATERIALS = {'gingerbread': m_gingerbread, 'icing': m_icing, 'gumdrop': m_gumdrop, 'choc': m_choc, 'paint': m_paint,
              'wood': m_wood, 'needle': m_needle, 'gold': m_gold, 'plain': m_plain, 'twine': m_twine, 'bark': m_bark}
-TOAST = 0.6   # how much darker a gingerbread edge bakes (instead of the light edge line)
+TOAST = 0.7   # how much darker a gingerbread edge bakes (instead of the light edge line)
 
 
 def atlas_x(objs, organic):
@@ -838,8 +843,9 @@ def bake_xmas(g, out_dir, ao=None):
     inside, crease = M2[..., 0], M2[..., 1]
     edge = np.clip((0.86 - inside) / 0.5, 0, 1) ** 1.2
     # the material picture (linear), per slot
-    global CRUMB
+    global CRUMB, MAN
     CRUMB = list(getattr(g, 'crumb', []))
+    MAN = getattr(g, 'man', None)
     T = A.copy()
     valid = on
     for k, sname in enumerate(slots):
@@ -861,7 +867,7 @@ def bake_xmas(g, out_dir, ao=None):
     lumA = A[..., 0] * 0.2126 + A[..., 1] * 0.7152 + A[..., 2] * 0.0722
     mult = 1 + (mult - 1) * (1 + AK.DARK_K * np.clip((0.09 - lumA) / 0.05, 0, 1) - AK.LIGHT_K * np.clip((lumA - 0.25) / 0.25, 0, 1))
     mult = np.clip(mult * AK.MEAN / max(float(mult[on].mean()), 1e-3), AK.FLOOR, 1.12)
-    tk = np.where(toast, 1 - TOAST * edge, 1.0)
+    tk = np.where(toast, (1 - TOAST * edge) * (1 + 0.07 * (1 - edge) * (aom > 0.92)), 1.0)
     T = T * tk[..., None]
     T = np.where(toast[..., None], T * (1 - 0.35 * edge[..., None] * np.array([0.0, 0.35, 0.6])), T)
     col = AK._srgb(T * mult[..., None])
@@ -910,8 +916,11 @@ def bake_xmas(g, out_dir, ao=None):
     try: sm.surface_render_method = 'BLENDED'
     except Exception: pass
     shells = {}
+    want = getattr(g, 'shell', None)   # (route S shells only on these pieces "node_wzX__slot" or nodes; None = all)
     for o in painted:
-        shells.setdefault(o.name.split('.')[0].split('_wz')[0], bmesh.new()).from_mesh(o.data)
+        node = o.name.split('.')[0]
+        if want is not None and '%s__%s' % (node, slotname(o)) not in want and node.split('_wz')[0] not in want: continue
+        shells.setdefault(node.split('_wz')[0], bmesh.new()).from_mesh(o.data)
     shell_tris = 0
     for nodeb, bm in shells.items():
         bm.normal_update()
@@ -949,6 +958,7 @@ class XGun(ArtGun):
         self.toast = set()
         self.edge_d = AK.EDGE_D
         self.organic = set()   # (the moulded pieces: smart-projected UVs in the atlas, not the kit's flat families)
+        self.shell = None      # (route S: the pieces that get a shade shell; None = every painted piece)
 
     def export(self, out_dir):
         return bake_xmas(self, out_dir, ao=self.ao)
@@ -992,19 +1002,66 @@ def bead_loop(u0, u1, v0, v1, r, at, plane='xy'):
     return [(u, v, at) for u, v in pts] if plane == 'xy' else [(u, at, v) for u, v in pts]
 
 
+def bold_line(pts, rt, seed=0, blob=1.45, lumps=3):
+    """a BOLD hand-piped line: fat in its middle, thinning toward both ends, a few lumps where the hand paused, a blob
+       where it began. returns [field]"""
+    pts = np.asarray(pts, float)
+    s_ = np.concatenate([[0.0], np.cumsum(S._len(pts[1:] - pts[:-1]))]); t = s_ / s_[-1]
+    rng = np.random.RandomState(seed)
+    bump = np.zeros_like(t)
+    for _ in range(lumps):
+        bump += rng.uniform(0.1, 0.2) * np.exp(-((t - rng.uniform(0.15, 0.85)) / 0.06) ** 2)
+    rad = rt * (0.45 + 0.7 * np.sin(math.pi * np.clip(t, 0, 1)) ** 0.6) * (1 + bump)
+    return [ftube(pts, rad), fball(pts[0], rt * blob * 0.8)]
+
+
+def man_shape(zc, yc):
+    """a gingerbread man seen from the side [(kind, ...)]: a round head, a fat body, one arm waving up and one down, two
+       legs a little apart (capsules and a circle in the (z, y) plane)"""
+    return [('c', (zc, yc + 0.04), 0.021), ('s', (zc, yc + 0.012), (zc, yc - 0.05), 0.026),
+            ('s', (zc, yc + 0.004), (zc - 0.04, yc + 0.022), 0.0132), ('s', (zc, yc + 0.004), (zc + 0.035, yc - 0.012), 0.0132),
+            ('s', (zc - 0.011, yc - 0.05), (zc - 0.024, yc - 0.098), 0.0145), ('s', (zc + 0.011, yc - 0.05), (zc + 0.025, yc - 0.097), 0.0145)]
+
+
+def man_d2(parts, z, y):
+    """the 2D distance (z, y) to a man_shape"""
+    d = None
+    for pt in parts:
+        if pt[0] == 'c':
+            v = np.hypot(z - pt[1][0], y - pt[1][1]) - pt[2]
+        else:
+            (z0, y0), (z1, y1), r = pt[1], pt[2], pt[3]
+            bz, by = z1 - z0, y1 - y0; L2 = bz * bz + by * by
+            h = np.clip(((z - z0) * bz + (y - y0) * by) / L2, 0, 1)
+            v = np.hypot(z - z0 - h * bz, y - y0 - h * by) - r
+        d = v if d is None else np.minimum(d, v)
+    return d
+
+
+def fman(zc, yc, xface, proud=0.005, rr=0.0019):
+    """the gingerbread man RELIEF moulded into both sides of a slab whose faces stand at +-xface: his outline raised
+       `proud` off them, his edges rounded rr"""
+    parts = man_shape(zc, yc)
+
+    def f(p):
+        q0 = man_d2(parts, p[:, 2], p[:, 1]) + rr
+        q1 = np.abs(p[:, 0]) - (xface + proud) + rr
+        return np.sqrt(np.maximum(q0, 0) ** 2 + np.maximum(q1, 0) ** 2) + np.minimum(np.maximum(q0, q1), 0) - rr
+    e = xface + proud
+    return Fd(f, (-e, yc - 0.12, zc - 0.06), (e, yc + 0.07, zc + 0.06))
+
+
 def ar_gingerbread():
-    """GINGERBREAD (mid: a new model). The rifle baked from gingerbread: one moulded skin of soft, puffy dough slabs
-       pressed together (the receiver with a stacked top layer, the raked grip, a rope trigger guard, the two-tier
-       handguard, the gas block, a fat rolled barrel and brake, the buffer rod and the big stock cookie), A BITE taken out
-       of the stock's top back corner (scalloped by the teeth, crumbly, the crumb showing inside). The icing has a
-       hierarchy, as piped by hand: royal icing FLOODED over the top of the dust cover and along the stock's top, running
-       down the sides in uneven drips; piping along the edges of the big panels (thinner on the grip and magazine, broken
-       by the bite, a blob where each line starts and stops); glue beads along every join (receiver to handguard, the
-       gas block, the barrel, the buffer rod at both ends, the grip); a bead border down the handguard's top; a wandering
-       wave on the receiver's flank and the stock, dots by the butt; bands round the brake. Red sugared gumdrops, squat,
-       each set in a dab of icing. The magazine (node mag): its own cookie, piped, its foot dipped in icing with a drip
-       edge; the charging knob (node charge): a dough knob with an icing dot. The rear sight a ring of red hard candy on a
-       gingerbread stem, the front post gingerbread with an icing dot (the live rifle's sight line); the trigger chocolate"""
+    """GINGERBREAD (mid: a new model). The rifle baked from gingerbread, ONE BIG IDEA a few bold strokes deep: soft,
+       puffy dough slabs moulded into one skin (receiver with a stacked top layer, the raked grip, the two-tier handguard,
+       the gas block, the buffer rod and the big stock cookie); A GINGERBREAD MAN RELIEF moulded into both sides of the
+       stock (one arm waving), icing eyes, smile and buttons; A BITE out of the stock's top back corner (tooth scallops,
+       the lighter crumb). The icing in a few bold, hand-piped strokes that swell and thin: royal icing poured over the
+       dust cover (a gentle dome, three big drips), a scalloped eave piped along the receiver's flank, one wave along
+       the handguard under its two big gumdrops, an icing rope for the trigger guard, the magazine's and the grip's feet
+       dipped. Big red sugared gumdrops: two a side on the handguard, two on top. A plain dark barrel and brake, a small
+       red hard-candy rear ring on a gingerbread stem, a gingerbread front post with an icing dot. The magazine (node
+       mag) and the charging knob (node charge) as the live rifle's"""
     import gun_set
     g = XGun('w_ar@ar_gingerbread')
     g.spots = dict(gun_set.BUILD['ar']().spots)
@@ -1012,12 +1069,10 @@ def ar_gingerbread():
     g.tex = {'ginger': 'gingerbread', 'icing': 'icing', 'gum': 'gumdrop', 'choc': 'choc', 'candy': 'plain'}
     g.toast = {'ginger', 'candy'}
     g.edge_d = 0.008
+    g.shell = {'body_wzA__ginger', 'guard_wzA__ginger', 'stock_wzA__ginger'}   # (route S: the three big masses only)
     gunkit.use_style('C')
     SY, BY = g.spots['sight'][1], 0.015
-    RT = 0.0042                                    # the main piping's radius
-    rng = np.random.RandomState(11)
     D, I, G = [], [], []                           # (piece, field): dough, icing, gum
-    # ---- the dough masses (side outlines [(z, y, R)], half width, edge round, swell)
     REC = ([(-0.198, 0.058, 0), (0.222, 0.058, 0), (0.222, -0.014, 0.014), (0.19, -0.042, 0), (0.02, -0.042, 0.004),
             (0.004, -0.062, 0), (-0.158, -0.062, 0), (-0.198, -0.032, 0)], 0.034, 0.011, 0.0024)
     COV = ([(-0.128, 0.046, 0), (0.248, 0.046, 0), (0.248, 0.092, 0), (-0.106, 0.092, 0), (-0.128, 0.072, 0)], 0.0285, 0.0095, 0.0)
@@ -1027,21 +1082,13 @@ def ar_gingerbread():
     HG2 = ([(-0.47, 0.02, 0), (-0.198, 0.02, 0), (-0.198, 0.074, 0), (-0.452, 0.074, 0), (-0.47, 0.058, 0)], 0.03, 0.011, 0.0)
     GAS = ([(-0.55, -0.006, 0), (-0.486, -0.006, 0), (-0.486, 0.068, 0), (-0.536, 0.068, 0), (-0.55, 0.052, 0)], 0.024, 0.008, 0.0)
     STK = ([(0.284, -0.018, 0), (0.284, 0.078, 0.014), (0.462, 0.086, 0.016), (0.462, -0.156, 0.016), (0.394, -0.156, 0.012),
-            (0.336, -0.042, 0.03)], 0.030, 0.013, 0.0026)
-    BR, BRK = 0.027, 0.0365                         # the barrel's and the brake's radius
-    # THE BITE out of the stock's top back corner: three tooth arcs (cylinders across the stock), its edge crumbly
-    BC = (0.451, 0.075)    # (the corner bitten: a round notch, tooth scallops round its rim)
+            (0.336, -0.042, 0.03)], 0.030, 0.013, 0.0016)
+    # THE BITE out of the stock's top back corner: a round notch, clean tooth scallops round its rim
+    BC = (0.451, 0.075)
     BITE = [(BC[0], BC[1], 0.02)] + [(BC[0] + 0.024 * math.cos(math.radians(a)), BC[1] + 0.024 * math.sin(math.radians(a)), r)
                                     for a, r in ((168, 0.0122), (208, 0.0128), (249, 0.0118), (289, 0.0124))]
     g.crumb = BITE
-
-    def bite_f():
-        cyls = [fcone((-0.06, y, z), (0.06, y, z), r, r) for z, y, r in BITE]
-        b = U(*cyls, k=0.0)   # (a plain union: sharp cusps between the tooth marks)
-        return Fd(lambda p: b(p) + 0.0011 * (vnoise(p * 650, 31) - 0.5) * 2 + 0.0006 * (vnoise(p * 1700, 32) - 0.5) * 2,
-                  b.lo - 0.002, b.hi + 0.002)
-    BITEF = bite_f()
-    clear_bite = lambda q: min(math.hypot(q[2] - z, q[1] - y) - r for z, y, r in BITE) > 0.007
+    BITEF = U(*[fcone((-0.06, y, z), (0.06, y, z), r, r) for z, y, r in BITE], k=0.0)
 
     def slab(spec):
         corners, hx, r, bu = spec
@@ -1051,152 +1098,131 @@ def ar_gingerbread():
     D.append(('body_wzA__ginger', slab(GRP)))
     gpth = [(0.0, y, z) for z, y in AK.path([(-0.004, -0.048, 'c'), (-0.007, -0.078, 's'), (0.006, -0.096, 's'), (0.03, -0.101, 's'),
                                               (0.06, -0.099, 's'), (0.082, -0.09, 'c')], 0.004)]
-    D.append(('body_wzN__icing', ftube(gpth, 0.0078)))   # (the trigger guard: a rope of icing)
+    D.append(('body_wzN__icing', ftube(gpth, 0.0082)))   # (the trigger guard: a rope of icing)
     D.append(('guard_wzA__ginger', slab(HG1)))
     D.append(('guard_wzA__ginger', slab(HG2)))
     D.append(('guard_wzA__ginger', slab(GAS)))
-    D.append(('barrel_wzA__ginger', fcone((0, BY, -0.668), (0, BY, -0.53), BR, BR)))
-    D.append(('barrel_wzA__ginger', frcyl((0, BY, -0.72), (0, BY, -0.652), BRK, 0.01)))
     D.append(('stock_wzA__ginger', fcone((0, 0.03, 0.212), (0, 0.03, 0.3), 0.025, 0.025)))
     D.append(('stock_wzA__ginger', slab(STK)))
-    # the bore (dark chocolate) carved from the brake, the bite carved from the stock; THE DOUGH: one moulded skin
-    bore = [('barrel_wzB__choc', frcyl((0, BY, -0.75), (0, BY, -0.69), 0.0115, 0.0))]
-    mould(g, [(0, 0.0045, D), (0.002, 0.0, bore, 'carve'), (0.0025, 0.0, [('stock_wzA__ginger', BITEF)], 'carve')], h=0.0012,
-          tris=7600, name='ar_dough')
-    DOUGH = carve(U(*[fd for _, fd in D], k=0.0045), BITEF, 0.0025)
+    MZ, MY = 0.398, 0.0095                           # the gingerbread man filling the stock's sides
+    xface = STK[1] + STK[3]
+    D.append(('stock_wzA__ginger', fman(MZ, MY, xface)))
+    g.man = (MZ, MY, xface)
+    mould(g, [(0, 0.004, D), (0.0022, 0.0, [('stock_wzA__ginger', BITEF)], 'carve')], h=0.0014, tris=3640, name='ar_dough')
+    DOUGH = carve(U(*[fd for _, fd in D], k=0.004), BITEF, 0.0022)
     if os.environ.get('XMAS_DOUGH_ONLY'): return g    # (a debug hook: the dough skin alone, not finished)
 
-    # ---- THE ICING
-    def line(piece, pts, rt, seed, blobs='ends'):
-        """a piped line: the tube, and a blob where it starts and stops (or, round a closed loop, where it began)"""
-        I.append((piece, piped(pts, rt, seed=seed, wob=0.09)))
-        ends = [pts[0], pts[-1]] if blobs == 'ends' else ([pts[int(len(pts) * 0.37)]] if blobs == 'one' else [])
-        for e in ends: I.append((piece, fball(e, rt * 1.32)))
-    sd = 0
-    # piping along the edges of the big panels (both sides); thinner on the grip and the magazine; the bite breaks it
-    for spec, piece, keep_, rt in ((REC, 'body_wzN__icing', lambda q: q[2] > -0.184, RT), (GRP, 'body_wzN__icing', lambda q: q[1] < -0.06, 0.0034),
-                                   (HG1, 'guard_wzN__icing', lambda q: q[2] < -0.207, RT), (STK, 'stock_wzN__icing', clear_bite, 0.0044)):
-        corners, hx, r, bu = spec
-        for side in (-1, 1):
-            pth = edge_path(corners, hx, r, rt, side=side)
-            sd += 1
-            if keep_ is None:
-                line(piece, pth, rt, sd, blobs='one')
-            else:
-                for run in runs(pth, keep_): line(piece, run, rt, sd)
-    # FLOODED icing over the dust cover's top and along the stock's top, running down the sides in uneven drips
+    # ---- THE ICING, a few bold strokes
+    FL = 0.0042   # (an icing coat stands this far off the dough: past gun_zfix's 0.02 studs, so its hidden twin is no pair)
     def drips(base, spec_l, spec_r):
         def f(p):
             y = base(p[:, 2]).copy()
             for side, spec in ((-1, spec_l), (1, spec_r)):
                 on = (p[:, 0] < 0) if side < 0 else (p[:, 0] >= 0)
-                for zc, depth, w in spec:
+                for zc, depth, w, *_ in spec:
                     y = np.where(on, y - depth * np.exp(-((p[:, 2] - zc) / w) ** 2), y)
             return y - p[:, 1]
         return f
     cov_corners, cov_hx, cov_r, _ = COV
-    COV_L = [(-0.098, 0.008, 0.0058), (-0.04, 0.0145, 0.0052), (0.034, 0.006, 0.006), (0.098, 0.016, 0.0055), (0.176, 0.009, 0.0062)]
-    COV_R = [(-0.07, 0.012, 0.0056), (0.0, 0.007, 0.006), (0.07, 0.0155, 0.0054), (0.15, 0.0085, 0.0058), (0.214, 0.012, 0.0052)]
-    cov_line = drips(lambda z: np.full_like(z, 0.0842), COV_L, COV_R)
-    FL = 0.0042   # (an icing coat stands this far off the dough: past gun_zfix's 0.02 studs, so its hidden twin is no pair)
-    cov_coat = clip(fslab(body_poly(cov_corners), cov_hx + FL, cov_r + FL, grow=FL), cov_line)
+    COV_L = [(-0.052, 0.022, 0.0105, 0.021), (0.136, 0.018, 0.0095, 0.01)]    # (z, depth on the cover, width, run on below)
+    COV_R = [(0.05, 0.02, 0.01, 0.014)]
+    edge = lambda z: 0.0836 + 0.0022 * np.sin(np.asarray(z) * 41 + 0.6) + 0.0012 * np.sin(np.asarray(z) * 97 + 2.0)
+    cov_coat = clip(fslab(body_poly(cov_corners), cov_hx + FL, cov_r + FL, grow=FL), drips(edge, COV_L, COV_R))
     crown = clip(fcone((0, 0.0828, -0.118), (0, 0.0828, 0.246), 0.0162, 0.0162), lambda p: 0.086 - p[:, 1])
-    I.append(('body_wzN__icing', U(cov_coat, crown, k=0.006)))
-    def drip_ends(line_base, spec_l, spec_r, xs, piece, r_=0.0043):
-        for side, spec in ((-1, spec_l), (1, spec_r)):
-            for zc, depth, w in spec:
-                y = float(line_base(np.array([zc]))[0]) - depth + 0.0016
-                I.append((piece, fball((side * (xs - 0.0012), y, zc), r_)))
-    drip_ends(lambda z: np.full_like(z, 0.0842), COV_L, COV_R, cov_hx + FL, 'body_wzN__icing')
-    stk_top = lambda z: 0.0745 + (z - 0.284) / 0.178 * 0.008
-    stk_line = drips(stk_top, [(0.306, 0.009, 0.0058), (0.352, 0.015, 0.0055), (0.405, 0.0075, 0.006)],
-                     [(0.322, 0.013, 0.0056), (0.378, 0.008, 0.006), (0.418, 0.016, 0.0052)])
-    stk_flood = clip(fslab(body_poly(STK[0]), STK[1] + STK[3] + FL, STK[2] + FL, grow=FL), stk_line)
-    I.append(('stock_wzN__icing', carve(stk_flood, BITEF, 0.002)))
-    drip_ends(stk_top, [(0.306, 0.009, 0.0058), (0.352, 0.015, 0.0055), (0.405, 0.0075, 0.006)],
-              [(0.322, 0.013, 0.0056), (0.378, 0.008, 0.006), (0.418, 0.016, 0.0052)], STK[1] + STK[3] + FL, 'stock_wzN__icing')
-    # glue beads along the joins
-    rh = REC[1] + 0.0016
-    line('body_wzN__icing', bead_loop(-rh, rh, -0.0332, 0.0598, 0.011, -0.1912), 0.0036, 80, blobs='one')
-    gz0, gz1 = _span(raked(0.0961, -0.1014, 0.24, 0.066, -0.3, taper=0.005), -0.0455)
-    line('body_wzN__icing', bead_loop(-(GRP[1] + 0.0036), GRP[1] + 0.0036, gz0 - 0.0016, gz1 + 0.0016, 0.011, -0.0455, plane='xz'), 0.0034, 81, blobs='one')
-    line('guard_wzN__icing', bead_loop(-0.0256, 0.0256, -0.0076, 0.0696, 0.008, -0.4962), 0.0034, 82, blobs='one')
-    for z, R_ in ((0.2275, 0.0257), (0.2795, 0.0257)):
-        I.append(('stock_wzN__icing', ftorus((0, 0.03, z), (0, 0, 1), R_, 0.0036)))
-    for z, R_ in ((-0.5515, BR + 0.0012), (-0.6505, BR + 0.0016)):
-        I.append(('barrel_wzN__icing', ftorus((0, BY, z), (0, 0, 1), R_, 0.0034)))
-    # a piped bead border down the handguard's top (beads a little different, as piped)
-    z = -0.442
-    while z < -0.218:
-        I.append(('guard_wzN__icing', fball((0, 0.0745, z + rng.uniform(-0.0008, 0.0008)), rng.uniform(0.0047, 0.0056))))
-        z += rng.uniform(0.0128, 0.0146)
-    # two icing bands round the brake
-    for z in (-0.706, -0.668):
-        I.append(('barrel_wzN__icing', ftorus((0, BY, z), (0, 0, 1), BRK + 0.0008, RT)))
-    # the stock: a wandering wave along its upper half, a column of dots by the butt (both sides); the receiver's wave
+    coat = U(cov_coat, crown, k=0.006)
+    spread = Fd(lambda p: coat(p) - 0.0013 * (0.6 * np.sin(p[:, 2] * 52 + 2.2 * np.sin(p[:, 0] * 70 + 0.4))
+                                              + 0.4 * np.sin(p[:, 2] * 21 + 1.3)), coat.lo - 0.002, coat.hi + 0.002)
+    I.append(('body_wzN__icing', spread))
+    for side, spec in ((-1, COV_L), (1, COV_R)):
+        for zc, depth, w, run in spec:
+            y0 = float(edge(zc)) - depth
+            xc, xm, xr = side * (cov_hx + FL - 0.0008), side * 0.0335, side * (REC[1] + REC[3] + 0.0018)
+            pts = [(xc, y0 + 0.007, zc), (xc, 0.0628, zc + 0.0006), (xm, 0.0566, zc + 0.0012), (xr, 0.0505, zc + 0.0018),
+                   (xr, 0.049 - run, zc + 0.0024)]
+            I.append(('body_wzN__icing', ftube(pts, [0.0058, 0.0047, 0.0043, 0.0041, 0.0045])))
+            I.append(('body_wzN__icing', fball((xr + side * 0.0006, 0.049 - run - 0.0014, zc + 0.0024), 0.0074)))
+    # a scalloped eave piped along the receiver's flank, both sides: three swags, a blob at each cusp
     for side in (-1, 1):
-        xs = side * (STK[1] + STK[3] + 0.0004)
-        line('stock_wzN__icing', wave_path(0.306, 0.432, 0.044, 0.0098, 2.4, xs, n=60, seed=1.3 + side), 0.0038, 40 + side)
-        for y, r_ in ((-0.064, 0.0054), (-0.094, 0.0049), (-0.124, 0.0052)):
-            I.append(('stock_wzN__icing', fball((xs, y, 0.437 + rng.uniform(-0.0015, 0.0015)), r_)))
-        line('body_wzN__icing', wave_path(-0.168, 0.19, 0.029, 0.0066, 4.4, side * (REC[1] + REC[3] + 0.0004), n=90,
-                                          seed=0.6 if side < 0 else 2.2), 0.0037, 70 + side)
-    # ---- gumdrops (squat, sugared), each set in a dab of icing
-    def drop_on(piece_g, piece_i, c, n, rb=0.0168, h=0.0158, ring=True):
+        xs = side * (REC[1] + REC[3] + 0.0004)
+        cusps = [-0.168, -0.052, 0.07, 0.19] if side < 0 else [-0.168, -0.06, 0.05, 0.19]
+        pts = []
+        for a, b_ in zip(cusps, cusps[1:]):
+            dep = 0.016 + 0.05 * (b_ - a)
+            for i in range(30):
+                t = i / 30.0
+                pts.append((xs, 0.049 - dep * abs(math.sin(math.pi * t)) ** 0.75, a + (b_ - a) * t))
+        pts.append((xs, 0.049, cusps[-1]))
+        I.append(('body_wzN__icing', bold_line(pts, 0.0054, seed=80 + side)[0]))
+        for k, zc in enumerate(cusps):
+            I.append(('body_wzN__icing', fball((xs, 0.049, zc), 0.0068 if k in (0, len(cusps) - 1) else 0.0058)))
+    # one bold wave along the handguard, under its gumdrops (both sides)
+    # the grip's foot dipped in icing
+    gpoly = body_poly(GRP[0])
+    def gripcut(p):
+        return p[:, 1] - (-0.193 + 0.003 * np.sin(p[:, 2] * 160 + np.where(p[:, 0] < 0, 0.0, 1.7)))
+    I.append(('body_wzN__icing', clip(fslab(gpoly, GRP[1] + GRP[3] + FL, GRP[2] + FL, grow=0.0058), gripcut)))
+    # the gingerbread man's icing: two eyes, a smile, three buttons (both sides)
+    for side in (-1, 1):
+        xm = side * (xface + 0.005 + 0.0003)
+        for dz in (-0.0072, 0.0072):
+            I.append(('stock_wzN__icing', fball((xm, MY + 0.045, MZ + dz), 0.0034)))
+        smile = [(xm, MY + 0.034 - 0.0045 * math.sin(math.pi * t), MZ - 0.0078 + 0.0156 * t) for t in np.linspace(0, 1, 9)]
+        I.append(('stock_wzN__icing', ftube(smile, 0.0023)))
+        for dy, r_ in ((0.006, 0.0044), (-0.017, 0.0047), (-0.04, 0.0042)):
+            I.append(('stock_wzN__icing', fball((xm, MY + dy, MZ), r_)))
+        # icing cuffs across his wrists and ankles (a short zigzag each)
+        for (za, ya), (zb, yb) in (((MZ - 0.04, MY + 0.022), (MZ, MY + 0.004)), ((MZ + 0.035, MY - 0.012), (MZ, MY + 0.004)),
+                                   ((MZ - 0.024, MY - 0.098), (MZ - 0.011, MY - 0.05)), ((MZ + 0.025, MY - 0.097), (MZ + 0.011, MY - 0.05))):
+            dz, dy = zb - za, yb - ya; Ln = math.hypot(dz, dy); dz, dy = dz / Ln, dy / Ln
+            cz, cy = za + dz * 0.0095, ya + dy * 0.0095
+            zig = [(xm, cy + dz * w + dy * (0.0028 if k % 2 else -0.0028), cz - dy * w + dz * (0.0028 if k % 2 else -0.0028))
+                   for k, w in enumerate((-0.0125, -0.0042, 0.0042, 0.0125))]
+            I.append(('stock_wzN__icing', ftube(zig, 0.0025)))
+    # ---- big gumdrops, each set in a dab of icing: two a side on the handguard, two on the top (on the icing: no dab)
+    def drop_on(piece_g, piece_i, c, n, rb, h, ring=True):
         gm, rg = gumdrop(c, n, rb, h)
         G.append((piece_g, gm))
         if ring: I.append((piece_i, rg))
     for side in (-1, 1):
         xg = side * (HG1[1] + HG1[3])
-        for z, rb in ((-0.447, 0.0172), (-0.37, 0.0162)):
-            drop_on('guard_wzN__gum', 'guard_wzN__icing', (xg, -0.004 + 0.0015 * side, z), (side, 0, 0), rb=rb, h=rb * 0.95)
-        drop_on('body_wzN__gum', 'body_wzN__icing', (side * (REC[1] + REC[3]), -0.008, 0.098 if side < 0 else -0.075), (side, 0, 0), rb=0.0166)
-        drop_on('stock_wzN__gum', 'stock_wzN__icing', (side * (STK[1] + STK[3]), -0.014, 0.388), (side, 0, 0), rb=0.0174, h=0.0164)
-    for z, rb in ((-0.064, 0.0128), (0.024, 0.014), (0.118, 0.0133)):
-        yy = 0.0828 + math.sqrt(max(0.0162 ** 2, 0.0)) - 0.0012
-        drop_on('body_wzN__gum', 'body_wzN__icing', (0, yy, z), (0, 1, 0), rb=rb, h=rb * 0.9, ring=False)
-    BUDGET = {'body_wzN__icing': 7000, 'guard_wzN__icing': 3800, 'stock_wzN__icing': 4400, 'barrel_wzN__icing': 900,
-              'body_wzN__gum': 800, 'guard_wzN__gum': 600, 'stock_wzN__gum': 320}
+        for z, y, rb in ((-0.462, 0.009, 0.0205), (-0.352, -0.014, 0.0168)):
+            drop_on('guard_wzN__gum', 'guard_wzN__icing', (xg, y, z), (side, 0, 0), rb, rb * 0.95)
+    for z, rb in ((-0.045, 0.0152), (0.105, 0.0146)):
+        drop_on('body_wzN__gum', 'body_wzN__icing', (0, 0.0978, z), (0, 1, 0), rb, rb * 0.86, ring=False)
+    BUDGET = {'body_wzN__icing': 1440, 'guard_wzN__icing': 420, 'stock_wzN__icing': 620, 'body_wzN__gum': 240, 'guard_wzN__gum': 420}
     for piece in BUDGET:
         parts = [fd for pc, fd in I + G if pc == piece]
-        fld = U(*parts, k=0.0012)
+        fld = U(*parts, k=0.0014)
         if piece.endswith('icing'): fld = footed(fld, DOUGH)
-        mould(g, [(0, 0, [(piece, fld)])], h=0.001 if piece.endswith('icing') else 0.0008, tris=BUDGET[piece],
+        mould(g, [(0, 0, [(piece, fld)])], h=0.0012 if piece.endswith('icing') else 0.001, tris=BUDGET[piece],
               name='ar_' + piece.split('__')[0] + '_' + piece.split('__')[1])
-    # ---- the magazine (node mag: it drops from (0, -0.05, -0.105)): its own cookie, piped, its foot dipped in icing
+    # ---- the magazine (node mag: it drops from (0, -0.05, -0.105)): its own cookie, its foot dipped in icing
     MAG = ([(-0.165, -0.028, 0), (-0.172, -0.165, 's'), (-0.235, -0.298, 0.012), (-0.115, -0.31, 0.012), (-0.055, -0.165, 's'),
             (-0.045, -0.028, 0)], 0.028, 0.0095, 0.002)
     mpoly = body_poly(MAG[0], step=0.01)
     dough = fslab(mpoly, MAG[1], MAG[2], bulge=MAG[3])
-
-    def drip_y(z, x):
-        yb = -0.298 + (z + 0.235) / 0.12 * (-0.012)          # the foot's slope
-        dz = [(-0.214, 0.011), (-0.176, 0.006), (-0.142, 0.013)] if x < 0 else [(-0.2, 0.008), (-0.158, 0.012), (-0.128, 0.005)]
-        y = yb + 0.027
-        for zc, a in dz: y = y - a * np.exp(-((z - zc) / 0.0075) ** 2)
-        return y
     def dipcut(p):
-        y = np.where(p[:, 0] < 0, drip_y(p[:, 2], -1), drip_y(p[:, 2], 1))
-        return p[:, 1] - y
+        yb = -0.298 + (p[:, 2] + 0.235) / 0.12 * (-0.012) + 0.03
+        return p[:, 1] - (yb + 0.003 * np.sin(p[:, 2] * 140 + np.where(p[:, 0] < 0, 0.6, 2.4)))
     coat = clip(fslab(mpoly, MAG[1] + 0.0042, MAG[2] + 0.0042, grow=0.0042), dipcut)
-    MI = []
-    for side in (-1, 1):
-        pth = edge_path(MAG[0], MAG[1], MAG[2], 0.0034, side=side)
-        for run in runs(pth, lambda q: drip_y(q[2], q[0]) + 0.006 < q[1] < -0.066):
-            MI.append(('mag_wzN__icing', piped(run, 0.0034, seed=60 + side, wob=0.09)))
-            MI.append(('mag_wzN__icing', fball(run[0], 0.0044)))
-    mould(g, [(0, 0, [('mag_wzA__ginger', dough)])], h=0.0011, tris=1800, name='ar_mag_dough')
-    mould(g, [(0, 0, [('mag_wzN__icing', footed(U(coat, *[fd for _, fd in MI], k=0.0012), dough))])], h=0.001, tris=2400,
-          name='ar_mag_icing')
+    mould(g, [(0, 0, [('mag_wzA__ginger', dough)])], h=0.0014, tris=600, name='ar_mag_dough')
+    mould(g, [(0, 0, [('mag_wzN__icing', footed(coat, dough))])], h=0.0012, tris=460, name='ar_mag_icing')
     # ---- the charging knob on the right (node charge): a dough knob, an icing dot on its end
     mould(g, [(0, 0, [('charge_wzA__ginger', fbox((0.024, 0.026, 0.118), (0.056, 0.05, 0.162), 0.0085))]),
-              (0.0012, 0, [('charge_wzN__icing', fball((0.0565, 0.038, 0.14), 0.0055))])], h=0.0008, tris=700, name='ar_ginger_charge')
-    # ---- the sights (the live rifle's sight line): a ring of red hard candy on a gingerbread stem at the back, the
-    # gingerbread hooded post with an icing dot at the front; the chocolate trigger
-    SG.rifle_rear(g, 'sight_wzN__candy', 0.234, SY, 0.098, w=0.037, stem_z=(0.2288, 0.2392), stem_piece='sight_wzN__ginger', sides=16)
+              (0.0012, 0, [('charge_wzN__icing', fball((0.0565, 0.038, 0.14), 0.0055))])], h=0.001, tris=320, name='ar_ginger_charge')
+    # ---- a plain dark barrel and brake (chocolate-dark, a bore), out of the gas block
+    g.put('barrel_wzB__choc', soft(cyl(0.024, (0, BY, -0.665), (0, BY, -0.53), sides=16), 0.002))
+    brk = carve(frcyl((0, BY, -0.72), (0, BY, -0.652), 0.031, 0.006), frcyl((0, BY, -0.74), (0, BY, -0.69), 0.0115, 0.0), 0.002)
+    mould(g, [(0, 0, [('barrel_wzB__choc', brk)])], h=0.0012, tris=380, name='ar_brake')
+    dip = clip(carve(frcyl((0, BY, -0.7242), (0, BY, -0.652), 0.0352, 0.009), frcyl((0, BY, -0.75), (0, BY, -0.69), 0.0115, 0.0), 0.002),
+               lambda p: (p[:, 2] + 0.7) - 0.004 * np.sin(np.arctan2(p[:, 1] - BY, p[:, 0]) * 3 + 0.7))
+    mould(g, [(0, 0, [('barrel_wzN__icing', dip)])], h=0.0011, tris=380, name='ar_brake_icing')
+    # ---- the sights (the live rifle's sight line): a small ring of red hard candy on a gingerbread stem at the back,
+    # the gingerbread hooded post with an icing dot at the front; a gingerbread trigger
+    SG.rifle_rear(g, 'sight_wzN__candy', 0.234, SY, 0.098, w=0.026, stem_z=(0.2288, 0.2392), stem_piece='sight_wzN__ginger', sides=24)
     SG.rifle_front(g, 'sight_wzN__ginger', -0.515, SY, 0.066, w=0.032, dot_piece='dot_wzN__icing')
     g.put('body_wzN__ginger', curve_slab(outline([(0.026, -0.03, 'c'), (0.043, -0.03, 'c'), (0.041, -0.06, 's'), (0.037, -0.084, 0.006),
-                                                (0.027, -0.072, 0.004), (0.03, -0.055, 's')]), 0.012, 0.0025, res=2))
+                                                  (0.027, -0.072, 0.004), (0.03, -0.055, 's')]), 0.012, 0.0025, res=2))
     return g.done()
 
 
@@ -1220,24 +1246,33 @@ def fblade(a, b, wa, wb, n, thick):
     return Fd(f, np.minimum(a, b) - e, np.maximum(a, b) + e)
 
 
-GARLAND_Z = (0.072, -0.186)    # where the SMG's garland runs (its back end, its front end)
+GARLAND_Z = (0.07, -0.17)    # where the SMG's garland runs (its back end, its front end)
+
+
+def bough_r(z):
+    """the bough's radius at z: thick at its cut back end, tapering to its tip at the front, both ends rounded off"""
+    z0, z1 = GARLAND_Z
+    u = (z0 - z) / (z0 - z1)
+    end = min(1.0, (z0 - z) / 0.012) * min(1.0, (z - z1) / 0.008 + 0.35)
+    return (0.0092 - 0.0036 * u) * (0.55 + 0.45 * max(0.0, end))
 
 
 def garland_path(z):
-    """the garland's bough laid LOW along the receiver's upper left flank (on the side the player sees, clear of the
-       sights), at z, laid by hand (a slow wander), stepping down onto the handguard ahead of the receiver"""
+    """the garland's bough laid LOW along the receiver's upper left flank (the side the player sees, well under the aim
+       line), at z, laid by hand (a slow wander), its inner side sunk a little in the flank"""
     t = 0.0 if z > -0.164 else min(1.0, (-0.164 - z) / 0.018)
-    x = -0.0292 + 0.0010 * math.sin(60 * z) + 0.0062 * t
-    y = 0.0335 + 0.0009 * math.sin(45 * z + 1.0) - 0.0058 * t
+    x = -(0.0232 + bough_r(z)) + 0.0007 * math.sin(60 * z) + 0.004 * t
+    y = 0.019 + 0.0026 * math.sin(22 * z + 1.0) - 0.004 * t
     return np.array([x, y, z])
 
 
 # THE GARLAND'S SPRIGS: (where on the bough (0 back .. 1 front), length, which way round the bough it reaches (degrees:
-# 0 out to the left, 90 straight up, negative down the left flank), how far it leans forward off the bough (degrees)).
-# Different lengths and turns, the two ends short so the garland tapers; the flank sprig carries the bauble
-SPRIGS = [(0.02, 0.044, 34, 44), (0.18, 0.066, -8, 40), (0.34, 0.056, 46, 36), (0.49, 0.076, -46, 50),
-          (0.63, 0.062, 28, 40), (0.8, 0.068, -12, 44), (0.98, 0.046, 40, 30)]
-BAUBLE_SPRIG = 3
+# 0 out to the left, negative down the left flank), how far it leans out of the bough's line (degrees)). Three flat fir
+# sprays draping forward and down the flank, a little out to the left; the middle one carries the bauble; the lashings
+# (z -0.054, -0.1625) bind the middle and front sprigs' feet
+SPRIGS = [(0.0, 0.08, 12, 20), (0.5, 0.1, -58, 30), (0.955, 0.07, -20, 22)]
+BAUBLE_SPRIG = 1
+SPRAY_N = np.array([-1.0, 0.3, 0.0]) / math.hypot(1.0, 0.3)   # the way a spray's flat face looks: out left, a touch up
 
 
 def _frame(T):
@@ -1248,17 +1283,17 @@ def _frame(T):
 
 
 def sprig_stem(i):
-    """the stem of sprig i: [(x, y, z)] from its foot on the bough to its tip, bowing a little"""
+    """the stem of sprig i: [(x, y, z)] from its foot on the bough to its tip, sagging a little"""
     z0, z1 = GARLAND_Z
     f, L, th, lean = SPRIGS[i]
     z = z0 + (z1 - z0) * f
     c = garland_path(z)
-    T = garland_path(z - 0.002) - garland_path(z + 0.002); T /= np.linalg.norm(T)
+    T = np.array([0.0, 0.0, -1.0])
     Sx, Uy = _frame(T)
     a, l_ = math.radians(th), math.radians(lean)
     rd = Sx * math.cos(a) + Uy * math.sin(a)
     d = T * math.cos(l_) + rd * math.sin(l_)
-    return [c + d * L * t + np.array([0, 0.004, 0]) * math.sin(math.pi * t) * (1 if th > -10 else -0.5) for t in np.linspace(0, 1, 7)]
+    return [c + d * L * t - np.array([0, 0.003, 0]) * math.sin(math.pi * t) for t in np.linspace(0, 1, 7)]
 
 
 def _needle(c, nd, ln, along, wa=0.0072, wb=0.0024, thick=0.0038):
@@ -1268,66 +1303,68 @@ def _needle(c, nd, ln, along, wa=0.0072, wb=0.0024, thick=0.0038):
     return fblade(c, c + nd * ln, wa, wb, flat, thick)
 
 
+def _spray_axes(d):
+    """a spray's row direction W (square to its stem d, in the spray's face, the upper side) and its face normal"""
+    W = np.cross(SPRAY_N, d); W /= np.linalg.norm(W)
+    if W[1] < 0: W = -W
+    Nn = np.cross(d, W); Nn /= np.linalg.norm(Nn)
+    if Nn @ SPRAY_N < 0: Nn = -Nn
+    return W, Nn
+
+
 def garland_field(seed=5):
-    """THE PINE GARLAND laid along the SMG's top left edge, as a cut branch: a bark bough with seven sprigs of different
-       lengths reaching out left, up and one down the flank, leaning forward. Every sprig carries BROAD FLAT needles in
-       four rows round its stem, leaning toward its tip and shortening toward it, a tuft at the tip; short needles cover
-       the bough between the sprigs (no bare rod shows), and it ends at its last sprigs. returns (needles [(piece,
-       field)], bark [(piece, field)])"""
+    """THE PINE GARLAND laid low along the SMG's upper left flank, as a cut branch: a thick bark bough tapering to its
+       tip, three FLAT FIR SPRAYS draping forward and down the flank (two rows of broad flat needles, one each side of
+       the stem in the spray's plane, alternating, the upper row shorter so the spray hangs; a tuft at the tip), a short
+       tuft over the bough's cut back end. returns (needles [(piece, field)], bark [(piece, field)])"""
     rng = np.random.RandomState(seed)
     z0, z1 = GARLAND_Z
-    zs = np.linspace(z0, z1, 36)
+    zs = np.linspace(z0, z1, 40)
     P_ = np.array([garland_path(z) for z in zs])
-    bark = [('sprig_wzN__barkd', ftube(P_, np.linspace(0.0056, 0.0044, len(P_))))]
+    bark = [('sprig_wzN__barkd', ftube(P_, np.array([bough_r(z) for z in zs])))]
     needles = []
     for i in range(len(SPRIGS)):
         st = np.array(sprig_stem(i))
         L = SPRIGS[i][1]
-        bark.append(('sprig_wzN__barkd', ftube(st, np.linspace(0.0042, 0.0026, len(st)))))
-        n_st = max(4, int(L / 0.011))
+        bark.append(('sprig_wzN__barkd', ftube(st, np.linspace(0.0052, 0.0028, len(st)))))
+        n_st = max(6, int(L / 0.0068))
         for k in range(n_st):
-            t = 0.12 + 0.82 * k / (n_st - 1)
+            t = 0.16 + 0.76 * k / (n_st - 1)
             j = min(int(t * 6), 5)
             c = st[j] + (st[j + 1] - st[j]) * (t * 6 - j)
             d = st[j + 1] - st[j]; d /= np.linalg.norm(d)
-            Sx, Uy = _frame(d)
-            ln = (0.031 - 0.016 * t) * rng.uniform(0.92, 1.08)
-            for q in range(4):
-                a = math.radians(45 + 90 * q + (20 if k % 2 else -20))
-                rd = Sx * math.cos(a) + Uy * math.sin(a)
-                nd = rd * 0.72 + d * 0.7; nd /= np.linalg.norm(nd)
-                needles.append(('sprig_wzN__needle', _needle(c, nd, ln, d)))
+            W, Nn = _spray_axes(d)
+            ln0 = 0.045 - 0.021 * t
+            for s_, sc in ((1, 0.78), (-1, 1.0)):
+                cc = c + d * (0.0034 if (k % 2) == (s_ > 0) else 0.0)
+                nd = W * s_ * 0.8 + d * 0.56 + Nn * 0.16; nd /= np.linalg.norm(nd)
+                needles.append(('sprig_wzN__needle', _needle(cc, nd, ln0 * sc * rng.uniform(0.9, 1.1), d,
+                                                             wa=0.0036, wb=0.0016, thick=0.0032)))
         d = st[-1] - st[-2]; d /= np.linalg.norm(d)
-        Sx, Uy = _frame(d)
-        for q in range(3):
-            a = math.radians(120 * q + 30 * i)
-            nd = d * 0.88 + (Sx * math.cos(a) + Uy * math.sin(a)) * 0.4; nd /= np.linalg.norm(nd)
-            needles.append(('sprig_wzN__needle', _needle(st[-1], nd, 0.016, d, wa=0.006)))
-    # short needles all along the bough, so it reads as a leafy branch, not a rod
-    zz = z0 - 0.004
-    while zz > z1 + 0.004:
-        c = garland_path(zz)
-        T = np.array([0.0, 0.0, -1.0])
-        for th in (-55, -5, 45):
-            a = math.radians(th + rng.uniform(-12, 12))
-            rd = np.array([-math.cos(a), math.sin(a), 0.0])
-            nd = rd * 0.75 + T * 0.66; nd /= np.linalg.norm(nd)
-            needles.append(('sprig_wzN__needle', _needle(c, nd, 0.019 * rng.uniform(0.9, 1.1), T, wa=0.0064)))
-        zz -= 0.0125 * rng.uniform(0.85, 1.15)
+        W, Nn = _spray_axes(d)
+        for a_, ln in ((-0.45, 0.018), (0.0, 0.023), (0.45, 0.019)):
+            nd = d + W * a_ + Nn * 0.1; nd /= np.linalg.norm(nd)
+            needles.append(('sprig_wzN__needle', _needle(st[-1], nd, ln, d, wa=0.0038, wb=0.0017, thick=0.0034)))
+    c = garland_path(z0 - 0.004); d = np.array([0.0, -0.25, 1.0]); d /= np.linalg.norm(d)
+    W, Nn = _spray_axes(d)
+    for a_, ln in ((-0.55, 0.017), (0.05, 0.021), (0.6, 0.016)):
+        nd = d + W * a_ + Nn * 0.12; nd /= np.linalg.norm(nd)
+        needles.append(('sprig_wzN__needle', _needle(c, nd, ln, d, wa=0.0038, wb=0.0017, thick=0.0034)))
     return needles, bark
 
 
-def twine(z, r=0.0042):
-    """a twine lashing round the SMG's receiver at z, over the garland's bough: it ties the garland on. Its loop runs
-       round the whole receiver where nothing hangs under it, with a knot under the bough on the left. returns [field]"""
-    b = garland_path(z)
-    sec = [(-0.0318, -0.036, 's'), (-0.0304, 0.012, 's'), (b[0] - 0.0098, b[1] - 0.002, 's'), (b[0] - 0.003, b[1] + 0.0095, 's'),
-           (-0.0262, 0.044, 's'), (-0.0176, 0.0505, 's'), (0.0, 0.0505, 's'), (0.0176, 0.0505, 's'), (0.0272, 0.041, 's'),
-           (0.0318, -0.036, 's'), (0.0, -0.0386, 's')]
+def twine(z, r=0.0058):
+    """a twine lashing round the SMG's receiver at z, over the garland's bough (and the sprig's foot there): it ties the
+       garland on. Its loop runs round the whole receiver where nothing hangs under it, a knot on the bough's outside.
+       returns [field]"""
+    b = garland_path(z); rb = bough_r(z)
+    sec = [(-0.0318, -0.036, 's'), (-0.0302, b[1] - rb - 0.0064, 's'), (b[0] - rb - 0.0042, b[1] - 0.001, 's'),
+           (b[0] + 0.0008, b[1] + rb + 0.0046, 's'), (-0.0262, 0.044, 's'), (-0.0176, 0.0505, 's'), (0.0, 0.0505, 's'),
+           (0.0176, 0.0505, 's'), (0.0272, 0.041, 's'), (0.0318, -0.036, 's'), (0.0, -0.0386, 's')]
     loop = AK.outline(sec, 0.003)
     pts = [(x, y, z) for x, y in loop] + [(loop[0][0], loop[0][1], z)]
-    k = np.array([-0.0335, 0.019, z])
-    return [ftube(pts, r), fellip(k, (0.0058, 0.0068, 0.0062)), fellip(k + np.array([-0.003, -0.008, 0.002]), (0.004, 0.006, 0.004))]
+    k = np.array([b[0] - rb - 0.0052, b[1] - 0.0058, z])
+    return [ftube(pts, r), fellip(k, (0.0072, 0.0082, 0.0078)), fellip(k + np.array([-0.002, -0.0095, 0.002]), (0.005, 0.0072, 0.005))]
 
 
 def wedge(profile, w, wtop, z0, z1, bev, y0=None, y1=None, cutters=()):
@@ -1369,32 +1406,34 @@ def smg_evergreen():
     base = gun_set.BUILD['smg']()
     g = XGun('w_smg@smg_evergreen')
     g.spots = dict(base.spots)
-    for k_, v_ in (('pine', PINE), ('bark', BARK), ('barkd', BARKD), ('needle', NEEDLE), ('gold', GOLD), ('red', RED),
-                   ('black', BLACKG)):
+    for k_, v_ in (('pine', PINE), ('pinedk', PINEDK), ('bark', BARK), ('barkd', BARKD), ('needle', NEEDLE), ('gold', GOLD),
+                   ('red', RED), ('black', BLACKG), ('twine', TWINE)):
         g.slot(k_, v_)
-    g.tex = {'pine': 'paint', 'bark': 'wood', 'barkd': 'bark', 'needle': 'needle', 'gold': 'gold', 'red': 'plain'}
+    g.tex = {'pine': 'paint', 'pinedk': 'paint', 'bark': 'wood', 'barkd': 'bark', 'needle': 'needle', 'gold': 'gold', 'red': 'plain',
+             'twine': 'twine'}
+    g.shell = {'body_wzB__pine', 'stock_wzA__bark', 'fore_wzA__pine'}   # (route S: the three big masses only)
     gunkit.use_style('C')
     SY, BY = g.spots['sight'][1], 0.01
     # the live gun in one green: its barrel, magazine, charging handle, rivets (gold) and slots as they are; its
     # receiver, cover and handguard re-cut on their own outlines (below); sights, grip pack and stock rebuilt
-    keep(g, base, {'frame': 'pine', 'deck': 'pine', 'body': 'pine', 'dark': 'pine', 'black': 'black', 'steel': 'gold'},
+    keep(g, base, {'frame': 'pine', 'deck': 'pine', 'body': 'pine', 'dark': 'pinedk', 'black': 'black', 'steel': 'gold'},
          drop=('sight', 'grip', 'stock', 'mark', 'body', 'cover', 'fore'))
     # the receiver: the live wedge, a long groove let into each side; the magazine well; the cocking tube; the cover
     grooves = [prism(outline(rrect(-0.15, 0.1, -0.0065, 0.0065, 0.006)), 0.008, x=sx * 0.0275) for sx in (-1, 1)]
     g.put('body_wzB__pine', wedge([(-0.168, -0.034, 'c'), (0.128, -0.034, 0.004), (0.128, 0.03, 0.006), (0.116, 0.041, 0.004),
                                    (-0.168, 0.041, 'c')], 0.056, 0.046, -0.168, 0.128, 0.0055, cutters=grooves))
     g.put('body_wzB__pine', soft(prism(outline(rrect(-0.158, -0.058, -0.07, -0.026, 0.008)), 0.05), 0.004))
-    g.put('body_wzB__pine', soft(cyl(0.0125, (0, 0.03, -0.304), (0, 0.03, -0.158), sides=16), 0.002))
+    g.put('body_wzB__pinedk', soft(cyl(0.0125, (0, 0.03, -0.304), (0, 0.03, -0.158), sides=16), 0.002))
     g.put('cover_wzA__pine', wedge([(-0.164, 0.035, 'c'), (0.114, 0.035, 'c'), (0.114, 0.048, 0.004), (-0.164, 0.048, 0.004)],
                                    0.04, 0.031, -0.164, 0.114, 0.003))
-    g.put('body_wzB__pine', soft(xprism(outline(rrect(-0.0135, 0.0135, BY - 0.0145, 0.044, 0.006)), -0.306, -0.293), 0.002))
+    g.put('body_wzB__pinedk', soft(xprism(outline(rrect(-0.0135, 0.0135, BY - 0.0145, 0.044, 0.006)), -0.306, -0.293), 0.002))
     SG.notch(g, 'sight_wzN__black', 0.102, SY, 0.048, 0.03, depth=0.008, nw=0.34, nd=0.0035)
     # the trigger pack, the guard, the trigger
-    g.put('grip_wzB__pine', soft(prism(outline([(-0.05, -0.026, 'c'), (0.128, -0.026, 'c'), (0.128, -0.046, 0.008), (0.106, -0.062, 0.008),
+    g.put('grip_wzB__pinedk', soft(prism(outline([(-0.05, -0.026, 'c'), (0.128, -0.026, 'c'), (0.128, -0.046, 0.008), (0.106, -0.062, 0.008),
                                                 (-0.042, -0.062, 0.008), (-0.05, -0.054, 0.005)]), 0.054), 0.005))
-    g.put('grip_wzB__pine', curve_sweep(path([(-0.042, -0.058, 'c'), (-0.046, -0.08, 0.013), (-0.03, -0.097, 0.011), (0.03, -0.097, 0.01),
+    g.put('grip_wzB__pinedk', curve_sweep(path([(-0.042, -0.058, 'c'), (-0.046, -0.08, 0.013), (-0.03, -0.097, 0.011), (0.03, -0.097, 0.01),
                                               (0.052, -0.085, 'c')], 0.004), 0.019, 0.03, 0.0045))
-    g.put('grip_wzB__pine', soft(prism(outline(rrect(-0.046, -0.028, -0.09, -0.055, 0.004)), 0.027), 0.003))
+    g.put('grip_wzB__pinedk', soft(prism(outline(rrect(-0.046, -0.028, -0.09, -0.055, 0.004)), 0.027), 0.003))
     g.put('grip_wzN__black', curve_slab(outline([(-0.004, -0.058, 'c'), (0.011, -0.058, 'c'), (0.009, -0.07, 's'), (0.005, -0.086, 0.005),
                                                  (-0.004, -0.078, 0.004), (-0.002, -0.068, 's')]), 0.011, 0.0025, res=2))
     # the handguard (node fore) moulded soft and puffy, tapering to the muzzle and toward its top, in the body's green;
@@ -1403,14 +1442,23 @@ def smg_evergreen():
     mould(g, [(0, 0, [('fore_wzA__pine', fslab(body_poly([(-0.166, 0.03, 0), (-0.166, -0.047, 0), (-0.27, -0.032, 0.012),
                                                           (-0.281, -0.039, 0.008), (-0.296, -0.035, 0.008), (-0.296, 0.019, 0.012),
                                                           (-0.287, 0.028, 0.006)]), hg, 0.0095, bulge=0.0016, ramp=0.02))])],
-          h=0.0008, tris=900, name='smg_fore')
+          h=0.001, tris=600, name='smg_fore')
     gp = raked(0.07, -0.1, 0.15, 0.058, -0.244, taper=0.005)
+    fz = lambda t: (gp[3][0] + (gp[0][0] - gp[3][0]) * t, gp[3][1] + (gp[0][1] - gp[3][1]) * t)   # (along the front edge, top down)
+    grooves = [(fz(t)[0] + 0.0042, fz(t)[1], 's') for t in (0.34, 0.6, 0.84)]
+    ridges = [(fz(t)[0] - 0.0004, fz(t)[1], 's') for t in (0.22, 0.47, 0.72)]
+    front = sorted(grooves + ridges, key=lambda q: -q[1])
     mould(g, [(0, 0, [('grip_wzA__bark', fslab(body_poly([(gp[0][0], gp[0][1], 0.014), (gp[1][0], gp[1][1], 0.014),
-                                                          (gp[2][0], gp[2][1], 0), (gp[3][0], gp[3][1], 0)]), 0.025, 0.0115,
-                                               bulge=0.0016))])], h=0.0008, tris=700, name='smg_grip')
-    mould(g, [(0, 0, [('stock_wzA__bark', fslab(body_poly([(0.112, -0.058, 0), (0.112, 0.043, 0), (0.27, 0.036, 0.018), (0.284, 0.02, 0.012),
-                                                           (0.284, -0.104, 0.014), (0.27, -0.118, 0.012), (0.236, -0.118, 0.012)]),
-                                                0.027, 0.0125, bulge=0.0022))])], h=0.0009, tris=1100, name='smg_stock')
+                                                          (gp[2][0], gp[2][1], 0), (gp[3][0], gp[3][1], 0)] + front,
+                                                         step=0.004), 0.025, 0.0115, bulge=0.0016))])],
+          h=0.001, tris=520, name='smg_grip')
+    # THE SHAPED STOCK in wood: a comb rising along its top, a sweeping underline into the grip, a window cut through it
+    stk = fslab(body_poly([(0.112, -0.058, 0), (0.112, 0.043, 0), (0.2, 0.049, 's'), (0.272, 0.041, 0.016), (0.288, 0.022, 0.012),
+                           (0.289, -0.106, 0.014), (0.274, -0.122, 0.012), (0.236, -0.12, 0.012), (0.176, -0.078, 's')], step=0.005),
+                0.027, 0.0125, bulge=0.0022)
+    window = fslab(body_poly([(0.158, 0.02, 0.014), (0.246, 0.02, 0.012), (0.246, -0.084, 0.014)]), 0.06, 0.004)
+    mould(g, [(0, 0, [('stock_wzA__bark', stk)]), (0.004, 0, [('stock_wzA__bark', window)], 'carve')], h=0.001, tris=900,
+          name='smg_stock')
     # the gold star front sight, thick and puffy, seated in a cup on a topper spike over its collar round the barrel:
     # its top point the aim point
     FZ, SR, SRI, RS = -0.33, 0.0245, 0.0102, 0.0026
@@ -1421,13 +1469,13 @@ def smg_evergreen():
     collar = U(frcyl((0, BY, FZ - 0.0146), (0, BY, FZ + 0.0146), 0.0178, 0.0032),
                fcone((0, BY + 0.012, FZ), (0, cyy - 0.012, FZ), 0.0078, 0.0052),
                frcyl((0, cyy - 0.016, FZ), (0, cyy - 0.0085, FZ), 0.0088, 0.0025), k=0.004)
-    mould(g, [(0, 0, [('sight_wzN__gold', collar)]), (0.0024, 0, [('sight_wzN__gold', star)])], h=0.0006, tris=1600, name='smg_star')
+    mould(g, [(0, 0, [('sight_wzN__gold', collar)]), (0.0024, 0, [('sight_wzN__gold', star)])], h=0.0007, tris=640, name='smg_star')
     # THE GARLAND (node sprig): the bough and the sprigs' stems in bark, the needles one skin of their own (their feet
     # sunk in the stems: no long paint seam to hold through the decimate), two twine lashings with knots
     needles, bark = garland_field()
-    mould(g, [(0, 0.0016, bark)], h=0.0007, tris=1100, name='smg_bark')
-    mould(g, [(0, 0.0022, needles)], h=0.0007, tris=5200, name='smg_needles')
-    mould(g, [(0, 0.0014, [('sprig_wzN__barkd', f_) for z_ in (-0.054, -0.1625) for f_ in twine(z_)])], h=0.0007, tris=900,
+    mould(g, [(0, 0.0016, bark)], h=0.0009, tris=420, name='smg_bark')
+    mould(g, [(0, 0.0011, needles)], h=0.0008, tris=2700, name='smg_needles')
+    mould(g, [(0, 0.0014, [('sprig_wzN__twine', f_) for z_ in (-0.054, -0.1625) for f_ in twine(z_)])], h=0.0008, tris=460,
           name='smg_twine')
     # the baubles (node bauble), not twins, each on a rigid fluted gold cap: a round one hanging by its loop from the
     # flank sprig, where first person sees it; a teardrop one under the handguard's nose, its cap's top sunk in it
@@ -1435,21 +1483,21 @@ def smg_evergreen():
         return [frcyl((x, ytop - h, z), (x, ytop, z), R, 0.0016, flutes=10, fdepth=0.0009),
                 ftorus((x, ytop - h + 0.0006, z), (0, 1, 0), R - 0.0002, 0.0016)]
     st = sprig_stem(BAUBLE_SPRIG)
-    c = st[0] + (st[-1] - st[0]) * 0.6
+    c = st[0] + (st[-1] - st[0]) * 0.8
     d = st[-1] - st[0]; d[1] = 0.0; d /= np.linalg.norm(d)
     lc = c - np.array([0, 0.0042, 0])
     ytop = lc[1] - 0.0062 + 0.0012
     r1 = 0.018
     mould(g, [(0, 0, [('bauble_wzN__red', fball((c[0], ytop - 0.0105 - r1 + 0.003, c[2]), r1))]),
               (0.0016, 0, [('bauble_wzN__gold', f_) for f_ in cap(c[0], ytop, c[2])] +
-                          [('bauble_wzN__gold', ftorus(lc, d, 0.0062, 0.0019))])], h=0.0006, tris=1000, name='smg_bauble1')
+                          [('bauble_wzN__gold', ftorus(lc, d, 0.0068, 0.002))])], h=0.0008, tris=440, name='smg_bauble1')
     z2, yb = -0.287, -0.0372
     ytop2 = yb + 0.0032
     r2 = 0.0168
     cy2 = ytop2 - 0.0115 - r2 + 0.003
     drop2 = U(fball((0, cy2, z2), r2), fcone((0, cy2, z2), (0, cy2 - 0.027, z2), r2 * 0.92, 0.0026), k=0.007)
     mould(g, [(0, 0, [('bauble_wzN__red', drop2)]), (0.0016, 0, [('bauble_wzN__gold', f_) for f_ in cap(0.0, ytop2, z2, h=0.0115)])],
-          h=0.0006, tris=1000, name='smg_bauble2')
+          h=0.0008, tris=440, name='smg_bauble2')
     return g.done()
 
 
@@ -1478,7 +1526,7 @@ def render_cards(glb_dir, out_dir, keys):
     BG = np.array([0.20, 0.21, 0.24], dtype=np.float32)
     LOOK = {'icing': (0.55, 0.0), 'gum': (0.32, 0.0), 'choc': (0.5, 0.0), 'ginger': (0.72, 0.0), 'gold': (0.36, 0.75),
             'red': (0.22, 0.0), 'pine': (0.55, 0.0), 'pinedk': (0.5, 0.15), 'bark': (0.75, 0.0), 'needle': (0.7, 0.0),
-            'black': (0.5, 0.0)}
+            'black': (0.5, 0.0), 'twine': (0.85, 0.0)}
 
     def reset(W, H):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1587,6 +1635,25 @@ def render_cards(glb_dir, out_dir, keys):
     if os.path.exists(tmp): os.remove(tmp)
 
 
+def zf_where(g, K):
+    """where gun_zfix's pairs are: each pair's faces' centres and extent in the weapon frame (metres)"""
+    import gun_zfix, zfightfix
+    P = gun_zfix._pieces(g, K)
+    old = zfightfix.MIN_AREA; zfightfix.MIN_AREA = 1e-6
+    try:
+        pieces, tris = zfightfix._tris(P, lambda m: 'all')
+        _, hits, _ = zfightfix.find(P)
+    finally:
+        zfightfix.MIN_AREA = old
+    for (pa, pb, nk), (ar, n, da, db, na, nb) in hits.items():
+        if ar < gun_zfix.HIT_AREA: continue
+        for pid, d in ((pa, da), (pb, db)):
+            cs = np.array([[c_ for c_ in (t[0] + t[1] + t[2]) / 3] for t in tris
+                           if t[5] == pid and t[3].dot(n) > 0.999 and abs(t[4] - d) < 0.003]) / K
+            if len(cs): print('   where %-30s n=%d  lo %s hi %s' % (pieces[pid][0].split('|')[1], len(cs),
+                                                                     np.round(cs.min(0), 4), np.round(cs.max(0), 4)))
+
+
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     if argv and argv[0] == 'render':      # render <glb_dir> <out_dir> [key ...]
@@ -1599,6 +1666,7 @@ if __name__ == '__main__':
             K_, lines = gun_zfix.report(g)
             print('ZF %s before the fix: %d pairs' % (key, len(lines)))
             for ln in lines[:12]: print(ln)
+            if lines: zf_where(g, K_)
             if not os.environ.get('JF_NOZFIX'): gun_zfix.zfix(g, log=print)
             p, lo, hi, tris, n = g.export(out_dir)
             print('BUILT', key, tris, 'tris', n, 'pieces', 'lo', lo, 'hi', hi, '->', p)
