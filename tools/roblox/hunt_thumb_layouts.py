@@ -433,6 +433,30 @@ cfgs['H10'] = dict(cfgs['H9'], items=H10items, head_w=float(E('HEAD_W', 1.12)), 
     face_k=float(E('FACE_K', 1.5)), eye_y=float(E('EYE_Y', 0.3)), smile_y=float(E('SMILE_Y', 0.12)), smile_w=float(E('SMILE_W', 0.026)), head_level=bool(int(E('HEAD_LEVEL', 1))))  # (the face clear of the chin's outline)
 
 
+# H11 (round 5, defects both critics named; the last round - they had begun reversing each other): the hider in a low
+# crouch (vault crouched-walk frame), hands down, face turned toward the light; two faces - the hider wide-eyed with a
+# short flat mouth, the seeker squinting, its body toward the chair; smooth curves (no box-segment "teeth"); no short
+# stray strokes; a plain wall corner (the doorway read as a zigzag); a dark torch with a bigger lens; closer, the sofa
+# mostly out of frame
+H11items = [
+    {'kind': 'rug', 'at': [3.2, 4.6], 'size': [15.0, 9.5], 'yaw': -3},
+    {'kind': 'furn_armchair', 'at': [4.0, 5.2], 'yaw': 180 + float(E('CHAIR_YAW', -14)), 'name': 'herochair'},
+    {'kind': 'avatar', 'clip': E('HERO_CLIP', 'h_08_hunt_crouched_walking'), 'frame': int(E('HERO_FRAME', 22)), 'at': [float(E('HERO_X', 8.2)), float(E('HERO_Y', 4.0))],
+     'yaw': float(E('HERO_YAW', -30)), 'hero': True, 'name': 'hero', 'face_style': 'nervous'},
+    {'kind': 'pool', 'at': [float(E('POOL_X', 4.4)), float(E('POOL_Y', 2.0))], 'r': (2.5, 1.6), 'soft': True, 'dot': 0.3, 'core': 0.2, 'name': 'spot'},
+    {'kind': 'avatar', 'clip': 'h_19_victory_pointing_forward', 'frame': int(E('SEEK_FRAME', 70)), 'at': [float(E('SEEK_X', -3.6)), float(E('SEEK_Y', 4.0))], 'yaw': float(E('SEEK_YAW', -58)),
+     'torch': True, 'torch_name': 'torch', 'name': 'seeker', 'seeker': True, 'skip_parts': [], 'face_style': 'squint'},
+    {'kind': 'furn_sofa3', 'at': [float(E('SOFA_X', -7.5)), float(E('SOFA_Y', 16.0))], 'yaw': 180 + 4},
+    {'kind': 'wall', 'a': [-26.0, 19.2], 'b': [13.4, 19.2], 'h': 7.0},
+    {'kind': 'wall', 'a': [13.4, 19.2], 'b': [13.4, -6.0], 'h': 7.0},
+]
+cfgs['H11'] = dict(cfgs['H10'], items=H11items, dist=float(E('DIST', 32.5)), look=[float(E('LOOK_X', 3.0)), float(E('LOOK_Y', 6.8)), 1.5],
+    smile_arc=True, stroke_min=float(E('STROKE_MIN', 14)), torch_head=1.0, torch_body=0.4, eye_glint=False, mouth_drop=0.24,  # (glints read as 'o o')
+    seek_tones=dict(cfgs['H10']['seek_tones'], torch='0a1258'),
+    brackets=[{'target': ['hero', 'herochair'], 'pad': float(E('PAD', 0.1)), 'arm': 80, 'th': 16}],
+    beam=dict(cfgs['H10']['beam'], alpha=float(E('BEAM_A', 0.32))))
+
+
 def icon_of(base, lens, dist, elev, yoff=0.0, cells=46, line_px=2.6, arm=40, th=7, plusz=22, look_dz=1.8):
     c = json.loads(json.dumps(base))
     h = next(i for i in c['items'] if i['kind'] == 'hider' or i.get('hero'))
@@ -448,6 +472,17 @@ if name.endswith('_icon'):
         c = icon_of(cfgs[name[:-5]], lens=120, dist=30, elev=38, cells=40, line_px=2.4, arm=46, th=10, look_dz=2.6)
         c['depth'] = (24, 44); c.pop('beam', None)
         if name == 'H3_icon': c['look'][0] -= 1.6; c['dist'] = 34
+    elif name == 'H11_icon':
+        # (round 5: the arm alone at the edge read as a ghost claw - the whole seeker, small, at the left)
+        c = json.loads(json.dumps(cfgs['H11']))
+        for it in c['items']:
+            if it.get('name') == 'seeker': it['at'] = [float(E('ICON_SEEK_X', -1.4)), float(E('ICON_SEEK_Y', 4.2))]
+        c['items'] = [it for it in c['items'] if it['kind'] not in ('furn_sofa3', 'wall')]
+        c.update(res=[512, 512], lens=float(E('ICON_LENS', 94)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, line_px_single=2.6,
+                 look=[float(E('ICON_LX', 4.5)), float(E('ICON_LY', 4.9)), 1.6], depth=(30, 56), stroke_min=6)
+        c['brackets'] = [dict(c['brackets'][0], arm=46, th=11, pad=float(E('ICON_PAD', 0.1)))]
+        c['beam'] = dict(c['beam'], w0=14, w1=float(E('ICON_W1', 120)))
+        c['marks'] = []
     elif name == 'H10_icon':
         c = json.loads(json.dumps(cfgs['H10']))
         for it in c['items']:

@@ -249,7 +249,7 @@ def r15_parts():
                'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', 0.98, 1.25, 0.98, rb),
                'LL': rbox_mesh('LL', 0.95, 1.2, 0.95, rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
                'HD': (rbox_mesh('HD', cfg.get('head_w', 1.22), cfg.get('head_h', 1.18), cfg.get('head_w', 1.22), cfg.get('head_round', 0.3)) if cfg.get('head') == 'block' else rhead_mesh()), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
-               'TB': rbox_mesh('TB', 0.34, 1.1, 0.34, 0.08), 'TH': rbox_mesh('TH', cfg.get('torch_head', 0.58), 0.38, cfg.get('torch_head', 0.58), 0.1)}
+               'TB': rbox_mesh('TB', cfg.get('torch_body', 0.34), 1.1, cfg.get('torch_body', 0.34), 0.08), 'TH': rbox_mesh('TH', cfg.get('torch_head', 0.58), 0.38, cfg.get('torch_head', 0.58), 0.1)}
     return R15
 
 
@@ -266,7 +266,22 @@ TONE = {'HD': 'skin', 'UA': 'skin', 'LA': 'skin', 'HA': 'skin', 'UT': 'shirt', '
         'HR': 'hair', 'TB': 'torch', 'TH': 'torchhead'}
 
 
-def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat=None, torch=False, tag=None, skip_parts=()):
+def arc_strip(nm, sy, rr, w, a0d, a1d, n=18):
+    vs, fs = [], []
+    for i in range(n + 1):
+        a = math.radians(a0d + (a1d - a0d) * i / n)
+        for r_ in (rr - w, rr + w):
+            for zz in (-0.67, -0.5):
+                vs.append((r_ * math.cos(a), sy + r_ * math.sin(a), zz))
+    for i in range(n):
+        b = i * 4; c = b + 4
+        fs += [(b, c, c + 2, b + 2), (b + 1, b + 3, c + 3, c + 1), (b, b + 1, c + 1, c), (b + 2, c + 2, c + 3, b + 3)]
+    fs += [(0, 2, 3, 1), (n * 4, n * 4 + 1, n * 4 + 3, n * 4 + 2)]
+    me = bpy.data.meshes.new(nm); me.from_pydata(vs, [], fs); me.update()
+    return me
+
+
+def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat=None, torch=False, tag=None, skip_parts=(), face_style=None):
     fr = _clip(clip)
     f = fr[frame % len(fr)] if isinstance(frame, int) else fr[len(fr) // 2]
     P = {k: Vector(v) for k, v in f['pos'].items()}
@@ -358,7 +373,36 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
                 fo = bpy.data.objects.new(nm, me); fo.matrix_world = Mh; decal.objects.link(fo); setmat(fo, fm)
                 return fo
             fk = cfg.get('face_k', 1.0)  # (bigger features read from above and at a small size)
-            for ex in (-0.2, 0.2):
+            fst = face_style or cfg.get('mouth', 'smile')
+            if fst in ('nervous', 'squint'):
+                # (round 5: the two figures shared one grin - the hider wide-eyed with a short flat mouth, the seeker squinting)
+                def fmesh(nm, vs_):
+                    n_ = len(vs_) // 2
+                    fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(q, (q + 1) % n_, n_ + (q + 1) % n_, n_ + q) for q in range(n_)]
+                    me_ = bpy.data.meshes.new(nm); me_.from_pydata(vs_, [], fs_); me_.update()
+                    fo_ = bpy.data.objects.new(nm, me_); fo_.matrix_world = Mh; decal.objects.link(fo_); setmat(fo_, fm)
+                def oval(cx, cy, rx, ry, n_=14):
+                    return [(cx + rx * math.cos(2 * math.pi * q / n_), cy + ry * math.sin(2 * math.pi * q / n_), zz) for zz in (-0.67, -0.5) for q in range(n_)]
+                ey = cfg.get('eye_y', 0.17)
+                for ex in (-0.21, 0.21):
+                    if fst == 'nervous':
+                        fmesh('eye', oval(ex, ey, 0.075 * fk, 0.135 * fk))
+                        if cfg.get('eye_glint', True):
+                            gv = oval(ex + 0.025 * fk, ey + 0.05 * fk, 0.024 * fk, 0.03 * fk, 10)
+                            gv = [(a, b, c - 0.02) for (a, b, c) in gv]
+                            fmesh_ = gv; n_ = len(fmesh_) // 2
+                            fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(q, (q + 1) % n_, n_ + (q + 1) % n_, n_ + q) for q in range(n_)]
+                            me_ = bpy.data.meshes.new('glint'); me_.from_pydata(fmesh_, [], fs_); me_.update()
+                            go_ = bpy.data.objects.new('glint', me_); go_.matrix_world = Mh; decal.objects.link(go_); setmat(go_, M_LEG)
+                    else:
+                        fmesh('eye', oval(ex, ey - 0.03, 0.095 * fk, 0.04 * fk))
+                if fst == 'nervous':
+                    my_ = cfg.get('smile_y', 0.02) - cfg.get('mouth_drop', 0.16)
+                    facebox('mouth', -0.09 * fk, my_ - 0.02 * fk, 0.09 * fk, my_ + 0.02 * fk)
+                return_face = True
+            else:
+                return_face = False
+            for ex in ((-0.2, 0.2) if not return_face else ()):
                 # (classic eyes: small upright ovals - round 1's big squares read as a skull, and as "U U")
                 n_ = 12; rx_, ry_ = 0.065 * fk, 0.12 * fk; cy_ = cfg.get('eye_y', 0.17)
                 vs_ = [(ex + rx_ * math.cos(2 * math.pi * q / n_), cy_ + ry_ * math.sin(2 * math.pi * q / n_), zz) for zz in (-0.67, -0.5) for q in range(n_)]
@@ -372,7 +416,11 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
                 fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(q, (q + 1) % n_, n_ + (q + 1) % n_, n_ + q) for q in range(n_)]
                 me_ = bpy.data.meshes.new('mouth'); me_.from_pydata(vs_, [], fs_); me_.update()
                 fo_ = bpy.data.objects.new('mouth', me_); fo_.matrix_world = Mh; decal.objects.link(fo_); setmat(fo_, fm)
-            for k in (range(7) if cfg.get('mouth', 'smile') == 'smile' else ()):
+            if not return_face and cfg.get('mouth', 'smile') == 'smile' and cfg.get('smile_arc'):
+                rr = 0.27 * min(fk, 1.15)
+                ao = bpy.data.objects.new('smile', arc_strip('smile', cfg.get('smile_y', 0.02), rr, cfg.get('smile_w', 0.035) * fk, 205, 335))
+                ao.matrix_world = Mh; decal.objects.link(ao); setmat(ao, fm)
+            for k in (range(7) if (not return_face and cfg.get('mouth', 'smile') == 'smile' and not cfg.get('smile_arc')) else ()):
                 a0 = math.radians(205 + k * 18.5); a1 = math.radians(205 + (k + 1) * 18.5)
                 rr = 0.27 * min(fk, 1.15)
                 sy_ = cfg.get('smile_y', 0.02)
@@ -576,7 +624,7 @@ for it in cfg['items']:
         h2 = it.get('hider2') and H2_T
         obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if (hero or h2) else seekc if sk else crowd, (HERO_T or M_SINGLE) if hero else H2_T if h2 else SEEK_T if sk else (CROWD_T or M_CROWD),
                      face_mat=M_HDARK if (hero or sk or h2) else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
-                     torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])))
+                     torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])), face_style=it.get('face_style'))
         if it.get('name'): targets[it['name']] = obs
         groups.append(obs)
         continue
@@ -756,6 +804,9 @@ def lineset(name, coll, col, th, outline=True):
     ls.select_by_collection = True; ls.collection = coll; ls.collection_negation = 'INCLUSIVE'
     st = bpy.data.linestyles.new(name); ls.linestyle = st
     st.color = col[:3]; st.thickness = th; st.caps = 'ROUND'
+    if cfg.get('stroke_min'):
+        # (round 5: short stray strokes read as render noise off the arms' edges)
+        st.use_length_min = True; st.length_min = cfg['stroke_min']
     st.use_chaining = True
     # (thinner further off: the near figures carry the weight, the back rows recede)
     m = st.thickness_modifiers.new('depth', 'DISTANCE_FROM_CAMERA')
