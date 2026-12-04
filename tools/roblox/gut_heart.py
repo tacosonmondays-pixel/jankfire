@@ -178,23 +178,24 @@ def tower(m, take, x=0.0, y=0.0, z=0.0, yaw=0.0, legs=4, phase=0.0, heart=True, 
         ca, sa = math.cos(a), math.sin(a)
         p0 = V(LEG_FOOT * ca, 2.0, LEG_FOOT * sa)
         p1 = V((LEG_FOOT - 4.5) * ca, 11.0, (LEG_FOOT - 4.5) * sa)
-        p2 = V((BALC_R1 - 1.2) * ca, BALC_Y - 1.4, (BALC_R1 - 1.2) * sa)
+        p2 = V((BALC_R1 - 1.2) * ca, BALC_Y - 3.7, (BALC_R1 - 1.2) * sa)    # (4 Dec, the Gut critic r1: the legs' round tops pierced the deck: they end under it now)
         n = 14
         tube(mt, CREAM, bez(p0, p1, p2, n), [3.6 - 1.2 * (k / (n - 1)) for k in range(n)], segs=14)
         ball(mt, CREAM, V((LEG_FOOT + 0.6) * ca, 0.0, (LEG_FOOT + 0.6) * sa), 5.0, sy=0.5)
         # a slimmer brace on from the balcony up to the lattice band
         tube(mt, CREAM, [V((BALC_R1 - 1.5) * ca, BALC_Y + 0.2, (BALC_R1 - 1.5) * sa), V(17.0 * ca, 46.0, 17.0 * sa),
-                         V(15.2 * ca, 72.0, 15.2 * sa)], 1.1, segs=10)
+                         V(15.2 * ca, 72.0, 15.2 * sa)], 1.3, segs=10)
     # the balcony: a flat ring you can walk on, a rounded edge, a rail on posts
     lathe_loop(mt, CREAM, [(BALC_R0, BALC_Y - 1.6), (BALC_R1 - 0.6, BALC_Y - 1.6), (BALC_R1, BALC_Y - 1.0), (BALC_R1, BALC_Y - 0.4),
                             (BALC_R1 - 0.4, BALC_Y), (BALC_R0, BALC_Y)], x, y, z, segs=64)
-    tube(mt, ROSE, circ(BALC_R1 - 0.5, BALC_Y + 3.4, 72), 0.42, segs=8, closed=True)
+    # (4 Dec, the Gut critic r1 5: "the uprights and handrail rings are wire-thin") rails, posts, balusters and the lattice stouter
+    tube(mt, ROSE, circ(BALC_R1 - 0.5, BALC_Y + 3.4, 72), 0.62, segs=10, closed=True)
     for k in range(24):
         t = 2 * math.pi * k / 24
         p = V((BALC_R1 - 0.5) * math.cos(t), BALC_Y, (BALC_R1 - 0.5) * math.sin(t))
-        K.cyl(mt, IVORY, p.x, p.y, p.z, 0.3, 3.4, segs=8, bev=0.0)
+        K.cyl(mt, IVORY, p.x, p.y, p.z, 0.45, 3.4, segs=8, bev=0.0)
     # the lattice band higher up
-    tube(mt, CREAM, circ(15.2, 72.0), 0.9, segs=10, closed=True)
+    tube(mt, CREAM, circ(15.2, 72.0), 1.25, segs=12, closed=True)
     # the stair: rounded treads round the core, a stringer under their outer ends, a rail and balusters
     tr = stair_treads(phase=phase)
     nwalk = len(walk_treads(phase))
@@ -210,14 +211,14 @@ def tower(m, take, x=0.0, y=0.0, z=0.0, yaw=0.0, legs=4, phase=0.0, heart=True, 
         a, yy = seg[-1]
         pts.append(V(r * math.cos(a), yy + dy, r * math.sin(a)))
         return pts
-    tube(mt, IVORY, helix(tr, STAIR_R1 - 0.3, -0.9), 0.75, segs=10)          # the stringer, all the way
+    tube(mt, IVORY, helix(tr, STAIR_R1 - 0.3, -1.0), 1.0, segs=12)           # the stringer, all the way (4 Dec, the Gut critic: "a thin dark ring under the deck": deeper)
     low, high = tr[:nwalk - 2], tr[nwalk + 1:]                                # the rail stops where you step off
-    tube(mt, ROSE, helix(low, STAIR_R1 - 0.2, 3.4), 0.42, segs=8)
-    tube(mt, ROSE, helix(high, STAIR_R1 - 0.2, 3.4), 0.42, segs=8)
+    tube(mt, ROSE, helix(low, STAIR_R1 - 0.2, 3.4), 0.58, segs=10)
+    tube(mt, ROSE, helix(high, STAIR_R1 - 0.2, 3.4), 0.58, segs=10)
     for k, (a, ty) in enumerate(tr):
         if k % 2 or (nwalk - 2 <= k <= nwalk): continue
         p = V((STAIR_R1 - 0.2) * math.cos(a), ty, (STAIR_R1 - 0.2) * math.sin(a))
-        K.cyl(mt, IVORY, p.x, p.y, p.z, 0.22, 3.4, segs=6, bev=0.0)
+        K.cyl(mt, IVORY, p.x, p.y, p.z, 0.32, 3.4, segs=8, bev=0.0)
     # the gate across the stair just over the balcony: rose-gold bars (above it the stair is look only)
     ga, gy = tr[nwalk]
     gt = ga - STAIR_STEP * 0.5
@@ -230,7 +231,7 @@ def tower(m, take, x=0.0, y=0.0, z=0.0, yaw=0.0, legs=4, phase=0.0, heart=True, 
     for i in range(8):
         a = 2 * math.pi * i / 8 + math.pi / 8
         tube(mt, IVORY, [V((BALC_R1 - 1.0) * math.cos(a), BALC_Y + 3.6, (BALC_R1 - 1.0) * math.sin(a)), V(15.2 * math.cos(a), 72.0, 15.2 * math.sin(a)),
-                         V(12.0 * math.cos(a), CORE_TOP + 2.0, 12.0 * math.sin(a))], 0.45, segs=6)
+                         V(12.0 * math.cos(a), CORE_TOP + 2.0, 12.0 * math.sin(a))], 0.8, segs=8)
     # the cradle: a flared cup on the core and six prongs that hold the heart's lower half from outside, like a jewel's
     c = cradle
     K.lathe(mc, ROSEGOLD, [(0, CORE_TOP - 2), (5.2, CORE_TOP - 2), (7.5 * c, CORE_TOP + 1.5 * c), (12.5 * c, CORE_TOP + 4.0 * c),

@@ -26,6 +26,9 @@ from arenakit import B, Bc, cyl, cylx, cylz, lathe, ring, blob, sphere, plate, l
 import gut_heart as G
 import gut_layout as L
 import gut_heart_dims as T
+# (4 Dec 2026, the batch 4 prop audit: "can they be one piece?") the one-piece builders and the leaf cards
+from onepiece import fz, fcarve, fall, fb, flathe, FK
+import onepiece as OP
 
 OUT_DIR = K.ARGS[0] if K.ARGS else os.path.join(K.HERE, 'out_gut')
 PREVIEW = K.ARGS[1] if len(K.ARGS) > 1 else None
@@ -83,6 +86,13 @@ def dome(m, col, x, y, z, r, h, segs=22, steps=6, kind='plastic'):
     prof = [(0, 0), (r, 0)] + [(r * math.cos(t), h * math.sin(t)) for t in (math.pi / 2 * k / steps for k in range(1, steps))] + [(0, h)]
     lathe(m, col, prof, x, y, z, segs=segs, kind=kind)
 
+def dome_fin(m, col, x, y, z, r, h, segs=22, steps=6):
+    """(critic r1 6: "a block plus a slab plus a dome plus a knob: a stack of parts") a dome and its finial turned as ONE
+    piece on a low drum: the drum, the curve, a neck and a small round top"""
+    prof = [(0, 0), (r + 0.4, 0), (r + 0.4, 0.8), (r + 0.1, 1.05)] + [(r * math.cos(t), 1.0 + (h - 1.0) * math.sin(t)) for t in (math.pi / 2 * k / steps for k in range(1, steps))]
+    prof += [(0.55, h - 0.05), (0.42, h + 0.8), (0.72, h + 1.3), (0.6, h + 1.9), (0.0, h + 2.1)]
+    lathe(m, col, prof, x, y, z, segs=segs)
+
 def bulb(m, col, x, y, z, r, h, segs=24):
     """an onion-ish bulb: wide low, a soft waist, a point"""
     prof = [(0, 0), (r * 0.8, 0), (r, h * 0.25), (r * 0.95, h * 0.45), (r * 0.6, h * 0.7), (r * 0.25, h * 0.88), (0.3, h), (0, h)]
@@ -94,7 +104,14 @@ def bubble(m, x0, z0, x1, z1, h, faces, tier=True, domes=True, dcol=DOME, wins=(
     x0, x1 = min(x0, x1), max(x0, x1); z0, z1 = min(z0, z1), max(z0, z1)
     B(m, WALL, x0 + 0.15, 0, z0 + 0.15, x1 - 0.15, h, z1 - 0.15, bev=2.4, segs=2 if cheap else 3)
     B(m, WALL3, x0 - 0.2, 0, z0 - 0.2, x1 + 0.2, 2.4, z1 + 0.2, bev=0.6)
-    B(m, TRIM, x0 - 0.45, h - 2.8, z0 - 0.45, x1 + 0.45, h - 1.2, z1 + 0.45, bev=0.7)
+    # (critic r1-r3: "a slab with a lip under the domes": no cornice slab at the top; critic r4: "the cream roof trim is gone":
+    # a slim cream band set lower on the walls, under the rounded shoulder, on the court's buildings)
+    if not cheap:                # (critic r5: "the band's end pokes past the rounded corner") four strips, each stopping where its
+        cr = 2.5                 # corner's curve begins
+        for (a0, a1, c0, c1) in ((x0 + cr, x1 - cr, z0 - 0.12, z0 + 0.4), (x0 + cr, x1 - cr, z1 - 0.4, z1 + 0.12)):
+            B(m, TRIM, a0, h - 3.6, c0, a1, h - 2.7, c1, bev=0.3)
+        for (a0, a1, c0, c1) in ((z0 + cr, z1 - cr, x0 - 0.12, x0 + 0.4), (z0 + cr, z1 - cr, x1 - 0.4, x1 + 0.12)):
+            B(m, TRIM, c0, h - 3.6, a0, c1, h - 2.7, a1, bev=0.3)
     skip = skip or {}
     ys = [y for y in wins if y < h - 5]
     if 'z-' in faces: row_z(m, x0, x1, ys, z0, -1, skip=skip.get('z-', ()))
@@ -102,9 +119,10 @@ def bubble(m, x0, z0, x1, z1, h, faces, tier=True, domes=True, dcol=DOME, wins=(
     if 'x-' in faces: row_x(m, z0, z1, ys, x0, -1, skip=skip.get('x-', ()))
     if 'x+' in faces: row_x(m, z0, z1, ys, x1, 1, skip=skip.get('x+', ()))
     if tier and not cheap and (x1 - x0) > 12 and (z1 - z0) > 12:
-        B(m, DOME, x0 + 3.5, h - 1.2, z0 + 3.5, x1 - 3.5, h + 6, z1 - 3.5, bev=2.6, segs=3)
-        top = h + 6
-        ix0, ix1, iz0, iz1 = x0 + 3.5, x1 - 3.5, z0 + 3.5, z1 - 3.5
+        # (critic r3 7.5, the inner court: "a square slab with a lip under the domes") no slab tier: the domes sit on their
+        # drums a step in from the roof's edge
+        top = h
+        ix0, ix1, iz0, iz1 = x0 + 2.0, x1 - 2.0, z0 + 2.0, z1 - 2.0
     else:
         top = h
         ix0, ix1, iz0, iz1 = x0, x1, z0, z1
@@ -115,15 +133,13 @@ def bubble(m, x0, z0, x1, z1, h, faces, tier=True, domes=True, dcol=DOME, wins=(
             r = min(wz / 2 - 1.5, wx / n / 2 - 1.5)
             for i in range(n):
                 cx = ix0 + wx * (i + 0.5) / n
-                dome(m, dcol if i % 2 == 0 else DOME, cx, top - 0.4, (iz0 + iz1) / 2, r, r * 0.9, segs=14 if cheap else 22, steps=4 if cheap else 6)
-                cyl(m, ROSEGOLD, cx, top - 0.4 + r * 0.9 - 0.2, (iz0 + iz1) / 2, 0.5, 2.4, segs=10, bev=0.15)
+                dome_fin(m, dcol if i % 2 == 0 else DOME, cx, top - 0.4, (iz0 + iz1) / 2, r, r * 0.9, segs=14 if cheap else 22, steps=4 if cheap else 6)
         else:
             n = max(1, int(round(wz / max(wx, 14))))
             r = min(wx / 2 - 1.5, wz / n / 2 - 1.5)
             for i in range(n):
                 cz = iz0 + wz * (i + 0.5) / n
-                dome(m, dcol if i % 2 == 0 else DOME, (ix0 + ix1) / 2, top - 0.4, cz, r, r * 0.9, segs=14 if cheap else 22, steps=4 if cheap else 6)
-                cyl(m, ROSEGOLD, (ix0 + ix1) / 2, top - 0.4 + r * 0.9 - 0.2, cz, 0.5, 2.4, segs=10, bev=0.15)
+                dome_fin(m, dcol if i % 2 == 0 else DOME, (ix0 + ix1) / 2, top - 0.4, cz, r, r * 0.9, segs=14 if cheap else 22, steps=4 if cheap else 6)
 
 def arch(m, col, p0, p1, rise, rad=2.0, n=28):
     """a smooth pale arc from p0 to p1 (Vectors), its middle `rise` above the straight line"""
@@ -133,6 +149,14 @@ def arch(m, col, p0, p1, rise, rad=2.0, n=28):
         p = p0.lerp(p1, t)
         pts.append(Vector((p.x, p.y + rise * math.sin(math.pi * t), p.z)))
     G.tube(m, col, pts, rad, segs=12)
+
+def stair_rail(p0, p1, posts=3.2):
+    """(critic r2 7) a stair's rose-gold rail on posts standing on the treads"""
+    G.tube('gu_rail', ROSEGOLD, [p0, p1], 0.32, segs=8)
+    n = max(1, int((p1 - p0).length // posts))
+    for i in range(n + 1):
+        q = p0.lerp(p1, i / n)
+        cyl('gu_rail', ROSEGOLD, q.x, q.y - 3.6, q.z, 0.17, 3.6, segs=8, bev=0.0)
 
 def rail_line(m, a, b, y, posts=3.0):
     """a rose-gold rail from a to b (x, z) at height y over the street, on posts"""
@@ -144,25 +168,27 @@ def rail_line(m, a, b, y, posts=3.0):
         cyl(m, ROSEGOLD, p.x, y - 3.6, p.z, 0.14, 3.6, segs=6, bev=0.0)
 
 def planter(m, x0, z0, x1, z1, h):
-    B(m, TRIM, x0, 0, z0, x1, h - 0.4, z1, bev=0.9)
-    B(m, SOIL, x0 + 0.7, h - 0.9, z0 + 0.7, x1 - 0.7, h - 0.3, z1 - 0.7, bev=0.2)
-    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    n = max(2, int(max(x1 - x0, z1 - z0) // 3))
-    for i in range(n):
-        t = (i + 0.5) / n
-        x = x0 + 1.5 + (x1 - x0 - 3) * t if (x1 - x0) >= (z1 - z0) else cx
-        z = z0 + 1.5 + (z1 - z0 - 3) * t if (z1 - z0) > (x1 - x0) else cz
-        blob(m, SHRUB, x, h, z, 1.6 + 0.3 * rnd.random(), sy=0.65, sub=1)
+    # (critic r1 5: "a rounded cream base, a dark slab inset on top and loose red blobs over its edge: three pieces, neither
+    # a seat nor a planter") ONE trough: a cream body with its bed let in under a rolled rim, soil in the bed, and leaf-card
+    # shrubs growing out of it (the owner's foliage rule)
+    fcarve(m, TRIM, [fb(x0, 0, z0, x1, h - 0.4, z1)], [], bevel=0.9, segs=2, cuts1=[fb(x0 + 0.75, h - 1.4, z0 + 0.75, x1 - 0.75, h + 1.0, z1 - 0.75)])
+    fall(m, SOIL, [fb(x0 + 0.8, h - 1.35, z0 + 0.8, x1 - 0.8, h - 0.75, z1 - 0.8)])
+    OP.leaf_hedge(m, x0 + 1.0, h - 0.9, z0 + 1.0, x1 - 1.0, h + 1.5, z1 - 1.0, seed=int(abs(x0) * 7 + abs(z0) * 3), density=0.7, bottom_y=h - 0.8)
 
 def round_planter(m, x, z, r, h, lamp=False):
     lathe(m, TRIM, [(0, 0), (r, 0), (r, h - 0.8), (r - 0.4, h - 0.4), (r - 0.9, h - 0.4), (r - 0.9, h - 0.9), (0, h - 0.9)], x, 0, z, segs=28)
-    for k in range(5):
-        a = 2 * math.pi * k / 5 + 0.4
-        blob(m, SHRUB, x + (r - 2.2) * math.cos(a), h - 0.6, z + (r - 2.2) * math.sin(a), 1.7, sy=0.7, sub=1)
+    # (critic r1 5: "loose red lumps") a leaf-card mound growing out of the bed
+    OP.leaf_crown(m, x, h - 0.3, z, r - 1.4, seed=int(abs(x) * 5 + abs(z) * 3), ry=0.5)
     if lamp:
-        cyl(m, ROSEGOLD, x, h - 0.9, z, 0.35, 11.0, segs=10, bev=0.1)
-        sphere('gu_lamp', LAMP, x, h + 10.6, z, 1.1, segs=14, rings_=8, kind='neon')
-        light('point', x, h + 10.2, z, (0, -1, 0), 0.8, 22, 0, 'ffd9c8')
+        # (critic r1 5: "a needle-thin post carries a glowing ball, on a separate slab") ONE rose-gold lamp post: a moulded
+        # base in the bed, a stout tapering shaft, a lantern with corner posts under a hood and finial; the glow inside it
+        y0, top = h - 0.9, h + 10.6
+        fz(m, ROSEGOLD, [flathe([(0.0, 0.0), (0.95, 0.0), (0.95, 0.5), (0.66, 0.85), (0.6, 1.8), (0.42, 2.5), (0.36, top - y0 - 2.3), (0.5, top - y0 - 2.0), (0.0, top - y0 - 2.0)], x, y0, z, segs=12),
+                         flathe([(0.0, 0.0), (0.8, 0.0), (0.8, 0.25), (0.0, 0.25)], x, top - 2.15, z, segs=8),
+                         flathe([(0.0, 0.0), (1.1, 0.0), (1.1, 0.2), (0.48, 0.85), (0.2, 1.0), (0.24, 1.35), (0.0, 1.5)], x, top - 0.35, z, segs=8)] +
+                        [fb(x + dx * 0.66 - 0.08, top - 2.0, z + dz * 0.66 - 0.08, x + dx * 0.66 + 0.08, top - 0.3, z + dz * 0.66 + 0.08) for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1))], bevel=0.0)
+        B('gu_lamp', LAMP, x - 0.58, top - 1.85, z - 0.58, x + 0.58, top - 0.4, z + 0.58, bev=0.1, kind='neon')
+        light('point', x, top - 1.2, z, (0, -1, 0), 0.8, 22, 0, 'ffd9c8')
 
 # ================================================================ the street: paving
 def paving():
@@ -227,12 +253,12 @@ def hall(s):
             win_z(m, X(xx), 24.0, zf, sg)
     # the plinth, the cornice and the roof: a rounded tier and two big domes, the front one deeper rose
     B(m, WALL3, X(xf - 0.2), 0, -44.2, X(xf + 0.2), 2.4, 44.2, bev=0.3)
+    # (4 Dec 2026, the Gut critic r3 7.5: "a square slab with a lip under the domes") no tier box: the two big domes sit on
+    # their drums on the roof, each turned in one piece with its finial; the cream cornice band stays (critic r4: its roof
+    # trim was missed)
     B(m, TRIM, X(xo - 0.5), TOP - 2.8, -44.6, X(xf + 0.6), TOP - 1.2, 44.6, bev=0.7)
-    B(m, DOME, X(xo + 3.0), TOP - 1.2, -40.0, X(xf - 3.0), TOP + 5.0, 40.0, bev=2.6, segs=3)
     for (zc, col) in ((-19.0, DOME2), (19.0, DOME)):
-        dome(m, col, X(-129.0), TOP + 4.6, zc, 15.0, 13.5, segs=36)
-        cyl(m, ROSEGOLD, X(-129.0), TOP + 17.8, zc, 0.6, 3.0, segs=10, bev=0.15)
-        sphere(m, ROSEGOLD, X(-129.0), TOP + 21.2, zc, 0.9, segs=12, rings_=8)
+        dome_fin(m, col, X(-129.0), TOP - 0.4, zc, 15.0, 14.5, segs=36)
     # inside: the floor is the street's paving; walls in enamel with a dado and a rose band, a cream ceiling with
     # round light panels
     mi = 'gu_hallin'
@@ -321,14 +347,45 @@ def tube_street(s):
         G.tube(m, TRIM, pts, 0.6, segs=8)
 
 # ================================================================ arches over the lanes (smooth pale arcs)
+def solid_top(x, z, below):
+    """the top of the highest hit box under (x, z) that is not above `below` (0: the ground)"""
+    tops = [b[4] for b in L.SOLID if b[0] - 0.3 <= x <= b[3] + 0.3 and b[2] - 0.3 <= z <= b[5] + 0.3 and b[4] <= below + 0.6]
+    return max(tops) if tops else 0.0
+
+def rib_end(m, p, rad):
+    """(critic r1 6: "the rib ends float, stopped with rounded caps in mid-air; others stab into roofs and walls with no
+    socket") a rib's foot: a turned pier up from whatever is under it, or, if a wall rises past it, a socket on the wall"""
+    # (critic r4: a rib ending at a roof's top got a wall plate floating over the roof edge: only an end well inside a wall
+    # gets a plate; one at a roof's top lands on a turned boss on that roof)
+    inside = [b for b in L.SOLID if b[0] - 0.3 <= p.x <= b[3] + 0.3 and b[2] - 0.3 <= p.z <= b[5] + 0.3 and b[1] <= p.y <= b[4] - 3.0]
+    if inside:     # in a wall: (critic r2 7: "the rosettes read as lumpy blobs of dough") a flat moulded plate on the wall's face
+        b = inside[0]
+        faces = [(abs(p.x - b[0]), 'x0'), (abs(p.x - b[3]), 'x1'), (abs(p.z - b[2]), 'z0'), (abs(p.z - b[5]), 'z1')]
+        f = min(faces)[1]
+        # (critic r5 7: "the plate's upper half stands above the roofline") a ROUND plate, small enough to sit wholly on the
+        # flat wall under the roof's rounded shoulder
+        rp = max(rad * 1.15, min(rad * 1.5, b[4] - 2.7 - p.y))
+        if f == 'x0': disc = FK.cyl(rp, b[0] - 0.45, b[0] + 0.05, segs=28, axis='x', M=Tr(0, p.y, p.z))
+        elif f == 'x1': disc = FK.cyl(rp, b[3] - 0.05, b[3] + 0.45, segs=28, axis='x', M=Tr(0, p.y, p.z))
+        elif f == 'z0': disc = FK.cyl(rp, b[2] - 0.45, b[2] + 0.05, segs=28, M=Tr(p.x, p.y, 0))
+        else: disc = FK.cyl(rp, b[5] - 0.05, b[5] + 0.45, segs=28, M=Tr(p.x, p.y, 0))
+        fz(m, TRIM, [disc], bevel=0.12, segs=2)
+        return
+    y0 = solid_top(p.x, p.z, p.y + 1.2)
+    fz(m, TRIM, [flathe([(0.0, 0.0), (rad * 1.9, 0.0), (rad * 1.9, 0.6), (rad * 1.35, 1.2), (rad * 1.25, max(1.4, p.y - y0 - 1.4)), (rad * 1.7, max(1.6, p.y - y0 - 0.8)), (rad * 1.7, p.y - y0 + 0.3), (0.0, p.y - y0 + 0.3)], p.x, y0, p.z, segs=16)], bevel=0.0)
+
 def arches(s):
     m = 'gu_arch'
     X = lambda v: s * v
+    # (critic r1 5: "cream twig-like rods stick out at odd angles": the thin twin rib under each big one is gone)
     for xx in (-100.0, -70.0):
-        arch(m, TRIM, Vector((X(xx), 30.0, -36.5)), Vector((X(xx), 30.0, 36.5)), 22.0, rad=2.0)
-        arch(m, TRIM, Vector((X(xx), 30.0, -36.5)), Vector((X(xx), 30.0, 36.5)), 18.5, rad=0.8)
+        p0, p1 = Vector((X(xx), 27.0, -36.5)), Vector((X(xx), 27.0, 36.5))      # (critic r4: the feet met the roofs' rounded shoulders: 3 lower, into the flat wall)
+        arch(m, TRIM, p0, p1, 25.0, rad=2.0)
+        rib_end(m, p0, 2.0); rib_end(m, p1, 2.0)
     for xx in (-106.0, -86.0, -66.0):
-        arch(m, TRIM, Vector((X(xx), 25.0, 70.5)), Vector((X(xx), 30.0, 104.0)), 16.0, rad=1.6)
+        p0, p1 = Vector((X(xx), 25.0, 70.5)), Vector((X(xx), 30.0, 104.0))
+        arch(m, TRIM, p0, p1, 16.0, rad=1.6)
+        rib_end(m, p0, 1.6); rib_end(m, p1, 1.6)
 
 # ================================================================ the kiosks, the pavilion, the gazebo
 def kiosk(x, z):
@@ -338,11 +395,14 @@ def kiosk(x, z):
     lathe(m, WALL, [(0, 2.0), (r, 2.0), (r, 10.0), (0, 10.0)], x, 0, z, segs=32)
     lathe(m, TRIM, [(0, 9.6), (r + 0.6, 9.6), (r + 0.8, 10.4), (r + 0.6, 11.2), (0, 11.2)], x, 0, z, segs=32)
     dome(m, DOME2, x, 11.0, z, r - 0.2, 7.5, segs=32)
-    cyl(m, ROSEGOLD, x, 18.3, z, 0.45, 2.2, segs=10, bev=0.12)
-    sphere(m, ROSEGOLD, x, 21.0, z, 0.8, segs=12, rings_=8)
+    # (4 Dec, the Gut critic r1 7: a pole and a ball stacked) the finial turned as ONE piece
+    lathe(m, ROSEGOLD, [(0, 0), (1.1, 0), (0.8, 0.6), (0.66, 2.0), (1.2, 2.4), (1.3, 3.0), (0.95, 3.6), (0.0, 3.9)], x, 18.3, z, segs=14)
     for k in range(6):            # closed shutters, round-topped, in a darker enamel (no signs)
         a = 2 * math.pi * k / 6 + math.pi / 6
         Bc(m, BAND, x + (r + 0.05) * math.cos(a), 5.8, z + (r + 0.05) * math.sin(a), 0.5, 5.4, 3.6, bev=0.2, yaw=-a)
+        # (critic r1 7: "flat frameless dark panels") a cream frame round each shutter
+        Mf = Tr(x + (r + 0.12) * math.cos(a), 0.0, z + (r + 0.12) * math.sin(a)) @ Ry(-a)
+        fcarve(m, TRIM, [fb(-0.22, 2.75, -2.2, 0.22, 8.95, 2.2, M=Mf)], [fb(-1.0, 3.12, -1.82, 1.0, 8.52, 1.82, M=Mf)], bevel=0.08, segs=1, cut_bevel=0.03)
 
 def pavilion():
     m = 'gu_pav'
@@ -368,10 +428,10 @@ def gazebo():
     lathe(m, WALL2, [(0, 2.2), (r, 2.2), (r, 12.0), (0, 12.0)], x, 0, z, segs=36)
     lathe(m, TRIM, [(0, 11.6), (r + 0.8, 11.6), (r + 1.0, 12.6), (r + 0.8, 13.6), (0, 13.6)], x, 0, z, segs=36)
     bulb(m, DOME, x, 13.4, z, r + 0.4, 18.0, segs=36)
-    sphere(m, ROSEGOLD, x, 32.2, z, 0.9, segs=12, rings_=8)
-    for k in range(10):           # columns standing proud round the drum
+    lathe(m, ROSEGOLD, [(0, 0), (0.7, 0), (0.5, 0.6), (0.95, 1.0), (1.05, 1.5), (0.75, 2.0), (0.0, 2.2)], x, 31.2, z, segs=14)
+    for k in range(10):           # (critic r2 7.5: "slender columns under a separate cap ring") columns with a base and a capital
         a = 2 * math.pi * k / 10
-        cyl(m, TRIM, x + (r + 0.05) * math.cos(a), 2.2, z + (r + 0.05) * math.sin(a), 0.7, 9.6, segs=12, bev=0.2)
+        lathe(m, TRIM, [(0, 0), (1.35, 0), (1.35, 0.5), (1.02, 0.8), (0.95, 8.7), (1.3, 9.05), (1.35, 9.5), (0, 9.5)], x + (r + 0.3) * math.cos(a), 2.2, z + (r + 0.3) * math.sin(a), segs=14)
 
 # ================================================================ the edge: buildings all round, far silhouettes
 def edge():
@@ -404,11 +464,13 @@ def edge():
         x, z = rr * math.cos(a), rr * math.sin(a) * 0.85
         h = 40.0 + 60.0 * rnd.random()
         w = 30.0 + 30.0 * rnd.random()
-        lathe(mf, WALL2 if k % 3 else WALL, [(0, -2), (w / 2, -2), (w / 2, h), (0, h)], x, 0, z, segs=20)
+        # (4 Dec, the Gut critic r1 6.5: "plain cylinders with a cap") a flared plinth, a slight taper, a moulded band under the top
+        wt = w / 2 * 0.92
+        lathe(mf, WALL2 if k % 3 else WALL, [(0, -2), (w / 2 + 1.4, -2), (w / 2 + 1.4, 2.5), (w / 2, 4.5), (wt, h - 3.2), (wt + 1.2, h - 2.4), (wt + 1.2, h - 0.8), (wt, h), (0, h)], x, 0, z, segs=20)
         if k % 3 == 0:
-            bulb(mf, DOME2, x, h - 0.5, z, w / 2 + 1.5, w * 0.8, segs=20)
+            bulb(mf, DOME2, x, h - 0.5, z, wt + 1.5, w * 0.8, segs=20)
         else:
-            dome(mf, DOME, x, h - 0.5, z, w / 2, w * 0.4, segs=20, steps=5)
+            dome(mf, DOME, x, h - 0.5, z, wt + 0.6, w * 0.4, segs=20, steps=5)
     # a ground plane out to the silhouettes (look only)
     B(mf, 'd8b9ae', -900, -1.4, -900, 900, -0.8, -104, bev=0.0)
     B(mf, 'd8b9ae', -900, -1.4, 104, 900, -0.8, 900, bev=0.0)
@@ -513,8 +575,9 @@ def station():
     # columns: round, cream, rose-gold bands; a booth; benches
     for (cx, cz, r, y0, y1, mm) in L.ROUNDS:
         if mm == 'tile' and y0 == P:
-            lathe(m, TRIM, [(0, 0), (r + 0.6, 0), (r + 0.6, 0.9), (r + 0.1, 1.2), (r, 1.4), (r, 22.0), (r + 0.3, 22.4), (r + 0.9, 23.4), (r + 0.9, 24.0), (0, 24.0)], cx, P, cz, segs=20)
-            ring(m, ROSEGOLD, cx, P + 3.4, P + 4.0, cz, r - 0.1, r + 0.18, segs=20)
+            # (critic r1 6.5: "the foot a lumpy melted bulge under a separate band") a crisp stepped base, the band sitting on it
+            lathe(m, TRIM, [(0, 0), (r + 0.75, 0), (r + 0.75, 0.7), (r + 0.4, 0.7), (r + 0.4, 1.3), (r, 1.3), (r, 22.0), (r + 0.3, 22.4), (r + 0.9, 23.4), (r + 0.9, 24.0), (0, 24.0)], cx, P, cz, segs=20)
+            ring(m, ROSEGOLD, cx, P + 1.3, P + 1.85, cz, r - 0.1, r + 0.2, segs=20)
     B(m, WALL2, -6.0, P, 26.0, 6.0, P + 7.2, 34.0, bev=1.0)
     B(m, TRIM, -6.3, P + 6.8, 25.7, 6.3, P + 8.0, 34.3, bev=0.5)
     for zz, sg in ((26.0, -1), (34.0, 1)):
@@ -544,7 +607,7 @@ def station():
             pts = [(xb, P), (xt, P), (xt, 1.0), (xb, P + 1.0)]
             plate(m, TILE, pts, 0.35, Tr(0, 0, zz + d))
         for zz in (L.MID_STAIR[2] + 0.25, L.MID_STAIR[3] - 0.25):
-            G.tube('gu_rail', ROSEGOLD, [Vector((xb, P + 3.6, zz)), Vector((xt, 3.6, zz))], 0.22, segs=8)
+            stair_rail(Vector((xb, P + 3.6, zz)), Vector((xt, 3.6, zz)))
             for k in range(0, 31, 3):
                 xx = xb + (xt - xb) * k / 30
                 cyl('gu_rail', ROSEGOLD, xx, P + k * 1.0, zz, 0.14, 3.6, segs=6, bev=0.0)
@@ -558,7 +621,7 @@ def station():
         xo = s * -L.END_OPEN
         B(m, TILE, xb, C - 0.4, z0, xo, C, z1, bev=0.0)
         for zz in (z0 + 0.25, z1 - 0.25):
-            G.tube('gu_rail', ROSEGOLD, [Vector((xb, P + 3.6, zz)), Vector((xt, 3.6, zz))], 0.2, segs=8)
+            stair_rail(Vector((xb, P + 3.6, zz)), Vector((xt, 3.6, zz)))
         for f in (0.15, 0.4):
             xx = xb + (xt - xb) * f
             light('point', xx, C - 2.0, (z0 + z1) / 2, (0, -1, 0), 0.9, 22, 0, 'fff3e6')
@@ -732,6 +795,10 @@ pavilion(); gazebo(); edge(); cover(); pads(); street_rails(); station(); train(
 # the tower: legs on the axes, the stair's foot facing north. the hearts, each its own model (the place keeps one, the
 # arena's attribute Heart): A, B, C the anatomical takes (the owner: "We can do an actual heart"), V the first candy one
 G.tower('gu', 'candy', phase=L.STAIR_PHASE, leg0=L.LEG0, heart=False, cradle=CRADLE)
+# (4 Dec 2026, the Gut critic r1 5.5: "the heart rests on one thin stub") a turned stem from the cradle's cup up to a seat under
+# the apex (the heart turns round its apex, on the axis: the seat turns with nothing)
+lathe('gu_cr', ROSEGOLD, [(0, T.CORE_TOP + 3.0 * CRADLE - 0.3), (3.0, T.CORE_TOP + 3.0 * CRADLE - 0.3), (2.5, T.CORE_TOP + 3.0 * CRADLE + 1.6), (1.7, T.CORE_TOP + 3.0 * CRADLE + 4.0),
+      (1.5, APEX_Y - 2.4), (2.3, APEX_Y - 1.2), (2.5, APEX_Y - 0.4), (1.9, APEX_Y + 0.1), (0, APEX_Y + 0.1)], 0.0, 0.0, 0.0, segs=24)
 for code, take in (('A', 'chunky'), ('B', 'vessels'), ('C', 'grand')):
     G.heart_take('gu_heart' + code, take, heart_frame())
 G.heart_take('gu_heartV', 'candy', Tr(0, T.HEART_Y + 10, 0) @ Matrix.Scale(1.35, 4))
