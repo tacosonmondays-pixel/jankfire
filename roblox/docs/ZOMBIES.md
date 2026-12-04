@@ -1171,5 +1171,7 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   30 studs and its glob and puddle hit (100 to 73); the Bomber wound up at 30, its flask's blast hit (100 to 55), and it
   threw again 7 s later.
 - For tests: never move or anchor a managed mob (the game removes it), and leave a new zombie alone for ~1.5 s until its
-  ZmType is set. ZTest spawns its zombies under the floor, so live specials there get stuck and removed: use the school.
-  The test camera needs a wall check in the halls, or it films the inside of a wall.
+  ZmType is set. The window spawn points are on the floor on every map (the school's 62 within 0.2 studs, ZTest's 7 on
+  its floor): ZTest's big flat top (pivot +14.5) is its ROOF, so a player stood there is out of the zombies' reach and
+  the game removes them as wedged. Stand the player inside. The test camera needs a wall check in the halls, or it films
+  the inside of a wall.
