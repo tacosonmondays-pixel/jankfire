@@ -183,7 +183,7 @@ for s in (-1, 1):
 for x in (-48.0, -24.0, 24.0, 48.0):
     for z in (-92.0, -82.0):
         box(x - 1.0, 0.0, z - 1.0, x + 1.0, 30.0, z + 1.0, 'brick')
-for x0 in (-40.0, 20.0):
+for x0 in (-44.0, 28.0):    # (4 Dec 2026, the prop audit's critic: "pressed into the column bases": the rows sit midway between the columns)
     for k in range(4):
         box(x0 + k * 5.0, 0.0, -86.0, x0 + k * 5.0 + 1.0, 3.4, -84.0, 'iron')
 box(-6.0, 0.0, -92.0, 6.0, 9.0, -84.0, 'wood')                                         # the kiosk
