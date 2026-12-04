@@ -19,7 +19,9 @@ the training area only.
 - **Server-checked** (`Main.server` kick):
   - Its own record of who is on your rope.
   - Alive, where weapons work, after GO, not held (bubble, cage, quiz, the loadout window).
-  - Within `kickReach` 5 m of where the server saw them in the last half second.
+  - Within `kickReach` 5 m + 30 studs of where the server saw them in the last half second. The server sees the
+    kicker a beat behind (a reel comes in at about 120 studs/s), and the rope is already the server's own, as for the
+    yank.
   - The anti-cheat is told about your bounce (ACGrace 0.8 s).
 - **What everyone sees:** the recorded melee thud where it lands (GrappleYank.client).
 - **The animation:** mocap from main's Mixamo batch (the clips stay in the vault), retargeted with
@@ -54,6 +56,17 @@ the training area only.
 - **The left hand:** the rope now leaves your LEFT hand, for your own rope and everyone else's, so the gun stays in
   the right.
 - **Not in yet:** the raised left arm (a reach pose taken from mocap) comes with the animation work.
+
+## Tested in Studio (3 Dec 2026, place v1751)
+- Drop kick: a rope on a training Stand, reeled in with F: the kick fires at about 10 studs and the mocap plays. Two
+  kicks took it 100 -> 85 -> 70, set KickT and knocked it back. The first try said "too far", which is why the reach
+  is now +30.
+- Wall kick: off a tall field wall, about 4 studs off it and 1.7 up. Next to a low lane wall the same press is the
+  older ledge launch instead.
+- Hook marker: brackets and X on the auto grapple's pick (Studio: `AutoLockTest` shows it outside a match).
+- Clips and photo (notes folder): `grapple_dropkick_thirdperson_03dec.mp4`, `grapple_wallkick_03dec.mp4`,
+  `grapple_hook_marker_03dec.jpg`.
+- Not checked: the rope roll's tilt, and the kick on an R6 body.
 
 ## Training
 - DROP KICK and WALL KICK are `train` callouts (Hud KINDS): their names show in the training area only.
