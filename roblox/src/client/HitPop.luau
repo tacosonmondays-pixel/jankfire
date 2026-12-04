@@ -93,6 +93,10 @@ HP.DIGITS = {
 HP.ASPECT = { ["0"] = 0.743, ["1"] = 0.572, ["2"] = 0.651, ["3"] = 0.664, ["4"] = 0.671, ["5"] = 0.664, ["6"] = 0.697,
 	["7"] = 0.651, ["8"] = 0.697, ["9"] = 0.684 } :: { [string]: number }
 HP.IMG_K = 152 / 112 -- (a digit picture's height for its font size)
+-- (4 Dec 2026, publish prep: only 9 of the 20 digit pictures are uploaded; a number mixing pictures and font digits
+-- looked uneven, so every digit draws with the font (B's look, the same edge and shadow) until all 20 are approved.
+-- set true once HP.DIGITS has every digit of both colours)
+HP.IMAGES_ON = false
 HP.MIN_PX = 30 -- (a 1-2 digit hit never draws its digits smaller than this many pixels, a crit 34: a phone's floor)
 
 local function draw(p: Pop)
@@ -105,7 +109,7 @@ local function draw(p: Pop)
 	local seed = p.total * 7.31 + #text
 	local r = Random.new(math.floor(seed * 1000) % 2147483647)
 	-- each digit's size, tip and width first, so the row can be centred
-	local set = HP.DIGITS[if p.crit then "red" else "white"]
+	local set = if HP.IMAGES_ON then HP.DIGITS[if p.crit then "red" else "white"] else {}
 	local digits = {}
 	local total = 0
 	for i = 1, #text do
