@@ -25,7 +25,8 @@ import arenakit as K
 from arenakit import cyl, cylx, cylz, light
 import backrooms_layout as L
 # (4 Dec 2026, the batch 4 prop audit: "can they be one piece?") the one-piece builders
-from onepiece import fz, fcarve, fall, fb, fcyY
+from onepiece import fz, fcarve, fall, fb, fcyY, frod
+from arenakit import Tr
 
 def B(model, col, x0, y0, z0, x1, y1, z1, bev=0.3, kind='plastic', segs=2, flat=None, M=None):
     """arenakit's box, but an unbevelled one gets sharp edges (flat): smooth shading across a plain box's corners bends
@@ -84,7 +85,22 @@ def wall_trims(x0, y0, z0, x1, y1, z1, top_face=None, model='br_wall', col=WALL,
         ya, yb = max(ya, y0), min(yb, y1)
         if yb - ya < 0.05: return
         if pillar:
-            B(model, c, x0 - d, ya, z0 - d, x1 + d, yb, z1 + d, bev=bev)
+            # (critic B r2/r3: "a black notch where the column's rail meets the wall's rail") a pillar standing against a
+            # wall: its band stops at the face of the wall's band (the same depth d), the two meeting edge to edge; wrapped
+            # round into the wall, the two bands' tops lay in one plane and the flicker fix stepped one of them
+            bx0, bz0, bx1, bz1 = x0 - d, z0 - d, x1 + d, z1 + d
+            for w in WALLS:
+                wx0, wy0, wz0, wx1, wy1, wz1 = w[:6]
+                if min(wx1 - wx0, wz1 - wz0) >= 1.5 or wy1 < ya or wy0 > yb: continue
+                if wx1 - wx0 > wz1 - wz0:          # (only a wall running along most of that side: not one touching a corner)
+                    if min(wx1, x1) - max(wx0, x0) < 0.5 * (x1 - x0): continue
+                    if wz0 - 0.01 <= z0 < wz1: bz0 = max(bz0, wz1 + d)
+                    if wz0 < z1 <= wz1 + 0.01: bz1 = min(bz1, wz0 - d)
+                else:
+                    if min(wz1, z1) - max(wz0, z0) < 0.5 * (z1 - z0): continue
+                    if wx0 - 0.01 <= x0 < wx1: bx0 = max(bx0, wx1 + d)
+                    if wx0 < x1 <= wx1 + 0.01: bx1 = min(bx1, wx0 - d)
+            B(model, c, bx0, ya, bz0, bx1, yb, bz1, bev=bev)
         elif sx < sz:
             B(model, c, x0 - d, ya, z0 + 0.1, x1 + d, yb, z1 - 0.1, bev=bev)
         else:
@@ -309,7 +325,7 @@ def tile_and_stairs():
             # so the tile's grout shows through it
             pool_outline('br_tile', 'b6bbb5', circ, 0.04, 0.03)
 
-def pool_outline(model, col, circ, y, h, n=96):
+def pool_outline(model, col, circ, y, h, n=96, kind='water'):
     """a flat pool: the outline of a union of circles [(x, z, r)], traced by rays from their middle, smoothed, h thick"""
     import bmesh as _bm
     mx = sum(c[0] for c in circ) / len(circ); mz = sum(c[1] for c in circ) / len(circ)
@@ -335,7 +351,65 @@ def pool_outline(model, col, circ, y, h, n=96):
         bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
     _bm.ops.recalc_face_normals(bm, faces=bm.faces)
     _bm.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
-    K.put(model, 'water', col, bm)
+    K.put(model, kind, col, bm)
+
+# ================================================================ the light dressing pass (4 Dec 2026, main: "true to the
+# genre, its emptiness is the point, no clutter, no text or signs"). The cover pieces are hit boxes in the layout
+# (backrooms_layout.DRESS_COVER, drawn by walls() like the map's own low walls and pillars); these are look only
+CHAIR_FRAME, CHAIR_SEAT, STAIN, GAP = '3e4146', '5f666e', '7d714f', '2c2822'
+def chair(x, z, yaw, tipped=False):
+    """an office chair, two pieces: the frame (five-star base with casters, gas post, back post) and the cushions"""
+    import mathutils
+    M = Tr(x, 0, z) @ mathutils.Matrix.Rotation(yaw, 4, 'Y')
+    if tipped: M = M @ Tr(0, 0.95, 0) @ mathutils.Matrix.Rotation(math.radians(88), 4, 'Z') @ Tr(0, -0.95, 0)
+    fr = [fcyY(0, 0.35, 0, 0.16, 1.15, segs=10), fcyY(0, 0.28, 0, 0.32, 0.2, segs=12)]
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        fr.append(frod((0.0, 0.4, 0.0), (1.05 * math.cos(a), 0.3, 1.05 * math.sin(a)), 0.09, segs=6))
+        fr.append(fcyY(1.05 * math.cos(a), 0.0, 1.05 * math.sin(a), 0.14, 0.24, segs=8))
+    # (critic B: "the back post runs up across the backrest's front face", "it doesn't meet the seat") a mount block
+    # under the seat's back edge, the post curving out behind the backrest and up into its back
+    fr.append(fb(-0.32, 1.3, -0.78, 0.32, 1.5, -0.42))
+    fr.append(frod((0.0, 1.4, -0.7), (0.0, 1.62, -1.06), 0.09, segs=6))
+    fr.append(frod((0.0, 1.6, -1.06), (0.0, 2.75, -1.06), 0.09, segs=6))
+    fr.append(fb(-0.28, 2.3, -1.12, 0.28, 2.9, -0.95))
+    for o in fr: o.data.transform(M)
+    fall('br_dress', CHAIR_FRAME, fr)
+    cu = [fb(-0.8, 1.45, -0.75, 0.8, 1.8, 0.75), fb(-0.78, 2.1, -0.95, 0.78, 3.25, -0.72)]
+    for o in cu: o.data.transform(M)
+    fz('br_dress', CHAIR_SEAT, cu, bevel=0.14, segs=2)
+
+def dressing():
+    # office chairs, left where someone stood up: two in each team's spawn room, one in the third side's, one tipped over
+    # in the hall (all 4.7+ studs clear of the spawn points, 2 off the walls)
+    for (x, z, yaw) in ((-22.0, 182.0, 0.6), (10.0, 202.0, 3.5), (-46.0, -202.0, 0.8), (-14.0, -182.0, 3.9), (202.0, -2.0, 4.2)):
+        chair(x, z, yaw)
+    chair(40.0, -40.0, 1.1, tipped=True)
+    # a ceiling tile come loose in the long hall, hanging from one edge over a water-stained patch of carpet, its hole dark
+    tx0, tz0 = 117.0, 207.0
+    B('br_dress', GAP, tx0 + 0.1, CEIL - 0.07, tz0 + 0.1, tx0 + 5.9, CEIL - 0.03, tz0 + 5.9, bev=0.0)
+    import mathutils
+    Mt = Tr(tx0 + 3.0, CEIL - 0.12, tz0 + 0.12) @ mathutils.Matrix.Rotation(math.radians(38), 4, 'X')
+    B('br_dress', CEILC, -2.85, -0.09, 0.0, 2.85, 0.09, 5.7, bev=0.04, M=Mt)
+    pool_outline('br_dress', STAIN, [(tx0 + 3.0, tz0 + 4.5, 2.6), (tx0 + 4.6, tz0 + 2.8, 2.0), (tx0 + 1.6, tz0 + 3.4, 1.7)], 0.02, 0.02, kind='plastic')
+    # a tile fallen in the hall, lying askew on the carpet, and the dark hole it left in the high ceiling
+    B('br_dress', GAP, -38.9, HH - 0.07, 39.1, -33.1, HH - 0.03, 44.9, bev=0.0)
+    # (critic B: "a flat unmarked square flush on the carpet reads as a floor mat") broken: a corner snapped off and lying by
+    # it, the tile propped on its broken piece at a tilt
+    # (critic B r2: "the snapped corner lies well away, the raised edge stands clear with nothing propping it") one edge
+    # rests on the carpet, the other on its snapped corner and a second chunk lying under it
+    tilt = math.radians(4.0)
+    Rt = mathutils.Matrix.Rotation(math.radians(23), 4, 'Y') @ mathutils.Matrix.Rotation(tilt, 4, 'X')
+    Mf = Tr(-35.5, 0.02 + 2.85 * math.sin(tilt), 43.0) @ Rt
+    tile_pts = [(-2.85, -2.85), (2.85, -2.85), (2.85, 0.9), (1.1, 2.85), (-2.85, 2.85)]
+    K.plate('br_dress', CEILC, [(u, v) for (u, v) in tile_pts], 0.18, Mf @ mathutils.Matrix.Rotation(math.radians(-90), 4, 'X'), bev=0.03)
+    hi_ = Mf @ mathutils.Vector((0.0, 0.0, -2.2))                 # (under the raised edge)
+    for (dx_, dz_, yy_, sz_, yaw_) in ((-0.5, 0.2, 0.0, 1.7, 61), (0.6, -0.1, 0.17, 1.3, 140)):
+        Mc = Tr(hi_.x + dx_, yy_, hi_.z + dz_) @ mathutils.Matrix.Rotation(math.radians(yaw_), 4, 'Y')
+        K.plate('br_dress', CEILC, [(0.0, 0.0), (sz_, 0.0), (0.0, sz_ * 1.1)], 0.17, Mc @ mathutils.Matrix.Rotation(math.radians(-90), 4, 'X'), bev=0.03)
+    # (critic B r2: "a black notch where the column's rail meets the wall's rail"; r3: the fillet blocks added for it stood
+    # taller and prouder than both rails) no fillet: the column's rail wraps the pillar and runs into the wall rail's face,
+    # the two boxes meeting in a clean inside corner
 
 def frange(a, b, step):
     out, v = [], a
@@ -462,7 +536,7 @@ def _flush_uv(*a, **k):
 K.flush = _flush_uv
 
 # ================================================================ build
-floors(); walls(); ceilings(); tile_and_stairs(); office(); lights()
+floors(); walls(); ceilings(); tile_and_stairs(); office(); dressing(); lights()
 solid = [(b[0], b[1], b[2], b[3], b[4], b[5]) + L.MATS[b[6]] for b in L.SOLID]
 K.write_layout(LAYOUT, INFO, solid, [], [tuple(p) for p in L.SPAWNS], L.TEAM, water=[tuple(w) for w in L.WATER],
                src='tools/roblox/backrooms_models.py', rot=[])
@@ -489,6 +563,8 @@ VIEWS = [
     ('att_spawn', (-6, 5.5, 200), (-30, 5.0, 150), 20),
     ('def_spawn', (-44, 5.5, -200), (-30, 5.0, -150), 20),
     ('pillars', (112, 5.5, 112), (186, 4.0, 176), 20),
+    ('dress_hall', (-70, 7.0, 70), (20, 2.0, -20), 18),
+    ('dress_longhall', (80, 5.5, 210), (150, 4.0, 210), 22),
 ]
 _only = [f[8:].split(',') for f in K.FLAGS if f.startswith('--views=')]
 if _only: VIEWS = [v for v in VIEWS if v[0] in _only[0]]

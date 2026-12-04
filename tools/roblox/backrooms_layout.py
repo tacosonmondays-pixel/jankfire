@@ -181,6 +181,15 @@ ROOM_IDS, ROOMS = _rooms()
 I0, I1 = int((-CROP - O) / U), int((CROP - O) / U)     # cells 10..49
 def room_at(i, j): return ROOMS[ROOM_IDS[i * 60 + j]]
 
+# ---------------------------------------------------------------- the light dressing pass (4 Dec 2026, main on the batch 4
+# audit: "a LIGHT dressing pass, true to the genre. Its emptiness is the point ... only pieces that work as cover get hit
+# boxes. Keep the long sightlines"). The cover: two chest-high partition stubs in the hall, inside its pillar ring and off
+# both its axes, and two columns standing against the long hall's north wall (each takes 2.4 of its 11.4 studs). The look-
+# only pieces (office chairs, a sagging ceiling tile over a stained carpet, a fallen tile) are backrooms_models.dressing()
+DRESS_COVER = [(-10.0, 0.0, 9.9, -7.6, 1.2, 10.1), (9.9, 0.0, -10.0, 10.1, 1.2, -7.6),
+               (-27.333, 0.0, 68.0, -26.533, 4.2, 68.9), (12.0, 0.0, 68.0, 12.8, 4.2, 68.9)]   # (columns set into the wall: no gap where their rails meet the wall's)
+for _b in DRESS_COVER: add(*_b, 'wallpaper')
+
 # ---------------------------------------------------------------- spawns
 # team spawns (Matches swaps ends every round): attackers in the rooms by the long hall at the south, defenders in the
 # rooms at the north end, both about x 0 with the high hall between them; the 1v1v1's third side east. Each faces the
