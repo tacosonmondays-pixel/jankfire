@@ -476,7 +476,7 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 	local root = model:FindFirstChild("Root") :: BasePart?
 	if model:GetAttribute("Course") == "wing" and root and S.hallH then ceil = root.Position.Y + S.hallH - 3 end
 	local chosen = CFrame.lookAt(target - dir * back + Vector3.new(0, up, 0), target + dir * ahead)
-	for k = 0, 9 do
+	for k = 0, 6 do
 		local b = back * (1 + 0.28 * k)
 		local u = up * (1 + 0.4 * k) + (if cup then math.max(0, cup.Y - target.Y) * 0.8 else 0)
 		local pos = target - dir * b + Vector3.new(0, u, 0)
@@ -489,12 +489,18 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 	-- in front of the room's walls: a solid piece between the dummy and the camera brings it in
 	local skip = skipList(model)
 	local _, hit = along(target, chosen.Position, skip, 6)
-	if hit then
-		local look = chosen.Position + chosen.LookVector * 10
-		local pos = hit.Position + (target - chosen.Position).Unit * 0.9
-		chosen = CFrame.lookAt(pos, look)
+	local look = chosen.Position + chosen.LookVector * 10
+	local pos = chosen.Position
+	if hit then pos = hit.Position + (target - chosen.Position).Unit * 0.9 end
+	-- and off them: a solid face within 4 studs sideways pushes the camera away from it
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	for _, d in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+		local r = workspace:Raycast(pos, d * 4, params)
+		if r and r.Instance:IsA("BasePart") and solid(r.Instance :: BasePart) then pos -= d * (4 - r.Distance) end
 	end
-	return chosen
+	return CFrame.lookAt(pos, look)
 end
 -- each frame: what stands between the camera and the dummy (or the cup) fades; the rest comes back
 local function fadeStep(model: Model, camPos: Vector3, targets: { Vector3 }, dt: number)
@@ -739,6 +745,12 @@ function M.open(api: any, model: Model, side: string)
 				local i = (model:GetAttribute("Hole") :: number?) or 1
 				local cupPart = holePart(model, i, "Cup")
 				local cup = cupPart and cupPart.Position or nil
+				-- (a cup too far off for one view, through a teleport gate: frame the hole's first way point instead)
+				if cup and (cup - torso.Position).Magnitude > 55 then
+					local tee = holePart(model, i, "Tee")
+					local fr = tee and tee:GetAttribute("Frame")
+					cup = if typeof(fr) == "Vector3" then fr else nil
+				end
 				local p = torso.Position
 				local goal: CFrame
 				if model:GetAttribute("Phase") == "fly" then

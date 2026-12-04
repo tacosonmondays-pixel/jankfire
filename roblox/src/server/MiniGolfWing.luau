@@ -194,6 +194,11 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	local t, c = h.tee, h.cup
 	local tee = disc(f, "Tee", at(K, t[1], t[2] + 0.03, t[3]), 1.8, 0.06, C.tee, { CanCollide = false, CanQuery = false })
 	tee:SetAttribute("Aim", K.cf:VectorToWorldSpace(aimDir))
+	-- (what the camera frames with the dummy when the cup is out of reach of one view: the first via point, e.g. the
+	-- teleport hole's gates; MiniGolfUI)
+	if h.via and h.via[1] then
+		tee:SetAttribute("Frame", K.cf:PointToWorldSpace(Vector3.new(h.via[1][1], t[2], h.via[1][2])))
+	end
 	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.rim, { CanCollide = false, CanQuery = false })
 	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
 	disc(f, "FlagPole", at(K, c[1], c[2] + 3.2, c[3]), 0.12, 6.4, C.rim, { CanCollide = false, CanQuery = false })
