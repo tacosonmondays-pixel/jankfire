@@ -24,6 +24,8 @@ from mathutils import Vector
 import arenakit as K
 from arenakit import cyl, cylx, cylz, light
 import backrooms_layout as L
+# (4 Dec 2026, the batch 4 prop audit: "can they be one piece?") the one-piece builders
+from onepiece import fz, fcarve, fall, fb, fcyY
 
 def B(model, col, x0, y0, z0, x1, y1, z1, bev=0.3, kind='plastic', segs=2, flat=None, M=None):
     """arenakit's box, but an unbevelled one gets sharp edges (flat): smooth shading across a plain box's corners bends
@@ -116,6 +118,28 @@ def _tuck(b):
         if _in_other(b, (xc, ym, z1 - 0.01)): z1 -= 0.06
     return (x0, y0, z0, x1, y1, z1, m)
 
+def screen(x0, y0, z0, x1, y1, z1):
+    """(critic r1 4: "free-standing slabs read as placeholder cover blocks") a free-standing hall screen in the walls' own
+    palette: ONE wallpapered body with framed panels let into both faces, a dark plinth, a rounded cream cap rail"""
+    along_x = (x1 - x0) >= (z1 - z0)
+    a0, a1 = (x0, x1) if along_x else (z0, z1)
+    c0, c1 = (z0, z1) if along_x else (x0, x1)
+    Ln = a1 - a0
+    n = max(1, int(round(Ln / 4.0)))
+    cuts = []
+    for i in range(n):
+        u0, u1 = a0 + Ln * i / n + 0.4, a0 + Ln * (i + 1) / n - 0.4
+        ya, yb = y0 + 1.0, y1 - 0.95
+        if u1 - u0 < 0.8 or yb - ya < 0.8: continue
+        for (f0, f1) in ((c0 - 1.0, c0 + 0.1), (c1 - 0.1, c1 + 1.0)):
+            cuts.append(fb(u0, ya, f0, u1, yb, f1) if along_x else fb(f0, ya, u0, f1, yb, u1))
+    fcarve('br_wall', WALL, [fb(x0, y0, z0, x1, y1 - 0.2, z1)], cuts, bevel=0.05, segs=1, cut_bevel=0.03)
+    if along_x: fz('br_wall', BASE, [fb(a0 + 0.03, y0, c0 - 0.08, a1 - 0.03, y0 + 0.6, c1 + 0.08)], bevel=0.04, segs=1)
+    else: fz('br_wall', BASE, [fb(c0 - 0.08, y0, a0 + 0.03, c1 + 0.08, y0 + 0.6, a1 - 0.03)], bevel=0.04, segs=1)
+    rc = (c1 - c0) / 2 + 0.1
+    if along_x: cylx('br_wall', RAIL, a0 + 0.03, a1 - 0.03, y1 - rc + 0.05, (c0 + c1) / 2, rc, segs=12, bev=0.0)
+    else: cylz('br_wall', RAIL, a0 + 0.03, a1 - 0.03, (c0 + c1) / 2, y1 - rc + 0.05, rc, segs=12, bev=0.0)
+
 def walls():
     hx0, hz0, hx1, hz1 = HALL
     for b0 in WALLS:
@@ -125,6 +149,9 @@ def walls():
         in_hall = hx0 - 0.5 <= cx <= hx1 + 0.5 and hz0 - 0.5 <= cz <= hz1 + 0.5
         inside_hall = hx0 + 1 < cx < hx1 - 1 and hz0 + 1 < cz < hz1 - 1
         top = (HH if in_hall else CEIL) if y1 > CEIL - 0.1 else None
+        if inside_hall and y1 < 6.0:
+            screen(x0, y0, z0, x1, y1, z1)
+            continue
         wall_trims(x0, y0, z0, x1, y1, z1, top_face=top)
         # a top cap on what stands free in the hall (its tops show) and on the low cover walls everywhere
         if (inside_hall and y1 < HH - 0.5) or y1 < 6.0:
@@ -175,6 +202,9 @@ def panel(cx, cz, r, y, n, big=False):
     flick = fk is not None
     # the housing: a shallow box flush with the ceiling (its face 0.1 below), the diffuser inset in it
     B('br_ceil', TBAR, cx - r - 0.25, y - 0.1, cz - r - 0.25, cx + r + 0.25, y + 0.05, cz + r + 0.25, bev=0.0)
+    # (critic r1 7: "flush rectangles with no frame lip") a lip framing the diffuser, a little below the ceiling
+    fall('br_ceil', TBAR, [fb(cx - r - 0.3, y - 0.3, cz - r - 0.3, cx + r + 0.3, y - 0.12, cz - r + 0.02), fb(cx - r - 0.3, y - 0.3, cz + r - 0.02, cx + r + 0.3, y - 0.12, cz + r + 0.3),
+                          fb(cx - r - 0.3, y - 0.3, cz - r + 0.02, cx - r + 0.02, y - 0.12, cz + r - 0.02), fb(cx + r - 0.02, y - 0.3, cz - r + 0.02, cx + r + 0.3, y - 0.12, cz + r - 0.02)])
     if dead:
         B('br_dead', DEAD, cx - r, y - 0.16, cz - r, cx + r, y - 0.05, cz + r, bev=0.0); n['dead'] += 1
     else:
@@ -215,8 +245,23 @@ def tile_and_stairs():
             elif y1 < 0:                                   # the pool rooms' walls and pillars
                 tiled('br_pool', x0, y0, z0, x1, y1, z1)
             else:                                          # the Wet Room's half walls and pillars
-                tiled('br_tile', x0, y0, z0, x1, y1, z1)
-                if y1 < 6.0: B('br_tile', GROUT, x0 - 0.08, y1, z0 - 0.08, x1 + 0.08, y1 + 0.2, z1 + 0.08, bev=0.04)
+                tiled('br_tile', x0, y0, z0, x1, y1, z1, rows=1.5)
+                # (critic r2 7) the vertical joints too, on the floor's 3-stud grid
+                if x1 - x0 >= z1 - z0:
+                    u = math.ceil((x0 + 0.4) / 3.0) * 3.0
+                    while u < x1 - 0.4:
+                        B('br_tile', GROUT, u - 0.05, y0 + 0.02, z0 - 0.03, u + 0.05, y1 - 0.02, z1 + 0.03, bev=0.0); u += 3.0
+                else:
+                    u = math.ceil((z0 + 0.4) / 3.0) * 3.0
+                    while u < z1 - 0.4:
+                        B('br_tile', GROUT, x0 - 0.03, y0 + 0.02, u - 0.05, x1 + 0.03, y1 - 0.02, u + 0.05, bev=0.0); u += 3.0
+                if y1 < 6.0:     # (critic r1 6: "plain tiled blocks with a slab cap") a rounded bullnose cap along a thin wall
+                    if min(x1 - x0, z1 - z0) <= 1.6:
+                        rb = min(x1 - x0, z1 - z0) / 2 + 0.08
+                        if x1 - x0 >= z1 - z0: cylx('br_tile', GROUT, x0 + 0.02, x1 - 0.02, y1 - rb + 0.12, (z0 + z1) / 2, rb, segs=12, bev=0.0)
+                        else: cylz('br_tile', GROUT, z0 + 0.02, z1 - 0.02, (x0 + x1) / 2, y1 - rb + 0.12, rb, segs=12, bev=0.0)
+                    else:
+                        fz('br_tile', GROUT, [fb(x0 - 0.12, y1 - 0.05, z0 - 0.12, x1 + 0.12, y1 + 0.25, z1 + 0.12)], bevel=0.12, segs=2)
         elif m == 'step':
             B('br_stair', TILE, x0, y0, z0, x1, y1, z1, bev=0.0)
             # the nosing on the step's low side (+z: these stairs climb toward -z)
@@ -242,10 +287,55 @@ def tile_and_stairs():
             cz = (z0 + z1) / 2
             for xx in frange(x0 + 6, x1 - 3, 12.0):
                 lamp_strip(xx, cz, False)
-    # the Wet Room's puddles (look only: water, a hair over the tiles)
+    # the Wet Room's puddles (look only, a hair over the floor). (4 Dec 2026, main's ruling in the batch 4 audit: no coloured
+    # marks on match floors: the blue water is now a darker, glossy damp patch in the floor's own carpet tone)
     for d in L.DECO:
         if d[6] == 'poolwater' and d[1] > -0.5:
-            B('br_tile', 'a7c3c4', d[0], 0.04, d[2], d[3], 0.07, d[5], bev=0.0, kind='water')
+            # (critic r2 6: "razor-straight edges read as a shadow or a hole") a few overlapping round pools inside the old
+            # patch: a soft, irregular edge
+            import random as _r
+            rr_ = _r.Random(int(abs(d[0]) * 13 + abs(d[2]) * 7))
+            w_, l_ = d[3] - d[0], d[5] - d[2]
+            rad = max(0.5, min(w_, l_) * 0.5)
+            n_ = max(2, int(max(w_, l_) / max(rad, 0.5)))
+            circ = []
+            for k in range(n_):
+                t = (k + 0.5) / n_
+                px = d[0] + (w_ * t if w_ >= l_ else w_ / 2) + rr_.uniform(-0.25, 0.25) * rad
+                pz = d[2] + (l_ * t if l_ > w_ else l_ / 2) + rr_.uniform(-0.25, 0.25) * rad
+                circ.append((px, pz, rad * rr_.uniform(0.75, 1.05)))
+            # (critic r3 7 / r4: "faceted rims and an overlap line" after the fused pools) ONE outline round the pools'
+            # union, traced from their middle and smoothed: no inner rim, no step; the water kind is see-through in game,
+            # so the tile's grout shows through it
+            pool_outline('br_tile', 'b6bbb5', circ, 0.04, 0.03)
+
+def pool_outline(model, col, circ, y, h, n=96):
+    """a flat pool: the outline of a union of circles [(x, z, r)], traced by rays from their middle, smoothed, h thick"""
+    import bmesh as _bm
+    mx = sum(c[0] for c in circ) / len(circ); mz = sum(c[1] for c in circ) / len(circ)
+    rs = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        dx, dz = math.cos(a), math.sin(a)
+        best = 0.0
+        for (cx, cz, r) in circ:
+            ox, oz = cx - mx, cz - mz
+            b = dx * ox + dz * oz
+            disc = b * b - (ox * ox + oz * oz) + r * r
+            if disc >= 0: best = max(best, b + math.sqrt(disc))
+        rs.append(best)
+    for _ in range(3):
+        rs = [(rs[i - 1] + 2 * rs[i] + rs[(i + 1) % n]) / 4 for i in range(n)]
+    bm = _bm.new()
+    lo = [bm.verts.new((mx + math.cos(2 * math.pi * i / n) * rs[i], y, mz + math.sin(2 * math.pi * i / n) * rs[i])) for i in range(n)]
+    hi = [bm.verts.new((v.co.x, y + h, v.co.z)) for v in lo]
+    bm.faces.new(lo[::-1]); bm.faces.new(hi)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+    _bm.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    K.put(model, 'water', col, bm)
 
 def frange(a, b, step):
     out, v = [], a
@@ -265,8 +355,10 @@ def office():
             # a fabric partition in a pale frame, a cap along its top, posts at its ends
             B('br_office', CUBE, x0 - 0.1, y0 + 0.3, z0 + 0.25, x1 + 0.1, y1 - 0.3, z1 - 0.25, bev=0.0) if (z1 - z0) > (x1 - x0) else \
                 B('br_office', CUBE, x0 + 0.25, y0 + 0.3, z0 - 0.1, x1 - 0.25, y1 - 0.3, z1 + 0.1, bev=0.0)
-            B('br_office', CUBEF, x0 - 0.15, y1 - 0.3, z0 - 0.15, x1 + 0.15, y1, z1 + 0.15, bev=0.08)
-            B('br_office', CUBEF, x0 - 0.12, y0, z0 - 0.12, x1 + 0.12, y0 + 0.32, z1 + 0.12, bev=0.0)
+            ax_ = (x1 - x0) >= (z1 - z0)
+            ox, oz = (0.0, 0.15) if ax_ else (0.15, 0.0)
+            B('br_office', CUBEF, x0 - ox, y1 - 0.3, z0 - oz, x1 + ox, y1, z1 + oz, bev=0.08)
+            B('br_office', CUBEF, x0 - ox * 0.8, y0, z0 - oz * 0.8, x1 + ox * 0.8, y0 + 0.32, z1 + oz * 0.8, bev=0.0)
             for zz in ((z0, z0 + 0.35), (z1 - 0.35, z1)) if (z1 - z0) > (x1 - x0) else ():
                 B('br_office', CUBEF, x0 - 0.16, y0, zz[0], x1 + 0.16, y1 - 0.02, zz[1], bev=0.05)
             for xx in ((x0, x0 + 0.35), (x1 - 0.35, x1)) if (x1 - x0) >= (z1 - z0) else ():
@@ -274,7 +366,22 @@ def office():
         elif m == 'plaster':
             # a desk: a top over a solid modesty panel and two end panels (the hit box is solid to the top)
             B('br_office', DESK, x0 - 0.1, y1 - 0.25, z0 - 0.1, x1 + 0.1, y1, z1 + 0.1, bev=0.08)
-            B('br_office', CUBEF, x0 + 0.05, y0, z0 + 0.05, x1 - 0.05, y1 - 0.25, z1 - 0.05, bev=0.05)
+            # (Backrooms critic r2: "the lower grey box reads as a placeholder") ONE desk body: a kneehole let into its long
+            # face, a drawer pedestal beside it with three drawer lines
+            ax_ = (x1 - x0) >= (z1 - z0)
+            if ax_:
+                kx0, kx1 = x0 + (x1 - x0) * 0.42, x1 - 0.35
+                zf_, sg_ = (z1, 1) if (z0 + z1) / 2 < 0 else (z0, -1)          # (the face toward the room, not the wall)
+                zi_, zo_ = (zf_ - 0.5, zf_ + 1) if sg_ > 0 else (zf_ - 1, zf_ + 0.5)
+                zd0, zd1 = (zf_ - 0.1, zf_ + 1) if sg_ > 0 else (zf_ - 1, zf_ + 0.1)
+                cuts = [fb(kx0, y0 - 1, zi_, kx1, y1 - 0.55, zo_)] + [fb(x0 + 0.45, yy - 0.04, zd0, kx0 - 0.4, yy + 0.04, zd1) for yy in (y0 + 0.9, y0 + 1.7)]
+            else:
+                kz0, kz1 = z0 + (z1 - z0) * 0.42, z1 - 0.35
+                xf_, sg_ = (x1, 1) if (x0 + x1) / 2 < 0 else (x0, -1)
+                xi_, xo_ = (xf_ - 0.5, xf_ + 1) if sg_ > 0 else (xf_ - 1, xf_ + 0.5)
+                xd0, xd1 = (xf_ - 0.1, xf_ + 1) if sg_ > 0 else (xf_ - 1, xf_ + 0.1)
+                cuts = [fb(xi_, y0 - 1, kz0, xo_, y1 - 0.55, kz1)] + [fb(xd0, yy - 0.04, z0 + 0.45, xd1, yy + 0.04, kz0 - 0.4) for yy in (y0 + 0.9, y0 + 1.7)]
+            fcarve('br_office', CUBEF, [fb(x0 + 0.05, y0, z0 + 0.05, x1 - 0.05, y1 - 0.25, z1 - 0.05)], cuts, bevel=0.05, segs=1, cut_bevel=0.02)
         elif m == 'glass':
             # a monitor: a dark screen on a stand
             B('br_office', SCREEN, x0, y0 + 0.25, z0 - 0.1, x1, y1, z1 + 0.1, bev=0.06)
@@ -282,9 +389,14 @@ def office():
             B('br_office', CUBEF, cx - 0.12, y0, cz - 0.12, cx + 0.12, y0 + 0.3, cz + 0.12, bev=0.0)
             B('br_office', CUBEF, cx - 0.5, y0, cz - 0.35, cx + 0.5, y0 + 0.06, cz + 0.35, bev=0.0)
         elif m == 'white':
-            B('br_office', COOLER, x0, y0, z0, x1, y1, z1, bev=0.15)
+            # (critic r1 5: "a tiny white box with a teal cap, no bottle shape") ONE cabinet: its dispenser bay let in, two taps,
+            # a drip tray
+            fcarve('br_office', COOLER, [fb(x0, y0, z0, x1, y1, z1)], [fb(x0 + 0.2, y1 - 1.5, z0 - 1.0, x1 - 0.2, y1 - 0.5, z0 + 0.35)], bevel=0.15, segs=2, cut_bevel=0.05)
+            cx_ = (x0 + x1) / 2
+            fz('br_office', STEEL, [fb(cx_ + dx - 0.1, y1 - 0.75, z0 + 0.1, cx_ + dx + 0.1, y1 - 0.55, z0 + 0.42) for dx in (-0.35, 0.35)] + [fb(x0 + 0.25, y1 - 1.5, z0 + 0.05, x1 - 0.25, y1 - 1.38, z0 + 0.4)], bevel=0.02, segs=1)
         elif m == 'water':
-            cyl('br_office', BOTTLE, (x0 + x1) / 2, y0, (z0 + z1) / 2, (x1 - x0) / 2, y1 - y0, segs=14, bev=0.1, kind='glass')
+            r_, cx_, cz_ = (x1 - x0) / 2, (x0 + x1) / 2, (z0 + z1) / 2
+            K.lathe('br_office', BOTTLE, [(0.0, y0 - 0.2), (r_ * 0.32, y0 - 0.2), (r_ * 0.36, y0 + 0.35), (r_ * 0.9, y0 + 0.75), (r_, y0 + 1.1), (r_, y1 - 0.35), (r_ * 0.9, y1 - 0.08), (0.0, y1)], cx_, 0, cz_, segs=18, kind='glass')
 
 # ================================================================ lights (Roblox Light instances: about 160 at most)
 def lights():
