@@ -34,10 +34,12 @@ W.ASSETS = { Crate = 89096180387869, Platform = 96303120157194, Bazaar = 1119400
 -- patch kits (W.swap) that W.import lays over the whole kit, in order, so a re-import keeps them (27 Nov 2026, the
 -- vehicles pass: the web game's own vehicles, tools/roblox/vehicle_port.py; each map's builder makes them as it is)
 W.PATCHES = {
+	SuburbV2 = { 127876767792697 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base
+	Skatepark = { 73558851357359 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base
 	Forest = { 72657617402178 }, -- (3 Dec: the car at its own proportions, CAR_SCALE 1.0, no squash; 29 Nov bake 105023242305646) -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
 	Platform = { 138019850593383 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: Platform = { 110309237312393 }, -- pf_quarters, pf_boats: the lifeboats in Rivals' toy dress (toy_vehicles.lifeboat, 29 Nov) on chunky davits (the web lifeboat r2 100377921529718, r1 71711339249899)
-	DesertV2 = { 90306162708120 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: DesertV2 = { 131152164118424 }, -- ds_wagon: the broken wagons in toy dress (toy_vehicles.wagon, a wheel off; 29 Nov; the web open wagon r2 120441289375542, r1 118677748712819)
-	BazaarV2 = { 80552430924713 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: BazaarV2 = { 88292214748463 }, -- bz_wagon: the courtyard wagons in toy dress, loaded (toy_vehicles.wagon; 29 Nov; the web open wagon r2 107827818631540, r1 90333922226970)
+	DesertV2 = { 99847961320180 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props; no stray startup cube) laid over the base; before: DesertV2 = { 90306162708120 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: DesertV2 = { 131152164118424 }, -- ds_wagon: the broken wagons in toy dress (toy_vehicles.wagon, a wheel off; 29 Nov; the web open wagon r2 120441289375542, r1 118677748712819)
+	BazaarV2 = { 88857248569032 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props; no stray startup cube) laid over the base; before: BazaarV2 = { 80552430924713 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: BazaarV2 = { 88292214748463 }, -- bz_wagon: the courtyard wagons in toy dress, loaded (toy_vehicles.wagon; 29 Nov; the web open wagon r2 107827818631540, r1 90333922226970)
 	Crate = { 101582642925606 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: Crate = { 128435811733789 }, -- cr_furn: the room's furniture with the toy train in toy dress on a chamfered track (toy_vehicles.toytrain; 29 Nov; the web toy train r2 122985079878951, r1 114276068000614)
 	ArcticCabin = { 125335117732763 }, -- ac_out, ac_boat: the rowboat in toy dress, upright in the boathouse (toy_vehicles.rowboat; 29 Nov; the upturned lofted boat r2 88418877574665, r1 75530530832835)
 	Station = { 95306875297836 }, -- sa_train: the carriages in toy dress (mustard doors, cream band, chunky bogies; 29 Nov; the 27 Nov dress r2 90604406833606, r1 101181470203283)
@@ -70,7 +72,7 @@ end
 local hex = Color3.fromHex
 local V3, CF = Vector3.new, CFrame.new
 local SP = Enum.Material.SmoothPlastic
-local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = SP } :: { [string]: Enum.Material }
+local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = SP, leaf = SP } :: { [string]: Enum.Material }
 local SEE = { glass = 0.35, water = 0.25 } :: { [string]: number }
 
 local function lib(): Instance return ServerStorage:WaitForChild("JankfireMeshes") end
@@ -89,6 +91,21 @@ local function surface(L: any, d: MeshPart, h: string)
 	else
 		sa.ColorMap = pic
 	end
+	sa.Parent = d
+end
+-- (3 Dec 2026, the owner's foliage rule of 27 Nov, "leaf cards, not chunky lumps"; the batch 4 prop audit) kind "leaf"
+-- pieces are see-through cards, each showing one cell of the 2 x 2 leaf atlas (tools/roblox/leaf_atlas.py) by its UVs:
+-- the atlas Image goes on as a SurfaceAppearance (a .glb's own copy of a picture loses its alpha: black squares), the
+-- cards double-sided, tinted by their name's colour, casting no shadow (the school's hedges B: ZmGate.importHedgesB)
+W.LEAF_IMAGE = 112495419517618
+local function leafify(d: MeshPart, h: string)
+	for _, old in d:GetChildren() do if old:IsA("SurfaceAppearance") then old:Destroy() end end
+	d.Color = Color3.new(1, 1, 1)
+	d.DoubleSided = true; d.CastShadow = false
+	local sa = Instance.new("SurfaceAppearance")
+	sa.ColorMap = "rbxassetid://" .. tostring(W.LEAF_IMAGE)
+	sa.AlphaMode = Enum.AlphaMode.Transparency
+	pcall(function() (sa :: any).Color = hex(h) end)
 	sa.Parent = d
 end
 local function layout(name: string): any
@@ -133,6 +150,7 @@ function W.import(name: string, id: number?): string
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
 		surface(L, d, h)                          -- (a picture or a baked piece's maps on this colour's pieces)
+		if kind == "leaf" then leafify(d, h) end
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end
@@ -179,6 +197,7 @@ function W.swap(name: string, id: number): string
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
 		surface(L, d, h)
+		if kind == "leaf" then leafify(d, h) end
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end

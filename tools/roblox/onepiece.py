@@ -28,15 +28,45 @@ def Tr(x, y, z):
     return Matrix.Translation((x, y, z))
 
 
+def _box(solids):
+    """the input solids' bounds (they are objects whose mesh is already in place)"""
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for o in solids:
+        for v in o.data.vertices:
+            for k in range(3):
+                lo[k] = min(lo[k], v.co[k]); hi[k] = max(hi[k], v.co[k])
+    return lo, hi
+
+
+def _check(bm, m, col, n, box=None):
+    """(4 Dec 2026: Station's canopy brackets, a rib fused with a turned post, came out of the boolean empty or as loose
+    faces with no body, which render black; a door's bevel pulled a vertex to the origin, a sheet across the yard; nothing
+    said so) say so in the build log: FUSE EMPTY / FUSE TORN / FUSE STRAY (a vertex outside the solids' bounds)"""
+    if len(bm.verts) == 0:
+        print('FUSE EMPTY', m, col, '(%d solids)' % n)
+        return bm
+    torn = sum(1 for e in bm.edges if not e.is_manifold)
+    if torn: print('FUSE TORN', m, col, '(%d solids, %d open edges)' % (n, torn))
+    if box:
+        lo, hi = box
+        out = [v for v in bm.verts if any(v.co[k] < lo[k] - 0.3 or v.co[k] > hi[k] + 0.3 for k in range(3))]
+        if out: print('FUSE STRAY', m, col, '(%d solids, %d vertices outside, e.g. %s)' % (n, len(out), tuple(round(c, 2) for c in out[0].co)))
+    return bm
+
+
 def fz(m, col, solids, cuts=(), bevel=0.15, segs=3, mode='after', angle=30, kind='plastic'):
-    K.put(m, kind, col, FK.fuse(kind, col, list(solids), cuts=list(cuts), bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False))
+    solids = list(solids)
+    box = _box(solids)
+    K.put(m, kind, col, _check(FK.fuse(kind, col, solids, cuts=list(cuts), bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False), m, col, len(solids), box))
 
 
 def fcarve(m, col, solids, cuts, bevel=0.2, segs=3, cut_bevel=0.04, cuts1=(), kind='plastic'):
-    bm = FK.fuse(kind, col, list(solids), cuts=list(cuts1), bevel=bevel, segs=segs, emit=False)
+    solids = list(solids)
+    box = _box(solids)
+    bm = FK.fuse(kind, col, solids, cuts=list(cuts1), bevel=bevel, segs=segs, emit=False)
     if not cuts:
-        K.put(m, kind, col, bm); return
-    K.put(m, kind, col, FK.fuse(kind, col, [FK.bm_solid(bm)], cuts=list(cuts), bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False))
+        K.put(m, kind, col, _check(bm, m, col, len(solids), box)); return
+    K.put(m, kind, col, _check(FK.fuse(kind, col, [FK.bm_solid(bm)], cuts=list(cuts), bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False), m, col, len(solids), box))
 
 
 def fall(m, col, solids, kind='plastic'):
