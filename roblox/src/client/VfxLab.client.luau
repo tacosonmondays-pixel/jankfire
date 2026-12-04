@@ -859,11 +859,14 @@ do
 			if not done then
 				v = math.min(spd, v + spd * t * 10)
 				local to = point - pos
-				if to.Magnitude <= 2.5 then
+				if to.Magnitude - 2.5 <= v * t + 1e-3 then
+					-- (there this frame, 2.5 short exactly. 4 Dec: stepping to exactly 2.5 left a float hair over it, which
+					-- never counted as arrived, and the reel ran on)
+					if to.Magnitude > 2.5 then pos = point - to.Unit * 2.5 end
 					done = true
 					v = 0
 				else
-					pos += to.Unit * math.min(to.Magnitude - 2.5, v * t)
+					pos += to.Unit * v * t
 				end
 				ReelFx.update(v, point)
 				if RunService:IsStudio() then me:SetAttribute("SpeedLinesTest", if v > 1 then v / 3 else nil) end

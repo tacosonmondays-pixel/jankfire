@@ -196,7 +196,8 @@ local function bodyOff(ch: Model)
 end
 
 -- ---------------------------------------------------------------- your own reel
-type Own = { kind: string, point: Vector3, speed: number, k: number, stopping: boolean, stopT: number, fov: number }
+type Own = { kind: string, point: Vector3, speed: number, k: number, stopping: boolean, stopT: number, fov: number, updT: number }
+local QUIET = 0.6 -- (s: no update for this long and it stops by itself, a missed stop never leaves the lines up; 4 Dec lab)
 local own: Own? = nil
 local rush: Sound? = nil
 local conn: RBXScriptConnection? = nil
@@ -257,6 +258,11 @@ local function step(dt: number)
 	local now = os.clock()
 	-- your own
 	local o = own
+	if o and not o.stopping and now - o.updT > QUIET then
+		o.stopping, o.stopT = true, now
+		local ch = me.Character
+		if ch then bodyOff(ch) end
+	end
 	if o then
 		local want = 0
 		if not o.stopping then
@@ -329,9 +335,10 @@ function ReelFx.start(kind: string, hookPoint: Vector3)
 			if b then b.kind = k; b.flutterT = os.clock() end
 		end
 		o.point = hookPoint
+		o.updT = os.clock()
 		return
 	end
-	own = { kind = k, point = hookPoint, speed = 0, k = if o then o.k else 0, stopping = false, stopT = 0, fov = 0 }
+	own = { kind = k, point = hookPoint, speed = 0, k = if o then o.k else 0, stopping = false, stopT = 0, fov = 0, updT = os.clock() }
 	if k == "super" then
 		sound("ropesnap", nil, 0.9); sound("slap_whoosh", nil, 0.7, 1.3)
 	else
@@ -348,6 +355,7 @@ function ReelFx.update(speed: number, hookPoint: Vector3?)
 	local o = own
 	if not o or o.stopping then return end
 	o.speed = speed
+	o.updT = os.clock()
 	if hookPoint then o.point = hookPoint end
 end
 

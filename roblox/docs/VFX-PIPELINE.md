@@ -1099,6 +1099,49 @@ flipbook flat on it (a VelocityPerpendicular particle; the texture's up follows 
 - **What it found in OUR effects:** the scythe's third-person sweep draws no ribbon seen from above, and the katana's
   third-person ribbon reads for only about 2 frames from above.
 
+### Kick, reel and angel-feather effects (4 Dec 2026, place versions 1825-1826)
+Main for the owner: "Can there be a small vfx when kicking?", "When you reel in add like a sound to have impact with
+increased speed lines ... on super reel in!" and "For angel skins make the white with glow particles and angelic
+looking!!". play-party-ranked owns the events and calls these (its commit 237d13be).
+
+- **`KickFx.play(kind, attacker, victim, contact?, dir?, o?)`**, client, on every screen.
+  - **kick:** a white streak off each foot (the pack's `trail_b`), the painted hit burst in amber with a white pop
+    0.08 s later (the mocap's feet land then), three sparks, the pack's thin ring pushed along the kick, a little dust,
+    and two recorded body hits.
+  - **reelstrike:** the swing's own ribbon (drawn only if no sweep runs on that blade: `AnimeFx.sweeping`), a smaller
+    burst in the weapon's tint, the ring.
+  - **backstab:** a quick red-white thin slash (0.3 s, `AnimeFx.flipbook`'s new `life`) on the victim's back, with a
+    flash.
+  - **Your own hit:** a 0.06 s hit-stop on your body's tracks and a `VM.kick` view punch (off with SCREEN SHAKE off).
+- **`ReelFx`:** `start(kind, point)` / `update(speed, point)` / `stop(arrived)` for your own reel, `watch` /
+  `unwatch` for anyone else's.
+  - **Screen:** focus lines toward the rope's end (`vfx_reel_lines`, two labels re-dealt 15 times a second), faint on
+    a pull and strong on the super reel.
+  - **FOV:** up to +9° on the super reel, through the player attribute `ReelFov`, which `SpeedLines` adds and eases.
+  - **Bodies:** wind streaks left along the path, a short trail, and the rope thinner and brighter with a flutter at
+    the start.
+  - **Sounds:** `ropesnap` (plus a pitched `slap_whoosh` zip on the super), a looped Pro Sound Effects rush by speed,
+    and `land` on arrival.
+- **Lab:** the F6 lab's KICKS, REEL and ANGEL FEATHERS + PETALS stages; workspace attributes `KickLab`, `ReelLab`,
+  `FeatherLab` drive them in tests.
+- **Measured in the lab:**
+  - **A Trail lays an image's rows along its length**, as a Beam does: the streak drawn left to right came out as a
+    flat pale band, and the upright copy draws its line along the streak.
+  - **Cream read pale** on the hub's light walls; the kick's burst is amber now, with a white pop.
+  - **A fresh Open Cloud image can't load in game for about an hour** after upload. Content Provider fails it, and a
+    texture says "Asset content representation is being generated". Upload well before a test.
+  - **Lab clones copy your avatar:** a big costume hides small effects. Strip the accessories locally for clips.
+  - **A require from the test console is a second copy** of a module: it can neither stop nor read the game's. ReelFx
+    stops itself after 0.6 s without an update, so a missed stop never leaves the lines up.
+- **Angel feathers and sakura petals:** redrawn in our style from the vault's CC0 / public-domain pieces by
+  `tools/roblox/vfx/angel/feathers_petals.py`.
+  - **Feathers:** soft painted white with a warm-gold rim and a baked halo, pointed with splits. A drop-in single, a
+    2x2 of variants, a 16-frame flutter, and a gold plume for the top tier.
+  - **Petals:** flat near-white for the emitters' pink, with a base accent, faint veins, a navy ink edge and a soft
+    highlight. A drop-in single, a 2x2 and a flutter.
+  - **Status:** lab only until the owner has seen them. Every user of `vfx_feather` and `vfx_petal` is listed in main's
+    notes.
+
 ### Lessons (the critic loop)
 - **"Geometric" has a list of tells:** constant-radius arcs, symmetric widths, perpendicular cuts (a chord-cut head, a
   flat strand end, a straight base on a shard), rectangular steps, perfect rings, evenly spaced parts (a trefoil reads
