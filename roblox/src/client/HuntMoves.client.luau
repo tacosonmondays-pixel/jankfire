@@ -51,22 +51,57 @@ local function stopTrack(hum: Humanoid, name: string, fade: number?)
 	local t = HuntAnims.track(hum, name)
 	if t and t.IsPlaying then t:Stop(fade or 0.15) end
 end
-local function standUp()
+-- (3 Dec, the owner: "Lying down should make you go to your belly and crawl") X: down onto your belly. Still, the
+-- prone idle; moving, the belly crawl at crawl speed (its pace follows yours, MV.lie.crawlRef); the body's root sinks to
+-- the floor (Body.sink) so you fit under a bed, and the camera drops to belly height (Body.eyeDrop). X again: the
+-- get-up from the stomach (HuntConfig.RAGDOLL getUpFront), unless something is right over you (crawl out first)
+local rising: { [string]: AnimationTrack } = {} -- ("back" and "front", HuntConfig.RAGDOLL getUp / getUpFront)
+local function riseTrack(hum: Humanoid, kind: string): AnimationTrack?
+	local RG = HC.RAGDOLL
+	local rig = if hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"
+	local id = RG and (if kind == "front" then (RG.getUpFront and RG.getUpFront[rig]) else (RG.getUp and RG.getUp[rig]))
+	local an = hum:FindFirstChildOfClass("Animator")
+	if not (id and an) then return nil end
+	local tr = rising[kind]
+	if tr and tr.Parent then return tr end
+	local a = Instance.new("Animation"); a.AnimationId = "rbxassetid://" .. tostring(id)
+	local ok, t = pcall(function() return (an :: Animator):LoadAnimation(a) end)
+	if not (ok and t) then return nil end
+	t.Priority = Enum.AnimationPriority.Action4; t.Looped = false
+	rising[kind] = t
+	return t
+end
+local function proneOff(hum: Humanoid?)
+	if not hum then return end
+	stopTrack(hum, "prone", 0.12); stopTrack(hum, "crawl", 0.12)
+	stopTrack(hum, "lying", 0.1); stopTrack(hum, "liedown", 0.1)
+end
+local upRay = RaycastParams.new()
+upRay.FilterType = Enum.RaycastFilterType.Exclude
+local function roomAbove(): boolean
+	local ch, _, root = body()
+	if not (ch and root) then return true end
+	upRay.FilterDescendantsInstances = { ch }
+	for _, dx in { -0.8, 0, 0.8 } do
+		local from = root.Position + root.CFrame.RightVector * dx
+		local hit = workspace:Raycast(from, Vector3.new(0, MV.lie.headroom or 4.2, 0), upRay)
+		if hit and hit.Instance.CanCollide then return false end
+	end
+	return true
+end
+local function standUp(force: boolean?)
 	if not lying then return end
+	if not force and not roomAbove() then me:SetAttribute("HuntLockedTap", os.clock()); return end -- (a bed over you)
 	lying = false
 	Remote:FireServer("lie", false)
 	Body.mini = 1
-	setSink(0, MV.lie.getUp)
+	Body.eyeDrop = 0
+	setSink(0, 0.01) -- (at once: the get-up clip lifts the body off the floor itself)
 	local _, hum = body()
 	if hum then
-		stopTrack(hum, "lying", 0.1)
-		local t = HuntAnims.track(hum, "liedown")
-		if t then -- (the fall played backwards: up off your back)
-			t:Play(0.05, 1, 0)
-			t.TimePosition = math.max(0, t.Length - 0.02)
-			t:AdjustSpeed(-1.5)
-			task.delay(t.Length / 1.5, function() if t.IsPlaying then t:Stop(0.15) end end)
-		end
+		proneOff(hum)
+		local t = riseTrack(hum, "front")
+		if t then t:Play(0.08, 1, (HC.RAGDOLL and HC.RAGDOLL.riseSpeedFront) or 2.6) end
 	end
 end
 local function lieDown()
@@ -75,30 +110,23 @@ local function lieDown()
 	lying = true
 	Remote:FireServer("lie", true)
 	Body.mini = MV.lie.speed
-	-- the body sinks till the root's bottom is on the floor (R15: its HipHeight; R6 keeps its legs' height)
+	Body.eyeDrop = MV.lie.eye or 1.25
+	-- the body sinks till the root's bottom is on the floor (R15: its HipHeight; R6 keeps its legs' height: its prone
+	-- clips drop the hips themselves)
 	local base = if hum.RigType == Enum.HumanoidRigType.R15 then math.max(0, hum.HipHeight - 0.05 + (Body.sink or 0)) else 0
-	local t = HuntAnims.track(hum, "liedown")
-	local dur = if t then math.max(0.3, t.Length) else 0.5
-	setSink(base, dur * 0.8)
-	if t then
-		t:Play(0.1, 1, 1)
-		task.delay(math.max(0, dur - 0.08), function()
-			if not lying then return end
-			local lt = HuntAnims.track(hum, "lying")
-			if lt then lt:Play(0.08) end
-		end)
-	end
+	setSink(base, 0.25)
+	local t = HuntAnims.track(hum, "prone")
+	if t then t.Looped = true; t:Play(0.3) end
 end
 -- ------------------------------------------------------------------ the ragdoll (owner, 27 Nov: "we need ragdoll mechanic
 -- and a button to unragdoll"): the server stands the joints down (HuntRagdoll); this client runs the body's physics
 local ragOn = false
 local collide: { [BasePart]: boolean } = {}
-local rising: { [string]: AnimationTrack } = {} -- (3 Dec: "back" and "front", HuntConfig.RAGDOLL getUp / getUpFront)
 local function goLimp(v: Vector3)
 	local ch, hum, root = body()
 	if not (ch and hum and root) then return end
 	ragOn = true
-	if lying then lying = false; Body.mini = 1; setSink(0, 0.01) end
+	if lying then lying = false; Body.mini = 1; Body.eyeDrop = 0; setSink(0, 0.01); proneOff(hum); Remote:FireServer("lie", false) end
 	hum:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
 	hum:ChangeState(Enum.HumanoidStateType.Physics)
 	for _, d in ch:GetDescendants() do
@@ -120,20 +148,9 @@ local function getUp()
 	local front = torso ~= nil and torso.CFrame.LookVector.Y < -0.4
 	hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 	local RG = HC.RAGDOLL
-	local rig = if hum.RigType == Enum.HumanoidRigType.R6 then "R6" else "R15"
 	local kind = if front and RG and RG.getUpFront then "front" else "back"
-	local id = RG and (if kind == "front" then RG.getUpFront[rig] else (RG.getUp and RG.getUp[rig]))
-	local an = hum:FindFirstChildOfClass("Animator")
-	if id and an then -- (the vault's Getting Up mocap)
-		local tr = rising[kind]
-		if not (tr and tr.Parent) then
-			local a = Instance.new("Animation"); a.AnimationId = "rbxassetid://" .. tostring(id)
-			local ok, t = pcall(function() return (an :: Animator):LoadAnimation(a) end)
-			tr = if ok then t else nil
-			if tr then tr.Priority = Enum.AnimationPriority.Action4; tr.Looped = false; rising[kind] = tr end
-		end
-		if tr then tr:Play(0.05, 1, if kind == "front" then (RG.riseSpeedFront or 2.6) else (RG.riseSpeed or 2.0)) end
-	end
+	local tr = riseTrack(hum, kind)
+	if tr then tr:Play(0.05, 1, if kind == "front" then (RG.riseSpeedFront or 2.6) else (RG.riseSpeed or 2.0)) end
 end
 Remote.OnClientEvent:Connect(function(op: string, a: any)
 	if op ~= "rag" then return end
@@ -297,7 +314,23 @@ RunService.Heartbeat:Connect(function()
 		if lying then lying = false; Body.mini = 1; Body.sink = 0; sinkTo = 0 end
 		return
 	end
-	if lying and not inMode() then standUp() end
+	if lying and not inMode() then standUp(true) end
+	-- (3 Dec) prone: the belly crawl while you move (its pace follows your speed), the prone idle while still
+	if lying then
+		local v = root.AssemblyLinearVelocity
+		local sp = Vector3.new(v.X, 0, v.Z).Magnitude
+		local cr, pr = HuntAnims.track(hum, "crawl"), HuntAnims.track(hum, "prone")
+		if sp > 0.6 then
+			if cr then
+				if not cr.IsPlaying then cr.Looped = true; cr:Play(0.2) end
+				cr:AdjustSpeed(math.clamp(sp / (MV.lie.crawlRef or 1.6), 0.4, 2.5))
+			end
+			if pr and pr.IsPlaying then pr:Stop(0.2) end
+		else
+			if cr and cr.IsPlaying then cr:Stop(0.25) end
+			if pr and not pr.IsPlaying then pr.Looped = true; pr:Play(0.25) end
+		end
+	end
 	if ragOn then
 		if hum:GetState() ~= Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.Physics) end
 		if me:GetAttribute("HuntRag") == nil then getUp() end -- (the server let you up and its word got lost)

@@ -67,7 +67,10 @@ H.MOVES = {
 	lock = 1.0,
 	-- lying on your back: the body sinks this far (Body.sink), moves at this share of a run; a push from it goes along
 	-- your whole look (the up part uncapped) and x launch
-	lie = { sink = 1.7, speed = 0.2, launch = 1.4, getUp = 0.5 },
+	-- (3 Dec, the owner: "Lying down should make you go to your belly and crawl") prone: eye = how far the camera drops
+	-- (Body.eyeDrop), crawlRef = the ground speed (studs/s) the belly crawl clip plays at its own pace for, headroom =
+	-- the studs over the root that must be clear to stand up (under a bed: crawl out first)
+	lie = { sink = 1.7, speed = 0.2, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 1.6, headroom = 4.2 },
 	-- the server's slack on reach (a moving body, lag)
 	slack = 2.5,
 	-- a knock on the ball (the driveway's basketball): x this
@@ -92,10 +95,13 @@ H.ANIMS = {
 		-- (3 Dec, the Mixamo batch 09 + 09b: the shove leans in and thrusts both hands out; the old one was 73591106098734 /
 		-- R6 126115043504756. superwind: SUPER PUSH's lean-in while it winds, 0.78 s)
 		liedown = 139959671656219, lying = 132632727339007, shove = 108316640874885, superwind = 104038964955526,
+		-- (3 Dec, the Mixamo batch 29 + 30: prone on the belly, still and crawling; hips set on the sunk body's floor)
+		prone = 106572282218129, crawl = 87120005815767,
 	},
 	R6 = {
 		idle = 131309729157109, haymaker = 109065100096930, jab = 106574595043554,
 		liedown = 108959127320577, lying = 72487779516021, shove = 75991996418158, superwind = 118358482483972, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
+		prone = 92955897894729, crawl = 139955420429049, -- (R6: the hips dropped 2.4 to the floor, as its root doesn't sink)
 	},
 	-- the haymaker's wind-up ends here (s): the clip waits at this pose while the punch is held, the rest plays on release
 	windAt = 0.53,

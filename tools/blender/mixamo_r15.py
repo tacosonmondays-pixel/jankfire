@@ -180,6 +180,13 @@ if not KEEP_DRIFT and len(poses) > 1:
     if '--no-rise' in argv:
         y0 = poses[0][1].y
         poses = [(r, Vector((o.x, y0, o.z))) for r, o in poses]
+    # (3 Dec 2026, HOUSE HUNT's belly crawl: --hips-y T moves the hips' height so its mean is T studs off the rest
+    # height, keeping the clip's own bob: the game sinks the body's root to the floor (Body.sink) and the prone hips
+    # must then lie on it, not under it)
+    if '--hips-y' in argv:
+        T = float(opt('--hips-y', '0'))
+        my = sum(o.y for _, o in poses) / len(poses)
+        poses = [(r, Vector((o.x, o.y - my + T, o.z))) for r, o in poses]
     # (20 Nov, the emotes: --max-sway S scales the hips' sideways and forward travel down to S studs at most, so a dance
     # that crosses a stage stays on the spot; up and down untouched)
     if '--max-sway' in argv:

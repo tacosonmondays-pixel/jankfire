@@ -900,7 +900,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 	end
 	-- the camera drops for a crouch / slide, the body sinks a bit into a slide (jank)
 	eye += (Movement.eyeTarget(st) - eye) * math.min(1, dt * 14)
-	hum.CameraOffset = Vector3.new(0, eye - Config.standEye, 0)
+	hum.CameraOffset = Vector3.new(0, eye - Config.standEye - (Body.eyeDrop or 0), 0) -- (Body.eyeDrop: HOUSE HUNT's prone)
 	hum.HipHeight = hipBase - (if st.sliding then 0.9 else 0) - Body.sink -- (Body.sink: HOLDOUT's lie-down)
 	Hud.speed(math.sqrt(st.vx * st.vx + st.vz * st.vz) / Config.S, st.sliding, st.hook ~= nil)
 	if rope and not st.hook then dropRope() end

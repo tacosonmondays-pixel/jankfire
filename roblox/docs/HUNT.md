@@ -715,6 +715,18 @@ its own session.
     knock; no HP.
   - The dummies take real hits, and HuntDummies heals them.
   - The weapons go on a round and when you leave the house. While they're out, PUNCH stays off FIRE.
+- **Lying down is prone** (the owner: "Lying down should make you go to your belly and crawl"; client/HuntMoves):
+  - X puts you on your belly. Still, the prone idle (Mixamo 30); moving, the belly crawl (29) at crawl speed, its pace
+    following yours.
+  - The root sinks to the floor so you fit under a bed, and the camera drops to belly height (Body.eyeDrop).
+  - X or jump gets you up with the get-up from the stomach (26), except with something right over you (crawl out
+    first).
+  - A ragdoll picks its get-up by how it lies (25 on the back, 26 face down), for players and stand-ins.
+  - R6 too: its root doesn't sink, so its prone clips drop the hips to the floor themselves.
+  - Clips: `mixamo_r15.py --hips-y` sets the prone hips' height.
+- **Mocap from the 3 Dec batch:** SUPER PUSH leans in while it winds (09b), and the shove is new (09b into 09). The
+  intro (01-05b) and outro (21-23) takes are uploaded and parked in `INTRO.anims.next` / `OUTRO.anims.next` until a
+  film check.
 - **Real lighting** (HuntConfig.LAMPS; HuntProps; client/HuntLights): the camera dim is gone.
   - The look's fill is lower (HubLook hunt_house).
   - Every room lamp is 1.5x brighter, reaches further, casts shadows, and has a soft fill.
