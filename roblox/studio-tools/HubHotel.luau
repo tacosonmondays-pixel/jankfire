@@ -489,8 +489,8 @@ function HH.build(K, parent, name, site, live, opts)
 		HH.lastLounge = LG.build(K, F0, LGV, { PLASTER = PLASTER, MARBLE = MARBLE, CARPET = CARPET })
 		GOLFDOOR = LG.DOOR and LG.DOOR[LGV] or PAL.wood
 	else
-		put("ht_doorS", at(30, 0, 14, 90)) -- (the bar's side of the door from the lobby)
-		put("ht_doorS", at(28, 0, 14, -90))
+		put("ht_doorS", at(30.02, 0, 14, 90)) -- (the bar's side of the door from the lobby; 0.02 off the wall: the ZFight finder's hits, vehicles 4 Dec)
+		put("ht_doorS", at(27.98, 0, 14, -90))
 	end
 	if LGV then
 	else
