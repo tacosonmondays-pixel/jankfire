@@ -1128,8 +1128,9 @@ looking!!". play-party-ranked owns the events and calls these (its commit 237d13
   - **A Trail lays an image's rows along its length**, as a Beam does: the streak drawn left to right came out as a
     flat pale band, and the upright copy draws its line along the streak.
   - **Cream read pale** on the hub's light walls; the kick's burst is amber now, with a white pop.
-  - **A fresh Open Cloud image can't load in game for about an hour** after upload. Content Provider fails it, and a
-    texture says "Asset content representation is being generated". Upload well before a test.
+  - **Content Provider's preload is no test for a new Open Cloud image:** it reported Failure for images that
+    rendered fine in Play. On first use one texture logged "content representation is being generated" for a
+    minute. Judge by a Play screenshot, and use each new image once before filming.
   - **Lab clones copy your avatar:** a big costume hides small effects. Strip the accessories locally for clips.
   - **A require from the test console is a second copy** of a module: it can neither stop nor read the game's. ReelFx
     stops itself after 0.6 s without an update, so a missed stop never leaves the lines up.
