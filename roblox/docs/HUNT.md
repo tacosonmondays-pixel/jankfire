@@ -683,6 +683,42 @@ its own session.
 - **A future map idea** (the owner): "we could have a backrooms map as one of the maps redesigned to fit house hunt": the
   Backrooms port rebuilt for HOUSE HUNT (hiding spots, spawns, its own prop list). Not started; rounds stay on THE HOUSE
   (HuntConfig.MAP_ONLY).
+- **Items are one use a round** (HuntItems; HuntConfig.ITEMCD): medkit, taser, bear trap, pepper spray (one burst), prop
+  gun, bandages (+35). A "+" item keeps its upgrade. Every item shares one 3 s cooldown, the trap menu too. The hotbar
+  greys a spent item and drains the cooldown over the rest. HuntBots' `hunter` scenario checks it (spray and bandages
+  spent, the cooldown running, a spent spray doing nothing after it).
+- **The HOTBAR** (client/HuntHotbar.client): bottom centre in the lobby and a round.
+  - Items are in slots 1-9, each with its own picture. A "+" item has a gold ring; a spent one is greyed with a cross.
+  - The weapon in your hand has its own slot.
+  - The moves are on a cap row, each cap a key and one word.
+  - A phone scrolls the row. A pad taps LB for the next slot and clicks R3 to use it.
+  - The old key-hint strip is gone.
+- **PUNCH:** a tap (under 0.2 s) is a fast jab; a hold winds up the haymaker. A click never does nothing.
+- **The loadout** (HuntItems.setLoadout; client/HuntLoadout):
+  - Every item you own comes along each round; a tap leaves one out (HuntSkip).
+  - The free picks are capped at HuntConfig.PICKS.freeMost (2).
+  - Rented items are as many as you can pay for.
+- **Training dummies in the lobby's back yard** (server/HuntDummies; client/HuntDummyMarks.client):
+  - Four dummies on the east lawn; the fourth stands on a low platform.
+  - Every move lands on them and downs them as it would a player. A dummy stands up, then goes back to its spot after
+    2.5 s off it.
+  - They are never players: no score, no feed, never counted. They never die.
+  - A key cap on the lawn in front of each shows its move.
+  - The layout's DUMMIES list places them, and dummies_check() keeps them clear of the trampoline, the tables, seating,
+    spawns and decoys.
+  - A round's copy strips Hunt/Dummies.
+- **The lobby's weapons** (Hunt.arms):
+  - Y (a weapon-slot key, a pad's Y, the phone's WEAPONS button) brings out your main-game loadout. Y again (a pad's Y
+    held) puts it away.
+  - The server reads you as the playground zone, so every weapon check lets you through and players can't hurt players.
+  - A hit on another lobby player spars (Fight.spar / Fight.sparHit): the shooter's hit marker, an impact, and a light
+    knock; no HP.
+  - The dummies take real hits, and HuntDummies heals them.
+  - The weapons go on a round and when you leave the house. While they're out, PUNCH stays off FIRE.
+- **Real lighting** (HuntConfig.LAMPS; HuntProps; client/HuntLights): the camera dim is gone.
+  - The look's fill is lower (HubLook hunt_house).
+  - Every room lamp is 1.5x brighter, reaches further, casts shadows, and has a soft fill.
+  - A switch fades its room's lamps in 0.15 s, with the switch's recorded click.
 
 ## 18. The maps (the owner, 3 Dec)
 **The rule:** "Maps must have multiple rooms with props to hide in and multiple floors". The one exception is the
