@@ -95,6 +95,9 @@ PlayConfig.byId[PlayConfig.ZOMBIES] = { id = PlayConfig.ZOMBIES, name = "ZOMBIES
 	teams = 1, size = 4, ranked = false, coop = true } :: any
 
 PlayConfig.PARTY_MAX = 4 -- the biggest team
+-- (4 Dec 2026) the Play screen: true = the cards screen (client/PlayCards.luau, the owner's revamp: six picture cards, one
+-- big PLAY that names what it starts, MORE, the party small); false = the old screen (tabs, the RANKED switch, the panels)
+PlayConfig.PLAY_CARDS = true
 PlayConfig.INVITE_TTL = 60 -- s an invite stays open
 PlayConfig.INVITES_PER_MIN = 6
 PlayConfig.FOUND = 3 -- s from MATCH FOUND to the arena

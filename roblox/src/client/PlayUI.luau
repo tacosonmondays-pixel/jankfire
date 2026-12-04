@@ -89,6 +89,20 @@ local function kit(): any
 	return kitMod
 end
 
+-- (4 Dec 2026, the owner: "our play ui needs a revamp ... more organized, less cluttered") the cards screen, PlayCards.luau:
+-- PlayConfig.PLAY_CARDS picks it; off (or if it fails to load or draw) the screen below is the one, as before
+local cardsMod: any = false
+local cardsRoot: Frame? = nil
+local function cards(): any
+	if PlayConfig.PLAY_CARDS ~= true then return nil end
+	if cardsMod == false then
+		cardsMod = nil
+		local m = script.Parent:FindFirstChild("PlayCards")
+		if m and m:IsA("ModuleScript") then local ok, r = pcall(require, m); if ok then cardsMod = r else warn("[play] cards: " .. tostring(r)) end end
+	end
+	return cardsMod
+end
+
 local lobby = new("Frame", { Name = "Lobby", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, stage)
 -- soft dark edges so the panels read over the room, the middle left clear for the lineup
 local shadeL = new("Frame", { Name = "ShadeL", BorderSizePixel = 0, BackgroundColor3 = T.BG, Size = UDim2.new(0.42, 0, 1, 0) }, lobby)
@@ -268,6 +282,7 @@ end
 local leftStroke = left:FindFirstChildOfClass("UIStroke")
 -- RANKED on / off: the sweep and the burst on the way up
 local function setFire(on: boolean, instant: boolean?)
+	if on and cards() then on = false end -- (the cards screen has no fire: main, 4 Dec, no decoration behind text)
 	local was = fire.want
 	fire.want = if on then 1 else 0
 	if instant then fire.level = fire.want; fire.sweep = 1; return end
@@ -858,6 +873,17 @@ end
 refresh = function()
 	if not S.open then return end
 	fit()
+	local CM = cards()
+	local drawn = false
+	if CM then
+		local ok, r = pcall(CM.draw, { lobby = lobby, S = S, L = L, T = T, ask = ask, notice = notice, lead = iLead(), leaderName = leaderName,
+			headshot = headshot, rankBar = rankBar, kit = kit(), openParty = UI.openParty, openBoard = UI.openBoard, openWatch = UI.openWatch,
+			invitePanel = UI.invitePanel, refresh = function() refresh() end })
+		if ok then cardsRoot = r; drawn = true else warn("[play] cards: " .. tostring(r)) end
+	end
+	for _, o in { title, leaveB, boardB, left, right, bottom, shadeL, shadeR, shadeB } do (o :: GuiObject).Visible = not drawn end
+	if drawn then namePlates(); return end
+	if cardsRoot then cardsRoot.Visible = false end
 	modeList()
 	partyPanel()
 	bottomBar()
@@ -1147,7 +1173,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		if not ok and pt and not pt.inMatch then namePlates() end
 	end
-	for _, d in bottom:GetDescendants() do
+	for _, d in (if cardsRoot and cardsRoot.Visible then cardsRoot else bottom):GetDescendants() do
 		if d:IsA("TextLabel") then
 			local since = d:GetAttribute("Since")
 			if type(since) == "number" then
