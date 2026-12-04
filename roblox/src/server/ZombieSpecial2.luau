@@ -32,6 +32,12 @@ if not SfxR then
 	SfxR = r
 end
 local function sfx(name: string, at: Vector3) (SfxR :: RemoteEvent):FireAllClients(name, at) end
+-- (4 Dec 2026) the Spitter's attack is drawn on every screen (client/ZombieSpecialFx.luau, the owner: "When spitter zombie
+-- throws can it have vfx? ... liquid physics so it's not just a green circle?"): "spitwind" (its model, the wind-up's
+-- length), "spitthrow" (from, to, secs, arc, the server time it left), "spitland" (where, radius, life, small); and the
+-- Bomber's ("Same with the zombie that threw an explosive?"): "bombwind" (its model, the wind-up's length), "bombthrow"
+-- (its model, from, to, secs, arc, the time it left), "bombland" (where, radius)
+local function fx(kind: string, ...: any) (SfxR :: RemoteEvent):FireAllClients("fx", kind, ...) end
 local GROUP = "JFZombies"
 
 local ZombieSpecial2 = {}
@@ -40,7 +46,7 @@ type St = { ty: string, t: number, wind: number?, aim: Vector3?, lane: BasePart?
 	rush: { dir: Vector3, go: number, untilT: number, hit: { [any]: boolean } }?, stunT: number,
 	worn: { { p: BasePart, on: BasePart } } }
 local ST: { [any]: St } = {}
-local PUD: { { at: Vector3, r: number, untilT: number, part: BasePart, tickT: number } } = {}
+local PUD: { { at: Vector3, r: number, untilT: number, part: BasePart?, tickT: number } } = {}
 local X: any, Z: any = nil, nil
 local function now(): number return Workspace:GetServerTimeNow() end
 local function flat(v: Vector3): Vector3 return Vector3.new(v.X, 0, v.Z) end
@@ -173,8 +179,15 @@ local function ringAt(parent: Instance, at: Vector3, r: number, col: Color3, sec
 	return p
 end
 
--- a lobbed thing: flies from `from` to `to` in `secs` on an arc `up` studs high, then calls land(at)
-local function lob(g: any, from: Vector3, to: Vector3, secs: number, up: number, col: Color3, size: number, land: (Vector3) -> ())
+-- a lobbed thing: flies from `from` to `to` in `secs` on an arc `up` studs high, then calls land(at). quiet: nothing
+-- drawn here (the clients draw it: the Spitter's glob)
+local function lob(g: any, from: Vector3, to: Vector3, secs: number, up: number, col: Color3, size: number, land: (Vector3) -> (), quiet: boolean?)
+	if quiet then
+		task.delay(secs, function()
+			if Z.game() == g and g.st ~= "over" then land(to) end
+		end)
+		return
+	end
 	local b = Instance.new("Part")
 	b.Name = "ZmLob"
 	b.Shape = Enum.PartType.Ball
@@ -222,6 +235,7 @@ local function spit(g: any, z: any, at: Vector3)
 	local to = floorUnder(g, at)
 	local secs = math.clamp((to - from).Magnitude / D.speed, 0.2, 1.2)
 	local Fight = X.fight()
+	fx("spitthrow", from, to, secs, 2.5, now())
 	lob(g, from, to, secs, 2.5, ZM.TYPES.spitter.color, 1.0, function(land: Vector3)
 		for _, e in members(g) do
 			if (e.r.Position - Vector3.new(0, 1.5, 0) - land).Magnitude <= D.hitR then
@@ -231,10 +245,9 @@ local function spit(g: any, z: any, at: Vector3)
 		end
 		sfx("zm_spit", land)
 		local P = D.puddle
-		local part = ringAt(g.model, land, P.r, ZM.TYPES.spitter.color, P.secs, 0.45)
-		part.Material = Enum.Material.Glass
-		table.insert(PUD, { at = land, r = P.r, untilT = now() + P.secs, part = part, tickT = 0 })
-	end)
+		fx("spitland", land, P.r, P.secs, false)
+		table.insert(PUD, { at = land, r = P.r, untilT = now() + P.secs, part = nil, tickT = 0 })
+	end, true)
 end
 
 local function bomb(g: any, z: any, at: Vector3)
@@ -243,14 +256,10 @@ local function bomb(g: any, z: any, at: Vector3)
 	local to = floorUnder(g, at)
 	ringAt(g.model, to, B.r, Color3.fromHex("ff4a3a"), B.flight + 0.1, 0.55) -- (the tell: where it lands)
 	local Fight = X.fight()
+	fx("bombthrow", z.m, from, to, B.flight, 9, now())
 	lob(g, from, to, B.flight, 9, ZM.TYPES.bomber.color, 0.9, function(land: Vector3)
-		local ball = Instance.new("Part")
-		ball.Shape = Enum.PartType.Ball; ball.Anchored = true; ball.CanCollide = false; ball.CanQuery = false; ball.CanTouch = false
-		ball.Material = Enum.Material.Neon; ball.Color = ZM.TYPES.bomber.color; ball.Size = Vector3.new(2, 2, 2); ball.CFrame = CFrame.new(land + Vector3.new(0, 1, 0))
-		ball.Parent = g.model
 		sfx("zm_bomb", land)
-		TweenService:Create(ball, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(B.r * 2, B.r * 2, B.r * 2), Transparency = 1 }):Play()
-		Debris:AddItem(ball, 0.45)
+		fx("bombland", land, B.r) -- (the frag's blast on every screen: ZombieSpecialFx)
 		for _, e in members(g) do
 			local d = flat(e.r.Position - land)
 			if d.Magnitude > B.r or math.abs(e.r.Position.Y - land.Y) > 8 then continue end
@@ -265,7 +274,7 @@ local function bomb(g: any, z: any, at: Vector3)
 			local u = d.Magnitude / B.r
 			Fight.hurt(o.f, (B.dmg + (B.edge - B.dmg) * u) * B.zMul, nil, "chicken", false, Vector3.zero, o.root.Position)
 		end
-	end)
+	end, true)
 end
 
 -- in sight (4 Dec 2026): the nav's rays skip the bodies that were there when the game began. A body you came back in
@@ -283,7 +292,7 @@ local function tick(g: any, dt: number)
 	-- puddles
 	for i = #PUD, 1, -1 do
 		local p = PUD[i]
-		if n >= p.untilT or not p.part.Parent then table.remove(PUD, i); continue end
+		if n >= p.untilT or (p.part ~= nil and not p.part.Parent) then table.remove(PUD, i); continue end
 		local P = ZM.TYPES.spitter.spit.puddle
 		local due = n >= p.tickT
 		if due then p.tickT = n + 0.5 end
@@ -362,7 +371,7 @@ local function tick(g: any, dt: number)
 				s.t = n + D.every * (0.85 + math.random() * 0.3)
 				s.wind = n + D.windup
 				s.aim = tr.Position - Vector3.new(0, 3, 0)
-				s.glow = glow(z, def.color)
+				fx("spitwind", z.m, D.windup) -- (its tell on every screen: the veins and drool glow, drips from the jaw)
 				sfx("zm_spit_wind", z.root.Position)
 			end
 		elseif s.ty == "bomber" then
@@ -371,7 +380,7 @@ local function tick(g: any, dt: number)
 				s.t = n + B.every * (0.85 + math.random() * 0.3)
 				s.wind = n + B.windup
 				s.aim = tr.Position - Vector3.new(0, 3, 0) + flat(tr.AssemblyLinearVelocity) * (B.windup + B.flight) * 0.35 -- (a little lead)
-				s.glow = glow(z, def.color)
+				fx("bombwind", z.m, B.windup) -- (its tell on every screen: the brew glows, the cork sputters)
 				sfx("zm_bomb_wind", z.root.Position)
 			end
 		elseif s.ty == "charger" then
@@ -443,9 +452,8 @@ function ZombieSpecial2.install(zombies: any)
 				if g then
 					local P = ZM.TYPES.spitter.spit.puddle
 					local at = floorUnder(g, z.root.Position)
-					local part = ringAt(g.model, at, P.r * 0.6, ZM.TYPES.spitter.color, P.secs * 0.5, 0.45)
-					part.Material = Enum.Material.Glass
-					table.insert(PUD, { at = at, r = P.r * 0.6, untilT = now() + P.secs * 0.5, part = part, tickT = 0 })
+					fx("spitland", at, P.r * 0.6, P.secs * 0.5, true)
+					table.insert(PUD, { at = at, r = P.r * 0.6, untilT = now() + P.secs * 0.5, part = nil, tickT = 0 })
 				end
 			end
 			ST[z] = nil
@@ -453,7 +461,7 @@ function ZombieSpecial2.install(zombies: any)
 		return nil
 	end)
 	chain("stop", function(_r: any, _g: any)
-		for _, p in PUD do p.part:Destroy() end
+		for _, p in PUD do if p.part then p.part:Destroy() end end
 		table.clear(PUD)
 		table.clear(ST)
 		return nil

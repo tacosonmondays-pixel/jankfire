@@ -185,6 +185,9 @@ local function holdHeli(heliPos: () -> Vector3, pad: CFrame, was: any?)
 	local cam = workspace.CurrentCamera
 	local fov0 = cam.FieldOfView
 	cam.CameraType = Enum.CameraType.Scriptable
+	-- (a flag while it holds, as the finishers' films do: the camera watchdog, MenuCursor and the death camera leave the
+	-- camera to it; 4 Dec test: without it the watchdog reset it every 2 s)
+	if me:GetAttribute("Finishing") == nil then me:SetAttribute("Finishing", "zmhold") end
 	local hh = me:GetAttribute("ZmHeliHold") -- (the film set it: the slow-down from the top of the lift)
 	if type(hh) ~= "number" or hh < workspace:GetServerTimeNow() - 60 then me:SetAttribute("ZmHeliHold", workspace:GetServerTimeNow()) end
 	-- (4 Dec 2026, main: "Bigger ... Lit ... a soft rim or key light on the fuselage so the silhouette separates from the
@@ -225,12 +228,18 @@ local function holdHeli(heliPos: () -> Vector3, pad: CFrame, was: any?)
 	cl.Enabled = true
 	cl.Color = H.cloudColor
 	TweenService:Create(cl, ti, { Cover = H.cloudCover, Density = H.cloudDensity }):Play()
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "ZmHoldGrade"
+	cc.TintColor = Color3.new(1, 1, 1)
+	cc.Parent = cam
+	TweenService:Create(cc, ti, { TintColor = H.tint or Color3.new(1, 1, 1), Brightness = H.bright or 0, Contrast = H.contrast or 0 }):Play()
 	local t0 = os.clock()
 	local seen = false
 	local function stop()
 		if holding then holding:Disconnect(); holding = nil end
-		key:Destroy(); rim:Destroy()
+		key:Destroy(); rim:Destroy(); cc:Destroy()
 		me:SetAttribute("ZmHeliHold", nil)
+		if me:GetAttribute("Finishing") == "zmhold" then me:SetAttribute("Finishing", nil) end
 		cam.FieldOfView = fov0
 		cam.CameraType = Enum.CameraType.Custom
 		local back = TweenInfo.new(0.6, Enum.EasingStyle.Sine)

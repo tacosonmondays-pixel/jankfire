@@ -385,8 +385,11 @@ ZM.X = {
 	holdCam = { at = Vector3.new(27, 18, -34), fov = 34, side = 0.4 }, -- (tuned 4 Dec in Play: about 40% of the frame's height)
 	-- the night under the reveal: a dark-blue sky with a few moonlit clouds, not a black void (ZombieCine's holdHeli)
 	holdLook = { amb = Color3.fromRGB(74, 86, 122), out = Color3.fromRGB(96, 112, 156), exp = 0.45,
-		atmColor = Color3.fromRGB(46, 62, 108), atmDecay = Color3.fromRGB(22, 30, 62), atmDensity = 0.3, atmHaze = 1.4,
-		cloudCover = 0.52, cloudDensity = 0.42, cloudColor = Color3.fromRGB(150, 164, 198) },
+		atmColor = Color3.fromRGB(58, 80, 138), atmDecay = Color3.fromRGB(26, 36, 76), atmDensity = 0.36, atmHaze = 1.8,
+		cloudCover = 0.56, cloudDensity = 0.5, cloudColor = Color3.fromRGB(168, 182, 214),
+		-- (the sky still read close to black: a blue grade on the 3D view while it holds; the reveal's cards are GUI and
+		-- keep their own colours)
+		tint = Color3.fromRGB(198, 214, 255), bright = 0.05, contrast = 0.06 },
 	-- (27 Nov, the owner: "first person, helicopter door opens and there's a guy, he reaches out his hand, you take a
 	-- step forward then shot its an away shot of the helicopter flying off then boom displays your round"). s into the
 	-- film: the door slides back, the crew member reaches, your hand comes up, the step, the cut on contact

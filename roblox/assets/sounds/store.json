@@ -4302,6 +4302,30 @@
     "region": null,
     "L": null
    }
+  ],
+  "zm_spit_fizz": [
+   {
+    "id": 9119166424,
+    "title": "Sizzle Short And Explosive Sear 11 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.1,
+     1.35
+    ],
+    "L": -18
+   }
+  ],
+  "zm_spit_bubble": [
+   {
+    "id": 9125409816,
+    "title": "Bubbles Small Underwater Above Water Quality (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.0,
+     3.95
+    ],
+    "L": -21
+   }
   ]
  },
  "vol": {
@@ -4574,7 +4598,9 @@
   "zm_charge": -22,
   "golf_cup": -24,
   "golf_tp": -26,
-  "golf_fan": -32
+  "golf_fan": -32,
+  "zm_spit_fizz": -26,
+  "zm_spit_bubble": -34
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,

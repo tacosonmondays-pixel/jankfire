@@ -677,5 +677,35 @@
   "sha1": "3e220b1841aa9b53fc0bb59a76bf7bc84425b86e",
   "what": "sakura petal turning, 16 frames (Loop), back a shade darker (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
   "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "zm_goo_drops": {
+  "id": 98000669516690,
+  "sha1": "b847c7be6c839be53ec01ef0fd412257da47fcf1",
+  "what": "the Spitter's goo: the VFX Designer library's droplets (16 beads, drops, streaks, sprays; 4x4) recoloured toxic green (tools/roblox/vfx/goo_tex.py); cell 1 is the glob",
+  "uploaded": "2026-12-04 06:00 UTC"
+ },
+ "zm_goo_splash": {
+  "id": 103001304353366,
+  "sha1": "dfe3fba0728d1e23578e9e3f0484e17726dfd462",
+  "what": "the Spitter's goo: the library's crown splash flipbook (4x4) recoloured toxic green (goo_tex.py)",
+  "uploaded": "2026-12-04 06:00 UTC"
+ },
+ "zm_goo_puddle": {
+  "id": 120701140234480,
+  "sha1": "0c43907ad6ede8fec1c4787f02cde8ed38bab29b",
+  "what": "the Spitter's puddle: the library's splat star from above (droplets cell 9, 512) as solid glossy goo (goo_tex.py)",
+  "uploaded": "2026-12-04 06:00 UTC"
+ },
+ "zm_goo_steam": {
+  "id": 129095038594418,
+  "sha1": "71d62d4fccb0fd57f380b953a3c731b6a53035d6",
+  "what": "the Spitter's fizz: the library's thin smoke wisp flipbook (4x4), pale green-white (goo_tex.py)",
+  "uploaded": "2026-12-04 06:00 UTC"
+ },
+ "zm_glass_shards": {
+  "id": 133042550606211,
+  "sha1": "ec9fcce1703b3504bef7be87392f4ed5d7e85914",
+  "what": "the Bomber's flask glass: the library's shards and splinters (4x4 random) as pale glass (goo_tex.py)",
+  "uploaded": "2026-12-04 06:00 UTC"
  }
 }

@@ -13,8 +13,17 @@ local r = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("ZmSp2"
 if not r then return end
 
 local KNOWN = { zm_spit_wind = true, zm_spit = true, zm_bomb_wind = true, zm_bomb = true, zm_charge_wind = true, zm_charge = true }
-r.OnClientEvent:Connect(function(name: any, at: any)
-	if type(name) ~= "string" or not KNOWN[name] or typeof(at) ~= "Vector3" then return end
+-- (4 Dec 2026) the Spitter's and the Bomber's attacks, drawn here: ("fx", kind, ...) -> ZombieSpecialFx
+local okFx, SpitFx = pcall(require, script.Parent:WaitForChild("ZombieSpecialFx"))
+r.OnClientEvent:Connect(function(name: any, at: any, ...: any)
 	if me:GetAttribute("ZmOn") ~= true then return end
+	if name == "fx" then
+		if okFx and SpitFx and type(at) == "string" then
+			local ok, err = pcall((SpitFx :: any).event, at, ...)
+			if not ok then warn("[jankfire] spit fx: " .. tostring(err)) end
+		end
+		return
+	end
+	if type(name) ~= "string" or not KNOWN[name] or typeof(at) ~= "Vector3" then return end
 	if okSfx and Sfx then pcall((Sfx :: any).play, name, at) end
 end)

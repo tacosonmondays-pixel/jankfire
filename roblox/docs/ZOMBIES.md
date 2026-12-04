@@ -1097,3 +1097,44 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   Finishing flag holds it. The reveal registers neither, so during it the camera watchdog resets the held camera every
   2 s ("Scriptable camera nobody drives") and on PC the mouse may lock again. Next turn: the reveal holds MenuCursor,
   the held shot sets Finishing.
+
+### 4.28 The Spitter's and the Bomber's attacks drawn on every screen; the reveal holds the cursor (4 Dec; place version 1844)
+- **The owner** (via main): "When spitter zombie throws can it have vfx? The spout should have some glow and can it
+  have liquid physics so it's not just a green circle?" and "Same with the zombie that threw an explosive? Add vfx like
+  grenade / chicken launcher".
+- **The server sends, the clients draw** (client/ZombieSpecialFx.luau, new; hooked in ZombieSpecial2.client). Over
+  ZmSp2 ("fx", kind, ...): spitwind / spitthrow / spitland and bombwind / bombthrow / bombland. The server no longer
+  draws the glob, the green disc, the orange ball or the tell balls; its lob is "quiet" (just the timer). Damage,
+  puddle slow and the Bomber's red ring are unchanged.
+- **The Spitter:**
+  - wind-up: its veins and drool go neon green and pulse quicker as it builds, a green glow and light at the mouth,
+    drips off the jaw.
+  - the glob: cell 1 of the goo sheet on a billboard, turned along its flight on screen, stretched by its speed and
+    jiggling; a glowing core, a green light, a stringy Trail; droplets drop off it (a pool of 16) and splat where
+    they land.
+  - landing: a crown splash, droplets thrown out, a puff of steam and zm_spit_fizz; the puddle (the splat from above,
+    never a circle) spreads from the hit over 0.3 s, glows, bubbles (zm_spit_bubble, a quiet loop), then shrinks and
+    dries.
+- **The Bomber:**
+  - wind-up: the brew in its hand flask glows brighter and pulses, its hand lights up, the cork sputters sparks and
+    smoke (zm_spit_fizz at 0.45).
+  - the flask: a copy of its own hand flask (bo_flask, bo_brew, bo_cork) tumbles along the arc with an orange light,
+    a smoke streak and sparks; the one in its hand is hidden on that screen meanwhile.
+  - landing: the frag's and the Chicken Rocket's own Fx.explosion (flash, fireball, shock ring, debris, smoke,
+    scorch), an orange flash and light on top, the flask's glass (zm_glass_shards), "boom", and a light camera shake
+    by distance (Custom camera only; none with a11y.reduceMotion).
+  - Settings gfx.particles scales every burst and stream.
+- **Art** (roblox/assets/vfx/assets.json; tools/roblox/vfx/goo_tex.py recolours the VFX Designer library's paintings):
+  zm_goo_drops 98000669516690, zm_goo_splash 103001304353366, zm_goo_puddle 120701140234480, zm_goo_steam
+  129095038594418, zm_glass_shards 133042550606211.
+- **Sounds** (PSE): zm_spit_fizz 9119166424 (a sizzle, 0.1-1.35 s), zm_spit_bubble 9125409816 (small bubbles, 0-3.95 s,
+  looped under the puddle).
+- **The reveal holds MenuCursor** (MenuCursor.set "ZmReveal" while it's up), and the held shot sets Finishing "zmhold":
+  LoadoutOpen stays up for the reveal's buttons and the camera watchdog leaves the held shot alone. The held shot
+  also grades the 3D view blue (holdLook tint / bright / contrast) with a bluer haze and more clouds. Not filmed yet.
+- **Tested in Studio (Play):** no errors from the effects. Filmed: the Spitter's wind-up glow, the glob's droplet trail
+  across the gym, the hit and a green puddle under the player; the Bomber's orange wind-up at the hand, the flask in
+  flight and the hit (45). Not yet right: the new pictures were still "being generated" by Roblox during the test
+  (the painted glob, splash and puddle couldn't draw), the Spitter's wind-up light is far too strong (a green
+  floodlight), and the test camera framed badly (a test camera needs Finishing, not LoadoutOpen: the watchdog reset
+  it). The side-on and first-person clips are the next turn.

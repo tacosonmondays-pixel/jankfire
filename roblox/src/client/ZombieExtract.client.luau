@@ -292,6 +292,10 @@ end
 -- DROP ODDS and BACK TO LOBBY. A tap skips to the end
 local WHY = { share = "Not enough of the squad's fight", up = "Down for too long", active = "Not active enough", round = "Too early", error = "Something broke" }
 local okRv, Reveal = pcall(require, script.Parent:WaitForChild("ZombieReveal"))
+-- (4 Dec 2026) MenuCursor keeps LoadoutOpen up only while a registered screen or a Finishing flag holds it (0.5 s, then
+-- it takes it down): the reveal registers itself, so the mouse stays free for its buttons and the camera watchdog
+-- leaves the held shot under it alone
+local okMC, MenuCursor = pcall(require, script.Parent:WaitForChild("MenuCursor"))
 local rewardUp = false
 local live: any = nil
 local pendingOpen: string? = nil
@@ -319,6 +323,9 @@ local function showReward(res: any)
 	live = api
 	rewardUp = true
 	me:SetAttribute("LoadoutOpen", true) -- (the mouse free for the buttons; the hands and guns hold still)
+	if okMC and MenuCursor then
+		MenuCursor.set("ZmReveal", true, function() return live == api and gui:FindFirstChild("ZmReveal", true) ~= nil end)
+	end
 	-- (4 Dec 2026: it sits over the held helicopter shot till BACK TO LOBBY; left alone it closes and takes you home at 28 s,
 	-- before the server's own end of the game)
 	task.delay(28, function()
