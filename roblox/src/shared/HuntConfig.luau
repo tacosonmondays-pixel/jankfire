@@ -100,12 +100,12 @@ H.ANIMS = {
 		-- R6 126115043504756. superwind: SUPER PUSH's lean-in while it winds, 0.78 s)
 		liedown = 139959671656219, lying = 132632727339007, shove = 108316640874885, superwind = 104038964955526,
 		-- (3 Dec, the Mixamo batch 29 + 30: prone on the belly, still and crawling; hips set on the sunk body's floor)
-		prone = 106572282218129, crawl = 87120005815767,
+		prone = 105714512088779, crawl = 76521923276817, -- (4 Dec: hips 1.25 higher, hunt_prone2/crawl2: the first pair lay 1.2 studs under the floor; were 106572282218129 / 87120005815767)
 	},
 	R6 = {
 		idle = 131309729157109, haymaker = 109065100096930, jab = 106574595043554,
 		liedown = 108959127320577, lying = 72487779516021, shove = 75991996418158, superwind = 118358482483972, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
-		prone = 92955897894729, crawl = 139955420429049, -- (R6: the hips dropped 2.4 to the floor, as its root doesn't sink)
+		prone = 106538840828316, crawl = 130498394269280, -- (R6: its root doesn't sink; 4 Dec, hunt_prone2/crawl2: the hips 2.45 higher, the first pair lay 2.4 studs under the floor; were 92955897894729 / 139955420429049)
 	},
 	-- the haymaker's wind-up ends here (s): the clip waits at this pose while the punch is held, the rest plays on release
 	windAt = 0.53,
