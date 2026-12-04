@@ -427,6 +427,9 @@ RunService.Heartbeat:Connect(function()
 		if f and not f.alive then
 			local g = script:GetAttribute("SpawnGrace")
 			if os.clock() - i.bornT < (if type(g) == "number" then g else SPAWN_GRACE) then continue end
+			-- (4 Dec, join-load: nor while its LoadCharacter is still under way: on a live server that can take long after the
+			-- body appears, and a body killed here before Fight.spawn placed it fits the owner's "in the void ... died")
+			if Fight.spawning and Fight.spawning(f) then continue end
 		end
 		local killY = Matches.killY(p)
 		if pos.Y < killY then

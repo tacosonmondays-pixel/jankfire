@@ -5,6 +5,7 @@
 -- call (Matches.luau sets Fight.allow / Fight.spawnAt / Fight.holdRespawn): matches are played from the hub's pads
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local STUDIO = game:GetService("RunService"):IsStudio()
 
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Weapons = require(Shared:WaitForChild("Weapons"))
@@ -489,7 +490,17 @@ end
 local spawnHooks: { (Fighter) -> () } = {}
 function Fight.onSpawn(fn: (Fighter) -> ()) table.insert(spawnHooks, fn) end
 
-local spawning: { [Fighter]: boolean } = {}
+local spawning: { [Fighter]: number } = {} -- (os.clock() the body was asked for)
+local loadTries: { [Fighter]: number } = {}
+-- (4 Dec 2026, join-load. A live join, the owner: "I was in the void for like 30 seconds died and then I could move
+-- around"; their client log: no body 45 s after joining, the LastHub read in 0.1 s. A join's spawn steps are stamped on
+-- the player (server clock, the first of each only), and the join screen prints them: JoinFightT (a fighter made),
+-- JoinSpawnT (the first spawn asked), JoinLoadT (LoadCharacter called), JoinLoadedT (it returned), JoinLoadErr (it failed:
+-- why); workspace.FightInitT is when players started getting fighters at all)
+local function stampJoin(p: Player, k: string, v: any?)
+	if p:GetAttribute(k) == nil then p:SetAttribute(k, if v ~= nil then v else workspace:GetServerTimeNow()) end
+end
+function Fight.spawning(f: Fighter): number? return spawning[f] end
 function Fight.spawn(f: Fighter)
 	if f.kind ~= "player" then
 		Rules.spawn(f, now())
@@ -502,14 +513,43 @@ function Fight.spawn(f: Fighter)
 	local p = f.ref :: Player
 	if not p.Parent or spawning[f] then return end
 	-- the new body first (LoadCharacter yields), THEN alive: until then hits on the old body can't land on the new life
-	spawning[f] = true
+	spawning[f] = os.clock()
+	stampJoin(p, "JoinSpawnT")
 	local old = p.Character
 	if old then Fight.byModel[old] = nil end
 	local at, face = Fight.pickSpawn(f), nil
-	if Fight.spawnAt then at, face = Fight.spawnAt(f) end
-	local ok = pcall(function() p:LoadCharacter() end)
+	-- (4 Dec: a spawn point that errors must not stop the spawn: spawning[f] stayed set and the player never got a body)
+	if Fight.spawnAt then
+		local okA, a, b = pcall(Fight.spawnAt, f)
+		if okA and typeof(a) == "Vector3" then at, face = a, b
+		else warn(("[jankfire] spawn point for %s failed (%s): the arena's spawns instead"):format(p.Name, tostring(a))) end
+	end
+	stampJoin(p, "JoinLoadT")
+	local ok, err = pcall(function()
+		-- (Studio test knob: this module's attribute TestFailLoads = n fails the next n loads, as a live avatar fetch can)
+		local fl = if STUDIO then script:GetAttribute("TestFailLoads") else nil
+		if type(fl) == "number" and fl > 0 then
+			script:SetAttribute("TestFailLoads", fl - 1)
+			error("test: TestFailLoads")
+		end
+		p:LoadCharacter()
+	end)
 	spawning[f] = nil
+	stampJoin(p, "JoinLoadedT")
 	local ch = p.Character
+	-- (4 Dec: LoadCharacter fetches the avatar on a live server and can fail; a failed one used to leave the player with
+	-- no body, or a body nobody placed (it fell into the void and died). Now it tries again, up to 5 times)
+	if (not ok or not ch) and p.Parent and not f.alive and table.find(Fight.all, f) then
+		local n = (loadTries[f] or 0) + 1
+		loadTries[f] = n
+		stampJoin(p, "JoinLoadErr", tostring(err or "no body"))
+		warn(("[jankfire] no body for %s from LoadCharacter (%s), try %d"):format(p.Name, tostring(err or "no body"), n))
+		if n <= 5 then task.delay(math.min(n, 3), function()
+			if p.Parent and not f.alive and not spawning[f] and table.find(Fight.all, f) then Fight.spawn(f) end
+		end) end
+		return
+	end
+	loadTries[f] = nil
 	if not ok or not ch or not p.Parent or f.alive or not table.find(Fight.all, f) then return end
 	Rules.spawn(f, now())
 	-- no regen: HP is the server's
@@ -518,6 +558,10 @@ function Fight.spawn(f: Fighter)
 	local pos = at + Vector3.new(0, Hitbox.ROOT_UP + 0.2, 0)
 	local look = if face and Vector3.new(face.X, 0, face.Z).Magnitude > 1e-3 then Vector3.new(face.X, 0, face.Z).Unit else nil
 	ch:PivotTo(if look then CFrame.lookAt(pos, pos + look) else CFrame.new(pos))
+	-- (4 Dec: a body that waited on a slow LoadCharacter may have been falling from wherever Roblox put it: it lands still)
+	for _, d in ch:GetChildren() do
+		if d:IsA("BasePart") then d.AssemblyLinearVelocity = Vector3.zero; d.AssemblyAngularVelocity = Vector3.zero end
+	end
 	R.Spawn:FireClient(p, at, look) -- (and which way: the client turns its camera to it)
 	syncHp(f)
 	p:SetAttribute("Kat", 0)
@@ -536,6 +580,7 @@ end
 -- ------------------------------------------------------------------ players
 function Fight.addPlayer(p: Player): Fighter
 	local f = Rules.newFighter("player", p.DisplayName, p)
+	stampJoin(p, "JoinFightT")
 	Fight.byPlayer[p] = f
 	table.insert(Fight.all, f)
 	p:SetAttribute("Kills", 0); p:SetAttribute("Deaths", 0); p:SetAttribute("Kat", 0)
@@ -580,9 +625,40 @@ function Fight.init()
 	for _, s in workspace:GetDescendants() do
 		if s:IsA("SpawnLocation") then s.Duration = 0 end
 	end
+	workspace:SetAttribute("FightInitT", workspace:GetServerTimeNow())
 	for _, p in Players:GetPlayers() do Fight.addPlayer(p) end
 	Players.PlayerAdded:Connect(Fight.addPlayer)
 	Players.PlayerRemoving:Connect(Fight.removePlayer)
+	-- (4 Dec, join-load) the join's watchman: a player who has never had a body JOIN_KICK s after their fighter was made,
+	-- with no spawn under way, gets one asked for again; a spawn still waiting on LoadCharacter after 15 s is reported
+	-- (once) in the server's log. it never touches anyone who has had a body (matches hold their dead on purpose)
+	task.spawn(function()
+		local told: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+		local kicked: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+		while true do
+			task.wait(1)
+			local now = workspace:GetServerTimeNow()
+			for p, f in Fight.byPlayer do
+				if not p.Parent or p:GetAttribute("JoinCharT") ~= nil or p.Character ~= nil then continue end
+				local made = p:GetAttribute("JoinFightT")
+				local s = spawning[f]
+				local kicks = tonumber(p:GetAttribute("JoinKicks")) or 0
+				if s then
+					if os.clock() - s > 15 and not told[p] then
+						told[p] = true
+						warn(("[jankfire] %s: LoadCharacter has not come back in %d s"):format(p.Name, math.floor(os.clock() - s)))
+					end
+				elseif not f.alive and type(made) == "number" and now - made > Fight.JOIN_KICK and table.find(Fight.all, f)
+					and kicks < 10 and os.clock() - (kicked[p] or 0) > 5 then
+					kicked[p] = os.clock()
+					p:SetAttribute("JoinKicks", kicks + 1)
+					warn(("[jankfire] %s has no body %d s after joining: spawning again"):format(p.Name, math.floor(now - made)))
+					task.spawn(Fight.spawn, f)
+				end
+			end
+		end
+	end)
 end
+Fight.JOIN_KICK = 8
 
 return Fight

@@ -270,6 +270,32 @@ floating in the void for upwards 20 seconds until you spawned in the hub".
   screen gone 3.86 s, no timeout. The play-of-the-match replay on a copied arena (a dummy killed in a RooftopV3 copy):
   the camera went Scriptable, the replay ghost drew, and all 134 map parts the replay camera uses came from the copy.
 
+**No body from the server (4 Dec 2026, place version 1799).** The owner, on the live game: "I waited a bit in the
+loading screen then after it brought me in I was in the void for like 30 seconds died and then I could move around".
+Their own client log (`%LOCALAPPDATA%\Roblox\logs`, 01:44 UTC, a fresh server) had `[JankLoading] gave up at 45 s: no
+body ... join->LastHub read 0.1 s, join->body ? s`: the server made no body for 45 s. LastHub, streaming (off) and
+anchoring were not it. The server's spawn is `Fight.spawn` -> `Player:LoadCharacter()`, which on a live server fetches
+the avatar; a failed one returned with no body and nothing tried again, and a body Roblox makes before the server places
+it stands at (0, 0, 0), in empty space (there are no SpawnLocations in Workspace), where the fall line killed it.
+- `Fight.spawn`: a failed or empty LoadCharacter tries again (1, 2, 3, 3, 3 s, then the watchman); a spawn point that
+  errors falls back to the arena's spawns instead of leaving `spawning` set for good; a placed body has its fall speed
+  zeroed.
+- The watchman (`Fight.init`): a player who has never had a body 8 s (`Fight.JOIN_KICK`) after their fighter was made,
+  with no spawn under way, gets one asked for again (every 5 s, 10 times at most, `JoinKicks`); a LoadCharacter still
+  out after 15 s is warned in the server log.
+- `Main.server`'s fall line skips a body while its LoadCharacter is still under way.
+- The join screen: with no body at MaxWait (45 s) it stays, "WAITING FOR THE SERVER", Roblox's menu back (Leave works),
+  up to NoBodyWait (180 s); a late body gets LateBody (20 s) to be placed and the world round it drawn.
+- Stamps (server clock, first of each): workspace `FightInitT`; per player `JoinFightT`, `JoinSpawnT`, `JoinLoadT`,
+  `JoinLoadedT`, `JoinLoadErr`, `JoinKicks`. The F9 line now reads `boot->join, boot->fighters, join->LastHub read,
+  join->spawn asked, join->LoadCharacter back, join->body, join->placed` plus any LoadCharacter error, re-asks and hold.
+- Studio test (one Play): LastHub saved as the parked Concourse, Fight's attribute `TestFailLoads` = 7 (Studio only:
+  fails the next n loads), JankLoading `MaxWait` 6, 0.5 s lag: screen held at 6.0 s, 5 retries + 2 watchman re-asks,
+  body at 14.4 s, placed in the Grand (the parked hub fell back), screen gone at 14.6 s with the area fetched; a death
+  after respawned in 3.4 s. `concourse`, `lanes`, `lab`, `hublab` all resolve to nothing, so the Grand.
+- Same turn: `JoinWeight.box()` set 2,397 new decorative meshes (today's rebuilds) to Box; its skip list now covers
+  every `JankfireMeshes.hh* / hp* / hx*` kit (HOUSE HUNT's `hh2_` included).
+
 **Still on the table (measure first):** travel hubs on demand (their Scenery holds the spots NPCs, mini-games and the
 armory are built from; audit in side-session-notes .../join-load-28nov.md), training behind the gate, the background preloads
 (Arsenal, GunHats, Fx, KillFx) waiting for `JankLoaded`. StreamingEnabled stays off: about 100 client paths find map

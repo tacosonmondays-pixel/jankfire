@@ -18,6 +18,8 @@
 --     and copy JoinLoad.server for the bar's count (without it the bar creeps on time).
 --   * Steps 2-3 need your body placed in a hub, a floor under it (a ray from the root), then the world round you;
 --     MaxWait s (45) after the start at the latest: then it goes anyway, warns why and sets TimedOut. An error ends it too.
+--     With NO body at MaxWait it holds instead (an empty sky is no use to anyone): "WAITING FOR THE SERVER", Roblox's menu
+--     back, until the body comes (then LateBody s more for the steps) or NoBodyWait s (180) from the start; NoBodyAt.
 --   * In Studio it leaves the moment your body is placed (no step 3), so other sessions' Play tests and photos aren't
 --     held; workspace attribute LoadScreenStudio = true gives the full screen there, for testing it (a number: the full
 --     screen, held at least that many seconds from the start, for a clip).
@@ -140,13 +142,14 @@ local c2 = RS.DescendantAdded:Connect(function() got += 1 end)
 got += #workspace:GetDescendants() + #RS:GetDescendants()
 
 local done = false
+local menuBack = false -- (the screen is holding for a body that hasn't come: Roblox's menu is given back, so Leave works)
 -- (3 Dec: Roblox's own top bar, the menu and chat buttons, drew over the screen; hidden until it goes. SetCore can
 -- refuse until Roblox's scripts are up, so it is retried; the last word is always "shown again")
 task.spawn(function()
 	local StarterGui = game:GetService("StarterGui")
 	local hidden = false
 	for _ = 1, 1200 do -- (2 min at most)
-		if done then
+		if done or menuBack then
 			if pcall(function() StarterGui:SetCore("TopbarEnabled", true) end) then return end
 		elseif not hidden then
 			hidden = pcall(function() StarterGui:SetCore("TopbarEnabled", false) end)
@@ -215,7 +218,16 @@ local ok, err = pcall(function()
 	-- screen had gone after BodyWait while the body hadn't been placed yet. Now nothing ends it but the body in a hub
 	-- with a floor under it (a ray from the root), or MaxWait from the start; in Studio's quick mode the body is enough)
 	local maxWait = tonumber(script:GetAttribute("MaxWait")) or 45
-	local function timeLeft(): number return maxWait - (os.clock() - t0) end
+	local deadline = t0 + maxWait
+	local function timeLeft(): number return deadline - os.clock() end
+	-- (4 Dec, a live join, the owner: "I waited a bit in the loading screen then after it brought me in I was in the void
+	-- for like 30 seconds died and then I could move around": the server made no body for 45 s, and the screen went on
+	-- time into an empty sky. Now, with no body at MaxWait, the screen stays (Roblox's menu back, so Leave works; the line
+	-- says it is waiting for the server; the server's watchman asks for the body again), up to NoBodyWait s (180) from
+	-- the start; a body that comes late gets LateBody s (20) more to be placed on a floor and the world round it drawn)
+	local noBodyWait = tonumber(script:GetAttribute("NoBodyWait")) or 180
+	local lateBody = tonumber(script:GetAttribute("LateBody")) or 20
+	local holding = false
 	local lss = workspace:GetAttribute("LoadScreenStudio")
 	local quick = studio and lss ~= true and type(lss) ~= "number"
 	-- "placed": the player attribute PlacedAttr if this script has one ("" = the body is enough); else any of Hub (in a hub),
@@ -235,15 +247,33 @@ local ok, err = pcall(function()
 	local tB = os.clock()
 	local root: BasePart? = nil
 	local placed, floor = false, false
-	while timeLeft() > 0 and not (quick and os.clock() - tB > 12) do -- (Studio's quick mode: 12 s, so others' tests aren't held)
+	local gotBody = false
+	while not (quick and os.clock() - tB > 12) do -- (Studio's quick mode: 12 s, so others' tests aren't held)
 		local ch = me.Character
 		root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and not gotBody then
+			gotBody = true
+			J.gotBody = since()
+			deadline = math.max(deadline, os.clock() + lateBody) -- (a body that came late still gets its steps)
+		end
 		placed = root ~= nil and isPlaced()
 		floor = placed and (quick or onFloor(ch :: Model, root :: BasePart))
 		if floor then break end
+		if timeLeft() <= 0 then
+			if gotBody or os.clock() - t0 > noBodyWait then break end
+			if not holding then
+				holding = true
+				J.held = since()
+				script:SetAttribute("NoBodyAt", J.held)
+				warn(("[JankLoading] no body %d s after joining: holding the screen until the server makes one"):format(math.floor(os.clock() - t0)))
+				menuBack = true
+				label.Text = "WAITING FOR THE SERVER"
+			end
+		end
 		setGoal(0.86 + 0.07 * math.min((os.clock() - tB) / 15, 1))
 		task.wait(0.1)
 	end
+	if holding then label.Text = "LOADING" end
 	J.body = since()
 	J.why = if floor then nil elseif placed then "no floor under the body" elseif root then "body not placed (no Hub / Arena attribute)" else "no body"
 	script:SetAttribute("Body", J.body)
@@ -317,13 +347,25 @@ if not ok then warn("[JankLoading] " .. tostring(err)) end
 -- one line on where the join's time went (F9 on a live client): the client's own steps, then the server's stamps
 -- (JoinLoad.server: ServerStartT, JoinT, JoinReadT, JoinCharT, JoinPlacedT, on the server's clock)
 pcall(function()
-	local function d(a: string, b: string, obj: Instance?): string
-		local x, y = (obj or me):GetAttribute(a), me:GetAttribute(b)
-		if a == "ServerStartT" then x = workspace:GetAttribute(a) end
+	-- (an attribute of yours, else the workspace's: ServerStartT and FightInitT are the server's own)
+	local function A(k: string): any
+		local v = me:GetAttribute(k)
+		if v == nil then v = workspace:GetAttribute(k) end
+		return v
+	end
+	local function d(a: string, b: string): string
+		local x, y = A(a), A(b)
 		return if type(x) == "number" and type(y) == "number" then ("%.1f"):format(y - x) else "?"
 	end
-	local line = ("[JankLoading] world %s s, body %s s; server: boot->join %s s, join->LastHub read %s s, join->body %s s, join->placed %s s"):format(
-		tostring(J.loaded), tostring(J.body), d("ServerStartT", "JoinT"), d("JoinT", "JoinReadT"), d("JoinT", "JoinCharT"), d("JoinT", "JoinPlacedT"))
+	-- (4 Dec: the spawn's own steps too, Fight.luau's stamps: so a slow body says where it was held)
+	local line = ("[JankLoading] world %s s, body %s s; server: boot->join %s s, boot->fighters %s s, join->LastHub read %s s, join->spawn asked %s s, join->LoadCharacter back %s s, join->body %s s, join->placed %s s"):format(
+		tostring(J.loaded), tostring(J.body), d("ServerStartT", "JoinT"), d("ServerStartT", "FightInitT"), d("JoinT", "JoinReadT"),
+		d("JoinT", "JoinSpawnT"), d("JoinT", "JoinLoadedT"), d("JoinT", "JoinCharT"), d("JoinT", "JoinPlacedT"))
+	local err = A("JoinLoadErr")
+	if err ~= nil then line ..= "; LoadCharacter failed: " .. tostring(err) end
+	local kicks = A("JoinKicks")
+	if kicks ~= nil then line ..= ("; spawn asked again %s times"):format(tostring(kicks)) end
+	if J.held then line ..= ("; held for a body from %s s"):format(tostring(J.held)) end
 	script:SetAttribute("Summary", line)
 	if J.why then
 		script:SetAttribute("TimedOut", true)
