@@ -202,7 +202,7 @@ def derrick():
     """the derrick over the drill floor: four legs stepping in as they rise 90 studs, girts, X-braces, the crown"""
     m = 'pf_derrick'
     cx, cz, y, H, segs, b0, b1 = -24 * S, 0.0, 7.2 * S, 30 * S, 5, 4 * S, 1.5 * S
-    leg = 1.9
+    leg = 2.4                                                                              # (critic r1: "spindly")
     for i in range(segs):
         ya, yb = y + i * H / segs, y + (i + 1) * H / segs
         hwa = b0 - (b0 - b1) * i / segs
@@ -224,13 +224,23 @@ def derrick():
                 strut(m, RED2, (cx + p[0] * hm, p[1], cz + s * hm), (cx + q[0] * hm, q[1], cz + s * hm), 0.55)
                 strut(m, RED2, (cx + s * hm, p[1], cz + p[0] * hm), (cx + s * hm, q[1], cz + q[0] * hm), 0.55)
     top = y + H
-    B(m, RED, cx - 6.6, top, cz - 6.6, cx + 6.6, top + 4.2, cz + 6.6, bev=0.4)          # the crown
-    B(m, DARK, cx - 5.4, top + 4.2, cz - 5.4, cx + 5.4, top + 4.8, cz + 5.4, bev=0.2)
-    cyl(m, DARK, cx, top + 4.8, cz, 0.8, 1.2, segs=12, bev=0.2)
+    # (critic r1: "a flat black crown slab") the crown: a red frame on the legs, the sheave cluster in it, a gin pole
+    B(m, RED, cx - 6.6, top, cz - 6.6, cx + 6.6, top + 1.4, cz + 6.6, bev=0.35)
+    for s in (-1, 1):
+        B(m, RED, cx - 6.0, top + 1.3, cz + s * 3.0 - 0.6, cx + 6.0, top + 4.4, cz + s * 3.0 + 0.6, bev=0.3)
+    for k in range(5):
+        cylz(m, DARK, cz - 2.3, cz + 2.3, cx - 4.0 + k * 2.0, top + 3.2, 1.55, segs=20, bev=0.15)
+    B(m, RED2, cx - 0.5, top + 4.4, cz - 0.5, cx + 0.5, top + 9.0, cz + 0.5, bev=0.15)
+    B(m, RED2, cx - 0.5, top + 8.4, cz - 0.5, cx + 3.0, top + 9.0, cz + 0.5, bev=0.15)
     B(m, 'ff5a4a', cx - 0.6, top + 6.0, cz - 0.6, cx + 0.6, top + 7.0, cz + 0.6, bev=0.25, kind='neon')   # its beacon
     light('point', cx, top + 6.6, cz, (0, 1, 0), 0.8, 18, 0, 'ff8a7a')
     B(m, YEL, cx - 2.7, y + 42, cz - 2.1, cx + 2.7, y + 49.5, cz + 2.1, bev=0.5)            # the top drive
-    cyl(m, DARK, cx, y + 49.5, cz, 0.35, H - 49.5, segs=8, bev=0.05)
+    cyl(m, DARK, cx - 0.8, y + 49.5, cz, 0.3, H - 49.5 + 1.5, segs=8, bev=0.05)              # (critic r1: hung on its drill line, on its guide rails)
+    cyl(m, DARK, cx + 0.8, y + 49.5, cz, 0.3, H - 49.5 + 1.5, segs=8, bev=0.05)
+    B(m, DARK, cx - 1.6, y + 49.3, cz - 1.2, cx + 1.6, y + 51.0, cz + 1.2, bev=0.3)              # the travelling block
+    for s in (-1, 1):
+        B(m, STEEL2, cx + s * 3.0 - 0.35, y + 6.0, cz + 1.9, cx + s * 3.0 + 0.35, y + H - 6.0, cz + 2.6, bev=0.1)
+        B(m, STEEL2, cx + s * 2.7 - 0.2, y + 44.0, cz + 1.6, cx + s * 3.0, y + 45.0, cz + 2.2, bev=0.06)
     for k in range(10):                                                                   # racked pipe
         px, pz = cx - 6.0 + (k % 5) * 0.9, cz - 4.8 + (1.35 if k > 4 else 0)
         cyl(m, PIPE2, px + 0.2, y, pz + 0.2, 0.36, 66, segs=8, bev=0.05)
@@ -305,7 +315,8 @@ def lifeboats():
             strut('pf_boats', STEEL2, (x, -1.2, zd), (x, top + 2.2, zd), 1.0)
             strut('pf_boats', STEEL2, (x, top + 2.0, zd + 0.3), (x, top + 2.9, zc), 0.9)
             B('pf_boats', DARK, x - 0.5, top + 2.2, zc - 0.5, x + 0.5, top + 2.9, zc + 0.5, bev=0.15)   # the block
-            strut('pf_boats', DARK, (x, top + 2.3, zc), (x, top - 0.1, zc), 0.22)
+            strut('pf_boats', DARK, (x, top + 2.3, zc), (x, top + 0.3, zc), 0.4)                    # (critic r1: the falls read, the boat hangs on them)
+            B('pf_boats', DARK, x - 0.55, top - 0.2, zc - 0.55, x + 0.55, top + 0.45, zc + 0.55, bev=0.15)
     print('LIFEBOATS: %d, the web lifeboat (%d triangles each)' % (len(hulls), len(tris)))
 
 def helideck(m, b):
@@ -453,7 +464,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 PP.windsock(); PP.chopper(); PP.flare(); PP.xmas_trees()        # (first: their claims keep the generic dressing off their boxes)
 PP.pig_launcher(); PP.cellar_pumps(); PP.cargo_baskets(); PP.gas_quad(); PP.pipe_stacks(); PP.mud_pumps(); PP.bop()
 PP.supply_boat(); PP.cranes(); PP.separators(); PP.pipe_rack()
-PP.doghouse(); PP.drawworks(); PP.mud_tanks(); PP.compressors(); PP.substructure()
+PP.doghouse(); PP.drawworks(); PP.mud_tanks(); PP.compressors(); PP.substructure(); PP.compressor_house_dress()
 dress_boxes(); derrick(); sea(); deco(); lamps()                 # (the separators: platform_props, their shells still skipped by is_separator)
 if WEB_BOATS: lifeboats()
 solid, pads_, spawns, team = layout()

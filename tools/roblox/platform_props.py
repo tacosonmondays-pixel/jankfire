@@ -228,16 +228,17 @@ def xmas_trees():
                 hw.append(fcx(min(x + s * 2.9, x + s * 3.35), max(x + s * 2.9, x + s * 3.35), y + 3.75, z, 0.22, segs=12))
             hw.append(lathe_y([(0.0, 0.0), (1.4, 0.0), (1.4, 0.3), (0.9, 0.55), (0.0, 0.6)], x, y + 6.7, z, segs=24))   # the tree cap
             fz(m, YEL, hw, bevel=0.04, segs=1)
-            st = [FK.prism_solid(_star(1.0, 0.45), -0.2, 0.2, M=Tr(x, y + 8.25, z) @ Rx(math.pi / 2))]
-            st.append(FK.prism_solid(_star(1.0, 0.45), -0.2, 0.2, M=Tr(x, y + 8.25, z) @ Rz(math.pi / 2) @ Rx(math.pi / 2)))
+            st = [FK.prism_solid(_star(0.78, 0.34), -0.16, 0.16, M=Tr(x, y + 8.05, z) @ Rx(math.pi / 2))]
+            st.append(FK.prism_solid(_star(0.78, 0.34), -0.16, 0.16, M=Tr(x, y + 8.05, z) @ Rz(math.pi / 2) @ Rx(math.pi / 2)))
             fz(m, FLAME2, st, bevel=0.03, segs=1, kind='neon')
             for k in range(6):
                 a = k * 2 * math.pi / 6 + (0.4 if x0 > 0 else 0.0)
                 hb = (0.9, 2.1, 5.3, 1.7, 3.3, 5.7)[k]
                 r = 1.28 if hb < 4.5 else 1.18
-                fall(m, BAUBLE[k % 3], [lathe_y([(0.0, -0.4), (0.3, -0.3), (0.42, 0.0), (0.3, 0.3), (0.0, 0.4)], x + math.cos(a) * r, y + hb, z + math.sin(a) * r, segs=12)])
-            for (yy, col) in ((5.55, 'a7c79a'), (1.75, 'e0b9a0')):
-                fall(m, col, [_ring_y(x, y + yy, z, 1.1, 1.3, 0.16)], kind='neon')
+                fall(m, BAUBLE[k % 3], [lathe_y([(0.0, -0.45), (0.2, -0.41), (0.35, -0.3), (0.44, -0.12), (0.45, 0.05), (0.38, 0.25), (0.22, 0.4), (0.12, 0.44), (0.12, 0.56), (0.0, 0.58)],
+                                                x + math.cos(a) * r, y + hb, z + math.sin(a) * r, segs=18)])
+            for (yy, col, rr) in ((5.5, '8a9a5c', 1.12), (1.7, 'b79a4e', 1.2)):                     # (critic r1: garlands, not glowing rings)
+                fall(m, col, [_ring_y(x, y + yy, z, rr - 0.05, rr + 0.3, 0.32)])
 
 def _star(R, r):
     """a five-pointed star outline [(x, y)] in its own plane (prism_solid pushes along y: callers turn it upright)"""
@@ -275,13 +276,17 @@ def pig_launcher():
     zc, r = (z0 + z1) / 2, 1.25
     yc = y + 1.6
     claim(x0 - 1.0, y - 0.1, z0 - 1.5, x1 + 1.5, y + 4.0, z1 + 1.5, ('rigsteel', 'rigyellow', 'metal'))
-    body = [lathe_x([(0.0, 0.0), (0.7, 0.0), (0.7, 1.4), (r, 3.2), (r, x1 - x0 - 2.2), (r + 0.35, x1 - x0 - 2.2), (r + 0.35, x1 - x0 - 1.5), (0.0, x1 - x0 - 1.5)], x0, yc, zc, segs=24)]
+    R2 = 1.75                                                                               # (critic r1: the major barrel by the door)
+    body = [lathe_x([(0.0, 0.0), (0.7, 0.0), (0.7, 1.4), (r, 3.2), (r, x1 - x0 - 11.5), (R2, x1 - x0 - 9.6), (R2, x1 - x0 - 2.2), (R2 + 0.35, x1 - x0 - 2.2),
+                     (R2 + 0.35, x1 - x0 - 1.5), (0.0, x1 - x0 - 1.5)], x0, yc + 0.2, zc, segs=28)]
+    body.append(fcy(x1 - 6.0, y - 0.2, zc + 0.9, 0.42, yc - y + 0.2, segs=12))                   # the kicker line down into the deck
     for xs in (x0 + 5.0, (x0 + x1) / 2 + 2.0, x1 - 4.5):
         body.append(fb(xs - 0.45, y, zc - 1.1, xs + 0.45, yc - 0.6, zc + 1.1))                     # saddles
     body.append(fcy(x0 + 0.7, y - 0.2, zc, 0.7, yc - y + 0.2, segs=16))                            # the line down into the deck
     fz(m, STEEL, body, bevel=0.1, segs=2, angle=35)
-    door = [lathe_x([(0.0, 0.0), (r + 0.35, 0.0), (r + 0.35, 0.45), (r, 0.6), (r * 0.6, 1.15), (0.0, 1.3)], x1 - 1.5, yc, zc, segs=24),
-            fb(x1 - 1.4, yc - 0.18, zc + r + 0.1, x1 - 0.3, yc + 0.18, zc + r + 0.75)]                     # the hinge arm
+    door = [lathe_x([(0.0, 0.0), (R2 + 0.35, 0.0), (R2 + 0.35, 0.45), (R2, 0.6), (R2 * 0.6, 1.2), (0.0, 1.35)], x1 - 1.5, yc + 0.2, zc, segs=28),
+            fb(x1 - 1.4, yc + 0.02, zc + R2 + 0.1, x1 - 0.3, yc + 0.38, zc + R2 + 0.85)]                   # the hinge arm
+    fz(m, DARK, [fcy(x1 - 5.0, yc + 0.2 + R2 - 0.2, zc, 0.22, 1.1, segs=10), FK.cyl(0.55, zc - 0.18, zc + 0.18, segs=18, x=x1 - 5.0, y=yc + 0.2 + R2 + 1.25)], bevel=0.03, segs=1)   # a gauge
     fz(m, YEL, door, bevel=0.05, segs=2)
     vv = []
     for xv in (x0 + 7.0, x0 + 17.0):
@@ -385,24 +390,33 @@ def pipe_stacks():
         fall(m, DARK, ends)
 
 def mud_pumps():
-    """the two mud pumps under the drill floor (the web's maroon boxes with a slab, critic 4): ONE red triplex pump (the
-    crankcase with its curved top, the fluid end in front with three caps), a steel skid, the big pulley on its side"""
+    """the two mud pumps under the drill floor (the web's maroon boxes with a slab): a steel skid; ONE red crankcase
+    (an arched body); ONE red fluid end in front with its three valve covers and the discharge manifold over them,
+    the pulsation dampener (a dome on a neck) standing on it; the motor on the crankcase's back, its belt guard down
+    to the big pulley"""
     m = 'pf_drill'
     for s in (-1, 1):
         x0, x1, z0, z1 = -22.0 * S, -18.0 * S, (s * 6.5 - 1) * S, (s * 6.5 + 1) * S
         claim(x0 - 0.5, -0.1, z0 - 0.5, x1 + 0.5, 2.6 * S + 0.5, z1 + 0.5, ('rigred', 'rigsteel'))
         zc, W = (z0 + z1) / 2, (z1 - z0)
-        fz(m, STEEL2, [fb(x0, 0.0, z0, x1, 0.8, z1)], bevel=0.12, segs=2)
-        arch = [(x0 + 0.5, 0.7), (x0 + 7.0, 0.7), (x0 + 7.0, 4.2)] + [(x0 + 3.75 + 3.25 * math.cos(math.pi * k / 12), 4.2 + 2.4 * math.sin(math.pi * k / 12)) for k in range(1, 12)] + [(x0 + 0.5, 4.2)]
-        crank = [FK.bm_solid(_prism_xy(arch, z0 + 0.6, z1 - 0.6))]                                   # the crankcase: ONE arched body
-        fluid = [fb(x0 + 6.8, 0.7, z0 + 0.9, x1 - 0.6, 3.8, z1 - 0.9)]
+        fz(m, STEEL2, [fb(x0, 0.0, z0, x1, 0.8, z1), fb(x0 + 0.4, 0.8, z0 + 0.4, x0 + 1.4, 1.4, z1 - 0.4)], bevel=0.12, segs=2)
+        arch = [(x0 + 0.5, 0.75), (x0 + 7.0, 0.75), (x0 + 7.0, 4.2)] + [(x0 + 3.75 + 3.25 * math.cos(math.pi * k / 12), 4.2 + 2.4 * math.sin(math.pi * k / 12)) for k in range(1, 12)] + [(x0 + 0.5, 4.2)]
+        fz(m, RED, [FK.bm_solid(_prism_xy(arch, z0 + 0.6, z1 - 0.6))], bevel=0.2, segs=3)
+        fe = [fb(x0 + 6.8, 0.75, z0 + 0.9, x1 - 1.2, 4.0, z1 - 0.9)]
         for k in range(3):
-            zz = z0 + 1.4 + k * (W - 2.8) / 2
-            fluid.append(fcx(x1 - 1.0, x1 - 0.1, 2.6, zz, 0.75, segs=16))                               # the three valve caps
-        fz(m, RED, crank, bevel=0.2, segs=3)                                                     # (two bodies: their union left black faces)
-        fz(m, RED, fluid, bevel=0.12, segs=2)
-        fz(m, DARK, [FK.cyl(2.2, z1 - 0.6 if s > 0 else z0 + 0.25, z1 - 0.25 if s > 0 else z0 + 0.6, segs=32, x=x0 + 3.75, y=3.6)], bevel=0.08, segs=2)   # the pulley
-        fz(m, STEEL, [fb(x0 + 6.6, 3.8, z0 + 0.6, x1 - 0.4, 4.3, z1 - 0.6)], bevel=0.1, segs=2)                     # the suction manifold over it
+            zz = z0 + 1.5 + k * (W - 3.0) / 2
+            fe.append(fcx(x1 - 1.4, x1 - 0.2, 2.4, zz, 0.85, segs=20))          # the valve covers, front
+            fe.append(fcy(x0 + 8.4, 3.9, zz, 0.75, 0.6, segs=16))               # ... and on top
+        fz(m, RED, fe, bevel=0.12, segs=2)
+        fz(m, STEEL, [fcz(z0 + 0.7, z1 - 0.7, x0 + 9.6, 4.9, 0.55, segs=16), fcy(x0 + 9.6, 4.9, zc, 0.5, 1.4, segs=14),
+                      lathe_y([(0.0, 0.0), (1.05, 0.0), (1.2, 0.5), (1.05, 1.1), (0.55, 1.45), (0.0, 1.5)], x0 + 9.6, 6.2, zc, segs=20)], bevel=0.05, segs=2)
+        fz(m, BLUE, [lathe_x([(0.0, 0.0), (1.5, 0.0), (1.7, 0.3), (1.7, 4.4), (1.5, 4.7), (0.0, 4.7)], x0 + 1.4, 8.1, zc, segs=20),
+                     fb(x0 + 1.6, 6.3, zc - 1.2, x0 + 5.9, 6.8, zc + 1.2)], bevel=0.08, segs=2)            # the motor on top
+        side = z1 - 0.15 if s > 0 else z0 + 0.15
+        sd = 1 if s > 0 else -1
+        fz(m, DARK, [FK.cyl(2.2, min(side, side + sd * 0.45), max(side, side + sd * 0.45), segs=32, x=x0 + 3.75, y=3.6)], bevel=0.08, segs=2)   # the pulley
+        fz(m, STEEL2, [FK.bm_solid(_prism_xy([(x0 + 1.2, 2.2), (x0 + 6.3, 2.2), (x0 + 6.3, 4.8), (x0 + 4.6, 9.6), (x0 + 1.4, 9.6), (x0 + 1.2, 6.4)],
+                                             min(side + sd * 0.55, side + sd * 1.25), max(side + sd * 0.55, side + sd * 1.25)))], bevel=0.25, segs=2)   # the belt guard
 
 def bop():
     """the blowout preventer under the drill floor (the web's red boxes and a grey spool): ONE red stack: the annular on
@@ -414,15 +428,44 @@ def bop():
     st = [lathe_y([(0.0, 0.0), (2.1, 0.0), (2.1, 0.5), (1.6, 0.7), (1.6, 6.0), (2.2, 6.3), (2.6, 7.2), (2.6, 9.8), (2.0, 10.8), (1.4, 11.3), (1.1, 11.6), (1.35, 11.6),
                    (1.35, 12.1), (0.9, 12.2), (0.9, 20.9), (0.0, 20.9)], cx, 0.0, cz, segs=28),          # the annular over the rams, a spool up into the drill floor
           lathe_y([(0.0, 0.0), (1.7, 0.0), (1.7, 0.5), (1.3, 0.7), (1.3, 20.3), (0.0, 20.3)], cx, -21.6, cz, segs=24)]   # the riser down to the cellar deck
-    for yb in (0.8, 3.5):                                                                  # two ram blocks
-        st.append(fb(cx - 2.2, yb, cz - 2.2, cx + 2.2, yb + 2.3, cz + 2.2))
+    st.append(fb(cx - 2.2, 0.8, cz - 2.2, cx + 2.2, 5.8, cz + 2.2))                     # (critic r1: one ram body, not two stacked boxes)
+    for yb in (0.8, 3.5):
         for s in (-1, 1):
             st.append(fcz(cz + s * 2.0, cz + s * 4.1, cx, yb + 1.15, 0.95, segs=18) if s > 0 else fcz(cz - 4.1, cz - 2.0, cx, yb + 1.15, 0.95, segs=18))   # the bonnets
             st.append(fcz(cz + 4.0, cz + 4.3, cx, yb + 1.15, 1.2, segs=18) if s > 0 else fcz(cz - 4.3, cz - 4.0, cx, yb + 1.15, 1.2, segs=18))
-    fz(m, RED, st, bevel=0.12, segs=2, angle=35)
-    fz(m, YEL, [_ring_y(cx, yy, cz, 2.5, 2.78, 0.45) for yy in (7.6, 9.1)], bevel=0.04, segs=1)
+    fz(m, RED, st, cuts=[_ring_y(cx, 3.15, cz, 2.0, 4.0, 0.35)], bevel=0.12, segs=2, angle=35)            # the groove between the rams
+    fz(m, YEL, [_ring_y(cx, yy, cz, 2.5, 2.78, 0.45) for yy in (7.6, 9.1)] +
+               [rod((cx + 2.3, 1.5, cz + s * 1.6), (cx + 2.3, 12.5, cz + s * 1.6), 0.18, segs=8) for s in (-1, 1)], bevel=0.04, segs=1)   # its hydraulic lines
 
 # ================================================================ THE SNACK RUN, the supply boat (critic 4: "a red box hull, a white box bridge")
+def boat_cargo():
+    """the boat's loose cargo (critic r1: "plain pill-shaped boxes, a plank"): a pallet of cartons, strapped, in place of
+    the web's tan box; a bundle of pipe, strapped, in place of its three flat slabs"""
+    m = 'pf_boat'
+    y = -12.0 * S
+    x0, x1, z0, z1, top = 15.0, 22.5, 102.0, 126.0, y + 7.8
+    fz(m, WOOD, [fb(x0, y, z0, x1, y + 0.6, z1)] + [fb(x0 - 0.05, y + 0.6, zz - 0.5, x1 + 0.05, y + 1.0, zz + 0.5) for zz in (z0 + 1.5, (z0 + z1) / 2, z1 - 1.5)], bevel=0.06, segs=1)
+    cart = []
+    nz, ny = 6, 3
+    for i in range(2):
+        for j in range(nz):
+            for k in range(ny):
+                a0, a1 = x0 + 0.1 + i * (x1 - x0 - 0.2) / 2, x0 + 0.1 + (i + 1) * (x1 - x0 - 0.2) / 2 - 0.12
+                c0, c1 = z0 + 0.1 + j * (z1 - z0 - 0.2) / nz, z0 + 0.1 + (j + 1) * (z1 - z0 - 0.2) / nz - 0.12
+                b0, b1 = y + 1.0 + k * (top - y - 1.0) / ny, y + 1.0 + (k + 1) * (top - y - 1.0) / ny - 0.1
+                cart.append(fb(a0, b0, c0, a1, b1, c1))
+    fall(m, 'b89c7c', cart)
+    fall(m, DARK, [fb(x0 - 0.12, y + 0.9, zz - 0.25, x1 + 0.12, top + 0.12, zz + 0.25) for zz in (z0 + 4.5, z1 - 4.5)] +
+                  [fb(x0 - 0.12, top - 0.02, zz - 0.25, x1 + 0.12, top + 0.12, zz + 0.25) for zz in ((z0 + z1) / 2,)])
+    # the pipe bundle (x -60..-30, z 102..107.4)
+    pp, ends = [], []
+    for (dz, dy) in ((-1.6, 0.0), (0.0, 0.0), (1.6, 0.0), (-0.8, 1.4), (0.8, 1.4), (0.0, 2.8)):
+        zc, yc = 104.7 + dz, y + 0.85 + dy
+        pp.append(fcx(-59.5, -30.5, yc, zc, 0.8, segs=16))
+        ends += [fcx(-59.7, -59.3, yc, zc, 0.62, segs=14), fcx(-30.7, -30.3, yc, zc, 0.62, segs=14)]
+    fall(m, PIPE2, pp)
+    fall(m, DARK, ends + [_ring_x(2.55, 2.75, 0.5, Tr(xx, y + 2.25, 104.7)) for xx in (-52.0, -38.0)])
+
 def supply_boat():
     """the supply boat moored below (shared/map.js snackRun(): a red box hull and stepped bow boxes, flat crash barriers,
     a white box bridge): ONE red hull with a rounded, raked bow and a pale band let along it, ONE red bulwark (the crash
@@ -431,11 +474,13 @@ def supply_boat():
     landing side, the mooring ropes"""
     m = 'pf_boat'
     y = -12.0 * S
-    claim(-76.0, y - 13.0, 91.5, 79.0, y + 26.0, 133.0, ('rigred', 'rigwhite', 'metal', 'neonred', 'glass', 'tire', 'rigsteel'))
+    claim(-76.0, y - 13.0, 91.5, 79.0, y + 26.0, 133.0, ('rigred', 'rigwhite', 'metal', 'neonred', 'glass', 'tire', 'rigsteel', 'pink', 'pipe'))
+    boat_cargo()
     # the hull: the main run (x -72..42) and the bow out to x 75.5, bottom -48, the deck -37.2 (the bow's top flush at -36)
-    plan = [(42.0, 93.0), (51.0, 93.9), (60.0, 97.0), (67.5, 102.0), (73.0, 107.5), (75.5, 111.75), (73.0, 116.0), (67.5, 121.5), (60.0, 126.5), (51.0, 129.6), (42.0, 130.5)]
+    plan = [(42.0 + 33.5 * math.sin(math.pi / 2 * k / 20) ** 1.0, 111.75 - 18.75 * math.cos(math.pi / 2 * k / 20) ** 0.7) for k in range(21)]
+    plan = plan + [(x, 223.5 - z) for (x, z) in reversed(plan[:-1])]          # (critic r1: a smooth bow, 41 points)
     bow = FK.prism_solid([(x, z) for (x, z) in plan], y - 12.0, y + 0.0)
-    rake = FK.prism_solid([(60.0, 80.0), (80.0, 80.0), (80.0, 140.0), (60.0, 140.0)], y - 13.0, y - 5.0, M=Tr(76.0, y - 12.0, 0) @ Rz(0.5) @ Tr(-76.0, -(y - 12.0), 0))
+    rake = FK.cyl(14.0, 80.0, 140.0, segs=40, x=62.0, y=y - 17.5)                                          # a rounded forefoot, not a flat cut
     hull = [fb(-72.0, y - 12.0, 93.0, 43.0, y - 1.2, 130.5), bow]
     fcarve(m, RED, hull, [rake], bevel=0.35, segs=3, cut_bevel=0.05)
     fall(m, PALE, [fb(-71.5, y - 7.8, 92.94, 42.0, y - 6.6, 93.3), fb(-71.5, y - 7.8, 130.2, 42.0, y - 6.6, 130.56),
@@ -460,8 +505,7 @@ def supply_boat():
             for k in range(3):
                 xa = bx0 + 2.5 + k * 5.0
                 win.append(fb(xa, yy0, zf - s * 0.4, xa + 3.2, yy1, zf + s * 1.0))
-    deck_lines = [fb(bx0 - 1, yy - 0.15, bz0 - 1, bx1 + 1, yy + 0.15, bz0 + 0.25) for yy in (y + 7.2, y + 14.4)] + \
-                 [fb(bx0 - 1, yy - 0.15, bz1 - 0.25, bx1 + 1, yy + 0.15, bz1 + 1) for yy in (y + 7.2, y + 14.4)]
+    deck_lines = []
     wh = [fb(43.5, btop - 0.3, 97.8, 58.5, btop + 6.6, 125.7)]
     wwin = [fb(58.1, btop + 2.2, 99.0, 59.5, btop + 5.4, 124.5), fb(42.5, btop + 2.2, 99.6, 43.9, btop + 5.4, 123.9)] + \
            [fb(44.6, btop + 2.2, zf - s * 0.4, 57.4, btop + 5.4, zf + s * 1.2) for (zf, s) in ((97.8, -1), (125.7, 1))]
@@ -475,6 +519,11 @@ def supply_boat():
     gl += [fb(58.14, btop + 2.25, 99.05, 58.2, btop + 5.35, 124.45), fb(43.8, btop + 2.25, 99.65, 43.86, btop + 5.35, 123.85)]
     gl += [fb(44.65, btop + 2.25, zf - s * 0.36, 57.35, btop + 5.35, zf - s * 0.3) for (zf, s) in ((97.8, -1), (125.7, 1))]
     fall(m, '34404b', gl, kind='glass')
+    # (critic r1: "stacked boxes with a step at each floor") the decks read as decks: a band proud round each floor, the
+    # bridge wings reaching out over the sides at the top floor
+    fz(m, WHITE2, [fb(bx0 - 0.25, yy - 0.3, bz0 - 0.35, bx1 + 0.45, yy + 0.3, bz1 + 0.35) for yy in (y + 7.2, y + 14.4)], bevel=0.12, segs=2)
+    fz(m, WHITE, [fb(bx1 - 4.5, btop - 0.6, bz0 - 2.6, bx1 + 0.6, btop + 0.3, bz0 + 0.5), fb(bx1 - 4.5, btop - 0.6, bz1 - 0.5, bx1 + 0.6, btop + 0.3, bz1 + 2.6),
+                  fb(bx1 - 4.4, btop + 0.25, bz0 - 2.5, bx1 + 0.5, btop + 2.1, bz0 - 2.2), fb(bx1 - 4.4, btop + 0.25, bz1 + 2.2, bx1 + 0.5, btop + 2.1, bz1 + 2.5)], bevel=0.12, segs=2)
     mx, mz = 51.0, 111.75
     fz(m, STEEL2, [fcy(mx, btop + 6.4, mz, 0.5, 12.8, segs=12), fb(mx - 0.25, btop + 15.6, mz - 3.6, mx + 0.25, btop + 16.2, mz + 3.6),
                    fb(mx - 0.6, btop + 9.5, mz - 2.4, mx + 0.6, btop + 10.1, mz + 2.4)], bevel=0.08, segs=1)
@@ -511,21 +560,26 @@ def cranes():
         lad += [W(fb(-0.9, yy, 4.15, 0.9, yy + 0.22, 4.4)) for yy in [2.6 + k * 2.4 for k in range(10)]]
         fz(m, STEEL2, lad, bevel=0.04, segs=1)
         fz(m, DARK, [W(lathe_y([(0.0, 0.0), (4.9, 0.0), (4.9, 1.0), (0.0, 1.0)], 0.0, 26.0, 0.0, segs=32))], bevel=0.06, segs=1)
-        # the cab and machinery house: the web's cab box (u -4.8..1.2, y 27.9..34.8, v +-3.3)
-        cab = [W(fb(-4.8, 27.9, -3.3, 1.2, 34.8, 3.3)), W(fb(0.6, 34.6, -3.6, 2.2, 35.1, 3.6))]          # its body, the visor
-        cw = [W(fb(1.0, 31.2, -2.7, 2.5, 33.9, 2.7)), W(fb(-1.6, 31.2, 3.0, 0.6, 33.9, 4.5)), W(fb(-1.6, 31.2, -4.5, 0.6, 33.9, -3.0))]
-        fcarve(m, WHITE, cab, cw, bevel=0.3, segs=3, cut_bevel=0.05)
-        fall(m, '34404b', [W(fb(1.04, 31.25, -2.65, 1.1, 33.85, 2.65)), W(fb(-1.55, 31.25, 3.04, 0.55, 33.85, 3.1)), W(fb(-1.55, 31.25, -3.1, 0.55, 33.85, -3.04))], kind='glass')
-        fz(m, STEEL2, [W(fb(-6.8, 27.9, -5.4, -4.6, 31.8, 5.4))], bevel=0.25, segs=2)                           # the counterweight
-        # the A-frame and its pendants to the boom's head (the boom's top at y 34.8)
-        apex = (-2.6, 46.0)
+        # (critic r1: parts through each other) ONE white house: the cab at its front (windows on its sides and front
+        # corners, either side of the boom's heel), the machinery and the counterweight its rear, all one body; the boom's
+        # heel pinned between two lugs on the house's front; the A-frame's legs standing on the lugs and the roof
+        house = [W(fb(-6.9, 27.9, -3.3, 1.2, 34.8, 3.3)), W(fb(-6.9, 27.9, -4.2, -4.2, 33.0, 4.2))]
+        cw = [W(fb(-1.8, 31.0, 2.9, 0.6, 33.9, 4.6)), W(fb(-1.8, 31.0, -4.6, 0.6, 33.9, -2.9)),
+              W(fb(0.9, 31.0, 2.3, 2.5, 33.9, 3.0)), W(fb(0.9, 31.0, -3.0, 2.5, 33.9, -2.3))]
+        fcarve(m, WHITE, house, cw, bevel=0.35, segs=3, cut_bevel=0.05)
+        fall(m, '34404b', [W(fb(-1.75, 31.05, 2.94, 0.55, 33.85, 3.0)), W(fb(-1.75, 31.05, -3.0, 0.55, 33.85, -2.94)),
+                           W(fb(0.94, 31.05, 2.35, 1.0, 33.85, 2.95)), W(fb(0.94, 31.05, -2.95, 1.0, 33.85, -2.35))], kind='glass')
+        lugs = [W(fb(0.6, 29.6, v - 0.35, 2.9, 35.4, v + 0.35)) for v in (-2.45, 2.45)]
+        lugs += [W(FK.cyl(0.55, -2.9, 2.9, segs=16, x=1.8, y=33.0))]                                    # the heel pin
+        fz(m, YEL2, lugs, bevel=0.08, segs=2)
+        apex = (-2.2, 46.0)
         af = []
-        for v in (-2.6, 2.6):
-            af.append(rod(wpt(-0.6, 34.6, v), wpt(apex[0], apex[1], v * 0.25), 0.42))
-            af.append(rod(wpt(-5.4, 31.7, v), wpt(apex[0], apex[1], v * 0.25), 0.42))
-        af.append(rod(wpt(apex[0], apex[1], -0.9), wpt(apex[0], apex[1], 0.9), 0.55))
+        for v in (-2.45, 2.45):
+            af.append(rod(wpt(2.0, 35.3, v), wpt(apex[0], apex[1], v * 0.3), 0.42))
+            af.append(rod(wpt(-5.9, 34.7, v), wpt(apex[0], apex[1], v * 0.3), 0.42))
+        af.append(rod(wpt(apex[0], apex[1], -1.1), wpt(apex[0], apex[1], 1.1), 0.55))
         fz(m, YEL2, af, bevel=0.04, segs=1)
-        fall(m, DARK, [rod(wpt(apex[0], apex[1], v * 0.25), wpt(Lb - 0.6, 34.8, v * 0.3), 0.14) for v in (-2.6, 2.6)])
+        fall(m, DARK, [rod(wpt(apex[0], apex[1], v * 0.3), wpt(Lb - 0.6, 34.8, v * 0.3), 0.14) for v in (-2.45, 2.45)])
         # the head: a sheave, the falls, the hook block and its hook
         fz(m, DARK, [W(FK.cyl(1.25, -0.35, 0.35, segs=20, x=Lb - 0.3, y=33.6))], bevel=0.05, segs=1)
         fall(m, DARK, [rod(wpt(Lb - 0.3 + dx, 33.0, 0.0), wpt(Lb - 0.3 + dx, 22.6, 0.0), 0.12) for dx in (-0.45, 0.45)])
@@ -581,7 +635,8 @@ def pipe_rack():
     m = 'pf_process'
     x0, x1, yb = -2.0 * S, 18.0 * S, 3.6 * S
     claim(x0 - 2.0, -0.1, -9.6, x1 + 2.0, 12.0, 9.6, ('pipe', 'rigyellow', 'rigsteel'))
-    for xf in [(-2.0 + 0.3 + 5 * k) * S for k in range(4)]:
+    BENTS = [(-2.0 + 0.3 + 5 * k) * S for k in range(4)] + [x1 - 1.0]                                  # (critic r1: an end bent, the runs don't stop in the air)
+    for xf in BENTS:
         fr = [fb(xf - 0.55, 0.0, zs - 0.55, xf + 0.55, yb - 1.8, zs + 0.55) for zs in (-8.6, 8.6)]
         fr.append(fb(xf - 0.55, yb - 1.95, -9.15, xf + 0.55, yb - 0.9, 9.15))
         for s in (-1, 1):
@@ -591,7 +646,7 @@ def pipe_rack():
     gap = (4.0 * S, 5.6 * S)
     runs = []
     for s in (-1, 1):
-        for (zc, r, col) in ((1.45 * S, 0.75, PIPE), (2.05 * S, 0.72, YEL), (2.675 * S, 0.8, PIPE)):
+        for (zc, r, col) in ((1.45 * S, 0.58, PIPE), (2.05 * S, 0.52, YEL), (2.675 * S, 0.62, PIPE)):   # (critic r1: apart, not a striped pipe)
             spans = [(x0, gap[0]), (gap[1], x1)] if s > 0 else [(x0, x1)]
             for (a, b_) in spans:
                 runs.append((col, a, b_, s * zc, r))
@@ -603,10 +658,17 @@ def pipe_rack():
         for xf in [(-2.0 + 2.8 + 5 * k) * S for k in range(4)]:
             if a + 1.0 < xf < b_ - 1.0:
                 by_col['fl'].append(_ring_x(r - 0.05, r + 0.22, 0.5, Tr(xf - 0.25, yp, zc)))
+        for xe in (a, b_):                                                                            # blind flanges on its ends
+            by_col['fl'].append(fcx(xe - 0.25, xe + 0.25, yp, zc, r + 0.24, segs=16))
+        for xf in BENTS:                                                                              # a U-bolt over it at each bent
+            if a < xf < b_:
+                by_col['fl'] += [fb(xf - 0.12, yp - r * 0.3, zc - r - 0.14, xf + 0.12, yp + r + 0.12, zc - r + 0.02),
+                                 fb(xf - 0.12, yp - r * 0.3, zc + r - 0.02, xf + 0.12, yp + r + 0.12, zc + r + 0.14),
+                                 fb(xf - 0.12, yp + r - 0.02, zc - r - 0.14, xf + 0.12, yp + r + 0.14, zc + r + 0.14)]
     for col, solids in by_col.items():
         if col == 'fl': fall(m, DARK, solids)
         else: fall(m, col, solids)
-    fall(m, DARK, [fb(xf - 0.6, yb - 0.92, s * zc - 0.55, xf + 0.6, yp - 0.55, s * zc + 0.55) for xf in [(-2.0 + 0.3 + 5 * k) * S for k in range(4)]
+    fall(m, DARK, [fb(xf - 0.6, yb - 0.92, s * zc - 0.5, xf + 0.6, yp - 0.48, s * zc + 0.5) for xf in BENTS
                    for s in (-1, 1) for zc in (1.45 * S, 2.05 * S, 2.675 * S)])                       # the shoes
 
 # ================================================================ containers (critic 6-7)
@@ -658,6 +720,13 @@ def doghouse():
     fz(m, STEEL, [fb(x0 + 2.0, y + 1.2, z1 - 0.05, x0 + 6.0, y + 4.4, z1 + 1.5)], bevel=0.2, segs=2)          # the A/C unit on its back
     fall(m, DARK, [FK.cyl(1.2, z1 + 1.45, z1 + 1.56, segs=24, x=x0 + 4.0, y=y + 2.8)])
     fz(m, STEEL2, [fb(x1 - 3.8, y, z0 - 1.4, x1 - 0.8, y + 0.4, z0)], bevel=0.08, segs=1)                   # the step
+    fall(m, YEL, [fb(x0 - 0.06, y + h - 1.1, z0 - 0.06, x1 + 0.06, y + h - 0.5, z1 + 0.06)])                  # (critic r1: a safety band to read from afar)
+    fz(m, STEEL2, [fb(x1 - 4.0, y + 7.0, z0 - 1.3, x1 - 0.6, y + 7.3, z0 + 0.1)], bevel=0.06, segs=1)          # the door's hood
+    rr = [fb(px - 0.14, y + h + 0.5, pz - 0.14, px + 0.14, y + h + 2.4, pz + 0.14) for (px, pz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1))]
+    rr += [fb(x0 - 0.14, y + h + 2.2, z0 - 0.14, x1 + 0.14, y + h + 2.45, z0 + 0.14), fb(x0 - 0.14, y + h + 2.2, z1 - 0.14, x1 + 0.14, y + h + 2.45, z1 + 0.14),
+           fb(x0 - 0.14, y + h + 2.2, z0, x0 + 0.14, y + h + 2.45, z1), fb(x1 - 0.14, y + h + 2.2, z0, x1 + 0.14, y + h + 2.45, z1)]
+    fall(m, YEL, rr)
+    fall(m, 'ff7a3a', [lathe_y([(0.0, 0.0), (0.45, 0.0), (0.45, 0.6), (0.2, 0.85), (0.0, 0.9)], x0 + 1.0, y + h + 0.5, z1 - 1.0, segs=12)], kind='neon')
 
 def drawworks():
     """the drawworks behind the rotary (the web's red box with a dark slab): ONE red housing with its drum bay open on
@@ -670,7 +739,11 @@ def drawworks():
     fcarve(m, RED, [fb(x0, y, z0, x1, y + 4.8, z1)], [fb(x0 + 0.6, y + 2.4, z0 + 0.9, x1 - 0.6, y + 6.0, z1 - 0.9)], bevel=0.25, segs=3, cut_bevel=0.05)
     fz(m, DARK, [FK.cyl(2.0, z0 + 1.0, z1 - 1.0, segs=28, x=xc, y=y + 4.6), FK.cyl(2.7, z0 + 0.95, z0 + 1.4, segs=28, x=xc, y=y + 4.6),
                  FK.cyl(2.7, z1 - 1.4, z1 - 0.95, segs=28, x=xc, y=y + 4.6)], bevel=0.05, segs=1)
-    fall(m, STEEL2, [FK.cyl(2.85, zz - 0.25, zz + 0.25, segs=28, x=xc, y=y + 4.6) for zz in (z0 + 1.7, z1 - 1.7)])
+    fall(m, STEEL2, [FK.cyl(2.85, zz - 0.25, zz + 0.25, segs=28, x=xc, y=y + 4.6) for zz in (z0 + 1.2, z1 - 1.2)])
+    guard = FK.fuse('plastic', RED, [FK.cyl(3.35, z0 + 0.2, z1 - 0.2, segs=36, x=xc, y=y + 4.6)],
+                    cuts=[FK.cyl(3.0, z0 - 1, z1 + 1, segs=36, x=xc, y=y + 4.6), fb(x0 - 4, y - 2, z0 - 1, x1 + 4, y + 4.6, z1 + 1), fb(xc + 0.4, y + 4.0, z0 - 1, x1 + 4, y + 9, z1 + 1)],
+                    bevel=0.0, emit=False)
+    fz(m, RED, [FK.bm_solid(guard)], bevel=0.1, segs=2)                                          # (critic r1: a guard over the drum, its front open)
 
 def mud_tanks():
     """the mud tanks under the drill floor (the web's long blue box): ONE blue tank with its rim and a walkway round its
@@ -684,7 +757,14 @@ def mud_tanks():
     for zz in (z0 + 8.0, (z0 + z1) / 2, z1 - 8.0):
         xc = (x0 + x1) / 2
         ag += [fb(xc - 1.6, h, zz - 1.6, xc + 1.6, h + 0.5, zz + 1.6), fcy(xc, h + 0.5, zz, 1.2, 2.6, segs=18), fcy(xc, h + 3.1, zz, 1.35, 0.4, segs=18)]
-    fz(m, BLUE2, ag, bevel=0.08, segs=1)
+    fz(m, BLUE2, ag + [fb((x0 + x1) / 2 - 1.2, h, zz - 1.0, (x0 + x1) / 2 + 1.2, h + 0.3, zz + 1.0) for zz in (z0 + 4.0, z1 - 4.0)], bevel=0.08, segs=1)
+    rail = []
+    for zz in [z0 + 0.4 + k * (z1 - z0 - 0.8) / 8 for k in range(9)]:
+        rail.append(fb(x1 - 0.5, h, zz - 0.12, x1 - 0.26, h + 3.3, zz + 0.12))
+    rail += [fb(x1 - 0.52, h + 3.1, z0 + 0.3, x1 - 0.24, h + 3.38, z1 - 0.3), fb(x1 - 0.52, h + 1.6, z0 + 0.3, x1 - 0.24, h + 1.85, z1 - 0.3)]
+    rail += [fb(x1 + 0.05, 0.0, z0 + 2.0, x1 + 0.3, h + 3.3, z0 + 2.25), fb(x1 + 0.05, 0.0, z0 + 3.6, x1 + 0.3, h + 3.3, z0 + 3.85)]
+    rail += [fb(x1 + 0.05, yy, z0 + 2.2, x1 + 0.3, yy + 0.2, z0 + 3.65) for yy in [0.9 + 1.1 * k for k in range(8)]]
+    fall(m, YEL, rail)                                                                               # (critic r1: a rail, a ladder)
 
 def compressors():
     """the two compressors in the compressor house (the web's yellow boxes, a slab and a pipe): each ONE yellow skid unit
@@ -723,15 +803,32 @@ def substructure():
             parts.append(col_i(x, z, 0.4, 20.0))
             plates += [fb(x - 2.0, 0.0, z - 2.0, x + 2.0, 0.45, z + 2.0), fb(x - 1.8, 19.95, z - 1.8, x + 1.8, 20.4, z + 1.8)]
     for z in zs:
-        parts.append(beam_x(xs[0] + 1.2, xs[-1] - 1.2, 10.5, z))
-        parts.append(beam_x(xs[0] + 1.2, xs[-1] - 1.2, 19.3, z))
+        parts.append(beam_x(xs[0] + 1.2, xs[-1] - 1.2, 10.5, z, h=2.0))                         # (critic r1: deeper girders)
+        parts.append(beam_x(xs[0] + 1.2, xs[-1] - 1.2, 19.0, z, h=2.0))
     for x in (xs[0], xs[-1]):
-        parts.append(beam_z(zs[0] + 1.2, zs[1] - 1.2, 10.5, x))
+        parts.append(beam_z(zs[0] + 1.2, zs[1] - 1.2, 10.5, x, h=2.0))
     fall(m, RED, parts)
     fall(m, RED2, plates)
     br = []
     for z in zs:
         for (xa, xb) in ((xs[0], xs[1]), (xs[1], xs[2])):
-            for (ya, yb) in ((1.2, 9.6), (11.4, 18.6)):
-                br += [rod((xa + 1.2, ya, z), (xb - 1.2, yb, z), 0.32), rod((xa + 1.2, yb, z), (xb - 1.2, ya, z), 0.32)]
+            for (ya, yb) in ((1.4, 9.3), (11.7, 17.8)):
+                br += [bar((xa + 1.2, ya, z), (xb - 1.2, yb, z), 0.75, 0.5), bar((xa + 1.2, yb, z), (xb - 1.2, ya, z), 0.75, 0.5)]
     fall(m, RED2, br)
+
+def compressor_house_dress():
+    """the compressor house (critic r1 7: "plain panels, no door or vents"): framed louvre grilles on its south wall,
+    the roller door's drum box and guides over its opening, an exhaust stack on its roof"""
+    m = 'pf_process'
+    zf = -15.0 * S
+    lv = []
+    for (a0, a1) in ((-1.0, 0.2), (9.5, 10.7), (12.5, 13.7)):
+        x0, x1 = a0 * S, a1 * S
+        lv += [fb(x0 - 0.3, 6.3, zf - 0.05, x1 + 0.3, 6.65, zf + 0.35), fb(x0 - 0.3, 11.35, zf - 0.05, x1 + 0.3, 11.7, zf + 0.35),
+               fb(x0 - 0.3, 6.3, zf - 0.05, x0 + 0.05, 11.7, zf + 0.35), fb(x1 - 0.05, 6.3, zf - 0.05, x1 + 0.3, 11.7, zf + 0.35)]
+        for k in range(5):
+            yy = 6.85 + k * 0.92
+            lv.append(fb(x0, yy, zf, x1, yy + 0.18, zf + 0.42, M=None))
+    fz(m, BLUE2, lv, bevel=0.04, segs=1)
+    fz(m, STEEL2, [fb(11.4, 9.5, zf - 0.1, 24.6, 11.3, zf + 1.1), fb(11.4, 0.0, zf - 0.05, 12.0, 9.6, zf + 0.6), fb(24.0, 0.0, zf - 0.05, 24.6, 9.6, zf + 0.6)], bevel=0.1, segs=2)
+    fz(m, STEEL, [lathe_y([(0.0, 0.0), (1.6, 0.0), (1.6, 0.4), (1.1, 0.7), (1.1, 6.0), (1.35, 6.2), (1.35, 6.7), (0.0, 6.7)], 4.0 * S, 15.0, -19.5 * S, segs=20)], bevel=0.04, segs=2)
