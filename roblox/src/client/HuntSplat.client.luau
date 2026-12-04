@@ -176,8 +176,8 @@ end
 -- tumbles: every square here is a flat camera-facing square (a BillboardGui with one Frame, on an Attachment in the
 -- Terrain), depth-tested so the body hides the ones on its far side, in the tiles' magenta.
 --   * a body the server tags HuntBleed (a survivor under SPLAT.trailBelow): every SPLAT.drip.still s (.moving while it
---     moves) a few squares appear on its skin, most on the last hit's side, and slide down the body; past its lower
---     edge each one drops, falls and lands as a floor tile.
+--     moves) a few squares appear on its skin, most on the last hit's side, and slide down the body: off the torso most
+--     run on down the hips and legs (SPLAT.drip.carry), then each drops, falls and lands as a floor tile.
 --   * a hit: a tiny flicker of SPLAT.flick.min..max squares on the skin at the wound, gone in .life s
 --   * the death break-up (Remote "shatter"): SPLAT.fall.n squares drop off the body and land as tiles
 -- Pooled, at most SPLAT.flat.cap on screen, thinned by the settings' "gfx.particles" (a phone more).
@@ -263,6 +263,21 @@ local function onFace(part: BasePart, n: Vector3, u: number, v: number): Vector3
 	local h = part.Size / 2
 	if n.X ~= 0 then return Vector3.new(n.X * (h.X + 0.03), v * h.Y, u * h.Z) end
 	return Vector3.new(u * h.X, v * h.Y, n.Z * (h.Z + 0.03))
+end
+
+-- the part under this one on an upright body, for a square running down it (nil: it drops off here). Left or right
+-- by which half of the part it's on (a body's right is its local +X)
+local BELOW = { UpperTorso = "LowerTorso", LeftUpperLeg = "LeftLowerLeg", RightUpperLeg = "RightLowerLeg",
+	LeftLowerLeg = "LeftFoot", RightLowerLeg = "RightFoot" }
+local function partBelow(part: BasePart, off: Vector3): BasePart?
+	local md = part.Parent
+	if not md or part.CFrame.UpVector.Y < 0.6 then return nil end
+	local name = BELOW[part.Name]
+	if part.Name == "LowerTorso" then name = if off.X < 0 then "LeftUpperLeg" else "RightUpperLeg"
+	elseif part.Name == "Torso" then name = if off.X < 0 then "Left Leg" else "Right Leg" end
+	local b = if name then md:FindFirstChild(name) else nil
+	if b and b:IsA("BasePart") and b.Transparency < 0.9 and b.Position.Y < part.Position.Y then return b end
+	return nil
 end
 
 -- the last hit on each bleeding body: its part, its face and how high up it (wounds[model])
@@ -397,7 +412,17 @@ RunService.Heartbeat:Connect(function(dt: number)
 					local h = part.Size / 2
 					local out = math.abs(q.off.Y) > h.Y or (q.n.X ~= 0 and math.abs(q.off.Z) > h.Z) or (q.n.Z ~= 0 and math.abs(q.off.X) > h.X)
 					q.pos = (part.CFrame * CFrame.new(q.off)).Position
-					if out then
+					local below = if out and q.off.Y < -h.Y then partBelow(part, q.off) else nil
+					if below and mrng:NextNumber() < (DR.carry or 0.75) then
+						-- (onto the part below: the same side of it, at its top, and on down)
+						local nW = part.CFrame:VectorToWorldSpace(q.n)
+						local n2 = faceOf(below, nW)
+						local l = below.CFrame:PointToObjectSpace(q.pos)
+						local h2 = below.Size / 2
+						local u = if n2.X ~= 0 then math.clamp(l.Z / h2.Z, -0.85, 0.85) else math.clamp(l.X / h2.X, -0.85, 0.85)
+						q.part, q.n = below, n2
+						q.off = onFace(below, n2, u, 0.97)
+					elseif out then
 						q.falling = true
 						q.vel = part.AssemblyLinearVelocity * 0.4 + part.CFrame:VectorToWorldSpace(q.n) * 0.3
 					end

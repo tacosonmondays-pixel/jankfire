@@ -67,8 +67,10 @@ H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCr
 	-- then dropping off its lower edge, falling at gravity and landing as a floor tile; see = their Transparency (the
 	-- least of any, so the most solid magenta is the owner's colour). flick: a hit's tiny flicker of min..max squares at
 	-- the wound, gone in life s. fall: the death break-up's squares (n) dropping off the body. flat.cap = squares at most
-	drip = { still = { 1, 1.6 }, moving = { 0.5, 0.9 }, nStill = { 1, 2 }, nMoving = { 2, 3 }, speed = { 0.35, 0.8 },
-		size = { 0.16, 0.24 }, see = 0.15, gravity = 70, woundSide = 0.7 },
+	-- carry: the share that, off the torso's lower edge, run on down the hips and legs to the feet before they drop
+	-- (Studio 4 Dec: 1-2 squares of 0.16-0.24 dropping from the waist read faint and sparse on the body)
+	drip = { still = { 0.8, 1.3 }, moving = { 0.45, 0.8 }, nStill = { 2, 3 }, nMoving = { 3, 4 }, speed = { 0.45, 0.9 },
+		size = { 0.2, 0.3 }, see = 0.15, gravity = 70, woundSide = 0.7, carry = 0.75 },
 	flick = { min = 3, max = 6, size = { 0.12, 0.22 }, spread = 0.3, life = 0.3, see = 0.15 },
 	fall = { n = 10, size = { 0.16, 0.26 } },
 	flat = { cap = 60, light = 0.8 } }
