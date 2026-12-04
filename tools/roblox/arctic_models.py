@@ -938,6 +938,19 @@ def firewoods():
                     cylz('ac_yard', ENDGRAIN, e0 - 0.05, e0 + 0.01, cc, yc, r * 0.82, segs=8, bev=0.0)
                     cylz('ac_yard', ENDGRAIN, e1 - 0.01, e1 + 0.05, cc, yc, r * 0.82, segs=8, bev=0.0)
         top = rows * 1.04
+        # (4 Dec 2026, critic B on the moved spawn stacks: "the rows don't end together" where a stack runs into a drift) the
+        # snow heaped up against that end, over the whole end, inside the stack's own hit box: every row ends square into it
+        for (dcx, dcz, drx, drz, dh, dyaw, dlean) in L.DRIFTS:
+            dc_a, dc_c = (dcx, dcz) if long_x else (dcz, dcx)
+            if not (c0 - drx <= dc_c <= c1 + drx): continue
+            for (end, sg) in ((a0, -1), (a1, 1)):
+                if abs(dc_a - end) < max(drx, drz) * 0.8:
+                    # (critic B r2: "a hard-edged rectangular white block") ONE rounded drift: a half-buried smooth mound over
+                    # the end, no vertical faces, sloping away into the snowbank and over the crib logs' ends
+                    ca, cc = end - sg * 0.4, (c0 + c1) / 2
+                    ha, hc = 3.4, (c1 - c0) / 2 + 1.5
+                    if long_x: K.blob('ac_snow', SNOW, ca, 0.0, cc, 1.0, sy=h + 0.55, sub=3, sx=ha, sz=hc)
+                    else: K.blob('ac_snow', SNOW, cc, 0.0, ca, 1.0, sy=h + 0.55, sub=3, sx=hc, sz=ha)
         # snow lying on the top row (its top is the hit box's)
         # (critic r1: "a hard snow slab") a soft snow roll lying along the top logs
         hh = h - min(top - 0.2, h - 0.45)
@@ -1025,15 +1038,30 @@ def pine(x, z, r, h, y0=0.0, m='ac_tree', segs=10, cheap=False, high=False):
     tiers = [(0.2, 0.52, 7.6), (0.38, 0.68, 6.2), (0.54, 0.82, 4.7), (0.7, 0.95, 3.2), (0.84, 1.08, 1.8)]
     if high:      # (in play: the lowest branches clear of heads and sight lines, about 10 up)
         tiers = [(0.3, 0.56, 7.0), (0.44, 0.7, 5.8), (0.58, 0.84, 4.5), (0.72, 0.96, 3.1), (0.85, 1.08, 1.8)]
-    if cheap: tiers = tiers[::2]
+    # (critic B: "a second tree type, solid dark cones with no snow, its top cone floating over a gap") the far pines keep
+    # every tier and their snow too, with fewer cards
     sc = (h / 30.0) * (0.9 + 0.2 * rnd.random())
     rot = rnd.random() * 6.28
     for i, (a, b, R) in enumerate(tiers):
         R *= sc
         ya, yb = y0 + h * a, y0 + h * b
-        col = PINE if i % 2 == 0 else PINE2
-        put(m, 'plastic', col, star_tier(x, ya, z, R, yb - ya, 9 if not cheap else 7, rot + i * 0.35))
-        if cheap: continue
+        # (4 Dec 2026, the owner's foliage sweep: "replace all the hedges and shrubs with our new foliage plan") each tier a
+        # slim dark core (the shade inside the boughs) and needle-tuft cards round its slope and over its rim, so the
+        # boughs are see-through needles, not a solid faceted star; the snow still lies on the upper boughs
+        # (critic B: "white snow saucers on a thin dark pole, far skinnier than the old trees") the old tier's own
+        # silhouette as the dark core, and many bigger cards round and under it, attached at its rim
+        put(m, 'plastic', '233026', star_tier(x, ya, z, R * 0.86, yb - ya, 9 if not cheap else 7, rot + i * 0.35))   # (r2: darker: the core's facets read as shade)
+        pts = []
+        nc = int((14 + 4.0 * R) * (0.7 if cheap else 1.0))
+        for k in range(nc):
+            t = rnd.random() ** 0.8
+            a_ = rnd.uniform(0, 2 * math.pi)
+            rad = R * 0.86 * (1 - t) + 0.15
+            pts.append((Vector((x + math.cos(a_) * rad, ya + (yb - ya) * t * 0.9, z + math.sin(a_) * rad)), Vector((math.cos(a_), 0.5, math.sin(a_))).normalized()))
+        for k in range(max(3, nc // 3)):
+            a_ = rnd.uniform(0, 2 * math.pi)
+            pts.append((Vector((x + math.cos(a_) * R * 0.9, ya - 0.1, z + math.sin(a_) * R * 0.9)), Vector((math.cos(a_) * 0.7, -0.7, math.sin(a_) * 0.7)).normalized()))
+        OP.leaf_cards(m, pts, seed=int(abs(x * 13 + z * 7)) + i, size=(max(1.6, R * 0.5), max(2.4, R * 0.78)), lift=(0.0, 0.2), tilt=24.0, tint='eef3ea' if i % 2 == 0 else 'e4ebe0', kind='needle')
         yc = ya + (yb - ya) * 0.4
         put('ac_tsnow', 'plastic', FROST, star_tier(x, yc + 0.1, z, R * 0.62, (yb - yc) * 0.72, 9, rot + i * 0.35, droop=0.06, hollow=0.0))
 

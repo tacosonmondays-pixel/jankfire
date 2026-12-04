@@ -367,8 +367,12 @@ with Mirror():
     # ------------------------------------------------------------ the yards: spawn screens, pines, drifts, fences
     # the spawn yard's woodpile screens: two staggered stacks, overlapping in z (no straight line out of the yard passes
     # between them; you walk round either end or through the stagger)
-    firewood(-122.0, -22.0, -118.0, 2.0, 6.4)
-    firewood(-116.0, -2.0, -112.0, 22.0, 6.4)
+    # (4 Dec 2026, main on the batch 4 audit: "move one log stack apart so they read as two separate covers", the same
+    # protection) the stacks 6 apart (the first 2 west, the second 2 east and 2 longer each end), overlapping 6: a line
+    # out between them needs a slope steeper than 1 and finds no spawn point at its end. Open chest-height lines from the
+    # 8 spawn points to the yard east of them: 32 of 2,688 (48 before)
+    firewood(-124.0, -22.0, -120.0, 2.0, 6.4)
+    firewood(-114.0, -4.0, -110.0, 24.0, 6.4)
     drift(-112.0, 24.0, 7.0, 5.0, 4.4, 75.0)
     drift(-94.0, 6.0, 6.0, 5.0, 4.2, 10.0)
     drift(-88.0, -40.0, 6.5, 5.0, 4.2, -30.0)
