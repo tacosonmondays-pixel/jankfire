@@ -183,6 +183,21 @@ local TEX = {
 	packheart = "rbxassetid://12758468376",
 	dash = "rbxassetid://100999224406963", -- a Beam strip: one dash and a gap along its length, wrapped into a rail (Streamliner)
 	cotton2 = "rbxassetid://96781809339333", -- a thick lumpy smoke puff, 64 frames (8x8; tools/roblox/vfx/cotton_sheet.py)
+	-- (4 Dec 2026) the blast's smoke: the owner's VFX Designer pack's painted puffs, lit from above, 16 frames each (4x4,
+	-- one-shot), and its low floor dust for the haze (tools/roblox/vfx/blast_smoke.py)
+	blastPuffA = "rbxassetid://115152295359736",
+	blastPuffB = "rbxassetid://71670288121516",
+	blastHaze = "rbxassetid://107396969586851",
+	-- (4 Dec 2026) the impact explosion, from the same pack (tools/roblox/vfx/impact_tex.py): the core flash and the ragged
+	-- fireball (colour kept), the floor's shock ring and dust ring (laid flat), the dust thrown up at the ring's edge, the
+	-- debris chunks (16 kinds, at random) and the soot mark (a floor Decal)
+	impactFlash = "rbxassetid://110049601765934",
+	impactFire = "rbxassetid://117641981817135",
+	impactShock = "rbxassetid://106411729747755",
+	impactDustRing = "rbxassetid://107719938894732",
+	impactEdgeDust = "rbxassetid://120570590842712",
+	impactRubble = "rbxassetid://127581942998924",
+	impactScorch = "rbxassetid://79740734285213",
 	lumps = "rbxassetid://82728391412819", -- 16 dense crisp lumpy puffs (4x4; tools/roblox/vfx/lumps_sheet.py): fireball, smoke
 	streak = "rbxassetid://127914373549121", -- a soft white streak (the spark drawing is warm)
 	pulse = "rbxassetid://84623963828273", -- a Beam strip: one soft bead of light along u, a tight core across v (tools/roblox/vfx/vine_sprite.py)
@@ -1785,19 +1800,13 @@ function Fx.prop(name: string, size: Vector3, color: Color3): Model
 	return m
 end
 
--- ---------------------------------------------------------------- the frag's blast (fx.js explosion + flipbook.js boomSprite)
--- R = the blast radius in studs (the frag: 7.5 m). the web, in metres (r = R / 3, s = max(3.6, 2.7 r) the fireball's
--- quad): a white pop 0.5 -> 0.5 + r/2 m round in 0.08 s; the baked fireball s * 0.9 -> 1.25 across over 1.5 s,
--- centred s * 0.12 up and rising, with 3 smaller ones (0.45 -> 0.8 s, 1.25-1.75 s) off-centre; 0.65 s later 5 dark
--- soot puffs (0.7 r -> 1.5 r, 2.6-4.2 s) rolling up; 22 hot sparks; 25 white feathers drifting down. on top (the
--- port's own, after the owner's reference clips of layered blasts, 16 Nov): a ring racing out across the floor, the
--- floor's dust kicked up, dark shards flung out, slow cinders drifting up, a scorch on the floor, and a light
-type Rig = { part: BasePart, up: Attachment, mid: Attachment, fl: Attachment, core: ParticleEmitter,
-	soot: ParticleEmitter, sparks: ParticleEmitter, feathers: ParticleEmitter, ring: ParticleEmitter,
-	kick: ParticleEmitter, shards: ParticleEmitter, cinders: ParticleEmitter, scorch: BasePart, mark: Decal, markT: number, blended: boolean?,
-	bodyBox: BasePart, boom: ParticleEmitter }
-local rigs: { Rig } = {}
-local rigI = 0
+-- ---------------------------------------------------------------- the blasts (Fx.explosion)
+-- the frag, the Chicken Rocket, the Rig's missiles, the zombies Bomber: the impact explosion lives in FxBlast.luau since
+-- 4 Dec 2026 (a script's Source can't be set past 200,000 characters, and this file is near it). it is installed here
+-- with this file's own helpers, so it draws through the same emitters, pools and effect clock. its rigs stay here: the
+-- step loop below fades their soot marks. (before 4 Dec: the web's boom bake, a soot ball, the bought pack's BlastBurst
+-- star and 25 white feathers on every blast; the owner: "there's like a wind vfx thingy")
+local rigs: { any } = {}
 local function rigEmitter(parent: Instance, props: { [string]: any }): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Enabled = false; e.Rate = 0; e.LockedToPart = false
@@ -1807,126 +1816,20 @@ local function rigEmitter(parent: Instance, props: { [string]: any }): ParticleE
 	table.insert(ALL, e)
 	return e
 end
-local function newRig(): Rig
-	local p = Instance.new("Part")
-	p.Name = "FxBlast"; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
-	p.Transparency = 1; p.Size = Vector3.one; p.CFrame = PARK; p.Parent = folder
-	local function att(): Attachment local a = Instance.new("Attachment"); a.Parent = p; return a end
-	local up, mid, fl = att(), att(), att()
-	local sc = Instance.new("Part")
-	sc.Name = "FxScorch"; sc.Anchored = true; sc.CanCollide = false; sc.CanQuery = false; sc.CanTouch = false; sc.CastShadow = false
-	sc.Transparency = 1; sc.Size = Vector3.new(1, 0.05, 1); sc.CFrame = PARK; sc.Parent = folder
-	local mark = Instance.new("Decal")
-	mark.Texture = TEX.glow; mark.Face = Enum.NormalId.Top; mark.Color3 = Color3.fromRGB(0, 0, 0); mark.Transparency = 1; mark.Parent = sc
-	-- (round 3, the critic: the 0.5-1.2 s smoke read as a see-through maroon fog with no outline. now the fireball hands
-	-- over at 0.3-0.8 s to a cluster of opaque lumpy grey puffs with a few orange hot pockets glowing inside, as the web's
-	-- boom turns to rolling dark smoke; the box sits up off the floor so no puff cuts into it)
-	local bb = Instance.new("Part")
-	bb.Name = "FxBlastBody"; bb.Anchored = true; bb.CanCollide = false; bb.CanQuery = false; bb.CanTouch = false; bb.CastShadow = false
-	bb.Transparency = 1; bb.Size = Vector3.one; bb.CFrame = PARK; bb.Parent = folder
-	return { part = p, up = up, mid = mid, fl = fl, scorch = sc, mark = mark, markT = -1, bodyBox = bb,
-		-- (main, after 7 rounds of layered round particles landing at "soft discs": take the shape from the reference. the
-		-- web's own boom bake (`vfx_boom_4x4`: cream fireball -> dark smoke with orange inside -> shrinking smoke) played as
-		-- 7 smaller copies clustered, each turned at random, in two waves: one 256 px cell then covers ~5 m, not 30 (the
-		-- round-1 blur), and the cluster makes the cauliflower. its colours and timing are the web's own)
-		boom = rigEmitter(bb, { Texture = TEX.boom4, FlipbookLayout = FLIP4, FlipbookMode = ONESHOT, LightEmission = 0, LightInfluence = 0,
-			Brightness = 1, Lifetime = NR(1.4, 1.7), Speed = NR(0.5 * S, 2 * S), SpreadAngle = Vector2.new(180, 180), Drag = 3,
-			Acceleration = Vector3.new(0, 0.6 * S, 0), Rotation = NR(0, 360), RotSpeed = NR(-15, 15),
-			Transparency = ns(0, 0, 0.85, 0, 1, 1) }),
-		shards = rigEmitter(mid, { Texture = TEX.chips, FlipbookLayout = FLIP2, FlipbookMode = RANDOM, FlipbookFramerate = NR(10, 16),
-			LightInfluence = 0.8, Color = cs(Color3.fromRGB(70, 66, 62), Color3.fromRGB(44, 42, 40)),
-			Size = ns(0, 0.3 * S * H, 1, 0.22 * S * H), Transparency = ns(0, 0, 0.8, 0, 1, 1), Lifetime = NR(0.9, 1.5),
-			Speed = NR(8 * S, 20 * S), SpreadAngle = Vector2.new(75, 75), Acceleration = Vector3.new(0, -22 * S, 0), Drag = 0.6,
-			Rotation = NR(0, 360), RotSpeed = NR(-420, 420) }),
-		cinders = rigEmitter(mid, { Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 3,
-			Color = cs(Color3.fromRGB(255, 170, 80), Color3.fromRGB(255, 96, 30)), Size = ns(0, 0.07 * S * H, 1, 0.03 * S * H),
-			Transparency = ns(0, 0, 0.7, 0.2, 1, 1), Lifetime = NR(1.2, 2.2), Speed = NR(2 * S, 7 * S),
-			SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 1.5 * S, 0), Drag = 1.5 }),
-		core = rigEmitter(mid, { Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = cs(Color3.fromRGB(255, 246, 208)),
-			Lifetime = NR(0.1), Speed = NR(0), Transparency = ns(0, 0, 1, 1), ZOffset = 2 }),
-		soot = rigEmitter(bb, { Texture = TEX.cotton2, FlipbookLayout = FLIP8, FlipbookMode = ONESHOT, LightEmission = 0, LightInfluence = 0.4,
-			Color = cs(Color3.fromRGB(60, 59, 58)), Lifetime = NR(2.2, 3.2), Speed = NR(0.8 * S, 1.6 * S), SpreadAngle = Vector2.new(30, 30),
-			Drag = 0.6, Acceleration = Vector3.new(0, 0.5 * S, 0), Rotation = NR(0, 360), RotSpeed = NR(-11, 11),
-			Transparency = ns(0, 0.4, 0.2, 0.15, 0.7, 0.25, 1, 1) }),
-		sparks = rigEmitter(mid, { Texture = TEX.spark, LightEmission = 1, LightInfluence = 0, Brightness = 3,
-			Orientation = Enum.ParticleOrientation.VelocityParallel,
-			Color = cs(Color3.fromRGB(255, 226, 140), Color3.fromRGB(255, 140, 30)), Size = ns(0, 0.12 * S * 3.4 * H, 1, 0.05 * S * 3.4 * H),
-			Lifetime = NR(0.5, 1), Speed = NR(5.2 * S, 23.4 * S), SpreadAngle = Vector2.new(180, 180),
-			Acceleration = Vector3.new(0, -14 * S, 0), Drag = 1.2 }),
-		feathers = rigEmitter(mid, { Texture = TEX.feather, -- (round 3: flakes read as round white dots; the feather drawing)
-			LightInfluence = 0.5, Color = cs(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 238, 170)),
-			Size = ns(0, 0.18 * S * 1.8 * H / 0.88, 1, 0.15 * S * 1.8 * H / 0.88), Transparency = ns(0, 0, 0.6, 0.15, 1, 1),
-			Lifetime = NR(1.2, 2.4), Speed = NR(3 * S, 12 * S), SpreadAngle = Vector2.new(60, 60),
-			Acceleration = Vector3.new(0, -4 * S, 0), Drag = 2.5, Rotation = NR(0, 360), RotSpeed = NR(-200, 200) }),
-		ring = rigEmitter(fl, { Texture = TEX.shock, LightEmission = 0.25, LightInfluence = 0.6, Color = cs(Color3.fromRGB(206, 198, 186)),
-			Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Lifetime = NR(0.45), Speed = NR(0.01),
-			Transparency = ns(0, 0.45, 1, 1) }),
-		kick = rigEmitter(fl, { Texture = TEX.soft4, FlipbookLayout = FLIP4, FlipbookMode = ONESHOT, LightInfluence = 1,
-			Color = cs(Color3.fromRGB(176, 170, 162)), Lifetime = NR(0.7, 1.2), SpreadAngle = Vector2.new(80, 80), Drag = 4,
-			Rotation = NR(0, 360), RotSpeed = NR(-30, 30), Transparency = ns(0, 0.35, 0.6, 0.5, 1, 1) }),
-	}
-end
 local function floorBelow(at: Vector3, depth: number): Vector3?
 	local hit = castMap(at + Vector3.new(0, 0.5, 0), Vector3.new(0, -depth, 0))
 	return hit and hit.Position
 end
-function Fx.explosion(at: Vector3, R: number)
-	rigI = rigI % 3 + 1
-	local rig = rigs[rigI] or newRig()
-	if not rig.blended then
-		rig.blended = true
-		oneshot(rig.soot, 64); oneshot(rig.kick, 16); oneshot(rig.boom, 16)
-	end
-	rigs[rigI] = rig
-	local r = R / S
-	local s = math.max(3.6, r * 2.7) * S
-	-- (the rig's part: 0.8 r wide, from the middle to 0.35 r up)
-	rig.part.Size = Vector3.new(0.8 * R, 0.35 * R, 0.8 * R)
-	rig.part.CFrame = CFrame.new(at + Vector3.new(0, 0.175 * R, 0))
-	rig.mid.WorldPosition = at
-	rig.up.WorldPosition = at + Vector3.new(0, s * 0.12, 0)
-	rig.core.Size = ns(0, 1 * S * 1.6 * H, 1, (1 + r) * S * 1.6 * H)
-	emit(rig.core, 1)
-	-- the bought 100+ Combat VFX pack's burst (skaterstudios; its effect #40, template "BlastBurst"; 20 Nov 2026): a white
-	-- star of spikes inside a shock ring for the first 0.15 s, over the fireball (its middle is open, so the fire shows),
-	-- facing whoever's watching. Its ring's radius is ~3.9 studs at scale 1, so 0.11 R makes it about 0.43 R
-	local V = vfx()
-	if V then pcall(V.play, "BlastBurst", CFrame.lookAt(at, eyeFor(at, Vector3.yAxis)), { scale = math.clamp(R * 0.11, 0.4, 3.5) }) end
-	-- the fireball: 7 copies of the web's boom from a box low over the blast (0.45 r wide, centred 0.25 r up), 4 at once
-	-- and 3 a moment later so their frames differ; each drawn ~8 m (its fire fills 0.6 of the cell); the size follows the
-	-- blast (s = the web's max(3.6, 2.7 r) m: 20 m for the frag)
-	local bb = rig.bodyBox
-	bb.Size = Vector3.new(0.45 * R, 0.2 * R, 0.45 * R)
-	bb.CFrame = CFrame.new(at + Vector3.new(0, 0.25 * R, 0))
-	local ks = s / (20 * S)
-	local boom = rig.boom
-	boom.Size = grow(7 * ks * S * H, 9.5 * ks * S * H, 0.8 * ks * S * H)
-	emit(boom, 4)
-	after(0.06, function() emit(boom, 3) end)
-	emit(rig.sparks, 22)
-	emit(rig.feathers, 25)
-	emit(rig.shards, 14)
-	emit(rig.cinders, 30)
-	lightFlash(at, Color3.fromRGB(255, 200, 140), math.min(60, R * 1.6), 5, 0.25)
-	-- small dark soot puffs from 0.65 s
-	local soot = rig.soot
-	after(0.65, function()
-		soot.Size = grow(1.5 * 1.3 * S * H, 3.2 * 1.3 * S * H)
-		emit(soot, 5)
-	end)
-	local fl = floorBelow(at, R * 0.5)
-	if fl then
-		rig.fl.WorldPosition = fl + Vector3.new(0, 0.15, 0)
-		rig.ring.Size = ns(0, 0.2 * R * H, 0.25, 1.4 * R * H, 1, 2.2 * R * H)
-		emit(rig.ring, 1)
-		rig.kick.Size = grow(0.8 * S * H, 2.6 * S * H)
-		rig.kick.Speed = NR(R * 0.6, R * 1.1)
-		emit(rig.kick, 14)
-		-- a soft dark scorch where it went off, fading over 8 s
-		rig.scorch.Size = Vector3.new(R * 0.9, 0.05, R * 0.9)
-		rig.scorch.CFrame = CFrame.new(fl + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, math.random() * 6.28, 0)
-		rig.mark.Transparency = 0.25
-		rig.markT = clockT
+do
+	local ok, B = pcall(function() return require(script.Parent:WaitForChild("FxBlast", 10) :: ModuleScript) end)
+	if ok and type(B) == "table" and type((B :: any).install) == "function" then
+		(B :: any).install(Fx, { TEX = TEX, emit = emit, grow = grow, ns = ns, nsk = nsk, cs = cs, NR = NR, after = after,
+			lightFlash = lightFlash, floorBelow = floorBelow, rigEmitter = rigEmitter, oneshot = oneshot, PARK = PARK,
+			folder = folder, S = S, H = H, FLIP4 = FLIP4, RANDOM = RANDOM, ONESHOT = ONESHOT, rigs = rigs,
+			clock = function() return clockT end })
+	else
+		warn("[jankfire] FxBlast: " .. tostring(B))
+		function Fx.explosion(_at: Vector3, _R: number, _o: any?) end
 	end
 end
 
@@ -3354,11 +3257,11 @@ RunService.RenderStepped:Connect(function(rdt: number)
 	end
 	cloudStep()
 	domeFxStep(dt); spiralStep(dt); holeFxStep(dt); skinStep(); swingFlameStep(dt); itemStep()
-	for _, rg in rigs do -- the scorch marks fade over 8 s
+	for _, rg in rigs do -- the scorch marks fade over 5 s (4 Dec 2026: was 8, from 0.25)
 		if rg.markT >= 0 then
-			local u = (clockT - rg.markT) / 8
+			local u = (clockT - rg.markT) / 5
 			if u >= 1 then rg.markT = -1; rg.mark.Transparency = 1; rg.scorch.CFrame = PARK
-			else rg.mark.Transparency = 0.25 + 0.75 * u * u end
+			else rg.mark.Transparency = 0.4 + 0.6 * u * u end
 		end
 	end
 	STAT.stepUs = STAT.stepUs * 0.9 + (os.clock() - t0) * 1e6 * 0.1

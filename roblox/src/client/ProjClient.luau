@@ -264,7 +264,8 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		end
 		if kind == "arrow" and f.b then Sfx.play("arrow_hit", at, 0.9) end
 		if f.x then
-			Fx.explosion(at, tonumber(f.r) or 22.5)
+			-- (4 Dec 2026: the shared blast throws no feathers unless asked; only the Chicken Rocket's keeps them)
+			Fx.explosion(at, tonumber(f.r) or 22.5, if kind == "rocket" then { feathers = true } else nil)
 			Sfx.play(if kind == "rigmissile" then "rig_missile_boom" else "boom", at, 1) -- (the Overdrive Rig's missiles: their own)
 		elseif f.b then
 			if kind == "snow" then Fx.drip(at, 8); Sfx.play("thwack", at, 0.7)

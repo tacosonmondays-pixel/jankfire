@@ -707,5 +707,65 @@
   "sha1": "ec9fcce1703b3504bef7be87392f4ed5d7e85914",
   "what": "the Bomber's flask glass: the library's shards and splinters (4x4 random) as pale glass (goo_tex.py)",
   "uploaded": "2026-12-04 06:00 UTC"
+ },
+ "vfx_blast_puff_a_4x4": {
+  "id": 115152295359736,
+  "sha1": "f5643f19e6cb4b9275c09004ff3771153a2aeb56",
+  "what": "the blast smoke: smoke_soft_sheet lit from above (sunlit top, rim, shaded underside), 4x4 one-shot (VFX Designer 2.0 smoke/, owner-licensed; tools/roblox/vfx/blast_smoke.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_blast_puff_b_4x4": {
+  "id": 71670288121516,
+  "sha1": "2988ea7896d50d4959fac1f90aca6eef86e4f72f",
+  "what": "the blast smoke: smoke_puff_sheet lit from above, 4x4 one-shot (VFX Designer 2.0 smoke/, owner-licensed; tools/roblox/vfx/blast_smoke.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_blast_haze_4x4": {
+  "id": 107396969586851,
+  "sha1": "47fbb70cd4b3f9858592876921da9fdde4a5265f",
+  "what": "the blast ground haze: ground_dust_sheet, 4x4 one-shot (VFX Designer 2.0 smoke/, owner-licensed; tools/roblox/vfx/blast_smoke.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_flash": {
+  "id": 110049601765934,
+  "sha1": "2472b785320d57869d013a54f3a9bd0b924b3043",
+  "what": "impact explosion core flash, colour kept (fire/fire_flash) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_fireball_4x4": {
+  "id": 117641981817135,
+  "sha1": "47b4af42ff04100a0ab2e3359240e972c8953bc9",
+  "what": "impact explosion fireball, 4x4 one-shot, colour kept (fire/fireball_violent_sheet) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_shockwave_4x4": {
+  "id": 106411729747755,
+  "sha1": "2bfce8eae880f1b02e97486c5cc776e7f5765106",
+  "what": "impact ground shockwave ring, 4x4 one-shot, white, laid flat (explosions/shockwave_sheet) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_dustring": {
+  "id": 107719938894732,
+  "sha1": "7c907d472e86cc1f14d6b7e1ed2a4cbc8b8647ee",
+  "what": "impact dust ring on the floor, white, laid flat (earth/dust_ring) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_edgedust_4x4": {
+  "id": 120570590842712,
+  "sha1": "1693c1a6899a63906a10bead65ff6640188bca62",
+  "what": "impact dust thrown up at the ring edge, 4x4 one-shot, white (explosions/explosion_dust_sheet) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_rubble_4x4": {
+  "id": 127581942998924,
+  "sha1": "4d54928d8ab99ff5e6b724e9a2f0a823a701b72c",
+  "what": "impact debris chunks, 4x4 random, shading kept (earth/rubble) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_impact_scorch": {
+  "id": 79740734285213,
+  "sha1": "c3c0f2849b605f665edb5b82053187c1efee5678",
+  "what": "impact soot mark: black, alpha from darkness, a floor Decal (fire/scorch_soot) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
+  "uploaded": "2026-12-04 (alpha-bled)"
  }
 }

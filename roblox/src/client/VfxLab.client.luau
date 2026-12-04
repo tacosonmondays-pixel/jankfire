@@ -1094,6 +1094,58 @@ do
 	end)
 end
 
+-- EXPLOSIONS (4 Dec 2026, main for the owner: "Like impact explosion vfx?"; Fx.explosion rebuilt as a layered impact):
+-- the frag; the Chicken Rocket (its back-blast off to the side, then its blast); the Rig's missile; the zombies Bomber's
+-- flask (the shared blast in its orange, as ZombieSpecialFx calls it: { tint, shake = false }, its own shake), on the
+-- floor 14 studs ahead (FxBlast.luau). Tests: workspace BlastLab = "frag#n" / "rocket#n" / "rig#n" / "bomber#n";
+-- BlastLabAt places it
+label("EXPLOSIONS (the impact blast)")
+do
+	local Sfx = require(script.Parent:WaitForChild("Sfx")) :: any
+	local function spot(): (Vector3?, Vector3)
+		local cam = workspace.CurrentCamera
+		local f = if cam then Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z) else Vector3.new(0, 0, -1)
+		f = if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+		local side = f:Cross(Vector3.yAxis)
+		local aA = workspace:GetAttribute("BlastLabAt")
+		if typeof(aA) == "Vector3" then return aA, side end
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then return nil, side end
+		local p = root.Position + f * 14
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { me.Character :: any }
+		local hit = workspace:Raycast(p + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), params)
+		return (if hit then hit.Position + Vector3.new(0, 0.3, 0) else p), side
+	end
+	local function blast(kind: string)
+		local at, side = spot()
+		if not at then return end
+		local a = at :: Vector3
+		if kind == "frag" then
+			Fx.explosion(a, 22.5); Sfx.play("boom", a)
+		elseif kind == "rocket" then
+			local back = a - side * 12 + Vector3.new(0, 2, 0) -- (the launcher's back-blast, as ProjClient's "thrust")
+			Fx.explosion(back, 4.5); Sfx.play("boom", back, 0.55)
+			task.delay(0.6, function() Fx.explosion(a, 22.5); Sfx.play("boom", a) end)
+		elseif kind == "rig" then
+			Fx.explosion(a + Vector3.new(0, 1, 0), 9.6); Sfx.play("rig_missile_boom", a)
+		elseif kind == "bomber" then
+			Fx.explosion(a, 10, { tint = Color3.fromRGB(255, 150, 70), shake = false }); Sfx.play("boom", a, 0.9)
+		end
+	end
+	local r = row()
+	button(r, "FRAG", 54, function() blast("frag") end)
+	button(r, "ROCKET", 66, function() blast("rocket") end)
+	button(r, "RIG", 44, function() blast("rig") end)
+	button(r, "BOMBER", 70, function() blast("bomber") end)
+	workspace:GetAttributeChangedSignal("BlastLab"):Connect(function()
+		local v = workspace:GetAttribute("BlastLab")
+		local kind = if type(v) == "string" then string.match(v, "^(%a+)") else nil
+		if kind == "frag" or kind == "rocket" or kind == "rig" or kind == "bomber" then blast(kind :: string) end
+	end)
+end
+
 local function toggle()
 	gui.Enabled = not gui.Enabled
 	AnimeFx.LAB = gui.Enabled
