@@ -759,7 +759,8 @@ local function play(a: any)
 		-- frame), each put back as it was at the end
 		if pg then
 			for _, g in pg:GetChildren() do
-				if g:IsA("ScreenGui") and g.Name ~= "CineBars" and g.Name ~= "HuntIntroLead" then
+				-- (4 Dec: and never CineKit's cover: up while this swept, the hand-back put it back on and left a black screen)
+				if g:IsA("ScreenGui") and g.Name ~= "CineBars" and g.Name ~= "HuntIntroLead" and g.Name ~= "CineCover" then
 					if r.guis[g] == nil then r.guis[g] = g.Enabled end
 					if g.Enabled then g.Enabled = false end
 				end

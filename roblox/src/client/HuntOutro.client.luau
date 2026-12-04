@@ -790,7 +790,8 @@ local function play(a: any)
 		-- the film owns the screen: every HUD off but the bars and the static
 		if pg then
 			for _, g in pg:GetChildren() do
-				if g:IsA("ScreenGui") and g.Name ~= "CineBars" and g ~= st and g.Name ~= "HuntOutroWarm" then
+				-- (4 Dec: and never CineKit's cover: up while this swept, the end put it back on and left a black screen)
+				if g:IsA("ScreenGui") and g.Name ~= "CineBars" and g ~= st and g.Name ~= "HuntOutroWarm" and g.Name ~= "CineCover" then
 					if r.guis[g] == nil then r.guis[g] = g.Enabled end
 					if g.Enabled then g.Enabled = false end
 				end
