@@ -595,7 +595,17 @@ def roof():
         Ys = norm(cross(Zs, Xs))
         if Ys[1] < 0: Ys = tuple(-c for c in Ys)
         ln = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-        oriented('hh_roof', SHINGLE, p0, Xs, Ys, Zs, 0.0, -0.9, CG['zb'], ln + 0.3, 0.0, CG['zf'], bev=0.12)
+        # (3 Dec, the navy band: one plane from zb to zf ran its low edge back through the attic, under the upstairs
+        # ceilings, and showed as a slate strip in the main and guest bedrooms) strips up the slope, each starting just
+        # under the main roof's front slope where it meets it (the valley), so none reaches down into a room
+        tan_main = (L.RIDGE - (L.EAVE - 0.9)) / (L.ROOF['z1'])
+        NS = 20  # (20: every strip over a room keeps its underside above the ceiling, 25.2 at the lowest)
+        for k in range(NS):
+            u0, u1 = ln * k / NS, ln * (k + 1) / NS + (0.3 if k == NS - 1 else 0.02)
+            y_hi = p0[1] + Xs[1] * u1
+            z_valley = L.ROOF['z1'] - (y_hi - (L.EAVE - 0.9)) / tan_main
+            zs = max(CG['zb'], z_valley - 1.0)
+            oriented('hh_roof', SHINGLE, p0, Xs, Ys, Zs, u0, -0.9, zs, u1, 0.0, CG['zf'], bev=0.12 if k in (0, NS - 1) else 0.0)
         oriented('hh_roof', TRIM, p0, Xs, Ys, Zs, -0.2, -1.8, CG['zf'] - 0.7, ln + 0.3, 0.35, CG['zf'], bev=0.12)
     K.B('hh_roof', RIDGECAP, -1.0, CG['ridge'] - 0.45, CG['zb'] + 2.0, 1.0, CG['ridge'] + 0.45, CG['zf'] + 0.2, bev=0.3)
     tri = [(CG['x0'] + 0.5, L.EAVE), (CG['x1'] - 0.5, L.EAVE), (0.0, CG['ridge'] - 1.3)]
