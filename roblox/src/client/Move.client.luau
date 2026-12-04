@@ -889,7 +889,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 	if player:GetAttribute("Sprinting") ~= st.sprinting then player:SetAttribute("Sprinting", st.sprinting) end
 	local hs = math.sqrt(st.vx * st.vx + st.vz * st.vz)
 	if steering and not swimming then
-		if hs > 0.5 then
+		if hs > (Body.steerMin or 0.5) then -- (Body.steerMin: lower while HOUSE HUNT's crawl lies on the floor)
 			hum.WalkSpeed = hs
 			hum:Move(Vector3.new(st.vx / hs, 0, st.vz / hs), false)
 		else

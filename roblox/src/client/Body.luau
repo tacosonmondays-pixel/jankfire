@@ -38,6 +38,9 @@ Body.sink = 0
 -- (3 Dec 2026) HOUSE HUNT's prone: the camera drops this many studs (HuntMoves.client; Move.client takes it off the
 -- camera's offset; 0 everywhere else)
 Body.eyeDrop = 0
+-- (4 Dec 2026) the ground speed under which Move.client tells the Humanoid to stand still (its controller brakes hard
+-- there, so nothing under it ever builds up): HOUSE HUNT's belly crawl lowers it while you lie (HuntMoves.client)
+Body.steerMin = 0.5
 -- (weapons batch A, 18 Nov 2026; WeaponStates.client sets these from the server's attributes on you) soaked by a Water
 -- Pistol: run speed x wet, ground friction x grip (slidey). pinned by a Nail Gun: pulled to `at` (where your feet go)
 -- until `untilT` (workspace:GetServerTimeNow()), no jumping

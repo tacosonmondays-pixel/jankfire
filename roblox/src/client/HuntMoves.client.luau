@@ -363,6 +363,8 @@ RunService.Heartbeat:Connect(function()
 		local rs = Vector3.new(rv.X, 0, rv.Z).Magnitude
 		crawling = rs > 0.05 and rs < 4
 	end
+	-- (the Humanoid brakes anything under Body.steerMin to a stop: lying, a crawl starts from nothing)
+	Body.steerMin = if lying then 0.02 else 0.5
 	if crawling and gripOld == nil then
 		gripOld = Body.grip
 		Body.grip = (gripOld :: number) * lieNum("HuntCrawlGrip", MV.lie.grip or 0.25)
