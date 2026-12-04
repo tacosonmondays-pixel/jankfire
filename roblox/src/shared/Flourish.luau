@@ -67,8 +67,10 @@ local function set(ids: { string }, row: Row)
 end
 -- the butterfly knife: I plays the balisong inspect it already does after a while holding it (GunParts)
 -- (4 Dec) and its hand rides the flips: the forearm rolls the other way with each whip (tools/roblox/flourish_pose.py)
--- (4 Dec, the owner: "the same animation and hand animation as karambit": reference-timed per whip, the idle flips too)
+-- (4 Dec, the owner: "the same animation and hand animation as karambit": reference-timed per whip, the idle flips too;
+-- round 2, "Can you reference the Rivals one?": Rivals-timed, its own rest in the hand (Holds), fan = the idle's short fan)
 Flourish.SKIN.knife_butterfly = { inspect = { bal = true, clip = "fl_butterfly_inspect" }, draw = { clip = "fl_butterfly_draw" },
+	fan = { clip = "fl_butterfly_idle" },
 	kill = { bal = "kill", clip = "fl_butterfly_kill", snd = { { 0.08, "fl_spin" }, { 0.26, "fl_spin" } } } }
 -- Seraph: a soft white-gold puff and a warm light as it comes out; a glow and pale sparkles while you look at it
 set({ "ar_seraph", "ar_seraph_tripo", "burst_seraph", "katana_seraph", "pistol_seraph", "sniper_seraph" }, {

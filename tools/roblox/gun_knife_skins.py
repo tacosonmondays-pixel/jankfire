@@ -294,44 +294,131 @@ def karambit():
 
 
 # ------------------------------------------------------------------------------------------------------ Butterfly
-# the balisong's numbers (weapon frame, metres), shared with the game's flip (client/GunParts.luau BALISONG: keep in step)
+# the balisong's numbers (weapon frame, metres), shared with the game's flip (client/GunParts.luau BALISONG: keep in step).
+# v3 (4 Dec 2026, the owner: "Maybe it's too small and not the right shape"): REAL proportions, checked against a real
+# Benchmade 42-pattern balisong (published specs: about 9.4 in open, 4.2 in blade, 5.5 in closed, 0.12-0.13 in blade;
+# public-domain photos traced side-on, Wikimedia Commons 'Parts of a balisong3' and 'Benchmade 42'): pin to tip 0.75-0.84
+# of pin to butt (ours 0.80), a handle's band about 10 mm with the pins a band apart, the blade 12 mm at its root
+# bellying to 15.5 mm, a near-straight spine with a swedge to a tip 28% down from it, six big round holes along each
+# channel wall (its small pairs between left out: specks at our size). Kept a touch chunkier than the real
+# one (bands 12.5 mm against the real 10, blade 4 mm, walls 3.4 mm) for our crafted low poly
 BAL_ZP = -0.0275                    # both pivot pins' z (on the tang, just behind the blade's root)
-BAL_HB = 0.0115                     # the blade's half height at its root (spine +, edge -)
-BAL_T = 0.0028                      # a handle's channel back
-BAL_B = BAL_HB + BAL_T + 0.002      # a handle's band: bite y -B..0, safe 0..B (open); each pin in its band's middle
-BAL_LH = 0.123                      # a handle's length from its pin to its butt
-BAL_X0, BAL_X1 = 0.0031, 0.0066     # a channel wall's inner / outer x (the blade's 5 mm between them)
+BAL_HB = 0.0113                     # the most the blade (or the kicker) may reach either side of the pins' midline
+BAL_T = 0.0018                      # a handle's channel back (round 4: thinner, so a real-ratio blade fits)
+BAL_B = BAL_HB + BAL_T + 0.0005     # a handle's band (13.6 mm): bite y -B..0, safe 0..B (open); each pin in its band's middle
+BAL_LH = 0.128                      # a handle's length from its pin to its butt (the real one's)
+BAL_X0, BAL_X1 = 0.0030, 0.0072     # a channel wall's inner / outer x (the blade's 5.2 mm between them; 14.4 mm deep)
+
+
+def bal_blade(sp, ed, L, z0=ZG0, T0=0.0052, thin=0.55, e=0.0010, eb=0.0028, N=44, sw_from=50.0, sw_max=2.2, plunge=(4.0, 11.0)):
+    """the balisong's clip-point blade: blade() with a swedge, a ground false edge along the clip on both faces (a
+       0.4 mm chamfer along the straight spine, growing to sw_max mm over the clip), as 10-point sections; the grind
+       line PLUNGES at the root (round 2, the critic: no square stop at the choil): from plunge[0] to plunge[1] mm it
+       sweeps up from the edge to mid height on a quarter curve. returns (solid, grind y at z, swedge bottom y at z)"""
+    UT = L / MM
+    sof = lambda u: (u + 4) / (UT + 4)
+    Tof = lambda s_: T0 * (1 - thin * max(0.0, s_) ** 1.6)
+    def gfac(u):
+        p0, p1 = plunge
+        if u <= p0: return 0.0
+        if u >= p1: return 1.0
+        q = (u - p0) / (p1 - p0)
+        return math.sqrt(1 - (1 - q) ** 2)
+    def gh(u):                                # (round 6: the grind line at 45% of the height, sweeping up along the
+        q = max(0.0, min(1.0, (u - 50.0) / max(1.0, UT - 50.0)))   # belly to meet the swedge at the point)
+        return 0.45 + 0.4 * q * q * (3 - 2 * q)
+    def swof(u, h):
+        r = max(0.0, min(1.0, (u - sw_from) / 14.0))
+        return min((0.4 + (sw_max - 0.4) * r) * MM, 0.3 * h), r
+    st = []
+    u_end = UT - 1.0
+    for k in range(N):
+        u = -4 + (u_end + 4) * (k / (N - 1)) ** 0.9
+        ys, ye = interp(sp, u) * MM, interp(ed, u) * MM
+        h = ys - ye
+        T = Tof(sof(u))
+        gf = gfac(u)
+        bev = min(eb, 0.3 * h) * max(0.04, gf)
+        yg = ye + bev + (gh(u) * h - bev) * gf + 0.0001
+        e2 = max(e + 0.0004, 0.38 * T)         # (round 6: the shoulder a share of the thickness: the bevel stays to the tip)
+        e2 = e2 + (T - e2) * (1 - gf)          # (round 4: before the plunge, full thickness to the edge: no facet)
+        e_ = e + (T - e) * (1 - gf)            # (round 5: the root section is the tang's own plain slab: no seam)
+        sw, r = swof(u, h)
+        sw = sw * gf + 0.00002                 # (round 5: no spine chamfer before the plunge either)
+        tsw = T * (1 - (0.18 + 0.5 * r) * gf)
+        z = z0 - u * MM
+        st.append([(tsw / 2, ys, z), (T / 2, ys - sw, z), (T / 2, yg, z), (e2 / 2, ye + bev, z), (e_ / 2, ye, z),
+                   (-e_ / 2, ye, z), (-e2 / 2, ye + bev, z), (-T / 2, yg, z), (-T / 2, ys - sw, z), (-tsw / 2, ys, z)])
+    yt = interp(sp, UT) * MM
+    o = loft(st, tip=(0, yt, z0 - L))
+    def ygof(z):
+        u = (z0 - z) / MM
+        ys, ye = interp(sp, u), interp(ed, u)
+        h = ys - ye; bev = min(eb / MM, 0.3 * h) * max(0.04, gfac(u))
+        return (ye + bev + (gh(u) * h - bev) * gfac(u)) * MM
+    def swb(z):
+        u = (z0 - z) / MM
+        ys, ye = interp(sp, u) * MM, interp(ed, u) * MM
+        sw, r = swof(u, ys - ye)
+        return ys - sw if r > 0.15 else 9.0      # (no swedge facet before the clip: nothing is above 9 m)
+    return o, ygof, swb
 
 
 def butterfly():
-    """BUTTERFLY v2, A WORKING BALISONG (27 Nov 2026; the owner: "Add the mechanics to the balisong so it can flip
-       properly!! Like any joints it needs it"). Built OPEN, in parts that turn (client/GunParts.luau drives them):
-         blade   the blade and its tang, and the two gold pivot pins through it (spine-side pin: the SAFE handle's,
-                 edge-side pin: the BITE handle's)
+    """BUTTERFLY v3, A WORKING BALISONG AT REAL PROPORTIONS (v2 27 Nov 2026, the owner: "Add the mechanics to the
+       balisong so it can flip properly!! Like any joints it needs it"; v3 4 Dec: a real 42-pattern's proportions, see
+       BAL_* above). Built OPEN, in parts that turn (client/GunParts.luau drives them):
+         blade   the clip-point blade (a swedge along the clip, an unsharpened ricasso at the root) and its tang, and
+                 the two gold pivot pins through it (spine-side pin: the SAFE handle's, edge-side pin: the BITE handle's)
          safe    a channel handle on the spine side (y 0..B), turning about its pin; the hand holds this one
          bite    a channel handle on the edge side (y -B..0), turning about its pin; it closes over the edge
          latch   the gold latch on the bite handle's butt, across both butts when locked, trailing when free
        Each handle is a U channel: open, its back lies against the other handle's and its slot faces out; turned half
        way round its pin it lies in front with the slot facing in, and the two slots close round the blade exactly
-       (the band is the same: the backs end up outside the blade's 23 mm, the walls either side of its 5 mm). The backs
-       stop 22 mm behind the pins, so the tang (which reaches 21 mm from a pin) turns freely between the walls. The lit
-       strip of the old skin rides inside each channel and glows through two windows in each wall."""
+       (the band is the same: the backs end up outside the blade's 17 mm, the walls either side of its 4 mm). The backs
+       stop 22 mm behind the pins, so the tang turns freely between the walls. The lit strip of the old skin rides in
+       each channel's back and glows through six round holes in each wall, spaced as the real one's are"""
     g = Melee('w_knife@knife_butterfly')
     palette(g, steel='d2d8e0', edge='f2f4f7', ti='3b404b', gold='c9a54e', lit=('9a8cff', 'n'))
     ZP, HB, T, B, LH, X0, X1 = BAL_ZP, BAL_HB, BAL_T, BAL_B, BAL_LH, BAL_X0, BAL_X1
-    L = 0.112
+    L = 0.0935                                                    # (pin to tip 0.77 of pin to butt, round 2)
     UT = L / MM
-    H = HB / MM
-    sp = [(-4, H), (60, H)] + catmull([(78, H), (92, 8.6), (106, 4.4), (UT, 0.8)], 10)
-    ed = [(-4, -H), (60, -H)] + catmull([(84, -H), (100, -9.8), (110, -5.4), (UT, 0.8)], 10)
-    o, yg = blade(sp, ed, L, T0=0.0050)
-    edged(g, 'blade_wzB__steel', 'blade_wzB__edge', o, yg)
-    # the tang: a plate behind the blade's root through both pins, its back rounded (it turns inside the channels)
-    tz1 = ZP + 0.007
-    g.put('blade_wzB__steel', soft(prism(outline([(ZG0 - 0.001, HB, 0.0), (tz1, HB, 0.006), (tz1, -HB, 0.006), (ZG0 - 0.001, -HB, 0.0)]),
-                                         0.0050), 0.0006, seg=1))
+    SP, RE = 9.9, -7.6                                            # (the spine's and the root edge's y, mm: 17.5 mm)
+    TIP = 4.0
+    # (round 4, the critics: the real blade-to-band ratios, 1.29 at the root and 1.55 at the belly: 17.5 and 21 mm
+    # against our 13.6 mm bands; thinner channel backs make room for it inside the closed handles)
+    sp = [(-4, SP), (56, SP)] + catmull([(66, SP - 0.4), (80, SP - 2.7), (UT, TIP)], 10)
+    ed = [(-4, RE), (11, RE)] + catmull([(24, -9.2), (40, -10.5), (56, -11.1), (68, -10.7), (78, -8.2), (86, -4.6), (UT, TIP)], 12)
+    o, yg, swb = bal_blade(sp, ed, L, e=0.0008, sw_from=56.0, sw_max=2.5, plunge=(10.0, 17.0), thin=0.75)
+    # (round 5, the critic: no seam where the blade meets the tang; in FRONT of the handles, a half-round choil
+    # (r 2.5) where the edge starts, and behind it a rounded kicker 7 mm long standing 1.8 mm below the edge line,
+    # blending back under the handles into the lobe round the bite pin)
+    zc = ZG0 - 0.0085                                             # (the choil's middle)
+    choil = cyl(0.0025, (-0.005, RE * MM, zc), (0.005, RE * MM, zc), sides=18)
+    tz1 = ZP + 0.0052                                             # (round 6: its back stays behind the pivot ends)
+    tang_ = prism(outline([(ZG0 + 0.001, SP * MM, 0.0), (tz1, SP * MM, 0.0050), (tz1, -0.0098, 0.0050), (ZP + 0.0012, -0.0106, 0.0022),
+                           (zc + 0.0095, -0.0101, 0.0030), (zc + 0.0027, -0.0101, 0.0030), (zc + 0.0025, RE * MM, 0.0),
+                           (ZG0 + 0.001, RE * MM, 0.0)]), 0.0052)
+    o = cut(o, choil)
+    def is_edge(c, n):
+        if c.z >= zc: return False
+        if c.y > swb(c.z) - 0.0001 and abs(n.y) > 0.25: return True       # (the swedge facet)
+        return c.y < yg(c.z) - 0.0001
+    steel, edge_p = split(o, is_edge)
+    g.put('blade_wzB__steel', steel); g.put('blade_wzB__edge', edge_p)
+    g.put('blade_wzB__steel', cut(tang_, choil))   # (round 5: one plain slab with the blade's root: no seam, no bevel step)
+    # the tang (stop) pin between the pivots, the classic balisong tell (inside the channels' walls)
+    g.put('blade_wzN__ti', cyl(0.0015, (-0.0028, 0.0, ZP + 0.0028), (0.0028, 0.0, ZP + 0.0028), sides=12))
     for y in (B / 2, -B / 2):
-        g.put('blade_wzN__gold', cyl(0.0024, (-(X1 + 0.0007), y, ZP), (X1 + 0.0007, y, ZP), sides=16))
+        # (pivot screws 0.55 of the band across (round 5), a stepped, raised head (1.1 mm proud), a hex socket each)
+        g.put('blade_wzN__gold', cyl(0.0021, (-(X1 + 0.0003), y, ZP), (X1 + 0.0003, y, ZP), sides=16))
+        for sx in (-1, 1):
+            base = cyl(0.0037, (sx * (X1 - 0.0001), y, ZP), (sx * (X1 + 0.0006), y, ZP), sides=18)
+            cap = cyl(0.0031, (sx * (X1 + 0.0005), y, ZP), (sx * (X1 + 0.0011), y, ZP), sides=18)
+            hexs = cyl(0.0015, (sx * (X1 - 0.0004), y, ZP), (sx * (X1 + 0.0020), y, ZP), sides=6)
+            g.put('blade_wzN__gold', cut(union(base, cap), hexs))
+            # (round 6: a dark hex seated 1.2 mm down the socket, so the recess reads; its back on the socket's floor)
+            g.put('blade_wzN__ti', cyl(0.00145, (sx * (X1 - 0.0004), y, ZP), (sx * (X1 - 0.0001), y, ZP), sides=6))
     # the two handles (each: a full-width solid of its side profile, the channel cut out of it)
     for node, sg in (('safe', 1), ('bite', -1)):
         yc = sg * B / 2                                          # its pin
@@ -339,29 +426,47 @@ def butterfly():
         lo_, hi_ = min(y_in, y_out), max(y_in, y_out)
         rr = B / 2 - 0.0002
         arc = [(ZP - rr * math.sin(a), yc + rr * math.cos(a) * sg) for a in [math.pi * i / 12 for i in range(13)]]
-        # (the pivot end rounded round the pin: from the outer edge round the front to the inner edge)
-        prof = [(ZP, y_out)] + arc[1:-1] + [(ZP, y_in), (ZP + LH, y_in), (ZP + LH, y_out)]
+        # (the pivot end rounded round the pin: from the outer edge round the front to the inner edge; the butt's
+        # corners chamfered 1.5 mm so they catch a highlight)
+        prof = ([(ZP, y_out)] + arc[1:-1] + [(ZP, y_in), (ZP + LH - 0.0015, y_in), (ZP + LH, y_in + sg * 0.0015),
+                (ZP + LH, y_out - sg * 0.0015), (ZP + LH - 0.0015, y_out)])
         prof = [(z, max(lo_, min(hi_, y))) for z, y in prof]
         solid = prism(prof, 2 * X1)
         slot = prism(outline(rrect(ZP - B, ZP + LH + 0.01, *sorted((sg * T, sg * (B + 0.01))), 0.0)), 2 * X0)
         relief = prism(outline(rrect(ZP - B, ZP + 0.022, *sorted((sg * 0.0003 - sg * 0.01, sg * (B + 0.01))), 0.0)), 2 * X0)
-        wins = [prism(outline(rrect(z0, z1, *sorted((sg * (T + 0.0022), sg * (B - 0.0034))), 0.0018)), 2 * X1 + 0.01)
-                for z0, z1 in ((ZP + 0.032, ZP + 0.062), (ZP + 0.070, ZP + 0.100))]
-        zs0, zs1 = ZP + 0.026, ZP + LH - 0.012                  # (the lit strip's run)
-        gy0, gy1 = sorted((sg * (T - 0.0012), sg * (T + 0.001)))
-        groove = prism([(zs0, gy0), (zs1, gy0), (zs1, gy1), (zs0, gy1)], 2 * X0 - 0.0016)
-        g.put('%s_wzA__ti' % node, soft(cut(solid, slot, relief, groove, *wins), 0.0011, seg=2))
-        # the lit strip set flush into a groove in the channel's back (open: it faces out through the slot and the
-        # windows; closed: beside the blade, never on it; flush, so gun_zfix has no near-plane pair to push apart)
-        sy0, sy1 = sorted((sg * (T - 0.0012), sg * T))
-        g.put('%s_wzN__lit' % node, prism([(zs0, sy0), (zs1, sy0), (zs1, sy1), (zs0, sy1)], 2 * X0 - 0.0016))
-    # the latch: a gold bar across both butts, pivoting at the bite handle's outer corner (axis x)
+        hy = sg * B / 2                                          # (on the pin line, as the real one's)
+        big = [0.0193 + 0.0144 * i for i in range(6)]          # (the real one's six, where its are)
+        HR = 0.0040                                             # (8 mm: 2.8 mm of metal either side, round 8)
+        holes = [cyl(HR, (-(X1 + 0.005), hy, ZP + dz), (X1 + 0.005, hy, ZP + dz), sides=18) for dz in big]
+        # (the real one's small pairs between them left out: 15k triangles for specks, chunky low poly wins)
+        # (round 4: real 0.8 mm chamfers along the four long edges, cut as geometry: soft()'s bevel clamps to almost
+        # nothing on a part this full of holes)
+        ch, e_ = 0.0008, 0.0006
+        cham = []
+        for yo, d in ((y_out, sg), (y_in, -sg)):
+            for sx in (-1, 1):
+                pts = [(sx * (X1 - ch - e_), yo + d * e_), (sx * (X1 + e_), yo - d * (ch + e_)), (sx * (X1 + e_), yo + d * e_)]
+                cham.append(xprism(pts if sx * d > 0 else pts[::-1], ZP - B, ZP + LH + 0.01))
+        # (round 8, the critics: the lilac as the holes' own walls, split off the handle (one solid in two colours, no
+        # face over another): a clean glowing bore, nothing standing into the opening or showing as flecks in the slot)
+        def bore(c, n, _big=big):
+            if abs(n.x) > 0.5: return False
+            return any(math.hypot(c.y - hy, c.z - (ZP + dz)) < HR + 0.0003 for dz in _big)
+        rest, walls = split(soft(cut(solid, slot, relief, *holes, *cham), 0.0005, seg=1), bore)
+        g.put('%s_wzA__ti' % node, rest); g.put('%s_wzN__lit' % node, walls)
+    # the latch (round 5, the critic: "sink it into the butt, hinge it on the visible pin, a small thumb tab"): a flat
+    # gold plate 2.4 mm thick that sits in the bite handle's channel on a pin through its walls 2.5 mm in from the butt;
+    # locked (0) its hook pokes 3 mm past the butt and crosses over the safe handle's butt end, with a thumb tab; free
+    # (pi / 2) it swings out through the channel's open side and trails. GunParts' latch point is the pin
     zl = ZP + LH
-    latch = prism(outline([(zl + 0.0004, -B, 0.0012), (zl + 0.0036, -B, 0.0012), (zl + 0.0036, B - 0.001, 0.0012), (zl + 0.0004, B - 0.001, 0.0012)]),
-                  2 * X1 - 0.0008)
-    g.put('latch_wzN__gold', soft(latch, 0.0006, seg=1))
-    g.put('latch_wzN__gold', cyl(0.0021, (-(X1 + 0.0004), -B + 0.0018, zl + 0.0020), (X1 + 0.0004, -B + 0.0018, zl + 0.0020), sides=12))
-    spots(g, (0.0, 0.8 * MM, ZG0 - L))
+    LY, LZ = -B / 2, zl - 0.0025
+    w2 = 0.0025
+    plate = prism(outline([(zl - 0.0045, LY - w2, 0.0012), (zl + 0.0030, LY - w2, 0.0010), (zl + 0.0030, 0.30 * B - 0.0020, 0.0),
+                           (zl + 0.0042, 0.30 * B - 0.0010, 0.0008), (zl + 0.0042, 0.30 * B + 0.0015, 0.0008),
+                           (zl + 0.0008, 0.30 * B + 0.0015, 0.0010), (zl + 0.0008, LY + w2, 0.0006), (zl - 0.0045, LY + w2, 0.0012)]), 0.0032)
+    g.put('latch_wzN__gold', soft(plate, 0.0003, seg=1))
+    g.put('latch_wzN__gold', cyl(0.0013, (-(X1 + 0.0004), LY, LZ), (X1 + 0.0004, LY, LZ), sides=12))
+    spots(g, (0.0, TIP * MM, ZG0 - L))
     return g.done()
 
 

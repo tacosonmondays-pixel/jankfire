@@ -50,11 +50,12 @@ end
 -- (the two channel handles, each turning on its own pin) and `latch` (on the bite handle's butt). File metres; keep in
 -- step with the builder's BAL_* numbers. The hand holds the SAFE handle: the blade turns about the safe pin, the bite
 -- handle about the bite pin as the blade carries it, the latch about its pivot as the bite handle carries it.
-local BAL_ZP, BAL_B, BAL_LH = -0.0275, 0.0163, 0.123
+-- (4 Dec 2026, v3: a real 42-pattern's proportions, gun_knife_skins.py BAL_*: bands 13.6 mm, handles 128 mm)
+local BAL_ZP, BAL_B, BAL_LH = -0.0275, 0.0136, 0.128
 GunParts.SKIN_PARTS = {
 	knife_butterfly = { balisong = {
 		safe = Vector3.new(0, BAL_B / 2, BAL_ZP), bite = Vector3.new(0, -BAL_B / 2, BAL_ZP),
-		latch = Vector3.new(0, -BAL_B + 0.0018, BAL_ZP + BAL_LH + 0.002),
+		latch = Vector3.new(0, -BAL_B / 2, BAL_ZP + BAL_LH - 0.0025), -- (round 5: the pin in the bite handle's channel)
 	} },
 } :: { [string]: { [string]: any } }
 
@@ -147,19 +148,26 @@ local function rz(a: number): CFrame return CFrame.Angles(0, 0, a) end
 
 -- the balisong's flips (see GunParts.step): [t s, safe, bite, latch]
 local PI, BAL_FREE = math.pi, math.pi / 2
+local BAL_SHUT = 2.3 -- (round 7: the latch over both butts of the CLOSED knife)
 local BAL_IDLE = 7 -- (seconds holding it without a swing before it shows off)
 -- (a flipper's timing, main 27 Nov: fast whips with tiny holds: each turn ~0.13-0.16 s, a 40-50 ms catch between)
-local BAL_OPEN = { -- the opening flip: blade and closed bite handle whip out of the safe handle, a catch, the bite
-	-- handle whips round into the hand, a catch, the latch snaps across
-	{ 0, PI, PI, BAL_FREE }, { 0.16, 0, PI, BAL_FREE }, { 0.21, 0, PI, BAL_FREE }, { 0.34, 0, 0, BAL_FREE },
-	{ 0.38, 0, 0, BAL_FREE }, { 0.43, 0, 0, 0 },
+-- (4 Dec 2026, round 2: re-timed to the feel of Rivals' own balisong, the owner's pick: bigger, slower fans (0.12-0.18
+-- s a whip), the knife held up and shown between them. Only the poses and paths already checked are used)
+local BAL_OPEN = { -- the opening flip: blade and closed bite handle whip out of the safe handle (a big one), a catch,
+	-- the bite handle round into the hand, latched for a held-up beat; then a fan over and back on the way to rest
+	{ 0, PI, PI, BAL_SHUT }, { 0.05, PI, PI, BAL_FREE }, { 0.18, 0, PI, BAL_FREE }, { 0.22, 0, PI, BAL_FREE }, { 0.34, 0, 0, BAL_FREE },
+	{ 0.37, 0, 0, 0 }, { 0.40, 0, 0, 0 }, { 0.42, 0, 0, BAL_FREE }, { 0.50, 0, 0, BAL_FREE }, { 0.62, 0, PI, BAL_FREE },
+	{ 0.65, 0, PI, BAL_FREE }, { 0.77, 0, 0, BAL_FREE }, { 0.80, 0, 0, 0 },
 }
-local BAL_INSPECT = { -- unlatch, bite over the edge, fold in, fan out and in twice, open, latch (the same poses as
-	-- before, the same straight paths between them: bal_pose.py's no-overlap check holds)
-	{ 0, 0, 0, 0 }, { 0.08, 0, 0, BAL_FREE }, { 0.11, 0, 0, BAL_FREE }, { 0.25, 0, PI, BAL_FREE }, { 0.29, 0, PI, BAL_FREE },
-	{ 0.45, PI, PI, BAL_FREE }, { 0.49, PI, PI, BAL_FREE }, { 0.65, 0, PI, BAL_FREE }, { 0.69, 0, PI, BAL_FREE },
-	{ 0.85, PI, PI, BAL_FREE }, { 0.89, PI, PI, BAL_FREE }, { 1.05, 0, PI, BAL_FREE }, { 1.09, 0, PI, BAL_FREE },
-	{ 1.23, 0, 0, BAL_FREE }, { 1.27, 0, 0, BAL_FREE }, { 1.32, 0, 0, 0 },
+local BAL_INSPECT = { -- four fans (over, fold, out, in), latched and SHOWN open (0.88-1.58); over and folded, the closed
+	-- knife shown (1.98-2.62, latched shut); out, in, latched (the same poses as before, the same straight paths between them:
+	-- bal_pose.py's no-overlap check holds). The hand clip fl_butterfly_inspect (3.4 s) carries the shows
+	{ 0, 0, 0, 0 }, { 0.06, 0, 0, BAL_FREE }, { 0.08, 0, 0, BAL_FREE }, { 0.24, 0, PI, BAL_FREE }, { 0.28, 0, PI, BAL_FREE },
+	{ 0.44, PI, PI, BAL_FREE }, { 0.48, PI, PI, BAL_FREE }, { 0.64, 0, PI, BAL_FREE }, { 0.68, 0, PI, BAL_FREE },
+	{ 0.84, 0, 0, BAL_FREE }, { 0.88, 0, 0, 0 }, { 1.58, 0, 0, 0 }, { 1.62, 0, 0, BAL_FREE }, { 1.78, 0, PI, BAL_FREE },
+	{ 1.82, 0, PI, BAL_FREE }, { 1.98, PI, PI, BAL_FREE }, { 2.06, PI, PI, BAL_SHUT }, { 2.54, PI, PI, BAL_SHUT }, { 2.62, PI, PI, BAL_FREE },
+	{ 2.78, 0, PI, BAL_FREE },
+	{ 2.82, 0, PI, BAL_FREE }, { 2.98, 0, 0, BAL_FREE }, { 3.02, 0, 0, 0 },
 }
 local BAL_KILL = { -- (4 Dec 2026) a kill's quick fan (Flourish: the butterfly's kill): the bite handle over and back, latch
 	{ 0, 0, 0, 0 }, { 0.06, 0, 0, BAL_FREE }, { 0.08, 0, 0, BAL_FREE }, { 0.22, 0, PI, BAL_FREE }, { 0.26, 0, PI, BAL_FREE },
@@ -512,7 +520,7 @@ function GunParts.step(st: State, dt: number, c: Ctx, w: any)
 		if clip == "draw_knife" or clip == "fl_butterfly_draw" then -- (4 Dec: the draw's hand clip carries the same flip)
 			-- (held folded for the draw's first 0.18 s, while the knife comes up into view: the first Play test showed the
 			-- flip spent rising from below the screen)
-			if not st.balDraw then st.balDraw = true; st.balSeq, st.balT = BAL_OPEN, -0.18 end
+			if not st.balDraw then st.balDraw = true; st.balSeq, st.balT = BAL_OPEN, -0.10 end -- (round 2: 0.10)
 		else
 			st.balDraw = false
 			-- (a swing or a stab: open and locked at once. 4 Dec: not the flips' own hand clips, Flourish fl_*)
@@ -520,9 +528,12 @@ function GunParts.step(st: State, dt: number, c: Ctx, w: any)
 		end
 		if not clip then st.balIdle = (st.balIdle or 0) + dt end
 		if not st.balSeq and (st.balIdle or 0) > BAL_IDLE then
-			st.balSeq, st.balT, st.balIdle = BAL_INSPECT, 0, -3 * math.random()
-			local F = (st.parts :: any).flourish -- (4 Dec: the hand rides the idle flips too)
-			if F and F.inspect and F.inspect.clip then st.flClipReq = F.inspect.clip end
+			-- (4 Dec, round 2: a short fan when idle, its own hand clip (Flourish fan); the long inspect only on I)
+			local F = (st.parts :: any).flourish
+			local fan = F and F.fan
+			st.balSeq, st.balT, st.balIdle = (if fan then BAL_KILL else BAL_INSPECT), 0, -3 * math.random()
+			local mv = fan or (F and F.inspect)
+			if mv and mv.clip then st.flClipReq = mv.clip end
 		end
 		local s, b, l = 0, 0, 0
 		local seq = st.balSeq

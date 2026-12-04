@@ -88792,7 +88792,7 @@
    {
     "name": "bite_wzA__ti",
     "upload": "bite_wzA__ti__p3b404b",
-    "tris": 1844,
+    "tris": 1754,
     "look": {
      "color": "3b404b",
      "metal": 0.0,
@@ -88802,21 +88802,21 @@
      "tex": false
     },
     "lo": [
-     -0.0066,
-     -0.0161,
-     -0.0355
+     -0.0072,
+     -0.0134,
+     -0.0341
     ],
     "hi": [
-     0.0066,
+     0.0072,
      -0.0002,
-     0.0955
+     0.1005
     ],
     "paint": "p3b404b"
    },
    {
     "name": "bite_wzN__lit",
     "upload": "bite_wzN__lit__n9a8cff",
-    "tris": 12,
+    "tris": 438,
     "look": {
      "color": "9a8cff",
      "metal": 0.0,
@@ -88827,45 +88827,21 @@
      "glowColor": "9a8cff"
     },
     "lo": [
-     -0.0023,
-     -0.0041,
-     -0.0015
+     -0.0071,
+     -0.0108,
+     -0.0121
     ],
     "hi": [
-     0.0023,
-     -0.0016,
-     0.0835
+     0.0071,
+     -0.0028,
+     0.0677
     ],
     "paint": "n9a8cff"
    },
    {
-    "name": "blade_wzB__steel",
-    "upload": "blade_wzB__steel__pd2d8e0",
-    "tris": 371,
-    "look": {
-     "color": "d2d8e0",
-     "metal": 0.0,
-     "rough": 0.75,
-     "glow": 0.0,
-     "alpha": 1.0,
-     "tex": false
-    },
-    "lo": [
-     -0.0025,
-     -0.0115,
-     -0.148
-    ],
-    "hi": [
-     0.0025,
-     0.0115,
-     -0.0205
-    ],
-    "paint": "pd2d8e0"
-   },
-   {
     "name": "blade_wzB__edge",
     "upload": "blade_wzB__edge__pf2f4f7",
-    "tris": 383,
+    "tris": 409,
     "look": {
      "color": "f2f4f7",
      "metal": 0.0,
@@ -88876,22 +88852,22 @@
     },
     "lo": [
      -0.0025,
-     -0.0115,
-     -0.148
+     -0.0111,
+     -0.1295
     ],
     "hi": [
      0.0025,
-     0.0008,
-     -0.0362
+     0.0098,
+     -0.0461
     ],
     "paint": "pf2f4f7"
    },
    {
-    "name": "blade_wzN__gold",
-    "upload": "blade_wzN__gold__pc9a54e",
-    "tris": 120,
+    "name": "blade_wzB__steel",
+    "upload": "blade_wzB__steel__pd2d8e0",
+    "tris": 347,
     "look": {
-     "color": "c9a54e",
+     "color": "d2d8e0",
      "metal": 0.0,
      "rough": 0.75,
      "glow": 0.0,
@@ -88899,45 +88875,21 @@
      "tex": false
     },
     "lo": [
-     -0.0091,
-     -0.0105,
-     -0.0299
+     -0.0026,
+     -0.0106,
+     -0.1295
     ],
     "hi": [
-     0.0091,
-     0.0105,
-     -0.0251
+     0.0026,
+     0.0099,
+     -0.0223
     ],
-    "paint": "pc9a54e"
+    "paint": "pd2d8e0"
    },
    {
-    "name": "latch_wzN__gold",
-    "upload": "latch_wzN__gold__pc9a54e",
-    "tris": 232,
-    "look": {
-     "color": "c9a54e",
-     "metal": 0.0,
-     "rough": 0.75,
-     "glow": 0.0,
-     "alpha": 1.0,
-     "tex": false
-    },
-    "lo": [
-     -0.007,
-     -0.0166,
-     0.0954
-    ],
-    "hi": [
-     0.007,
-     0.0153,
-     0.0996
-    ],
-    "paint": "pc9a54e"
-   },
-   {
-    "name": "safe_wzA__ti",
-    "upload": "safe_wzA__ti__p3b404b",
-    "tris": 1838,
+    "name": "blade_wzN__ti",
+    "upload": "blade_wzN__ti__p3b404b",
+    "tris": 124,
     "look": {
      "color": "3b404b",
      "metal": 0.0,
@@ -88947,21 +88899,93 @@
      "tex": false
     },
     "lo": [
-     -0.0066,
-     0.0002,
-     -0.0355
+     -0.0071,
+     -0.0082,
+     -0.0288
     ],
     "hi": [
-     0.0066,
-     0.0161,
-     0.0955
+     0.0071,
+     0.0082,
+     -0.0232
+    ],
+    "paint": "p3b404b"
+   },
+   {
+    "name": "blade_wzN__gold",
+    "upload": "blade_wzN__gold__pc9a54e",
+    "tris": 800,
+    "look": {
+     "color": "c9a54e",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0096,
+     -0.0105,
+     -0.0311
+    ],
+    "hi": [
+     0.0096,
+     0.0105,
+     -0.0239
+    ],
+    "paint": "pc9a54e"
+   },
+   {
+    "name": "latch_wzN__gold",
+    "upload": "latch_wzN__gold__pc9a54e",
+    "tris": 376,
+    "look": {
+     "color": "c9a54e",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0076,
+     -0.0093,
+     0.096
+    ],
+    "hi": [
+     0.0076,
+     0.0056,
+     0.1047
+    ],
+    "paint": "pc9a54e"
+   },
+   {
+    "name": "safe_wzA__ti",
+    "upload": "safe_wzA__ti__p3b404b",
+    "tris": 1744,
+    "look": {
+     "color": "3b404b",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0072,
+     0.0002,
+     -0.0341
+    ],
+    "hi": [
+     0.0072,
+     0.0134,
+     0.1005
     ],
     "paint": "p3b404b"
    },
    {
     "name": "safe_wzN__lit",
     "upload": "safe_wzN__lit__n9a8cff",
-    "tris": 12,
+    "tris": 436,
     "look": {
      "color": "9a8cff",
      "metal": 0.0,
@@ -88972,44 +88996,44 @@
      "glowColor": "9a8cff"
     },
     "lo": [
-     -0.0023,
-     0.0016,
-     -0.0015
+     -0.0071,
+     0.0028,
+     -0.0121
     ],
     "hi": [
-     0.0023,
-     0.0041,
-     0.0835
+     0.0071,
+     0.0108,
+     0.0677
     ],
     "paint": "n9a8cff"
    }
   ],
-  "tris": 4812,
+  "tris": 6428,
   "lo": [
-   -0.0091,
-   -0.0166,
-   -0.148
+   -0.0096,
+   -0.0134,
+   -0.1295
   ],
   "hi": [
-   0.0091,
-   0.0161,
-   0.0996
+   0.0096,
+   0.0134,
+   0.1047
   ],
-  "bytes": 308992,
+  "bytes": 509064,
   "turned": true,
   "meta": {
    "kind": "weapon",
    "id": "knife@knife_butterfly",
    "set": "kit",
    "lo": [
-    -0.0091,
-    -0.0166,
-    -0.148
+    -0.0096,
+    -0.0134,
+    -0.1295
    ],
    "hi": [
-    0.0091,
-    0.0161,
-    0.0996
+    0.0096,
+    0.0134,
+    0.1047
    ],
    "spots": {
     "grip": [
@@ -89019,13 +89043,13 @@
     ],
     "muzzle": [
      0.0,
-     0.0008,
-     -0.148
+     0.004,
+     -0.1295
     ],
     "mid": [
      0.0,
-     0.00036,
-     -0.0501
+     0.0018,
+     -0.04178
     ]
    }
   },
