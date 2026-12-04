@@ -43,6 +43,7 @@ W.PATCHES = {
 	Crate = { 101582642925606 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: Crate = { 128435811733789 }, -- cr_furn: the room's furniture with the toy train in toy dress on a chamfered track (toy_vehicles.toytrain; 29 Nov; the web toy train r2 122985079878951, r1 114276068000614)
 	ArcticCabin = { 96526231902984 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base; before: ArcticCabin = { 125335117732763 }, -- ac_out, ac_boat: the rowboat in toy dress, upright in the boathouse (toy_vehicles.rowboat; 29 Nov; the upturned lofted boat r2 88418877574665, r1 75530530832835)
 	Station = { 73626022419371 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base; before: Station = { 95306875297836 }, -- sa_train: the carriages in toy dress (mustard doors, cream band, chunky bogies; 29 Nov; the 27 Nov dress r2 90604406833606, r1 101181470203283)
+	Gut = { 117594373739809 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props; the owner's heart B and smiley train with their defects fixed) laid over the base; its GutLayout pushed with it (roofs measured against this kit)
 	JankfieldHighV2B = { 81635365205124, 87003238481034, 133229900401472 }, -- (the third, 3 Dec 2026, zombies-fix: sc_wall_G/U and sc_furn_G/U with their splits, the upper walls' flicker gone (24 z-fix passes), the restroom mirrors on the piers, the Book Room furnished, the music room refitted with big pieces: tiers round a podium, a grand piano, a drum kit, cases, panels, a chair cage, a rolling whiteboard, the music stands turned to their chairs; the critics' round: panels between the windows, the cage and whiteboard moved, the wings facing the podium, the Book Room's west wall shelved; r3 102582159593562, r2 76132705733201, r1 95511069509848) (the second: sc_fix_B/G/U, sc_darklit, the dark areas' lenses on their own, 27 Nov) sc_ground, sc_hedgeA: the stone-and-iron fence round the grounds and the hedges as soft bushes in planters (27 Nov, the owner's "Finish the fence" and "better shrubs"; leaf-card hedges B: studio-tools/ZmGate.luau; r6 103886465355889)
 } :: { [string]: { number } }
 
@@ -72,7 +73,7 @@ end
 local hex = Color3.fromHex
 local V3, CF = Vector3.new, CFrame.new
 local SP = Enum.Material.SmoothPlastic
-local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = SP, leaf = SP } :: { [string]: Enum.Material }
+local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = SP, leaf = SP, needle = SP } :: { [string]: Enum.Material }
 local SEE = { glass = 0.35, water = 0.25 } :: { [string]: number }
 
 local function lib(): Instance return ServerStorage:WaitForChild("JankfireMeshes") end
@@ -98,12 +99,15 @@ end
 -- the atlas Image goes on as a SurfaceAppearance (a .glb's own copy of a picture loses its alpha: black squares), the
 -- cards double-sided, tinted by their name's colour, casting no shadow (the school's hedges B: ZmGate.importHedgesB)
 W.LEAF_IMAGE = 112495419517618
-local function leafify(d: MeshPart, h: string)
+-- (4 Dec 2026, the Forest critic r2: "broad lobed leaves... wrong for a pine: they need needle sprays") kind "needle": the
+-- same cards with the conifers' needle tufts (tools/roblox/needle_atlas.py)
+W.NEEDLE_IMAGE = 72135754139399
+local function leafify(d: MeshPart, h: string, img: number?)
 	for _, old in d:GetChildren() do if old:IsA("SurfaceAppearance") then old:Destroy() end end
 	d.Color = Color3.new(1, 1, 1)
 	d.DoubleSided = true; d.CastShadow = false
 	local sa = Instance.new("SurfaceAppearance")
-	sa.ColorMap = "rbxassetid://" .. tostring(W.LEAF_IMAGE)
+	sa.ColorMap = "rbxassetid://" .. tostring(img or W.LEAF_IMAGE)
 	sa.AlphaMode = Enum.AlphaMode.Transparency
 	pcall(function() (sa :: any).Color = hex(h) end)
 	sa.Parent = d
@@ -150,7 +154,7 @@ function W.import(name: string, id: number?): string
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
 		surface(L, d, h)                          -- (a picture or a baked piece's maps on this colour's pieces)
-		if kind == "leaf" then leafify(d, h) end
+		if kind == "leaf" then leafify(d, h) elseif kind == "needle" then leafify(d, h, W.NEEDLE_IMAGE) end
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end
@@ -197,7 +201,7 @@ function W.swap(name: string, id: number): string
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
 		surface(L, d, h)
-		if kind == "leaf" then leafify(d, h) end
+		if kind == "leaf" then leafify(d, h) elseif kind == "needle" then leafify(d, h, W.NEEDLE_IMAGE) end
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end
