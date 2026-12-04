@@ -60,11 +60,15 @@ def portal(W, H, jamb, head, cut, depth):
     F.fuse('plastic', PIER, [body], cuts=[F.box(-W / 2 - jamb - 1, -depth / 2 - 1, -1, -W / 2 + 0.01, depth / 2 + 1, 1.4),   # (room for the feet)
                                           F.box(W / 2 - 0.01, -depth / 2 - 1, -1, W / 2 + jamb + 1, depth / 2 + 1, 1.4),
                                           F.box(-L, -depth / 2 - 1, zr0, L, -depth / 2 + 0.25, zr1),       # the rails' grooves (critic r2:
-                                          F.box(-L, depth / 2 - 0.25, zr0, L, depth / 2 + 1, zr1)], bevel=0.3, segs=3)   # sunk, centred)
+                                          F.box(-L, depth / 2 - 0.25, zr0, L, depth / 2 + 1, zr1),     # sunk, centred)
+                                          F.box(-W / 2 + cut - 0.03, -depth / 2 + 0.27, H - 1.0, W / 2 - cut + 0.03, depth / 2 - 0.27, H + 0.1)],   # the reveal's recess
+           bevel=0.3, segs=3)
     for sx in (-1, 1):                                                                     # the feet: the jamb's own section, slate
         a, b = (W / 2, W / 2 + jamb) if sx > 0 else (-W / 2 - jamb, -W / 2)
         F.fuse('plastic', SLATE, [F.box(a, -depth / 2, 0.0, b, depth / 2, 1.42)], bevel=0.2, segs=2)
-    F.fuse('plastic', TRIM, [F.box(-W / 2 + cut, -depth / 2 + 0.3, H - 0.02, W / 2 - cut, depth / 2 - 0.3, H + 0.04)], bevel=0.0)   # the reveal, let in
+    F.fuse('plastic', TRIM, [F.box(-W / 2 + cut, -depth / 2 + 0.3, H + 0.03, W / 2 - cut, depth / 2 - 0.3, H + 0.09)], bevel=0.0)   # the reveal, up in its recess
+    # (training-v2's flicker check, 3 Dec: the reveal's underside lay 0.02 from the soffit; now the soffit is cut away over it and
+    #  every face of the reveal is 0.03 or more from the body's)
     for sy in (-1, 1):                                                                     # the rail, let into its groove
         y0, y1 = (depth / 2 - 0.27, depth / 2 + 0.06) if sy > 0 else (-depth / 2 - 0.06, -depth / 2 + 0.27)
         F.fuse('plastic', TRIM, [F.box(-L + 0.02, y0, zr0 + 0.02, L - 0.02, y1, zr1 - 0.02)], bevel=0.08, segs=2)
@@ -127,9 +131,21 @@ def cover():
                                     F.box(-3.88, 0.96, 1.32, 3.88, 1.06, 3.93, bevel=0.05, segs=2)])
 
 # ------------------------------------------------------------------ tv_target (an end-wall bullseye, centred, front -Y)
+def _ring_cut(r0, r1, y0=-0.6, y1=-0.38, n=48):
+    """a groove cutter in the target's face: the annulus r0..r1 (r0 0: a disc) from y0 to y1"""
+    if r0 <= 0: return F.cyl(r1, y0, y1, segs=n, axis='y')
+    bm = bmesh.new()
+    prof = [(r0, y0), (r1, y0), (r1, y1), (r0, y1)]
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / n), y, r * math.sin(2 * math.pi * i / n))) for (r, y) in prof] for i in range(n)]
+    for i in range(n):
+        a_, b_ = rings[i], rings[(i + 1) % n]
+        for k in range(4): bm.faces.new((a_[k], b_[k], b_[(k + 1) % 4], a_[(k + 1) % 4]))
+    return F.bm_solid(bm)
+
 def target():
     """a big round bullseye 16 across: ONE thick disc with a rolled rim, the rings painted on as flush inlays on its face"""
-    F.fuse('plastic', V_TRIM, [F.cyl(8.0, -0.5, 0.5, segs=48, axis='y')], bevel=0.3, segs=3)
+    F.carve('plastic', V_TRIM, [F.cyl(8.0, -0.5, 0.5, segs=48, axis='y')],                  # (training-v2's flicker check: the rings
+            [_ring_cut(4.97, 6.53), _ring_cut(0.0, 3.43)], bevel=0.3, segs=3, cut_bevel=0.0)   #  sit in grooves, 0.03 clear of the walls)
     def ring(r0, r1, col, y):
         th = 0.14 if r0 > 7 else 0.02
         prof = [(r0, -th), (r1, -th), (r1, th), (r0, th)]
@@ -145,8 +161,8 @@ def target():
         return F.bm_solid(bm)
     face = -0.52
     F.emit_all('plastic', V_TRIM, [ring(7.15, 7.95, V_TRIM, face - 0.12)])                 # a raised rim (critic r2: depth)
-    F.emit_all('plastic', V_DARK, [ring(5.0, 6.5, V_DARK, face), ring(1.8, 3.4, V_DARK, face)])
-    F.emit_all('plastic', V_AMBER, [F.cyl(1.8, face - 0.02, face + 0.06, segs=40, axis='y')])
+    F.emit_all('plastic', V_DARK, [ring(5.0, 6.5, V_DARK, -0.46), ring(1.8, 3.4, V_DARK, -0.46)])   # (fronts 0.03 behind the face plane)
+    F.emit_all('plastic', V_AMBER, [F.cyl(1.77, -0.48, -0.42, segs=40, axis='y')])
 
 # ------------------------------------------------------------------ tv_hoop (z 0 = the beam's underside; it hangs 1.3)
 def hoop():
