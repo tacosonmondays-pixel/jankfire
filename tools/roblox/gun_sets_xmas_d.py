@@ -144,26 +144,25 @@ def mat_network(kind, C, nb):
         # MIDNIGHT: the near-black lacquer with sparse fine gold flecks under the coat (a night sky of New Year sparks)
         col = mat_network('lacquer_dark', C, nb)
         vo = nb.n.new('ShaderNodeTexVoronoi'); vo.voronoi_dimensions = '3D'; vo.feature = 'F1'
-        nb.l.new(nb.pos, vo.inputs['Vector']); vo.inputs['Scale'].default_value = 105.0
+        nb.l.new(nb.pos, vo.inputs['Vector']); vo.inputs['Scale'].default_value = 45.0
         sep = nb.n.new('ShaderNodeSeparateColor'); nb.l.new(vo.outputs['Color'], sep.inputs[0])
-        dot = nb.ramp(vo.outputs['Distance'], 0.2, 0.12)
-        keep = nb.ramp(sep.outputs[0], 0.5, 0.56)
-        bright = nb.lerp(sep.outputs[1], 0.55, 1.0)
-        f = nb.m('MULTIPLY', nb.m('MULTIPLY', dot, keep), bright)
-        return nb.mix(f, col, (0.82, 0.62, 0.26))
+        dot = nb.ramp(vo.outputs['Distance'], 0.15, 0.12)          # (a fleck up to about 6 mm across, crisp-edged)
+        keep = nb.ramp(sep.outputs[0], 0.89, 0.91)                 # (about one cell in ten: few)
+        f = nb.m('MULTIPLY', dot, keep)
+        return nb.mix(f, col, (0.95, 0.78, 0.38))
     if kind in ('lacquer', 'lacquer_dark', 'enamel'):
         # a glossy carved-and-lacquered toy: a crisp reflection on every upward shoulder and chamfer, a narrow window
         # reflection across the upper part of each side, the lower part of each side a little deeper, a faint
         # cloudiness under the coat. lacquer_dark: a near-black coat, deeper than its flat colour, cool reflections
         dark = kind == 'lacquer_dark'
-        base = tuple(c * (0.58 if dark else 1.0) for c in C)
-        if dark: hi = _toward(base, (0.55, 0.6, 0.75), 0.5)
+        base = tuple(c * (0.34 if dark else 1.0) for c in C)
+        if dark: hi = _toward(base, (0.5, 0.55, 0.7), 0.3)
         else: hi = _toward(tuple(min(1.0, c * 2.6) for c in C), (1.0, 1.0, 1.0), 0.3 if kind == 'lacquer' else 0.15)
         shoulder = nb.m('MULTIPLY', nb.ramp(up, 0.32, 0.56), nb.ramp(up, 0.9, 0.74))
         top = nb.ramp(up, 0.9, 1.0)
         win = nb.m('MULTIPLY', side, nb.m('MULTIPLY', nb.ramp(nb.gz, 0.64, 0.69), nb.ramp(nb.gz, 0.82, 0.77)))
-        lift = nb.m('ADD', nb.m('MULTIPLY', shoulder, 0.55), nb.m('ADD', nb.m('MULTIPLY', top, 0.03 if dark else 0.06),
-                                                                 nb.m('MULTIPLY', win, 0.12 if dark else 0.16)))
+        lift = nb.m('ADD', nb.m('MULTIPLY', shoulder, 0.55), nb.m('ADD', nb.m('MULTIPLY', top, 0.0 if dark else 0.06),
+                                                                 nb.m('MULTIPLY', win, 0.07 if dark else 0.16)))
         col = nb.mix(lift, base, hi)
         deep = nb.lerp(nb.m('MULTIPLY', side, nb.ramp(nb.gz, 0.35, 0.05)), 1.0, 0.86)
         cloud = nb.lerp(nb.noise((9, 9, 9), 1.0, 2.0), 0.96, 1.04)
@@ -209,6 +208,15 @@ def mat_network(kind, C, nb):
     return nb.rgb(C)
 
 
+class ShellSet(set):
+    """XGun.shell: while the atlas is laid out every painted piece is in it (all of them carry the material on ROUTE
+       T); afterwards only the members get a ROUTE S shade shell (the big masses: a shell doubles what it covers)"""
+    atlas = True
+
+    def __contains__(self, k):
+        return True if self.atlas else set.__contains__(self, k)
+
+
 class XGun(ArtGun):
     """an ArtGun whose bake carries the material (mats: {slot: kind})"""
 
@@ -239,11 +247,18 @@ class XGun(ArtGun):
             if pth.endswith('_shade.png') and 'flat' in store:
                 rgba = fold_material(rgba, store['flat'], store['proc'])
             orig_save(pth, rgba, colorspace)
-        K._bake_emit, K._save_png = emit, save
+        orig_uvs = K.atlas_uvs
+
+        def uvs(*a, **kw):
+            out = orig_uvs(*a, **kw)
+            if isinstance(g.shell, ShellSet): g.shell.atlas = False
+            return out
+        if isinstance(g.shell, ShellSet): g.shell.atlas = True
+        K._bake_emit, K._save_png, K.atlas_uvs = emit, save, uvs
         try:
             return K.bake_gun(g, out_dir, ao=g.ao)
         finally:
-            K._bake_emit, K._save_png = orig_emit, orig_save
+            K._bake_emit, K._save_png, K.atlas_uvs = orig_emit, orig_save, orig_uvs
 
 
 def fold_material(rgba, flat, proc):
@@ -349,7 +364,8 @@ STRAP_IN, STRAP_OUT = 0.0036, 0.0036                                # the strap:
 # the shako (the muzzle), its axis below the bore so the crown can be big and its top stay under the aim line
 HAT_Y, HAT_ZB, HAT_ZF, HAT_RB, HAT_RF = 0.012, -0.628, -0.772, 0.044, 0.0555
 PUMP_PROF = outline([(-0.497, 0.001, 0.008), (-0.304, 0.001, 0.008), (-0.304, -0.058, 0.014), (-0.322, -0.073, 0.012),
-                     (-0.47, -0.077, 0.02), (-0.507, -0.058, 0.016), (-0.509, -0.022, 0.012)])
+                     (-0.47, -0.078, 's'), (-0.502, -0.083, 0.008), (-0.5225, -0.0665, 0.009), (-0.513, -0.045, 's'),
+                     (-0.506, -0.02, 0.01)])                       # (the jaw: its chin jutting forward and down)
 
 
 def hat_r(z):
@@ -385,14 +401,14 @@ def pompom_field(c, r):
 def beard_field():
     """the nutcracker's carved white beard hanging under the jaw's chin (it rides on the pump): seven thick strands
        from a cap under the chin, curling forward at their ends, melted into one carved piece"""
-    parts = [S.ellipsoid((0.0, -0.075, -0.496), (0.036, 0.0095, 0.019))]
-    for i, x in enumerate(np.linspace(-0.03, 0.03, 7)):
-        L = 0.031 + 0.009 * math.cos(math.pi * x / 0.06)
-        z0 = -0.496 + 0.003 * abs(x) / 0.03
-        pts = [(x, -0.076, z0), (x * 1.05, -0.076 - 0.5 * L, z0 - 0.004), (x * 1.08, -0.076 - 0.85 * L, z0 - 0.0105),
-               (x * 1.08, -0.076 - L, z0 - 0.019)]
-        parts.append(S.tube(pts, [0.0082, 0.0074, 0.0058, 0.0036], k=0.003))
-    return smin_all(parts, 0.0038)
+    parts = [S.ellipsoid((0.0, -0.08, -0.497), (0.034, 0.0095, 0.017))]
+    for i, x in enumerate(np.linspace(-0.026, 0.026, 5)):
+        L = 0.024 + 0.008 * math.cos(math.pi * x / 0.052)
+        z0 = -0.5 + 0.003 * abs(x) / 0.026
+        pts = [(x, -0.081, z0), (x * 1.05, -0.081 - 0.5 * L, z0 - 0.005), (x * 1.08, -0.081 - 0.85 * L, z0 - 0.0115),
+               (x * 1.08, -0.081 - L, z0 - 0.019)]
+        parts.append(S.tube(pts, [0.0092, 0.0082, 0.0064, 0.004], k=0.003))
+    return smin_all(parts, 0.0042)
 
 
 def plate_field():
@@ -401,8 +417,8 @@ def plate_field():
     zc, yc = -0.692, HAT_Y + 0.002
     R = float(hat_r(zc))
     parts = []
-    for i in range(16):
-        a = 2 * math.pi * i / 16 + math.pi / 16
+    for i in range(12):
+        a = 2 * math.pi * i / 12 + math.pi / 12
         Lr = 0.0255 if i % 2 == 0 else 0.0185
         za, ya = zc + 0.0075 * math.cos(a), yc + 0.0075 * math.sin(a)
         zb, yb = zc + Lr * math.cos(a), yc + Lr * math.sin(a)
@@ -509,30 +525,28 @@ def sash_parts():
 
 
 def epaulette(g, piece, sx):
-    """an epaulette over the receiver's back top corner (sx -1 the left): a smooth oval shoulder board tipped over the
-       corner, a thick bullion roll along its outer edge, a fringe of nine cords hanging straight down the side, each
-       with a round knob"""
-    tl = math.radians(58) * (-sx)      # (tipped well over the corner: low over the top, out of the first-person sightline)
-    rot = [[math.cos(tl), -math.sin(tl), 0], [math.sin(tl), math.cos(tl), 0], [0, 0, 1]]
-    g.put(piece, blob((sx * 0.0352, 0.0532, -0.006), (0.0165, 0.0058, 0.025), rot=rot, segs=20, rings=10))
-    roll = [(sx * 0.0426, 0.0502, -0.031), (sx * 0.0448, 0.0528, -0.017), (sx * 0.0456, 0.0536, -0.003),
-            (sx * 0.0449, 0.0528, 0.011), (sx * 0.0429, 0.0492, 0.021)]
-    g.put(piece, soft(tube3d(roll, [0.72, 0.92, 1.0, 0.92, 0.72], 0.0078, res=2), 0.0008, seg=1))
-    for i, z in enumerate(np.linspace(-0.026, 0.0175, 9)):
-        ybot = 0.0145 + 0.005 * abs(i - 4) / 4
-        g.put(piece, cyl(0.003, (sx * 0.0458, 0.05, z), (sx * 0.046, ybot, z), sides=8))
-        g.put(piece, blob((sx * 0.046, ybot - 0.0018, z), (0.0041, 0.0047, 0.0039), segs=8, rings=5))
+    """an epaulette where the stock meets the receiver (sx -1 the left): a smooth oval shoulder board lying on the side
+       at the receiver's back end (all of it under the top edge: nothing in the first-person sightline), a bullion roll
+       along its lower edge, a fringe of seven cords hanging from it, each with a round knob"""
+    g.put(piece, blob((sx * 0.0405, 0.041, 0.011), (0.0062, 0.011, 0.016), segs=12, rings=6))
+    roll = [(sx * 0.0428, 0.0345, -0.0015), (sx * 0.0452, 0.0318, 0.008), (sx * 0.0458, 0.031, 0.018),
+            (sx * 0.0452, 0.0318, 0.0275), (sx * 0.043, 0.034, 0.0335)]
+    g.put(piece, tube3d(roll, [0.75, 0.95, 1.0, 0.95, 0.75], 0.0062, res=1))
+    for i, z in enumerate(np.linspace(0.002, 0.03, 7)):
+        ybot = 0.0085 + 0.004 * abs(i - 3) / 3
+        g.put(piece, cyl(0.0029, (sx * 0.0452, 0.031, z), (sx * 0.0458, ybot, z), sides=6))
+        g.put(piece, blob((sx * 0.0458, ybot - 0.0016, z), (0.004, 0.0045, 0.0038), segs=6, rings=3))
 
 
 def moustache(sx):
     """one side of the nutcracker's white moustache, over the jaw's teeth: a thick roll along the upper lip from the
        jaw's front corner, tapering back and curling up into a tip"""
-    pts = [(sx * 0.0425, 0.003, -0.511), (sx * 0.0472, 0.0045, -0.497), (sx * 0.0488, 0.0052, -0.478),
-           (sx * 0.049, 0.0056, -0.458), (sx * 0.0488, 0.0078, -0.44), (sx * 0.0484, 0.0128, -0.4265),
-           (sx * 0.048, 0.0205, -0.4205), (sx * 0.0478, 0.0278, -0.4245), (sx * 0.0476, 0.0302, -0.4335),
-           (sx * 0.0474, 0.0272, -0.4395)]
-    rads = [0.88, 1.0, 0.98, 0.86, 0.72, 0.6, 0.5, 0.43, 0.37, 0.3]
-    return tube3d(pts, rads, 0.0138, res=3)
+    pts = [(sx * 0.047, 0.006, -0.523), (sx * 0.0525, 0.0085, -0.51), (sx * 0.0545, 0.0095, -0.492),
+           (sx * 0.0545, 0.009, -0.472), (sx * 0.054, 0.0095, -0.454), (sx * 0.0535, 0.0135, -0.439),
+           (sx * 0.053, 0.0225, -0.4305), (sx * 0.0525, 0.0325, -0.4325), (sx * 0.052, 0.0375, -0.441),
+           (sx * 0.0515, 0.034, -0.449)]
+    rads = [0.62, 0.92, 1.0, 0.95, 0.8, 0.66, 0.55, 0.47, 0.4, 0.32]
+    return tube3d(pts, rads, 0.021, res=2)
 
 
 def shotgun_nutcracker():
@@ -551,9 +565,9 @@ def shotgun_nutcracker():
     def cutter():
         o = _link(bpy.data.objects.new('cut', sme.copy()))
         return o
-    g.put('sash_wzN__white', soft(_link(bpy.data.objects.new('sash', sme.copy())), 0.0015, seg=2))
+    g.put('sash_wzN__white', soft(_link(bpy.data.objects.new('sash', sme.copy())), 0.0015, seg=1))
     for e in edges:
-        g.put('sash_wzN__brass', tube3d(e, [1.0] * len(e), 0.0029, res=2))
+        g.put('sash_wzN__brass', tube3d(e, [1.0] * len(e), 0.0029, res=1))
     # ---- the receiver (black lacquer): a pocket on each side for the jacket, the sash let in
     rec = prism(outline(REC), REC_W)
     pockets = [prism(PANEL, 0.03, x=sx * (abs(POCKET) + 0.015)) for sx in (-1, 1)]
@@ -567,42 +581,49 @@ def shotgun_nutcracker():
         for y in (0.027, 0.0, -0.027):   # (a row of three big domed buttons beside the sash; cone backs: no flat back
             z = sash_z(y) + 0.0405       # lies over the panel's back)
             g.put('jacket%s_wzN__brass' % side, lathe([(-0.003, 0.0), (0.0, 0.0122), (0.0046, 0.0122), (0.0068, 0.0107),
-                                                        (0.0102, 0.0077), (0.0124, 0.0042), (0.0131, 0.0)],
-                                                       (sx * abs(PAN_TOP + 0.0046), y, z), (sx, 0, 0), segs=18))
-        epaulette(g, 'jacket%s_wzN__brass' % side, sx)
-    # ---- the barrel (black lacquer), the magazine tube under it (red lacquer), the brass band that holds them
-    g.put('barrel_wzB__lacq', soft(cyl(0.031, (0, BY, -0.64), (0, BY, -0.198), sides=24), 0.002))
-    g.put('barrel_wzA__red', soft(cyl(0.027, (0, TY, -0.612), (0, TY, -0.198), sides=24), 0.006, seg=3))
-    g.put('band_wzN__brass', soft(xprism(outline(rrect(-0.0352, 0.0352, -0.0625, 0.0602, 0.03)), -0.548, -0.527), 0.0035, seg=2))
+                                                        (0.0108, 0.0068), (0.0131, 0.0)],
+                                                       (sx * abs(PAN_TOP + 0.0046), y, z), (sx, 0, 0), segs=10))
+        if sx > 0:   # (the right side only: the left one sat in the first-person view)
+            epaulette(g, 'jacket%s_wzN__brass' % side, sx)
+    # ---- the barrel (black lacquer with a red lacquer band between two gold rings over the pump), the magazine tube
+    # under it (red lacquer), the brass band that holds them. (The rings are arcs over the top: the pump runs under them)
+    zb0, zb1 = -0.468, -0.292
+    g.put('barrel_wzB__lacq', cyl(0.031, (0, BY, -0.64), (0, BY, zb0), sides=20))
+    g.put('barrel_wzA__red', cyl(0.031, (0, BY, zb0), (0, BY, zb1), sides=20))
+    g.put('barrel_wzB__lacq', cyl(0.031, (0, BY, zb1), (0, BY, -0.198), sides=20))
+    for zk in (zb0, zb1):
+        arc = [(0.0322 * math.cos(math.radians(a)), BY + 0.0322 * math.sin(math.radians(a)), zk) for a in np.linspace(-38, 218, 11)]
+        g.put('band_wzN__brass', tube3d(arc, [1.0] * len(arc), 0.0042, res=1))
+    g.put('barrel_wzA__red', soft(cyl(0.027, (0, TY, -0.612), (0, TY, -0.198), sides=20), 0.006, seg=2))
+    g.put('band_wzN__brass', soft(xprism(outline(rrect(-0.0352, 0.0352, -0.0625, 0.0602, 0.03)), -0.557, -0.537), 0.0035, seg=1))
     # ---- THE SHAKO at the muzzle (turned about its axis under the bore): its body flaring to the crown, the crown
     # recessed 6.5 mm in a brass rim, a brass muzzle ring round the bore in it, a brass band round its back standing
     # 7 mm behind it, a brass sunburst plate each side, the cockade and a tall plume on top at the front
     zr = HAT_ZF + 0.0065
-    side = [(z, float(hat_r(z)), 'c') for z in np.linspace(zr + 0.004, HAT_ZB - 0.004, 12)]
-    prof = path([(HAT_ZB, 0.0, 'c'), (zr, 0.0, 'c'), (zr, float(hat_r(zr)) - 0.002, 0.002)] + side +
-                [(HAT_ZB, HAT_RB, 0.004)], step=0.004)
-    hat = lathe(prof + [(HAT_ZB, 0.0)], (0, HAT_Y, 0), (0, 0, 1), segs=36)
-    g.put('hat_wzB__lacq', cut(hat, cyl(0.0158, (0, BY, HAT_ZF - 0.01), (0, BY, zr + 0.03), sides=24)))
-    g.put('hat_wzN__brass', lathe(outline([(zr, 0.016, 0.0006), (zr, 0.0235, 0.0006), (zr - 0.0016, 0.0232, 's'),
-                                           (zr - 0.0034, 0.0197, 's'), (zr - 0.0016, 0.0163, 's')], step=0.003),
-                                  (0, BY, 0), (0, 0, 1), segs=24))
+    side = [(z, float(hat_r(z)), 'c') for z in np.linspace(zr + 0.004, HAT_ZB - 0.004, 7)]
+    prof = path([(HAT_ZB, 0.0, 'c'), (zr, 0.0, 'c'), (zr, float(hat_r(zr)) - 0.002, 'c')] + side +
+                [(HAT_ZB, HAT_RB, 'c')], step=0.01)
+    hat = lathe(prof + [(HAT_ZB, 0.0)], (0, HAT_Y, 0), (0, 0, 1), segs=30)
+    g.put('hat_wzB__lacq', cut(hat, cyl(0.0158, (0, BY, HAT_ZF - 0.01), (0, BY, zr + 0.03), sides=20)))
+    g.put('hat_wzN__brass', lathe([(zr, 0.016), (zr, 0.0235), (zr - 0.002, 0.0228), (zr - 0.0034, 0.0198), (zr - 0.002, 0.0167)],
+                                  (0, BY, 0), (0, 0, 1), segs=16))
     rf, rf2 = float(hat_r(HAT_ZF)), float(hat_r(HAT_ZF + 0.0135))
     ring = [(HAT_ZF, rf - 0.0045), (HAT_ZF, rf + 0.0012), (HAT_ZF + 0.0018, rf + 0.003), (HAT_ZF + 0.0117, rf2 + 0.003),
             (HAT_ZF + 0.0135, rf2 + 0.0012), (HAT_ZF + 0.0135, rf2 - 0.0045)]
-    g.put('hat_wzN__brass', lathe(ring, (0, HAT_Y, 0), (0, 0, 1), segs=36))
+    g.put('hat_wzN__brass', lathe(ring, (0, HAT_Y, 0), (0, 0, 1), segs=20))
     rb = float(hat_r(HAT_ZB - 0.012))
     band = [(HAT_ZB - 0.012, HAT_RB - 0.006), (HAT_ZB - 0.012, rb + 0.0012), (HAT_ZB - 0.0102, rb + 0.003),
             (HAT_ZB + 0.0052, HAT_RB + 0.003), (HAT_ZB + 0.007, HAT_RB + 0.0012), (HAT_ZB + 0.007, HAT_RB - 0.006)]
-    g.put('hat_wzN__brass', lathe(band, (0, HAT_Y, 0), (0, 0, 1), segs=36))
+    g.put('hat_wzN__brass', lathe(band, (0, HAT_Y, 0), (0, 0, 1), segs=20))
     pf, (zc, yc) = plate_field()
-    sdf_solid(g, 'hat_wzN__brass', pf, (-0.072, yc - 0.03, zc - 0.03), (0.072, yc + 0.03, zc + 0.03), h=0.0005, tris=1100)
+    sdf_solid(g, 'hat_wzN__brass', pf, (-0.072, yc - 0.03, zc - 0.03), (0.072, yc + 0.03, zc + 0.03), h=0.0005, tris=380)
     ztop = -0.745
     ytop = HAT_Y + float(hat_r(ztop))
     g.put('plume_wzN__brass', lathe([(-0.006, 0.0), (-0.006, 0.0142), (0.0016, 0.0152), (0.0046, 0.0132), (0.0068, 0.0086),
-                                     (0.0078, 0.0)], (0, ytop, ztop), (0, 1, 0), segs=24))
+                                     (0.0078, 0.0)], (0, ytop, ztop), (0, 1, 0), segs=16))
     pc = (0.0, ytop + 0.0215, ztop + 0.002)
     sdf_solid(g, 'plume_wzN__red', pompom_field(pc, 0.0172), (-0.024, pc[1] - 0.024, pc[2] - 0.024),
-              (0.024, pc[1] + 0.024, pc[2] + 0.024), h=0.0005, tris=1400)
+              (0.024, pc[1] + 0.024, pc[2] + 0.024), h=0.0005, tris=460)
     # the front sight: a brass bead on a short black post on the shako's top, its top on the aim line
     zf = -0.702
     SG.bead(g, 'sight_wzN__brass', zf, SY - 0.0036, HAT_Y + float(hat_r(zf)) - 0.0005, r=0.0036,
@@ -612,44 +633,43 @@ def shotgun_nutcracker():
     # and curling up at the back; the jaw's pivot boss at its back with a black pin
     mz0, mz1 = -0.5, -0.3525
     mouths = [prism(outline(rrect(mz0, mz1, -0.036, 0.02, 0.005)), 0.04, x=sx * 0.05) for sx in (-1, 1)]
-    g.put('pump_wzB__brass', cut(curve_slab(PUMP_PROF, 0.087, 0.0075, res=2), *mouths))
+    g.put('pump_wzB__brass', cut(curve_slab(PUMP_PROF, 0.087, 0.0075, res=1), *mouths))
     for sx in (-1, 1):
         g.put('pump_wzN__lacq', soft(prism(outline(rrect(mz0 + 0.0008, mz1 - 0.0008, -0.0352, 0.0, 0.0045)), 0.0085,
                                            x=sx * 0.03475), 0.0012, seg=1))
         for k in range(4):
             zt = mz0 + 0.0188 + k * 0.0366
-            g.put('pump_wzN__teeth', soft(prism(outline([(zt - 0.0163, 0.0012, 'c'), (zt + 0.0163, 0.0012, 'c'),
-                                                         (zt + 0.0148, -0.0305, 0.0085), (zt - 0.0148, -0.0305, 0.0085)]),
-                                                0.0097, x=sx * 0.04165), 0.0026, seg=2))
-        g.put('pump_wzN__white', soft(moustache(sx), 0.0006, seg=1))
+            g.put('pump_wzN__teeth', prism([(zt - 0.0163, 0.0012), (zt + 0.0163, 0.0012), (zt + 0.0156, -0.022), (zt + 0.0118, -0.029),
+                                            (zt + 0.006, -0.0315), (zt - 0.006, -0.0315), (zt - 0.0118, -0.029), (zt - 0.0156, -0.022)],
+                                           0.0097, x=sx * 0.04165))
+        g.put('pump_wzN__white', moustache(sx))
         g.put('pump_wzB__brass', lathe([(0.0, 0.0), (0.0, 0.0112), (0.0138, 0.0112), (0.0162, 0.0098), (0.0186, 0.0062),
-                                        (0.0197, 0.0)], (sx * 0.03, -0.0185, -0.3215), (sx, 0, 0), segs=20))
+                                        (0.0197, 0.0)], (sx * 0.03, -0.0185, -0.3215), (sx, 0, 0), segs=12))
         g.put('pump_wzN__lacq', lathe([(0.0, 0.0), (0.0, 0.0046), (0.0016, 0.0046), (0.0026, 0.0026), (0.003, 0.0)],
-                                      (sx * 0.0478, -0.0185, -0.3215), (sx, 0, 0), segs=14))
-    sdf_solid(g, 'pump_wzN__white', beard_field(), (-0.05, -0.122, -0.535), (0.05, -0.064, -0.455), h=0.0006, tris=1500)
+                                      (sx * 0.0478, -0.0185, -0.3215), (sx, 0, 0), segs=10))
+    sdf_solid(g, 'pump_wzN__white', beard_field(), (-0.05, -0.12, -0.535), (0.05, -0.068, -0.46), h=0.0007, tris=440)
     # ---- the stock (red lacquer) with a raised gold piping round each side's panel (the uniform's trousers), its
     # black boot of a butt
     stock = outline([(0.022, 0.04, 0.014), (0.1, 0.0445, 0.04), (0.364, 0.009, 0.014), (0.364, -0.134, 0.014),
                      (0.29, -0.123, 's'), (0.205, -0.104, 's'), (0.15, -0.09, 0.03), (0.098, -0.108, 0.016),
                      (0.068, -0.099, 0.013), (0.024, -0.046, 0.014)])
-    g.put('stock_wzA__red', curve_slab(stock, 0.058, 0.012, res=2))
-    panel_st = outline([(0.122, 0.028, 0.012), (0.335, 0.002, 0.012), (0.335, -0.112, 0.012), (0.27, -0.104, 's'),
-                        (0.2, -0.088, 's'), (0.14, -0.072, 0.012)], step=0.012)
+    g.put('stock_wzA__red', curve_slab(stock, 0.058, 0.012, res=1))
+    panel_st = [(0.131, 0.0275), (0.326, 0.003), (0.335, -0.006), (0.335, -0.104), (0.326, -0.112), (0.27, -0.104),
+                (0.2, -0.088), (0.148, -0.0735), (0.136, -0.066), (0.122, 0.018)]
     for sx in (-1, 1):
         g.put('stock_wzN__brass', relief_line(panel_st, [1.0] * len(panel_st), 0.0031, sx * 0.029, sx, closed=True))
     g.put('stock_wzB__lacq', curve_slab(outline([(0.352, 0.0175, 0.014), (0.405, 0.0175, 0.014), (0.405, -0.1435, 0.014),
                                                  (0.352, -0.1435, 0.014)]), 0.064, 0.013, res=2))
     # ---- the trigger guard (brass), the trigger (black lacquer)
-    g.put('guard_wzB__brass', curve_sweep(path([(-0.072, -0.058, 'c'), (-0.072, -0.083, 0.014), (-0.05, -0.1, 's'),
-                                               (0.0, -0.101, 's'), (0.036, -0.09, 0.012), (0.044, -0.056, 'c')], step=0.012),
-                                          0.016, 0.03, 0.0045))
-    g.put('guard_wzB__lacq', curve_slab(outline([(-0.024, -0.058, 'c'), (-0.008, -0.058, 'c'), (-0.007, -0.072, 's'),
-                                                 (-0.011, -0.084, 's'), (-0.017, -0.091, 0.005), (-0.021, -0.083, 's'),
-                                                 (-0.019, -0.07, 's')]), 0.011, 0.0028, res=2))
+    g.put('guard_wzB__brass', soft(cut(prism(outline(rrect(-0.052, 0.012, -0.099, -0.056, 0.012)), 0.022),
+                                       prism(outline(rrect(-0.041, 0.001, -0.088, -0.048, 0.006)), 0.05)), 0.002, seg=1))
+    g.put('guard_wzB__lacq', curve_slab(outline([(-0.024, -0.058, 'c'), (-0.008, -0.058, 'c'), (-0.007, -0.07, 's'),
+                                                 (-0.011, -0.079, 's'), (-0.017, -0.0855, 0.005), (-0.021, -0.078, 's'),
+                                                 (-0.019, -0.067, 's')]), 0.011, 0.0028, res=1))
     # ---- the rear sight: a low notch block on the receiver's top (its top on the aim line)
     SG.notch(g, 'sight_wzN__iron', -0.0386, SY, 0.06, 0.04, depth=0.009, nw=0.36, nd=0.005, c=0.0025)
     g.done()
-    g.shell = {'%s__%s' % k for k in g.pieces}   # (every painted piece in the atlas: the brass carries its material too)
+    g.shell = ShellSet({'body_wzB__lacq', 'stock_wzA__red', 'hat_wzB__lacq'})   # (route S shells on the big masses only)
     return g
 
 
@@ -663,8 +683,8 @@ BSEC = [(0.0075, 0.0665, 0.0015), (0.0075, 0.0585, 'c'), (0.0115, 0.0585, 'c'), 
 BSEC_G = [(0.0105, 0.0695, 0.002), (0.0105, 0.0615, 'c'), (0.0127, 0.0615, 'c'), (0.0225, 0.0517, 'c'), (0.0225, 0.0052, 'c'),
           (0.0142, -0.009, 'c'), (-0.0142, -0.009, 'c'), (-0.0225, 0.0052, 'c'), (-0.0225, 0.0517, 'c'), (-0.0127, 0.0615, 'c'),
           (-0.0105, 0.0615, 'c'), (-0.0105, 0.0695, 0.002)]                 # ... grown 3 mm: the gold bands
-FRAME = [(-0.12, 0.07, 0.006), (0.042, 0.07, 0.004), (0.057, 0.058, 's'), (0.071, 0.034, 's'), (0.082, 0.004, 's'),
-         (0.09, -0.03, 'c'), (0.064, -0.047, 0.004), (0.03, -0.05, 'c'), (-0.1, -0.05, 0.004), (-0.12, -0.03, 0.005)]
+FRAME = [(-0.12, 0.07, 0.012), (0.042, 0.07, 0.006), (0.057, 0.058, 's'), (0.071, 0.034, 's'), (0.082, 0.004, 's'),
+         (0.09, -0.03, 'c'), (0.064, -0.047, 0.004), (0.03, -0.05, 'c'), (-0.1, -0.05, 0.008), (-0.12, -0.03, 0.01)]
 GRIP = [(0.03, -0.044, 0.012), (0.086, -0.036, 0.016), (0.104, -0.07, 's'), (0.12, -0.125, 's'), (0.136, -0.178, 's'),
         (0.137, -0.2, 0.014), (0.118, -0.213, 0.014), (0.082, -0.211, 0.014), (0.068, -0.19, 's'), (0.054, -0.145, 's'),
         (0.042, -0.11, 's'), (0.03, -0.085, 's'), (0.027, -0.062, 0.012)]
@@ -759,18 +779,18 @@ def inset(poly, d):
     return [tuple((Vector(out[i - 1]) + 2 * Vector(out[i]) + Vector(out[(i + 1) % n])) / 4) for i in range(n)]
 
 
-def scrollwork(g, piece, x, side, z0, y0, L, H, along='z', r=0.0014, groove=0.0005, **kw):
+def scrollwork(g, piece, x, side, z0, y0, L, H, along='z', r=0.0014, groove=0.0005, cutters=False, **kw):
     """the running scroll inlaid in a flat face at x: along z (a barrel's flat: strip from (z0, y0), L long, H high) or
        along y (a frame's side: L up from y0, H along z from z0). Each line is a half-round gold wire sitting in an
        engraved channel `groove` wider each side than it and 1 mm deep. returns the channel cutters (cut them from the
-       face's solid)"""
-    cutters = []
+       face's solid) when `cutters`"""
+    want, out = cutters, []
     for pts, rads in rinceau(L, H, **kw):
         if along == 'z': w = [(z0 + u, y0 + v) for u, v in pts]
         else: w = [(z0 + v, y0 + u) for u, v in pts]
         g.put(piece, relief_line(w, rads, r, x, side))
-        cutters.append(relief_line(w, [max(0.0, rf) for rf in rads], r + groove, x, side))
-    return cutters
+        if want: out.append(relief_line(w, [max(0.0, rf) for rf in rads], r + groove, x, side))
+    return out
 
 
 def starburst(sx, c, xs, n=12, RL=0.031, RS=0.021, rv=0.0095, h=0.0068, sink=0.0014, turn=90.0):
@@ -826,18 +846,17 @@ def crown(g):
        barrel's outline; a softly glowing champagne ring round the bore at the star's raised middle and a glowing spark
        set into the tip of each long ray; a dark liner in the bore"""
     Z0, Z1 = -0.2935, -0.2655
-    bore = cyl(0.0125, (0, REV_BY, Z0 - 0.02), (0, REV_BY, Z1 + 0.012), sides=24)
+    bore = cyl(0.0125, (0, REV_BY, Z0 - 0.02), (0, REV_BY, Z1 + 0.012), sides=16)
     g.put('crown_wzN__gold', cut(soft(xprism(outline(BSEC_G), Z0, Z1), 0.0034, seg=2), bore))
     star, tips = star_flange(0.0, REV_BY, Z0)
     g.put('crown_wzN__gold', soft(star, 0.0009, seg=1, angle=50))
     h = 0.016
-    g.put('crown_wzN__glow', lathe(outline([(0.0, 0.0128, 0.0005), (0.0, 0.0188, 0.0005), (-0.0013, 0.0185, 's'),
-                                            (-0.0026, 0.0157, 's'), (-0.0013, 0.0131, 's')], step=0.003),
-                                   (0, REV_BY, Z0 - h + 0.0012), (0, 0, 1), segs=24))
+    g.put('crown_wzN__glow', lathe([(0.0, 0.0128), (0.0, 0.0188), (-0.0016, 0.0183), (-0.0026, 0.0158), (-0.0016, 0.0133)],
+                                   (0, REV_BY, Z0 - h + 0.0012), (0, 0, 1), segs=16))
     for (x, y, z), a_ in tips:
-        c = Vector((x, y, z + 0.0022)) - Vector((math.sin(a_), math.cos(a_), 0.0)) * 0.0035
-        g.put('crown_wzN__glow', blob(tuple(c), (0.0038, 0.0038, 0.0038), segs=12, rings=6))
-    g.put('crown_wzN__bore', tube(0.0125, 0.0094, (0, REV_BY, Z0 - h + 0.0006), (0, REV_BY, Z1 + 0.01), sides=24))   # (a wall over 2.3 mm: its inner face and the bore's are not a flicker pair)
+        c = Vector((x, y, z + 0.0012)) - Vector((math.sin(a_), math.cos(a_), 0.0)) * 0.0012   # (a spark on the ray's tip)
+        g.put('crown_wzN__glow', blob(tuple(c), (0.0038, 0.0038, 0.0038), segs=10, rings=5))
+    g.put('crown_wzN__bore', tube(0.0125, 0.0094, (0, REV_BY, Z0 - h + 0.0006), (0, REV_BY, Z1 + 0.01), sides=16))   # (a wall over 2.3 mm: its inner face and the bore's are not a flicker pair)
 
 
 def revolver_midnight():
@@ -849,19 +868,15 @@ def revolver_midnight():
     g.mats = {'night': 'lacquer_night', 'gold': 'gold'}
     gunkit.use_style('C')
     SY, BY, CY, R = g.spots['sight'][1], REV_BY, REV_CY, REV_R
-    # ---- the barrel (black lacquer): flat sides for the scrollwork (its wires let into engraved channels), a top rib,
-    # a short underlug; the bore. THE SCROLLWORK: on each flat two panels (between the crown, the middle band and the
-    # band at the frame), each a running vine scroll of two curls, the two panels turned opposite ways
-    channels = []
+    # ---- the barrel (black lacquer): flat sides, a top rib, a short underlug; the bore. ONE bold gold scroll along each
+    # flat, a wave with two big curls, its wire set deep in the flat (about 1.3 mm of it stands proud)
     for sx in (-1, 1):
-        for zp, ph in ((-0.2645, sx), (-0.1905, -sx)):
-            channels += scrollwork(g, 'barrel_wzN__gold', sx * 0.0195, sx, zp, 0.0083, 0.058, 0.0398, along='z',
-                                   n=2, amp=0.0094, R0=0.0086, phase=ph, tail=0.0, turns=1.0, r=0.0023, step=0.0033)
+        scrollwork(g, 'barrel_wzN__gold', sx * (0.0195 - 0.0007), sx, -0.2635, 0.0078, 0.1295, 0.041, along='z',
+                   n=2, amp=0.0105, R0=0.0118, phase=sx, tail=0.0, turns=1.0, r=0.0027, step=0.0042)
     barrel = xprism(outline(BSEC), -0.272, -0.106)
-    g.put('barrel_wzA__night', cut(soft(barrel, 0.0024, seg=2), cyl(0.0125, (0, BY, -0.3), (0, BY, -0.25), sides=20), *channels))
-    # the gold bands: one at the middle, one where the barrel meets the frame (the crown is the third, at the muzzle)
-    for z0, z1 in ((-0.2035, -0.1925), (-0.131, -0.1195)):
-        g.put('barrel_wzN__gold', soft(xprism(outline(BSEC_G), z0, z1), 0.0018, seg=2))
+    g.put('barrel_wzA__night', cut(soft(barrel, 0.0024, seg=2), cyl(0.0125, (0, BY, -0.3), (0, BY, -0.25), sides=16)))
+    # the gold band where the barrel meets the frame (the crown's collar is the ring at the muzzle)
+    g.put('barrel_wzN__gold', soft(xprism(outline(BSEC_G), -0.131, -0.1195), 0.0018, seg=2))
     # the muzzle crown
     crown(g)
     # the front sight: a ramp on the rib, the slim blade (near-black)
@@ -869,12 +884,12 @@ def revolver_midnight():
     SG.blade(g, 'sight_wzN__night', -0.254, SY, 0.0745, w=0.0055, depth=0.012)
     # ---- the frame (black lacquer): the cylinder's window, a bar under the drum (the live gun's line), the hammer slot
     fr = prism(outline(FRAME), 0.05)
-    window = prism([(-0.1013, CY - R - 0.002), (0.0013, CY - R - 0.002), (0.0013, CY + R + 0.0015), (-0.1013, CY + R + 0.0015)], 0.12)
+    window = prism(outline(rrect(-0.1013, 0.0013, CY - R - 0.002, CY + R + 0.0015, 0.02), step=0.02), 0.12)
     hslot = prism([(0.042, 0.028), (0.12, 0.028), (0.12, 0.1), (0.042, 0.1)], 0.019)
-    g.put('body_wzA__night', soft(cut(fr, window, hslot), 0.003))
+    g.put('body_wzA__night', cut(soft(fr, 0.0068, seg=2), window, hslot))
     # the trigger guard (black), the trigger (gold)
     g.put('body_wzA__night', curve_sweep(path([(-0.064, -0.047, 'c'), (-0.072, -0.07, 's'), (-0.062, -0.091, 's'), (-0.035, -0.102, 's'),
-                                               (0.0, -0.101, 's'), (0.024, -0.09, 's'), (0.034, -0.072, 'c')], step=0.007),
+                                               (0.0, -0.101, 's'), (0.024, -0.09, 's'), (0.034, -0.072, 'c')], step=0.012),
                                           0.015, 0.024, 0.0025))
     g.put('body_wzN__gold', curve_slab(outline([(-0.036, -0.047, 'c'), (-0.02, -0.047, 'c'), (-0.019, -0.063, 's'), (-0.023, -0.08, 's'),
                                                 (-0.03, -0.089, 0.005), (-0.035, -0.08, 's'), (-0.032, -0.063, 's')]), 0.011, 0.0028, res=2))
@@ -885,13 +900,14 @@ def revolver_midnight():
     for k in range(6):
         th = math.radians(60.0 * k)
         dx, dy = math.sin(th), math.cos(th)
-        rr = R + 0.0045
-        cutters.append(capsule(0.0085, (dx * rr, CY + dy * rr, -0.087), (dx * rr, CY + dy * rr, -0.015), seg=16, rings=8))
+        # (a flute: a round-ended slot 4 mm deep, cut square into the drum's face)
+        cutters.append(oprism(outline(rrect(-0.086, -0.016, -0.0075, 0.0075, 0.0072), step=0.03),
+                              (dx * R, CY + dy * R, 0.0), (0, 0, 1), (-dy, dx, 0), -0.004, 0.0042))
         tc = math.radians(60.0 * k + 30.0)
         cx_, cy_ = 0.028 * math.sin(tc), CY + 0.028 * math.cos(tc)
-        cutters.append(cyl(0.0085, (cx_, cy_, -0.106), (cx_, cy_, -0.086), sides=12))
-        g.put('cylinder_wzN__bore', cyl(0.006, (cx_, cy_, -0.0905), (cx_, cy_, -0.084), sides=10))
-    g.put('cylinder_wzB__gold', soft(cut(body, *cutters), 0.0028, seg=2, angle=40))
+        cutters.append(cyl(0.0085, (cx_, cy_, -0.106), (cx_, cy_, -0.086), sides=8))
+        g.put('cylinder_wzN__bore', cyl(0.006, (cx_, cy_, -0.0905), (cx_, cy_, -0.084), sides=8))
+    g.put('cylinder_wzB__gold', cut(soft(body, 0.0032, seg=2, angle=40), *cutters))   # (the drum's rims rounded, the flutes crisp)
     g.put('cylinder_wzB__gold', soft(cyl(0.0055, (0, CY, -0.115), (0, CY, 0.006), sides=12), 0.0012))
     # ---- the hammer (black lacquer, node "hammer": it tips about x through (y 0.033, z 0.052)), a curved spur, its foot
     # set into the slot's floor
@@ -902,30 +918,28 @@ def revolver_midnight():
     SG.notch(g, 'sight_wzN__night', 0.032, SY, 0.07, 0.028, depth=0.01, nw=0.3, nd=0.0055)
     # ---- the grip (black lacquer) and the starburst medallion on each side: faceted gold rays, a gold bezel, a soft
     # champagne glow in its middle
-    g.put('grip_wzA__night', curve_slab(outline(GRIP), 0.058, 0.012, res=3))
+    g.put('grip_wzA__night', curve_slab(outline(GRIP, step=0.012), 0.058, 0.012, res=2))
     for sx in (-1, 1):
         xs = sx * 0.029
         g.put('grip_wzN__gold', starburst(sx, STAR_C, xs, RL=0.0285, RS=0.0195, rv=0.0092))
-        g.put('grip_wzN__gold', lathe(outline([(0.0024, 0.0062, 0.0008), (0.0024, 0.0088, 0.0012), (0.0086, 0.0088, 0.0016),
-                                               (0.0094, 0.0074, 0.001), (0.0086, 0.0062, 0.0008)], step=0.004),
+        g.put('grip_wzN__gold', lathe([(0.0024, 0.0062), (0.0024, 0.0088), (0.0078, 0.0088), (0.0094, 0.0074), (0.0086, 0.0062)],
                                       (xs, STAR_C[1], STAR_C[0]), (sx, 0, 0), segs=16))
-        border = inset(outline(GRIP, step=0.016), 0.0095)
+        border = inset(outline(GRIP, step=0.024), 0.0095)
         g.put('grip_wzN__gold', relief_line(border, [1.0] * len(border), 0.0024, xs, sx, closed=True))
         g.put('grip_wzN__glow', lathe([(0.0, 0.0), (0.0, 0.0066), (0.0066, 0.0066), (0.0092, 0.0048), (0.0104, 0.0)],
-                                      (xs + sx * 0.0016, STAR_C[1], STAR_C[0]), (sx, 0, 0), segs=24))
-    # ---- a smaller starburst on each side of the frame behind the cylinder (the one the player sees in first person),
-    # its glowing middle in a gold bezel
+                                      (xs + sx * 0.0016, STAR_C[1], STAR_C[0]), (sx, 0, 0), segs=16))
+    # ---- a four-point spark on each side of the frame behind the cylinder (the one the player sees in first person),
+    # its glowing middle in a gold bezel (not a copy of the grip's star: four long points, four short)
     FS = (0.034, 0.0135)
     for sx in (-1, 1):
         xs = sx * 0.025
-        g.put('body_wzN__gold', starburst(sx, FS, xs, RL=0.0175, RS=0.0122, rv=0.0058, h=0.0046))
-        g.put('body_wzN__gold', lathe(outline([(0.0018, 0.0042, 0.0006), (0.0018, 0.0062, 0.0008), (0.0062, 0.0062, 0.0012),
-                                               (0.0068, 0.0052, 0.0008), (0.0062, 0.0042, 0.0006)], step=0.004),
-                                      (xs, FS[1], FS[0]), (sx, 0, 0), segs=16))
+        g.put('body_wzN__gold', starburst(sx, FS, xs, n=8, RL=0.021, RS=0.0098, rv=0.0052, h=0.0048, turn=90.0))
+        g.put('body_wzN__gold', lathe([(0.0018, 0.0042), (0.0018, 0.0062), (0.0056, 0.0062), (0.0068, 0.0052), (0.0062, 0.0042)],
+                                      (xs, FS[1], FS[0]), (sx, 0, 0), segs=14))
         g.put('body_wzN__glow', lathe([(0.0, 0.0), (0.0, 0.0046), (0.0046, 0.0046), (0.0066, 0.0034), (0.0076, 0.0)],
-                                      (xs + sx * 0.0012, FS[1], FS[0]), (sx, 0, 0), segs=20))
+                                      (xs + sx * 0.0012, FS[1], FS[0]), (sx, 0, 0), segs=14))
     g.done()
-    g.shell = {'%s__%s' % k for k in g.pieces}   # (every painted piece in the atlas: the gold carries its polish too)
+    g.shell = ShellSet({'body_wzA__night', 'barrel_wzA__night', 'grip_wzA__night'})   # (route S shells on the big masses only)
     return g
 
 
