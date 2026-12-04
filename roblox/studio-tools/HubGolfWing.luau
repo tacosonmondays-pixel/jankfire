@@ -46,7 +46,7 @@ function GW.build(K, parent, site, live)
 	local WT = C.hall.wall or 2
 	local PLASTER = game:GetService("MaterialService"):FindFirstChild("TrPlaster", true) and "TrPlaster" or nil
 	local function plaster(p) if PLASTER then p.MaterialVariant = PLASTER end; return p end
-	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "5c616a", "50555d"
+	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "6e737b", "5c616a"
 	local WOOD, WOOD2 = "8a6e55", "6f5844"
 
 	-- ---------------------------------------------------------------- the floor
@@ -136,7 +136,7 @@ function GW.build(K, parent, site, live)
 	end
 	for k = 0, nb - 1 do
 		local z = Z0 + (k + 0.5) * (Z1 - Z0) / nb
-		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 36, bright = 0.5 }) end
+		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 42, bright = 0.75, hex = "dedad2" }) end
 	end
 
 	-- ---------------------------------------------------------------- the gallery: a slab 12 up down the east side, its
@@ -300,11 +300,11 @@ function GW.build(K, parent, site, live)
 			mnx, mxx, mnz, mxz = math.min(l[1], l[2]), math.max(l[1], l[2]), math.min(l[3], l[4]), math.max(l[3], l[4])
 		end
 		local cx, cz = (mnx + mxx) / 2, (mnz + mxz) / 2
-		local ly = if y > 6 then 30 else 25
+		local ly = if y > 6 then 31 else 28
 		K.cyl(F, "Scenery", "LampRod", cx, ly + 1.6, H - 3.2, cz, 0.25, "3a3f47", MAT.Metal, { ghost = true })
-		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 4.4, "3a3f47", MAT.Metal, { ghost = true })
-		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.8, "fff1d8", MAT.Neon, { ghost = true, noshadow = true })
-		K.light(lens, 44, 1.6, "ffe2b8", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 })
+		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.6, cz, 3.6, CREAM2, MAT.Metal, { ghost = true })
+		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "fff1d8", MAT.Neon, { ghost = true, noshadow = true })
+		K.light(lens, 50, 2.4, "ffe6c4", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
 		drum.CastShadow = false
 	end
 

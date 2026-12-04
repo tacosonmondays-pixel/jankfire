@@ -16,7 +16,7 @@ local Wing = {}
 
 -- ------------------------------------------------------------------ the look: a quiet base, colour only on features
 local C = {
-	lawnA = Color3.fromRGB(122, 146, 101), lawnB = Color3.fromRGB(112, 136, 94),
+	lawnA = Color3.fromRGB(134, 160, 110), lawnB = Color3.fromRGB(123, 148, 101),
 	bed = Color3.fromRGB(196, 188, 172), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 116, 80),
 	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
@@ -205,9 +205,9 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	-- only: no names on signs (the owner's rule)
 	-- (on the tee's right, past the fourth golfer's dummy, a step back: the aiming camera sees it at the frame's edge)
 	local right = aimDir:Cross(Vector3.yAxis)
-	local spot = Vector3.new(t[1], t[2], t[3]) + right * 5.4 - aimDir * 1.2
+	local spot = Vector3.new(t[1], t[2], t[3]) + right * 5.6 - aimDir * 0.4
 	local pcf = K.cf * CFrame.lookAt(spot + Vector3.new(0, 1.35, 0), spot + Vector3.new(0, 1.35, 0) + aimDir)
-	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-10), 0, 0), Vector3.new(2.6, 2.2, 0.5), C.plaque, { CanCollide = false })
+	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-10), 0, 0), Vector3.new(2.2, 1.9, 0.45), C.plaque, { CanCollide = false })
 	local g = gui(plaque, Enum.NormalId.Back, 50)
 	label(g, tostring(i), C.plaqueText, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.62))
 	label(g, "PAR " .. h.par, C.flag, UDim2.fromScale(0.15, 0.68), UDim2.fromScale(0.7, 0.24), Enum.Font.GothamBold)
