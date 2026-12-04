@@ -2,19 +2,23 @@
 # colours + one accent, BIG sculpted add-ons fused into the gun, textures for the material reads, no text (concept:
 # side-session-notes/<main>/event-xmas/xmas-skins-concept-8.jpg; style brief: side-session-notes/XMAS-STYLE-BRIEF.md;
 # nothing of Rivals' own designs or names). Two skins:
-#   sniper@sniper_giftbox    GIFT BOX     legendary  high tier, a full remodel: the sniper wrapped as a present. Its action
-#                                                    is a gift box (a base and a lid lapping over it) tied with a ribbon
-#                                                    cross, one big moulded bow on its left flank (node xmas_bow, pivot at
-#                                                    the knot: PIVOTS); the fore-end and stock in the same pine-green
-#                                                    paper, the stock tied with its own ribbon cross; a red satin ribbon
-#                                                    wound round the paper barrel (node xmas_ribbon); gold on the scope's
-#                                                    rims and rings, the muzzle and the fore-end cap; a jingle-bell bolt
-#                                                    knob; the magazine a little present of its own. The body ribbons'
-#                                                    edges glow gold (the top tier's glow)
-#   pistol@pistol_candycane  CANDY CANE   rare       basic tier: the live Plan B itself, repainted, three parts swapped:
-#                                                    the slide a glossy hard-candy bar with bold red stripes twisting
-#                                                    round it (raised bands), a mint-and-white peppermint swirl in a red
-#                                                    rim set into each grip panel, the hammer a striped candy-cane hook
+#   sniper@sniper_giftbox    GIFT BOX     legendary  high tier, a full remodel: the sniper's action is a chunky wrapped
+#                                                    present (a base and a lid lapping over it) tied with one ribbon
+#                                                    cross: a band round it lengthwise (node xmas_ribbon; its edges glow
+#                                                    gold, the top tier's glow) and one over the lid and under the belly;
+#                                                    a ribbon bow tied on the left crossing (node xmas_bow, pivot at the
+#                                                    knot: PIVOTS), a plain knot on the right one. A wrapped stock tapers
+#                                                    back out of it, a thick paper barrel runs out of its front; the scope
+#                                                    is wrapped in the same paper on gold legs and rings; gold collar,
+#                                                    muzzle band and crown; a jingle-bell bolt knob. Paper with a
+#                                                    tone-on-tone dot print
+#   pistol@pistol_candycane  CANDY CANE   rare       basic tier: the live Plan B itself, its parts in their places,
+#                                                    softened to round edges, three parts swapped: the slide a rounded
+#                                                    bar of glossy hard candy with low red stripes twisting round it, the
+#                                                    trigger guard and the hammer hook candy canes at the same stripe
+#                                                    spacing, a mint-and-white peppermint swirl set into each grip panel
+# BUDGET (gun-models, round 3): at most 12k triangles a skin on route T; route S shells only on the big masses
+# (g.shell). Sniper 11.9k (+2.5k shells), pistol 10.8k (+1.9k shells)
 # THE CONTRACT (gunskin_kit.py): the live gun's spots, its moving nodes where they were (sniper: bolt; pistol: slide,
 # mag, hammer), about its size, wrap zones (_wzA paper / candy shells, _wzB dark, _wzN trims).
 # THE LOOK: masses from artist_kit (filleted curve slabs with a round edge, booleans); the ribbons and stripes are
@@ -55,22 +59,22 @@ SKIN_INFO = {
 }
 
 # the palettes (a step calmer and darker than they look here: the game's lamps push warm colours to orange)
-GB = dict(paper='1e5535', ribbon='9e1a26', gold='c6a03f', dark='222826', black='121514', glow=('ffd27a', 'n'),
+GB = dict(paper='175c37', ribbon='a3141f', gold='c6a03f', dark='222826', black='121514', glow=('ffd27a', 'n'),
           glass=('5f7484', 'g', 0.7), glint=('b9d6e6', 'n'))
 CC = dict(white='ebe7df', red='b8202b', mint='4cb390', dark='2b2528', black='141213', mintglow=('8ff0c8', 'n'))
 
 # the Legendary's moving decorations for its own draw / inspect (Flourish rows: file metres, the model's own frame,
-# x right, y up, z back): the bow springs up about its knot (its loops stand out of the flank toward -x), the barrel
-# ribbon cinches about the bore. The builder writes these again from what it builds
-PIVOTS = {'sniper@sniper_giftbox': {'xmas_bow': (-0.0801, 0.02, -0.132), 'xmas_ribbon': (0.0, 0.02, -1.007)}}
+# x right, y up, z back): the bow springs up about its knot (its loops stand out of the flank toward -x); the box's
+# lengthwise ribbon (xmas_ribbon) can glint or pulse. The builder writes these again from what it builds
+PIVOTS = {'sniper@sniper_giftbox': {'xmas_bow': (-0.0789, -0.071, -0.14), 'xmas_ribbon': (0.0, -0.075, -0.14)}}
 
 # a proposal for the effects / flourish sessions (nothing here reads it)
 EFFECTS = {
     'sniper@sniper_giftbox': {
         'draw': 'the bow (node xmas_bow) springs up about its knot (PIVOTS): scale 0.6 -> 1.12 -> 1.0 over 0.35 s, a '
                 'small turn about x; sound: a ribbon pop, a paper rustle',
-        'inspect': 'the barrel ribbon (node xmas_ribbon) cinches: scale about the bore 1.0 -> 0.94 -> 1.0, the bow '
-                   'squeezes with it; sound: a satin tug',
+        'inspect': 'the bow squeezes (scale about its knot 1.0 -> 0.9 -> 1.04 -> 1.0) and a glint runs along the barrel '
+                   'band (node xmas_ribbon); sound: a satin tug',
         'glow': 'the glow slot (the ribbon edge lines) breathes 80-100 %, slowly',
         'trail': 'red-gold confetti and a few paper flecks',
         'bolt': 'the bolt knob is a jingle bell: a bell jingle layered on the bolt cycle',
@@ -144,11 +148,12 @@ def lattice(g, piece, grid, close_i=False, close_j=False, cap=True, inside=None)
 
 # the ribbon's section across its width: (position -1 .. 1, height as a share of its thickness). A dome with no facet
 # flat to the face under it (every facet leans 3.5 degrees or more), the sides near upright, the edges sunk in
-RIB_A = [-1.0, -0.94, -0.62, -0.3, 0.0, 0.3, 0.62, 0.94, 1.0]
-RIB_F = [None, 0.52, 0.80, 0.95, 1.0, 0.95, 0.80, 0.52, None]
+RIB_A = [-1.0, -0.92, -0.45, 0.0, 0.45, 0.92, 1.0]
+RIB_F = [None, 0.55, 0.88, 1.0, 0.88, 0.55, None]
 
 
-def band(g, piece, grid, th, sink=0.0018, closed=False, glow=None, glow_r=0.0021, ends=None, glow_skip=None):
+def band(g, piece, grid, th, sink=0.0018, closed=False, glow=None, glow_r=0.0021, ends=None, glow_skip=None, prof=None,
+         end_k=0.35):
     """a ribbon laid on a surface: grid[i] = [(S, N) at each RIB_A across] (S on the surface, N out; weapon frame), i
        along the ribbon. th its thickness. glow: a piece for two glowing edge lines along it (tubes half sunk into its
        top edges; glow_skip(S) -> True leaves a row out of them: where another ribbon crosses). ends: (k0, k1) rows over
@@ -159,17 +164,17 @@ def band(g, piece, grid, th, sink=0.0018, closed=False, glow=None, glow_r=0.0021
         k = 1.0
         if ends:
             k0, k1 = ends
-            if k0 and i < k0: k = 0.35 + 0.65 * math.sin(0.5 * math.pi * i / k0)
-            if k1 and i > n - 1 - k1: k = 0.35 + 0.65 * math.sin(0.5 * math.pi * (n - 1 - i) / k1)
+            if k0 and i < k0: k = end_k + (1 - end_k) * math.sin(0.5 * math.pi * i / k0)
+            if k1 and i > n - 1 - k1: k = end_k + (1 - end_k) * math.sin(0.5 * math.pi * (n - 1 - i) / k1)
         return k
     for i, row in enumerate(grid):
         k = ease(i)
-        top = [S + N * (-sink if f is None else f * th * k) for (S, N), f in zip(row, RIB_F)]
+        top = [S + N * (-sink if f is None else f * th * k) for (S, N), f in zip(row, prof[1] if prof else RIB_F)]
         inner = [S - N * sink for (S, N) in row[1:-1]][::-1]
         rings.append([tuple(p) for p in top + inner])
     lattice(g, piece, rings, close_i=closed, close_j=True)
     if glow:
-        for jj in (1, len(RIB_A) - 2):
+        for jj in (1, len(grid[0]) - 2):
             pipe = []
             for i, row in enumerate(grid):
                 S, N = row[jj]
@@ -180,7 +185,7 @@ def band(g, piece, grid, th, sink=0.0018, closed=False, glow=None, glow_r=0.0021
                 N2 = (N - A * N.dot(A)).normalized()
                 c = S + N2 * (0.5 * th * ease(i)) + A * 0.0004
                 pipe.append([tuple(c + (N2 * math.cos(a) + A * math.sin(a)) * glow_r)
-                             for a in (2 * math.pi * q / 6 for q in range(6))])
+                             for a in (2 * math.pi * q / 6 for q in range(6))])   # (six sides: no facet flat to the face under it)
             if all(p is not None for p in pipe):
                 lattice(g, glow, pipe, close_i=closed, close_j=True)
             else:
@@ -277,7 +282,7 @@ def orient(out, f, h):
 
 
 # ------------------------------------------------------------------------------------------------ the ribbon bow
-def _loop_pts(knot, ang, L, H, n=44, pinch=0.72):
+def _loop_pts(knot, ang, L, H, n=26, pinch=0.72):
     """a bow loop's outline seen flat [(u, v)]: a teardrop from the knot out along ang (degrees), L long, H across,
        pinched tight into the knot (gun_sets_cute3.loop_uv's shape, finer)"""
     ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
@@ -317,7 +322,7 @@ def ribbon_bow(g, node, O, U, V, knot, loops, W, T, tails, tail_w=(0.034, 0.04),
             if (pu - cu) * nu + (pv - cv) * nv < 0: nu, nv = -nu, -nv
             ln = math.hypot(nu, nv) or 1.0; nu, nv = nu / ln, nv / ln
             along = math.hypot(pu - knot[0], pv - knot[1]) / L
-            Wk = W * (0.86 + 0.26 * min(1.0, along))
+            Wk = W * (0.42 + 0.7 * min(1.0, along))          # (pinched thin into the knot, full at the loop's end)
             def P_(o, h):
                 fl = 1.0 + 0.14 * max(0.0, h) / W                   # (the loop flares toward its front)
                 uu = cu + (pu - cu) * fl + nu * o; vv = cv + (pv - cv) * fl + nv * o
@@ -336,7 +341,7 @@ def ribbon_bow(g, node, O, U, V, knot, loops, W, T, tails, tail_w=(0.034, 0.04),
             tubes = []
             for c, side in rim:
                 sd = side.normalized()
-                tubes.append([tuple(c + (N * math.cos(q) + sd * math.sin(q)) * glow_r) for q in (2 * math.pi * j / 6 for j in range(6))])
+                tubes.append([tuple(c + (N * math.cos(q) + sd * math.sin(q)) * glow_r) for q in (2 * math.pi * j / 5 for j in range(5))])
             lattice(g, node + '__' + glow, tubes, close_i=True, close_j=True)
     # the tails, lying on the face, notched
     for path in tails:
@@ -344,9 +349,10 @@ def ribbon_bow(g, node, O, U, V, knot, loops, W, T, tails, tail_w=(0.034, 0.04),
         g.put(node + '__' + sl, AK.soft(AK.oprism(poly, tuple(O), tuple(U), tuple(V), -0.002, T * 1.05), 0.0018, seg=2))
     # the knot: a rounded lozenge standing a little proud of the loops, the ribbon wrapped round it
     ka, kb = knot_r
-    prof = [(-0.002, 0.92), (0.003, 1.0), (W * 0.5, 1.04), (W + 0.002, 1.0), (W + 0.009, 0.78), (W + 0.0125, 0.3)]
-    rings = [[at(knot[0] + ka * f * math.cos(2 * math.pi * j / 20), knot[1] + kb * f * math.sin(2 * math.pi * j / 20), h)
-              for j in range(20)] for h, f in prof]
+    prof = [(-0.002, 0.9), (0.004, 1.0), (W * 0.45, 1.08), (W + 0.004, 1.1), (W + 0.012, 1.0), (W + 0.019, 0.74),
+            (W + 0.023, 0.36)]
+    rings = [[at(knot[0] + ka * f * math.cos(2 * math.pi * j / 16), knot[1] + kb * f * math.sin(2 * math.pi * j / 16), h)
+              for j in range(16)] for h, f in prof]
     lattice(g, node + '__' + sl, rings, close_j=True)
     c = Vector(at(knot[0], knot[1], W * 0.5))
     return tuple(round(x, 4) for x in c)
@@ -354,13 +360,13 @@ def ribbon_bow(g, node, O, U, V, knot, loops, W, T, tails, tail_w=(0.034, 0.04),
 
 # ================================================================================ SNIPER: Gift Box (high, legendary)
 def sniper_giftbox():
-    """GIFT BOX (high tier): the sniper wrapped as a present. Its action is a gift box (a base and a lid lapping over it)
-       tied with a ribbon cross, a big ribbon bow tied on its left flank (node xmas_bow, pivot = its knot: two open
-       loops standing out of the flank, a wrapped knot, notched tails); the fore-end and the stock in the same paper,
-       the stock tied with its own ribbon cross under a lid lapping over its butt; the barrel a paper tube with a red
-       satin ribbon wound round it (node xmas_ribbon) between a gold muzzle band and a gold ferrule; a short ribbon
-       wound round the scope between its gold rings; the ribbons' edges and the bow's rims glow gold; the bolt's knob
-       a gold jingle bell; the magazine a little present tied with a ribbon cross. Paper green, ribbon red, gold"""
+    """GIFT BOX (high tier): the sniper's action is a big wrapped present: a chunky box (a base and a lid lapping over
+       it) tied with one ribbon cross, a band round it lengthwise and one over the lid and under the belly, a ribbon bow
+       tied where they cross on its left flank (node xmas_bow, pivot = its knot: two flat folded loops pinched into a
+       full knot, notched tails), a plain knot on the right crossing. A wrapped stock tapers back out of the box, the
+       thick paper barrel runs out of its front under a gold collar to a gold muzzle band (node xmas_ribbon: the box's
+       lengthwise band, which glows along its edges); the scope is wrapped in the same paper on gold legs and rings;
+       the bolt's knob is a gold jingle bell. Paper green with a tone-on-tone dot print, ribbon red, gold"""
     import gun_set
     base = gun_set.BUILD['sniper']()
     gunkit.use_style('C')
@@ -369,79 +375,48 @@ def sniper_giftbox():
     for k, v in GB.items():
         if isinstance(v, tuple): g.slot(k, *v)
         else: g.slot(k, v)
+    # (route S: the shade shells only on the big wrapped masses)
+    g.shell = {'body_wzA__paper', 'stock_wzA__paper', 'barrel_wzA__paper'}
     BY, SY = 0.02, g.spots['sight'][1]
-    TH = 0.0062                               # the ribbon's thickness
-    BW = 0.034                                # ... and width on the body
-    # ---- the gift box (the action): a base and a lid lapping 6 mm over it, crisp box edges
-    BZ0, BZ1, BYB, BYT, BHW = -0.345, 0.05, -0.096, 0.07, 0.047
-    LY0 = 0.045
-    ZK, YC = -0.132, 0.016                    # the ribbon round the box where the bow is tied, the box's flank ribbon
-    box = AK.curve_slab(AK.outline(AK.rrect(BZ0, BZ1, BYB, LY0 + 0.012, 0.01)), BHW * 2, 0.0055)   # (its top hidden in the lid)
-    lid = AK.curve_slab(AK.outline(AK.rrect(BZ0 - 0.006, BZ1 + 0.006, LY0, BYT, 0.01)), BHW * 2 + 0.012, 0.0055)
+    TH, BW = 0.0066, 0.042                    # the ribbon's thickness and width
+    # ---- the present: a chunky box round the action, its lid lapping 6 mm over it, wrapped (round) edges
+    BZ0, BZ1, BYB, BYT, BHW = -0.34, 0.06, -0.128, 0.09, 0.055
+    LY0 = 0.056
+    ZK, YC = -0.14, -0.075                    # the ribbon over the lid and under the belly, the lengthwise ribbon
+    box = AK.curve_slab(AK.outline(AK.rrect(BZ0, BZ1, BYB, LY0 + 0.012, 0.016)), BHW * 2, 0.009)
+    lid = AK.curve_slab(AK.outline(AK.rrect(BZ0 - 0.006, BZ1 + 0.006, LY0, BYT, 0.014)), BHW * 2 + 0.012, 0.008)
     g.put('body_wzA__paper', box, lid)
     TB = tree_of(box, lid)
-    # ---- the fore-end (under the barrel, into the box) and the stock (out of the box's back), a lid over its butt
-    FHW, SHW = 0.035, 0.037
-    fore = AK.curve_slab(AK.outline([(-0.664, 0.008, 0.012), (-0.664, -0.05, 0.016), (-0.62, -0.074, 0.05),
-                                     (-0.42, -0.086, 0.05), (-0.3, -0.086, 0.01), (-0.3, 0.008, 0.01)]), FHW * 2, 0.008)
-    g.put('fore_wzA__paper', fore)
-    stock = AK.curve_slab(AK.outline([(0.03, -0.07, 0.01), (0.2, -0.076, 's'), (0.3, -0.114, 's'), (0.43, -0.184, 's'),
-                                      (0.594, -0.255, 0.012), (0.594, 0.088, 0.012), (0.33, 0.088, 0.03), (0.24, 0.062, 0.03),
-                                      (0.03, 0.062, 0.01)]), SHW * 2, 0.006)
-    slid = AK.curve_slab(AK.outline([(0.512, -0.226, 0.008), (0.6, -0.263, 0.008), (0.6, 0.094, 0.008), (0.512, 0.094, 0.008)]),
-                         SHW * 2 + 0.012, 0.0055)
-    g.put('stock_wzA__paper', stock, slid)
-    TS = tree_of(stock, slid)
-    grip = AK.curve_slab(AK.outline([(z, y, 0.012) for z, y in raked(0.135, -0.15, 0.215, 0.072, -0.14, taper=0.007)]),
-                         0.058, 0.008)
+    # ---- the stock, tapering back out of the box (the base gun's line), and the grip under the box
+    stock = AK.curve_slab(AK.outline([(0.03, -0.09, 0.02), (0.2, -0.094, 's'), (0.3, -0.122, 's'), (0.43, -0.186, 's'),
+                                      (0.594, -0.25, 0.016), (0.594, 0.084, 0.016), (0.36, 0.084, 0.03), (0.24, 0.064, 0.03),
+                                      (0.03, 0.064, 0.02)]), 0.072, 0.012)
+    g.put('stock_wzA__paper', stock)
+    grip = AK.curve_slab(AK.outline([(z, y, 0.012) for z, y in raked(0.145, -0.168, 0.19, 0.074, -0.14, taper=0.007)]),
+                         0.06, 0.01)
     g.put('grip_wzA__paper', grip)
-    # ---- the barrel: a paper tube tapering to the muzzle; the gold muzzle band and ferrule; the dark brake
-    def rb(z): return 0.0405 + 0.004 * (z + 1.34) / 1.04
-    NB = 28
-    rings = []
-    for z in [-1.342 + (1.042 * i / 26) for i in range(27)]:
-        rings.append([(rb(z) * math.cos(2 * math.pi * j / NB), BY + rb(z) * math.sin(2 * math.pi * j / NB), z) for j in range(NB)])
+    # ---- the barrel: thick paper tapering to the muzzle, a gold collar where it leaves the box, the gold muzzle band
+    def rb(z): return 0.046 + 0.012 * (z + 1.34) / 1.0
+    NB = 20
+    rings = [[(rb(z) * math.cos(2 * math.pi * j / NB), BY + rb(z) * math.sin(2 * math.pi * j / NB), z) for j in range(NB)]
+             for z in (-1.342, -1.0, -0.6, -0.32)]
     lattice(g, 'barrel_wzA__paper', rings, close_j=True)
-    def gold_ring(piece, z0, z1, r, rr=0.0035, y=BY):
+    def gold_ring(piece, z0, z1, r, rr=0.0035, y=BY, n=20):
         """a gold band round the bore: rounded ends, its facets turned half a facet from the tube's"""
-        prof = [(z0, r - 0.004), (z0, r - rr), (z0 + rr * 0.3, r - rr * 0.3), (z0 + rr, r), (z1 - rr, r),
-                (z1 - rr * 0.3, r - rr * 0.3), (z1, r - rr), (z1, r - 0.004)]
-        n = 32
+        prof = [(z0, r - 0.004), (z0, r - rr), (z0 + rr, r), (z1 - rr, r), (z1, r - rr), (z1, r - 0.004)]
         rings = [[(rr_ * math.cos(math.pi / n + 2 * math.pi * j / n), y + rr_ * math.sin(math.pi / n + 2 * math.pi * j / n), zz)
                   for j in range(n)] for zz, rr_ in prof]
         lattice(g, piece, rings, close_j=True)
-    gold_ring('barrel_wzN__gold', -1.352, -1.31, 0.0505)
-    gold_ring('fore_wzN__gold', -0.708, -0.662, rb(-0.69) + 0.0095)
-    brake = AK.cyl(0.05, (0, BY, -1.482), (0, BY, -1.352), sides=24)
-    vents = [AK.prism(AK.outline(AK.rrect(z0, z0 + 0.016, BY - 0.0175, BY + 0.0175, 0.0079)), 0.2) for z0 in (-1.458, -1.43, -1.402)]
-    bore = AK.cyl(0.017, (0, BY, -1.5), (0, BY, -1.44), sides=16)
-    g.put('barrel_wzB__dark', AK.soft(AK.cut(brake, bore, *vents), 0.004, seg=2))
-    g.cyl('barrel_wzN__gold', 0.027, (0, BY, -1.4895), (0, BY, -1.476), sides=16, bev=0.002, hole=(0.017, 0.02))
-    # ---- the ribbon wound round the barrel (node xmas_ribbon): three and a half turns of wide satin
-    def helix(piece, R_of, axis_y, z0, z1, turns, W, th, m, a0=-0.25 * math.pi, taper=0.0, ends=(4, 4)):
-        rows = []
-        for i in range(m + 1):
-            t = i / m
-            z = z0 + (z1 - z0) * t
-            th0 = a0 + 2 * math.pi * turns * t
-            R = R_of(z)
-            al = math.atan2((z1 - z0) / turns, 2 * math.pi * R)
-            row = []
-            for u in RIB_A:
-                a = u * W / 2
-                th_ = th0 - a * math.sin(al) / R
-                zz = z + a * math.cos(al)
-                Rz = R_of(zz)
-                Nv = Vector((math.cos(th_), math.sin(th_), -taper)).normalized()
-                row.append((Vector((Rz * math.cos(th_), axis_y + Rz * math.sin(th_), zz)), Nv))
-            rows.append(row)
-        band(g, piece, rows, th, ends=ends)
-        return rows
-    z0, z1 = -1.324, -0.69
-    helix('xmas_ribbon_wzN__ribbon', rb, BY, z0, z1, 3.5, 0.048, TH * 1.15, 110, taper=0.004 / 1.04)
-    # ---- the box's ribbon cross: one lengthwise round its flanks (tucked in where the fore-end and stock go in), one
-    # round it where the bow is tied (laid over the first, a little thicker)
-    def flat_ring(tree, centre_z, yc, w, half=0.5, steps=1200):
+    gold_ring('barrel_wzN__gold', -1.354, -1.306, rb(-1.33) + 0.009)
+    gold_ring('barrel_wzN__gold', -0.39, -0.336, rb(-0.36) + 0.01)
+    brake = AK.cyl(0.056, (0, BY, -1.482), (0, BY, -1.352), sides=16)
+    vents = [AK.prism(AK.outline(AK.rrect(z0, z0 + 0.016, BY - 0.019, BY + 0.019, 0.0079)), 0.2) for z0 in (-1.458, -1.43, -1.402)]
+    bore = AK.cyl(0.019, (0, BY, -1.5), (0, BY, -1.44), sides=12)
+    g.put('barrel_wzB__dark', AK.soft(AK.cut(brake, bore, *vents), 0.004, seg=1))
+    g.cyl('barrel_wzN__gold', 0.029, (0, BY, -1.4895), (0, BY, -1.476), sides=12, bev=0.002, hole=(0.019, 0.02))
+    # ---- the ribbon cross: the lengthwise band (node xmas_ribbon: it glows along its edges) and the band over the lid
+    # and under the belly; each crossing tied with a knot
+    def flat_ring(tree, centre_z, yc, w, half=0.8, steps=1600):
         rows = []
         for k in range(steps):
             a = 2 * math.pi * k / steps
@@ -450,91 +425,66 @@ def sniper_giftbox():
             rows.append(row if all(row) else None)
         return rows
     rr = flat_ring(TB, (BZ0 + BZ1) / 2, YC, BW)
-    rr = [r_ if r_ is None or abs(r_[4][0].x) > FHW + 0.004 or BZ0 + 0.012 < r_[4][0].z < BZ1 - 0.012 else None for r_ in rr]
-    cross_k = lambda S: abs(S.z - ZK) < BW / 2 + 0.005
+    cross_k = lambda S: abs(S.z - ZK) < BW / 2 + 0.03
     for r_ in runs(rr)[0]:
-        band(g, 'body_wzN__ribbon', thin(r_, 4.0, 0.03), TH, glow='body_wzN__glow', glow_r=0.0028, glow_skip=cross_k, ends=(4, 4))
-    rr = ring_rows(TB, (0.0, (BYB + BYT) / 2), ZK, BW, steps=1200)
+        band(g, 'xmas_ribbon_wzN__ribbon', thin(r_, 6.0, 0.08), TH, closed=all(x is not None for x in rr),
+             glow='xmas_ribbon_wzN__glow', glow_r=0.003, glow_skip=cross_k)
+    rr = ring_rows(TB, (0.0, (BYB + BYT) / 2), ZK, BW, steps=1600)
     run, closed = runs(rr)
-    for r_ in run: band(g, 'body_wzN__ribbon', thin(r_, 4.0, 0.03), TH * 1.45, closed=closed)
-    # ---- the stock's ribbon cross: lengthwise round the butt (over its lid, its ends in the box), across at ZS
-    ZS, YS = 0.385, YC
-    def flank(z, sx):
-        return [cast(TS, Vector((sx * 0.3, YS + u * BW / 2, z)), Vector((-sx, 0, 0))) for u in RIB_A]
-    cross_s = lambda S: abs(S.z - ZS) < BW / 2 + 0.005
-    for sx in (-1, 1):
-        rows = [flank(0.045 + (0.518 - 0.045) * i / 48, sx) for i in range(49)]
-        band(g, 'stock_wzN__ribbon', thin(rows, 4.0, 0.03), TH, glow='stock_wzN__glow', glow_r=0.0028, glow_skip=cross_s, ends=(0, 3))
-    rr = ring_rows(TS, (0.0, -0.04), ZS, BW, steps=1200)
-    run, closed = runs(rr)
-    for r_ in run: band(g, 'stock_wzN__ribbon', thin(r_, 4.0, 0.03), TH * 1.45, closed=closed)
-    # ---- the bow, tied on the box's left flank over the crossing (node xmas_bow)
-    XF = -(BHW + TH * 1.3)
+    for r_ in run: band(g, 'body_wzN__ribbon', thin(r_, 6.0, 0.08), TH * 1.3, closed=closed)
+    # ---- the bow on the left crossing (node xmas_bow); a plain knot on the right one
+    XF = -(BHW + TH * 1.2)
     knot = ribbon_bow(g, 'xmas_bow_wzN', (XF, 0.0, 0.0), (0, 0, 1), (0, 1, 0), (ZK, YC + 0.004),
-                      [(148.0, 0.19, 0.11), (32.0, 0.19, 0.11)], W=0.05, T=0.0072,
-                      tails=[bez((ZK - 0.012, YC - 0.006), (ZK - 0.036, YC - 0.05), (ZK - 0.066, YC - 0.095), 12),
-                             bez((ZK + 0.012, YC - 0.006), (ZK + 0.034, YC - 0.048), (ZK + 0.062, YC - 0.09), 12)],
-                      tail_w=(0.034, 0.04), glow='glow', knot_r=(0.027, 0.034))
-    PIVOTS['sniper@sniper_giftbox'] = {'xmas_bow': knot, 'xmas_ribbon': (0.0, BY, round((z0 + z1) / 2, 4))}
-    # ---- the scope: chunky, dark, on the aim line; gold rims front and back, gold rings on dark legs, a ribbon wound
-    # round it between the rings
+                      [(150.0, 0.165, 0.11), (30.0, 0.165, 0.11)], W=0.032, T=0.0075,
+                      tails=[bez((ZK - 0.014, YC - 0.006), (ZK - 0.028, YC - 0.03), (ZK - 0.05, YC - 0.056), 8),
+                             bez((ZK + 0.014, YC - 0.006), (ZK + 0.026, YC - 0.03), (ZK + 0.046, YC - 0.054), 8)],
+                      tail_w=(0.034, 0.04), glow=None, knot_r=(0.026, 0.03))
+    ka, kb = 0.026, 0.03
+    prof = [(-0.003, 0.9), (0.004, 1.0), (0.011, 1.0), (0.017, 0.8), (0.021, 0.4)]
+    kr = [[(BHW + TH + h, YC + kb * f * math.sin(2 * math.pi * j / 14), ZK + ka * f * math.cos(2 * math.pi * j / 14))
+           for j in range(14)] for h, f in prof]
+    lattice(g, 'body_wzN__ribbon', kr, close_j=True)
+    PIVOTS['sniper@sniper_giftbox'] = {'xmas_bow': knot, 'xmas_ribbon': (0.0, YC, round((BZ0 + BZ1) / 2, 4))}
+    # ---- the scope: wrapped in the paper, gold rims front and back, gold rings on gold legs
     SZ0, SZ1 = -0.43, 0.175
-    def turned(piece, prof, n=24, turn=0.0, loop=False):
+    def turned(piece, prof, n=16, turn=0.0, loop=False):
         rings = [[(r * math.cos(turn + 2 * math.pi * j / n), SY + r * math.sin(turn + 2 * math.pi * j / n), z) for j in range(n)]
                  for z, r in prof]
         lattice(g, piece, rings, close_i=loop, close_j=True)
-    turned('scope_wzA__paper', [(SZ0 + 0.012, 0.028), (SZ0 + 0.012, 0.0345), (SZ0 + 0.016, 0.0355), (SZ0 + 0.052, 0.0355),
-                               (SZ0 + 0.064, 0.033), (SZ0 + 0.092, 0.0265), (SZ1 - 0.09, 0.0265), (SZ1 - 0.07, 0.0305),
-                               (SZ1 - 0.06, 0.033), (SZ1 - 0.016, 0.033), (SZ1 - 0.012, 0.032), (SZ1 - 0.012, 0.026)])
-    turned('scope_wzN__gold', [(SZ0, 0.0262), (SZ0, 0.0352), (SZ0 + 0.003, 0.0372), (SZ0 + 0.011, 0.0374),
-                               (SZ0 + 0.014, 0.0352), (SZ0 + 0.014, 0.0262)], turn=math.pi / 24, loop=True)
-    turned('scope_wzN__gold', [(SZ1 - 0.014, 0.0245), (SZ1 - 0.014, 0.033), (SZ1 - 0.011, 0.0352), (SZ1 - 0.003, 0.0352),
-                               (SZ1, 0.033), (SZ1, 0.0245)], turn=math.pi / 24, loop=True)
-    g.cylz('lens_wzN__glass', 0.0272, SZ0 + 0.002, SZ0 + 0.006, y=SY, sides=24, bev=0)
-    g.cylz('lens_wzN__glass', 0.0252, SZ1 - 0.006, SZ1 - 0.002, y=SY, sides=24, bev=0)
-    g.cyl('scope_wzB__dark', 0.0115, (0, SY + 0.02, -0.118), (0, SY + 0.0395, -0.118), sides=12, bev=0.0025)
-    g.cyl('scope_wzN__gold', 0.0125, (0, SY + 0.039, -0.118), (0, SY + 0.0445, -0.118), sides=12, bev=0.0018)
-    g.cyl('scope_wzB__dark', 0.0095, (0.02, SY, -0.118), (0.0385, SY, -0.118), sides=12, bev=0.0022)
+    turned('scope_wzA__paper', [(SZ0 + 0.012, 0.028), (SZ0 + 0.012, 0.0345), (SZ0 + 0.052, 0.0355), (SZ0 + 0.064, 0.033),
+                                (SZ0 + 0.092, 0.0265), (SZ1 - 0.09, 0.0265), (SZ1 - 0.06, 0.033), (SZ1 - 0.012, 0.033),
+                                (SZ1 - 0.012, 0.026)])
+    for prof_ in ([(SZ0, 0.0262), (SZ0, 0.0352), (SZ0 + 0.004, 0.0374), (SZ0 + 0.014, 0.0352), (SZ0 + 0.014, 0.0262)],
+                  [(SZ1 - 0.014, 0.0245), (SZ1 - 0.014, 0.033), (SZ1 - 0.007, 0.0354), (SZ1, 0.033), (SZ1, 0.0245)]):
+        turned('scope_wzN__gold', prof_, turn=math.pi / 16, loop=True)
+    g.cylz('lens_wzN__glass', 0.0272, SZ0 + 0.002, SZ0 + 0.006, y=SY, sides=16, bev=0)
+    g.cylz('lens_wzN__glass', 0.0252, SZ1 - 0.006, SZ1 - 0.002, y=SY, sides=16, bev=0)
+    g.cyl('scope_wzN__gold', 0.0125, (0, SY + 0.02, -0.118), (0, SY + 0.0445, -0.118), sides=10, bev=0.002)
     for zm in (-0.215, 0.0):
-        turned('scope_wzN__gold', [(zm - 0.01, 0.0262), (zm - 0.01, 0.0322), (zm - 0.007, 0.0348), (zm + 0.007, 0.0348),
-                                   (zm + 0.01, 0.0322), (zm + 0.01, 0.0262)], turn=math.pi / 24, loop=True)
-        leg = AK.curve_slab(AK.outline([(zm - 0.017, BYT - 0.006, 0.005), (zm + 0.017, BYT - 0.006, 0.005),
-                                        (zm + 0.011, SY - 0.024, 0.005), (zm - 0.011, SY - 0.024, 0.005)]), 0.026, 0.005)
+        turned('scope_wzN__gold', [(zm - 0.01, 0.0262), (zm - 0.01, 0.0322), (zm, 0.0348), (zm + 0.01, 0.0322),
+                                   (zm + 0.01, 0.0262)], turn=math.pi / 16, loop=True)
+        leg = AK.curve_slab(AK.outline([(zm - 0.018, BYT - 0.006, 0.005), (zm + 0.018, BYT - 0.006, 0.005),
+                                        (zm + 0.011, SY - 0.024, 0.005), (zm - 0.011, SY - 0.024, 0.005)]), 0.026, 0.005, res=1)
         g.put('scope_wzN__gold', leg)
-    helix('scope_wzN__ribbon', lambda z: 0.0265, SY, -0.213, -0.002, 2.0, 0.018, 0.0048, 60, a0=0.6 * math.pi,
-          ends=(4, 4))
     # ---- the bolt (node "bolt"): the base gun's, out of the box's right flank, its knob a gold jingle bell
-    g.cylz('bolt_wzB__dark', 0.017, -0.06, 0.08, y=BY, x=0.04, sides=10, bev=0.002)
-    g.cyl('bolt_wzB__dark', 0.0125, (0.046, BY, 0.045), (0.092, BY - 0.03, 0.062), sides=10, bev=0.002)
-    BC = Vector((0.101, BY - 0.038, 0.064))
+    g.cylz('bolt_wzB__dark', 0.017, -0.06, 0.08, y=BY, x=0.055, sides=10, bev=0.002)
+    g.cyl('bolt_wzB__dark', 0.0125, (0.061, BY, 0.045), (0.107, BY - 0.03, 0.062), sides=8, bev=0.002)
+    BC = Vector((0.116, BY - 0.038, 0.064))
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=0.0215)
+    bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, radius=0.0215)
     for v in bm.verts: v.co = _bl(BC + _wp(v.co))
     bell = AK._obj(bm, 'bell')
     slit = AK.prism([(BC.z - 0.03, BC.y - 0.03), (BC.z + 0.03, BC.y - 0.03), (BC.z + 0.03, BC.y - 0.0085),
                      (BC.z - 0.03, BC.y - 0.0085)], 0.0068, x=BC.x)
-    holes = [AK.cyl(0.0056, (BC.x, BC.y - 0.03, BC.z + sz * 0.0125), (BC.x, BC.y - 0.0075, BC.z + sz * 0.0125), sides=14) for sz in (-1, 1)]
-    g.put('bolt_wzN__gold', AK.cut(bell, slit, *holes))
-    g.ring('bolt_wzN__gold', 0.0234, 0.018, tuple(BC + Vector((0, 0.004, 0))), tuple(BC + Vector((0, 0.0075, 0))), sides=24, bev=0.0012)
-    # ---- the magazine: a little present of its own (static on the sniper, where the base gun's is), a ribbon cross
-    MZ0, MZ1 = -0.236, -0.104
-    mag = AK.curve_slab(AK.outline(AK.rrect(MZ0, MZ1, -0.156, -0.08, 0.012)), 0.066, 0.006)
+    g.put('bolt_wzN__gold', AK.cut(bell, slit))
+    g.ring('bolt_wzN__gold', 0.0234, 0.018, tuple(BC + Vector((0, 0.004, 0))), tuple(BC + Vector((0, 0.0075, 0))), sides=14, bev=0.001)
+    # ---- the magazine (static on the sniper, where the base gun's is): a paper block under the box
+    mag = AK.curve_slab(AK.outline(AK.rrect(-0.29, -0.2, -0.18, -0.118, 0.012)), 0.064, 0.006, res=1)
     g.put('mag_wzA__paper', mag)
-    MT = tree_of(mag)
-    MZ = (MZ0 + MZ1) / 2
-    rr = ring_rows(MT, (0.0, -0.118), MZ, 0.02, half=0.2, steps=600, valid=lambda row: row[4][0].y < BYB + 0.002)
-    for run in runs(rr)[0]: band(g, 'mag_wzN__ribbon', thin(run, 4.0, 0.03), 0.0046, ends=(3, 3))
-    rows = []
-    for k in range(600):
-        a = 2 * math.pi * k / 600
-        d = Vector((0.0, math.sin(a), math.cos(a)))
-        row = [cast(MT, Vector((u * 0.01, -0.118, MZ)) + d * 0.2, -d) for u in RIB_A]
-        rows.append(row if all(row) and row[4][0].y < BYB + 0.002 else None)
-    for run in runs(rows)[0]: band(g, 'mag_wzN__ribbon', thin(run, 4.0, 0.03), 0.0062, ends=(3, 3))
-    # ---- the trigger guard and trigger (dark)
-    g.put('guard_wzB__dark', AK.curve_sweep(AK.path([(-0.008, -0.09, 'c'), (-0.008, -0.12, 0.016), (0.008, -0.136, 0.03),
-                                                       (0.112, -0.136, 'c')]), 0.016, 0.026, 0.006))
-    trigger(g, 'guard_wzB__dark', 0.055, -0.066, -0.118)
+    # ---- the trigger guard (a thick round loop into the grip) and the trigger (dark)
+    g.put('guard_wzB__dark', AK.curve_sweep(AK.path([(-0.004, -0.124, 'c'), (-0.004, -0.15, 0.018), (0.014, -0.168, 0.032),
+                                                       (0.118, -0.168, 'c')]), 0.02, 0.03, 0.008))
+    trigger(g, 'guard_wzB__dark', 0.058, -0.12, -0.152)
     return g.done()
 
 
@@ -599,7 +549,7 @@ def cane_tube(g, node, pts, r, sl_a, sl_b, turn=0.03, k=2, NP=24, step=0.0022, c
         g._add(node + '__' + (sl_a if w % 2 == 0 else sl_b), bm, smooth=lambda f: True)
 
 
-def swirl_disc(g, node, centre, sx, R, sl_a, sl_b, sl_rim, wedges=8, twist=3.4, rk=0.0, NR=13, NP=64):
+def swirl_disc(g, node, centre, sx, R, sl_a, sl_b, sl_rim, wedges=8, twist=3.4, rk=0.0, NR=8, NP=40):
     """a peppermint swirl set into a flat face at |x| = |centre.x| (side sx): a low domed disc R across, `wedges`
        wedges in two colours (sl_a, sl_b) twisted `twist` radians from the middle to the rim, a shallow groove where
        they meet, a rounded rim round it (sl_rim) running down into the face. Built on a twisted polar grid, so every
@@ -624,7 +574,7 @@ def swirl_disc(g, node, centre, sx, R, sl_a, sl_b, sl_rim, wedges=8, twist=3.4, 
         lattice(g, node + '__' + (sl_a if w % 2 == 0 else sl_b), grid, cap=False, inside=(cx - sx * 0.008, cy, cz))
     # the rim: from the dome's edge up over a rounded lip and down into the face
     prof = [(Ri, H1), (Ri + 0.0006, H1 + 0.0009), (Ri + 0.0016, H1 + 0.0014), (R - 0.0012, H1 + 0.0012),
-            (R - 0.0002, H1 - 0.0004), (R, H1 - 0.0022), (R, -0.0042)]
+            (R - 0.0002, H1 - 0.0004), (R, H1 - 0.0022), (R, -0.0068)]
     grid = []
     for r, n in prof:
         grid.append([P3(r, th_of(min(r, Ri), j), n if r > Ri else top(Ri, j)) for j in range(NP)])
@@ -645,6 +595,7 @@ def pistol_candycane():
     for k, v in CC.items():
         if isinstance(v, tuple): g.slot(k, *v)
         else: g.slot(k, v)
+    g.shell = {'slide_wzA__white', 'grip_wzB__red', 'body_wzB__red'}   # (route S: shells on the big masses only)
     # the base gun: its spots and moving nodes; only the barrel and the hidden magazine body are kept as they are, the
     # rest is rebuilt below on the base's own outlines (round edges instead of chamfers)
     rebase(g, 'pistol', pb_tag, dict(slide=None, sights=None, grooves=None, slideblack=None, hammer=None, bushing=None,
@@ -674,13 +625,16 @@ def pistol_candycane():
     # ---- the trigger guard: a candy cane bent from the dust cover round the trigger into the grip
     gp = [(0.0, -0.01, -0.0995), (0.0, -0.028, -0.1008), (0.0, -0.046, -0.0995), (0.0, -0.058, -0.0935),
           (0.0, -0.066, -0.083), (0.0, -0.0698, -0.068), (0.0, -0.0705, -0.04), (0.0, -0.0705, -0.01), (0.0, -0.0705, 0.014)]
-    cane_tube(g, 'body_wzN', gp, 0.0072, 'red', 'white', turn=0.04, k=2, cap_end=False)
-    # ---- the slide (node "slide"): the base's outline, a candy bar with every edge rounded; the red bushing
-    slide = AK.curve_slab(AK.outline([(-0.248, -0.017, 0.011), (-0.19, -0.017, 0.0095), (-0.19, 0.004, 0.003),
-                                      (0.054, 0.004, 0.0095), (0.054, 0.052, 0.0105), (-0.248, 0.052, 0.013)]), 0.044, 0.0088)
+    CANE_TURN = 0.036                        # (= the slide stripes' spacing, SLOPE * PER / 4: the rounded section's PER is 0.157)
+    cane_tube(g, 'body_wzN', gp, 0.0078, 'red', 'white', turn=CANE_TURN, k=1, NP=16, step=0.003, cap_end=False)
+    g.put('body_wzN__red', AK.soft(AK.tube(0.0108, 0.006, (0.0, -0.0705, 0.0035), (0.0, -0.0705, 0.0125), sides=16), 0.0018, seg=2))
+    # ---- the slide (node "slide"): the base's outline as a stick of hard candy: its section rounded almost round (a
+    # 16 mm round on a 44 mm bar), the ends domed; the red bushing in its nose
+    slide = AK.curve_slab(AK.outline([(-0.248, -0.017, 0.012), (-0.203, -0.017, 0.0115), (-0.178, 0.004, 0.004),
+                                      (0.054, 0.004, 0.0115), (0.054, 0.052, 0.012), (-0.248, 0.052, 0.013)]), 0.042, 0.011, res=2)
     g.put('slide_wzA__white', slide)
     TSL = tree_of(slide)
-    g.put('slide_wzN__red', AK.soft(AK.tube(0.0165, 0.0094, (0, BY, -0.2545), (0, BY, -0.243), sides=24), 0.0016, seg=2))
+    g.put('slide_wzN__red', AK.soft(AK.tube(0.0165, 0.0094, (0, BY, -0.2545), (0, BY, -0.243), sides=24, turn=math.pi / 24), 0.0016, seg=2))
     # (the sights stand on the slide as on the base gun, their feet sunk 6 mm: clear of the stripes' undersides)
     SG.blade(g, 'slide_wzN__dark', -0.226, SY, 0.046, w=0.0055, depth=0.012, glow_piece='slide_wzN__mintglow')
     SG.notch(g, 'slide_wzN__dark', 0.044, SY, 0.046, 0.03, depth=0.008, nw=0.3, nd=0.0036)
@@ -701,11 +655,13 @@ def pistol_candycane():
     def th_of(s_):   # (s from the top centre, + over the left side; wraps round)
         s_ = (s_ + PER / 2) % PER - PER / 2
         return float(np.interp(s_, sarr, tharr))
-    SLOPE, WZ, STH = 0.92, 0.019, 0.0021
+    SLOPE, WZ, STH = 0.92, 0.018, 0.0019
+    SA, SF = [-1.0, -0.8, 0.0, 0.8, 1.0], [None, 0.74, 1.0, 0.74, None]   # (a low, even stripe: no facet flat to the slide)
     D = SLOPE * PER / 4                       # (four stripes to a turn: a stripe meets itself round the nose)
+    print('CANDY stripe spacing %.4f (the canes use %.4f)' % (D, CANE_TURN))
     def valid(S):
-        if S.z > 0.0515 or S.z < -0.2455: return False
-        return S.y > 0.0068 or S.z < -0.1925
+        if S.z > 0.046 or S.z < -0.238: return False
+        return S.y > 0.0062
     for kk in range(-3, 14):
         zk = -0.262 + kk * D
         rows = []
@@ -714,7 +670,7 @@ def pistol_candycane():
             th = th_of(s_)
             zc = zk - SLOPE * s_
             row = []
-            for u in RIB_A:
+            for u in SA:
                 h_ = hit(th, zc + u * WZ / 2)
                 if h_ is None: row = None; break
                 row.append(h_)
@@ -722,18 +678,18 @@ def pistol_candycane():
         for run in runs(rows, closed=False)[0]:
             mid_ = [r_[len(r_) // 2][0] for r_ in run]
             if sum((b_ - a_).length for a_, b_ in zip(mid_, mid_[1:])) < 0.04: continue   # (no stray scraps at the ends)
-            band(g, 'slide_wzN__red', thin(run, 9.0, 0.014), STH, sink=0.0012, ends=(2, 2))
+            band(g, 'slide_wzN__red', thin(run, 7.0, 0.035), STH, sink=0.0012, ends=(2, 2), prof=(SA, SF), end_k=0.8)   # (rows on every bevel facet)
     # ---- the hammer (node "hammer", about its pin (0, 0.0048, 0.0545)): a little striped candy-cane hook curling back,
     # kept under the slide's top line, growing out of the frame's tang
-    hp = [(0.0, -0.008, 0.0612), (0.0, 0.002, 0.0622), (0.0, 0.012, 0.0645), (0.0, 0.02, 0.0668)]
-    hc, hr = (0.0795, 0.024), 0.0115
-    for a in range(168, -46, -6):
+    hp = [(0.0, -0.01, 0.0625), (0.0, 0.0, 0.0632), (0.0, 0.008, 0.0648), (0.0, 0.0135, 0.0668)]
+    hc, hr = (0.0796, 0.0145), 0.0128
+    for a in range(170, -46, -6):
         t = math.radians(a)
         hp.append((0.0, hc[1] + hr * math.sin(t), hc[0] + hr * math.cos(t)))
-    cane_tube(g, 'hammer_wzN', hp, 0.0062, 'red', 'white', turn=0.036, k=2)
+    cane_tube(g, 'hammer_wzN', hp, 0.0074, 'red', 'white', turn=CANE_TURN, k=1, NP=16, step=0.003)
     # ---- the grip panels: a peppermint swirl set into each, in a red rim
     for sx in (-1, 1):
-        swirl_disc(g, 'grip_wzN', (sx * 0.026, -0.0745, 0.0325), sx, 0.0222, 'mint', 'white', 'red', rk=0.6 if sx < 0 else 2.2)
+        swirl_disc(g, 'grip_wzN', (sx * 0.026, -0.0745, 0.0325), sx, 0.0206, 'mint', 'white', 'red', rk=0.6 if sx < 0 else 2.2)
     return g.done()
 
 
@@ -848,6 +804,12 @@ def _albedo(nodes, links, m, g):
         dark = math_('SUBTRACT', 1.0, ramp(dist, 0.003, 0.011))             # 1 on the fold line
         lit = math_('MULTIPLY', ramp(dist, 0.008, 0.014), math_('SUBTRACT', 1.0, ramp(dist, 0.018, 0.034)))
         mult = math_('MULTIPLY', sheen, math_('ADD', math_('SUBTRACT', 1.0, math_('MULTIPLY', dark, 0.17)), math_('MULTIPLY', lit, 0.08)))
+        # the paper's print: scattered tone-on-tone dots (a random scatter, never a grid)
+        dv = nodes.new('ShaderNodeTexVoronoi'); dv.feature = 'F1'
+        dv.inputs['Scale'].default_value = 26.0; dv.inputs['Randomness'].default_value = 1.0
+        links.new(tc.outputs['Object'], dv.inputs['Vector'])
+        dot = math_('SUBTRACT', 1.0, ramp(dv.outputs['Distance'], 0.17, 0.21))
+        mult = math_('MULTIPLY', mult, math_('ADD', 1.0, math_('MULTIPLY', dot, 0.16)))
         c = vmath('SCALE', base, s=mult)
         hl = ramp(ndl, 0.62, 0.98)
         return toward(c, tuple(min(1.0, x * 1.6 + 0.02) for x in col[:3]), math_('MULTIPLY', hl, 0.22))
@@ -868,6 +830,11 @@ def _albedo(nodes, links, m, g):
         return vmath('SCALE', base, s=math_('ADD', 0.97, math_('MULTIPLY', noise(60.0, 2.0, 0.5), 0.06)))
     if kind == 'candy':
         c = vmath('SCALE', base, s=math_('ADD', 0.985, math_('MULTIPLY', noise(220.0, 1.0, 0.4), 0.03)))
+        sv = nodes.new('ShaderNodeTexVoronoi'); sv.feature = 'F1'
+        sv.inputs['Scale'].default_value = 420.0; sv.inputs['Randomness'].default_value = 1.0
+        links.new(tc.outputs['Object'], sv.inputs['Vector'])
+        spark = math_('MULTIPLY', math_('SUBTRACT', 1.0, ramp(sv.outputs['Distance'], 0.05, 0.12)), ramp(noise(90.0, 1.0, 0.5), 0.58, 0.66))
+        c = toward(c, (1.0, 1.0, 1.0), math_('MULTIPLY', spark, 0.45))        # (sugar sparkle)
         hl = ramp(ndl, 0.74, 0.93)
         return toward(c, (1.0, 1.0, 1.0), math_('MULTIPLY', hl, rec.get('hl', 0.5)))
     return base
