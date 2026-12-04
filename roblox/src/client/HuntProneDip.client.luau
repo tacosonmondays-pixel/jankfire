@@ -21,24 +21,31 @@ local MARGIN = DIP.margin or 0.12
 local AHEAD = DIP.ahead or 0.9
 local NEAR = 140 -- (studs: bodies further from the camera aren't read)
 
-type Joint = { m: Motor6D, rot: CFrame }
-type State = { dip: number, neck: Joint?, waist: Joint?, ch: Model }
+-- a joint: the old Motor6D or the newer avatar AnimationConstraint (the avatar's joints are rebuilt as those a moment
+-- after a spawn, and again when its look is applied: CrouchPoses), and its parent part's frame at the joint (a Motor6D's
+-- C0, an AnimationConstraint's Attachment0). Found again every frame: they come and go
+type Joint = { m: any, rot: CFrame }
+type State = { dip: number, dipW: number, ch: Model } -- (dip: the head's, dipW: the chest's)
 local states: { [Player]: State } = {}
 
 local function joint(part: Instance?, name: string): Joint?
-	local m = part and part:FindFirstChild(name)
-	if m and m:IsA("Motor6D") then return { m = m, rot = m.C0.Rotation } end
-	return nil
+	if not part then return nil end
+	local m: Instance? = nil
+	for _, d in part:GetChildren() do
+		if d.Name == name and (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) then
+			m = d
+			if d:IsA("AnimationConstraint") then break end -- (both there for a moment: the new one drives)
+		end
+	end
+	if not m then return nil end
+	if m:IsA("Motor6D") then return { m = m, rot = (m :: any).C0.Rotation } end
+	local a0 = (m :: AnimationConstraint).Attachment0
+	return if a0 then { m = m, rot = a0.CFrame.Rotation } else nil
 end
 local function stateOf(p: Player, ch: Model): State
 	local s = states[p]
 	if s and s.ch == ch then return s end
-	local r15 = ch:FindFirstChild("UpperTorso") ~= nil
-	s = {
-		dip = 0, ch = ch,
-		neck = if r15 then joint(ch:FindFirstChild("Head"), "Neck") else joint(ch:FindFirstChild("Torso"), "Neck"),
-		waist = if r15 then joint(ch:FindFirstChild("UpperTorso"), "Waist") else nil,
-	}
+	s = { dip = 0, dipW = 0, ch = ch }
 	states[p] = s
 	return s
 end
@@ -79,7 +86,7 @@ RunService.Stepped:Connect(function(_, dt: number)
 		if not (ch and root and head) then states[p] = nil; continue end
 		local s = stateOf(p, ch)
 		local lying = p:GetAttribute("HuntLie") == true and (root.Position - camAt).Magnitude < NEAR
-		local want = 0
+		local want, wantW = 0, 0
 		if lying then
 			-- the floor under the chest, then the lowest collidable underside over the body from the chest to a little
 			-- past the head (the body lies along its root's look)
@@ -96,19 +103,24 @@ RunService.Stepped:Connect(function(_, dt: number)
 				if hit then clear = math.min(clear, hit.Position.Y) end
 			end
 			if clear < math.huge then
-				-- the head's top as it was last drawn (the bend from last frame in it): too high = more dip, well under = less
-				local top = math.max(topOf(head), topOf(ch:FindFirstChild("UpperTorso") :: BasePart?))
+				-- each top as it was last drawn (last frame's bend in it): too high = more dip, well under = less. The head
+				-- drives the neck and the chest the waist, so a chest near the underside doesn't push the face into the floor
+				local top, chest = topOf(head), topOf(ch:FindFirstChild("UpperTorso") :: BasePart?)
 				if top > clear - MARGIN then want = 1 elseif top < clear - MARGIN - 0.25 then want = -1 end
+				if chest > clear - MARGIN then wantW = 1 elseif chest < clear - MARGIN - 0.25 then wantW = -1 end
 			else
-				want = -1
+				want, wantW = -1, -1
 			end
 		end
-		if not lying then s.dip = 0; continue end
+		if not lying then s.dip, s.dipW = 0, 0; continue end
 		s.dip = math.clamp(s.dip + want * RATE * dt, 0, 1)
+		s.dipW = math.clamp(s.dipW + wantW * RATE * dt, 0, 1)
+		local r15 = ch:FindFirstChild("UpperTorso") ~= nil
+		if r15 and s.dipW > 0 then
+			bend(joint(ch:FindFirstChild("UpperTorso"), "Waist"), WAIST * s.dipW * s.dipW * (3 - 2 * s.dipW))
+		end
 		if s.dip > 0 then
-			local e = s.dip * s.dip * (3 - 2 * s.dip)
-			bend(s.waist, WAIST * e)
-			bend(s.neck, NECK * e)
+			bend(joint(if r15 then head else ch:FindFirstChild("Torso"), "Neck"), NECK * s.dip * s.dip * (3 - 2 * s.dip))
 		end
 	end
 end)
