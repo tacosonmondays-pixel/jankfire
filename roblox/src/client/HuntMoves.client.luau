@@ -344,6 +344,7 @@ local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 local wasAir, lastBounce, airMinVy = false, 0, 0
 local rootLoose: BasePart? = nil -- (the root part lying with its collision off)
+local crawlUp = 0 -- (the crawl's lift now, eased: MV.lie.crawlLift)
 RunService.Heartbeat:Connect(function()
 	local ch, hum, root = body()
 	-- the sink eases (Move.client lowers HipHeight by Body.sink)
@@ -395,6 +396,17 @@ RunService.Heartbeat:Connect(function()
 			if cr and cr.IsPlaying then cr:Stop(0.25) end
 			if pr and not pr.IsPlaying then pr.Looped = true; pr:Play(0.25) end
 		end
+	end
+	-- (4 Dec) crawling, an R15 body rides MV.lie.crawlLift higher (its hips come off Body.sink), so no hand, knee or foot
+	-- of the crawl cycle reaches into the floor; lying still it settles back down
+	do
+		local up = 0
+		if lying and hum.RigType == Enum.HumanoidRigType.R15 then
+			local v = root.AssemblyLinearVelocity
+			if Vector3.new(v.X, 0, v.Z).Magnitude > 0.6 then up = MV.lie.crawlLift or 0.1 end
+		end
+		crawlUp += (up - crawlUp) * 0.12
+		if crawlUp > 1e-3 then Body.sink = math.max(0, Body.sink - crawlUp) else crawlUp = 0 end
 	end
 	if ragOn then
 		if hum:GetState() ~= Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.Physics) end

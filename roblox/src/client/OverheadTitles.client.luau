@@ -160,6 +160,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local show = on and head ~= nil and g.label.Text ~= "" and zone ~= "match"
 			and me:GetAttribute("Finishing") == nil -- (a finisher or a code's cutscene on your screen: no titles over heads)
 			and not (p ~= me and p:GetAttribute("DevInvisible") == true) -- (the owner gone invisible: OwnerDev.server)
+			and p:GetAttribute("Hunt") ~= "round" -- (4 Dec, main for the owner: in a HOUSE HUNT round a title over a hidden body gave it away; the lobby has them)
 		local d = if head then (head.Position - camPos).Magnitude else math.huge
 		if show and p == me and d < 4 then show = false end -- (your own: not from your own eyes)
 		if show and d > FAR then show = false end

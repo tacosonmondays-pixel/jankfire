@@ -80,7 +80,10 @@ H.MOVES = {
 	-- (client/HuntProneDip): neck, waist = degrees at full, rate per s, margin = studs kept under the underside, ahead =
 	-- studs past the head the read reaches
 	lie = { sink = 1.7, speed = 0.05, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 0.8, lift = 0.15, headroom = 4.2, grip = 0.25,
-		dip = { neck = 55, waist = 18, rate = 4, margin = 0.12, ahead = 0.9 } },
+		dip = { neck = 55, waist = 18, rate = 4, margin = 0.12, ahead = 0.9 },
+		-- (4 Dec, main for the owner: a hand, knee or foot dipped 0.26 into the floor in the crawl cycle) crawling, an R15
+		-- body rides this much higher, eased (the belly stays under 0.45)
+		crawlLift = 0.1 },
 	-- the server's slack on reach (a moving body, lag)
 	slack = 2.5,
 	-- a knock on the ball (the driveway's basketball): x this
@@ -383,8 +386,10 @@ H.INTRO = {
 		-- 74 deg up and square to the hips; the old snap, a boxing head hit, peaked twisted 133 deg off them)
 		-- (snapTop: the same face-up with the arms left unkeyed: v13's raised fist covered her face from above; the
 		-- full one stays for outside, where her hands come down slowly)
-		R15 = { crazy = 136466865725956, nod = 130020646585198, shake = 116523207869437, snap = 99336910488698, look = 108845709130342, snapTop = 123559013651150 },
-		R6 = { crazy = 86292029421586, nod = 78893331405051, shake = 137563690783496, snap = 110975607602455, look = 95541089023402, snapTop = 131306120175253 },
+		-- (4 Dec, main for the owner after the two takes: look = the owner's 3 Dec 05 looking down, was the vault's head
+		-- nod 108845709130342 / R6 95541089023402; build and behind stay these, they keep the face close-ups framed)
+		R15 = { crazy = 136466865725956, nod = 130020646585198, shake = 116523207869437, snap = 99336910488698, look = 131066262693752, snapTop = 123559013651150 },
+		R6 = { crazy = 86292029421586, nod = 78893331405051, shake = 137563690783496, snap = 110975607602455, look = 100199707587703, snapTop = 131306120175253 },
 		-- (3 Dec: the owner's Mixamo batch 01-05b, uploaded whole, NOT yet in the film: windows picked at the film check)
 		next = { R15 = { agitated = 91483312064385, twitch = 119561163849773, scream = 125940993156967, lookUp = 100688453948589, lookDown = 131066262693752, lookAround = 138719450088564 },
 			R6 = { agitated = 77768541498526, twitch = 136807162244015, scream = 133515921938723, lookUp = 117955364402044, lookDown = 100199707587703, lookAround = 105715442709535 } },
@@ -428,7 +433,9 @@ H.INTRO = {
 	calm = { idle = 0.3, look = 1.35 },
 	-- the look round's clip (upper body, R15 and R6: the vault's Mixamo Frisk Look Around, mixamo_r15.py --upper); the
 	-- relaxed stand his hands come down into is ANIMS idle
-	lookAround = { R15 = 104585605452755, R6 = 116576022390941 }, -- (07_frisk_look_around frames 21-131: right, then left)
+	-- (4 Dec, main for the owner: the owner's 3 Dec 05b looking around; was 07_frisk_look_around frames 21-131,
+	-- R15 104585605452755 / R6 116576022390941)
+	lookAround = { R15 = 138719450088564, R6 = 105715442709535 },
 	-- (main, 27 Nov: a dressed-up avatar's close-ups were a white jumble of frills) whatever he wears between the lens
 	-- and the face (or hands) fades to `fade`, and anything within `near` studs of the lens
 	lens = { fade = 0.92, near = 0.35 }, -- (owner on v11: "her hair is like invisible or clear?": only what the lens is inside fades)

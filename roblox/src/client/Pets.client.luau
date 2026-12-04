@@ -92,6 +92,7 @@ local function drop(owner: Instance)
 end
 local function want(owner: Instance): string?
 	if owner ~= Players.LocalPlayer and owner:GetAttribute("DevInvisible") == true then return nil end -- (the owner gone invisible: OwnerDev.server)
+	if owner:GetAttribute("Hunt") == "round" then return nil end -- (4 Dec, main for the owner: a pet by a hidden survivor gave them away; back in the lobby)
 	local id = owner:GetAttribute("Pet")
 	return if type(id) == "string" and Flair.pet(id) then id else nil
 end
@@ -176,6 +177,7 @@ end
 local function watchOwner(owner: Instance)
 	owner:GetAttributeChangedSignal("Pet"):Connect(function() sync(owner) end)
 	owner:GetAttributeChangedSignal("DevInvisible"):Connect(function() sync(owner) end)
+	owner:GetAttributeChangedSignal("Hunt"):Connect(function() sync(owner) end)
 	sync(owner)
 end
 for _, p in Players:GetPlayers() do watchOwner(p) end
