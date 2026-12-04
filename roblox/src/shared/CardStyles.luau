@@ -123,6 +123,9 @@ local TITLES = {
 	{ "zm_x20", "EXTRACTED", "secret" }, { "zm_x35", "EVAC VETERAN", "secret" }, { "zm_x50", "EVAC ELITE", "secret" },
 	{ "zm_x65", "LAST CHOPPER OUT", "secret" }, { "zm_r30", "SURVIVOR", "secret" }, { "zm_r50", "UNDYING", "secret" },
 	{ "zm_r100", "JANKFIELD LEGEND", "secret" },
+	-- (4 Dec 2026, the owner's: a match won on the katana and the Chicken Rocket alone, with the rope on 5+ times:
+	-- WingsTitle.server)
+	{ "wings", "WINGS OF FREEDOM", "secret" },
 }
 
 C.ORDER = { border = {}, banner = {}, title = {} } :: { [string]: { string } }

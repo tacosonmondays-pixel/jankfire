@@ -1083,6 +1083,19 @@ The owner asked for a gun shop behind the range ("with an npc me"), for every pl
     - `forSale` leaves it out; `Shop.secret` keeps it out of singles and the day's six; LootTable rolls only the rarities it knows.
     - `Shop.offer("egg:<kind>:<id>")` is a pass, so the loot server's "buy" refuses it.
     - The card's picker shows a secret title only once it is yours.
+  - **WINGS OF FREEDOM** (4 Dec 2026, the owner: "If you win a match only using a katana and maybe chicken launcher,
+    you get an AoT reference title, because ODM gear plus the explosive rockets"): a secret title (`wings`),
+    `server/WingsTitle.server.luau`. It's a nod through a generic phrase only: never the show's name, its people or its
+    emblem.
+    - **Earned by** winning a match (any standard mode, ranked too; not a private party match) where every bit of
+      damage you did to others and every kill came from the katana (its slash wave and parry return too), the Chicken
+      Rocket, or the grapple itself (its kick and yank: the gear). You need at least one kill, and your rope must have
+      gone on at least 5 times. Anything else that hurts someone (another gun, a grenade, an item) spoils that match.
+    - **The count is the server's:** `Fight.onHurt` and `onKill` by weapon, plus the rope beams `Rope_<UserId>` that
+      Main.server makes. The title goes to the winning team at `Matches.onEnd`, through
+      `Loot.grant("egg:title:wings")` with one receipt each. A big line WINGS OF FREEDOM plays, then the small
+      "NEW TITLE · WINGS OF FREEDOM".
+    - **Test hook:** `ServerStorage.WingsTest` "state" / "hit" / "kill" (Studio only).
   - **Play tests** (solo, v809 and v819):
     - "buy" of `title:og` gave "that isn't for sale"; of `egg:title:og`, "comes with VIP".
     - Stepping up to the plinth gave OG in 0.2 s. The line showed. The slice played (TimePosition 1.51 at 0.3 s, Interface group) and was gone after 2.2 s.
