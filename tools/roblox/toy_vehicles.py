@@ -38,7 +38,30 @@ WAGON_COLS = dict(bed='7e5234', board='c99358', cap='5e3b27', iron='4a4642', whe
 # (28 Nov 2026, critics against Rivals: "one bold accent, such as red hubs and spokes": the wheels are it; round 2: "split the
 # wood into a clean two-tone: lighter plank faces, darker top rim and rails")
 
-def wagon(model, M, L, W, H, cols=None, broken=False):
+def _wagon_onebox(model, c, Mb, bx, bed0, bed1, top, L):
+    """(3 Dec 2026, Desert's critic r2: "the top rails flat slabs laid on with uneven overhangs, a separate short end rail;
+    grey-green corner posts") the wagon's box as ONE body: floor, sides and ends one carved box with its plank grooves
+    let in all round, one rim of even overhang round its top, two thin iron straps on each side in the wood's dark"""
+    import fusekit as FK
+    def fbx(x0, y0, z0, x1, y1, z1):
+        return FK.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1))
+    hz, t_ = L / 2 - 0.3, 0.32
+    grooves = []
+    for y in (bed1 + (top - bed1) * 0.36, bed1 + (top - bed1) * 0.68):
+        for sx in (-1, 1):
+            grooves.append(fbx(sx * (bx + 1.0), y - 0.05, -hz + 0.45, sx * (bx - 0.05), y + 0.05, hz - 0.45))
+        for sz in (-1, 1):
+            grooves.append(fbx(-bx + 0.45, y - 0.05, sz * (hz + 1.0), bx - 0.45, y + 0.05, sz * (hz - 0.05)))
+    bm = FK.fuse('plastic', c['board'], [fbx(-bx, bed0, -hz, bx, top, hz)], cuts=[fbx(-bx + t_, bed1, -hz + t_, bx - t_, top + 1.0, hz - t_)], bevel=0.14, segs=2, emit=False)
+    bm = FK.fuse('plastic', c['board'], [FK.bm_solid(bm)], cuts=grooves, bevel=0.02, segs=1, angle=60, clamp=True, emit=False)
+    K.put(model, 'plastic', c['board'], bm, Mb)
+    K.B(model, c['bed'], -bx + t_ + 0.03, bed1 - 0.05, -hz + t_ + 0.03, bx - t_ - 0.03, bed1 + 0.07, hz - t_ - 0.03, bev=0.03, segs=1, M=Mb)
+    K.put(model, 'plastic', c['cap'], FK.fuse('plastic', c['cap'], [_rring_y(bx, hz, 0.16, 0.09, t_ - 0.07, top - 0.03, top + 0.22)], bevel=0.05, segs=1, emit=False), Mb)
+    for sx in (-1, 1):
+        for z in (-L / 4, L / 4):
+            K.B(model, c['iron'], sx * bx - 0.05, bed0 + 0.12, z - 0.17, sx * (bx + 0.06), top - 0.06, z + 0.17, bev=0.03, segs=1, M=Mb)
+
+def wagon(model, M, L, W, H, cols=None, broken=False, onebox=False):
     c = dict(WAGON_COLS, **(cols or {}))
     def _KB(*a, **k): k.setdefault('segs', 1); k.setdefault('flat', True); return K.B(*a, **k)
     hw = W / 2
@@ -60,20 +83,23 @@ def wagon(model, M, L, W, H, cols=None, broken=False):
             if found: break
         Mb = M @ best
     bx = hw * 0.66                                              # the bed's half width (the wheels outboard of it)
-    # the bed and its side and end boards, chamfered, with plank grooves and iron straps
-    _KB(model, c['bed'], -bx, bed0, -L / 2 + 0.3, bx, bed1, L / 2 - 0.3, bev=0.18, M=Mb)
-    for sx in (-1, 1):
-        _KB(model, c['board'], sx * bx - (0.32 if sx > 0 else 0), bed1, -L / 2 + 0.3, sx * bx + (0 if sx > 0 else 0.32), top, L / 2 - 0.3, bev=0.14, M=Mb)
-        for y in (bed1 + (top - bed1) * 0.36, bed1 + (top - bed1) * 0.68):      # plank grooves on the board's outer face
-            gx0, gx1 = (bx - 0.01, bx + 0.04) if sx > 0 else (-bx - 0.04, -bx + 0.01)
-            _KB(model, c['groove'], gx0, y - 0.05, -L / 2 + 0.45, gx1, y + 0.05, L / 2 - 0.45, bev=0.0, M=Mb)
-        for z in (-L / 2 + 0.9, 0.0, L / 2 - 0.9):              # iron straps over the boards
-            _KB(model, c['iron'], sx * bx - (0.05 if sx > 0 else 0.33), bed0 + 0.1, z - 0.22, sx * bx + (0.33 if sx > 0 else 0.05), top + 0.06, z + 0.22, bev=0.06, M=Mb)
-    for sz in (-1, 1):
-        _KB(model, c['board'], -bx, bed1, sz * (L / 2 - 0.3) - (0.32 if sz > 0 else 0), bx, top - 0.35, sz * (L / 2 - 0.3) + (0 if sz > 0 else 0.32), bev=0.14, M=Mb)
-        _KB(model, c['cap'], -bx + 0.3, top - 0.4, sz * (L / 2 - 0.3) - (0.38 if sz > 0 else -0.06), bx - 0.3, top - 0.18, sz * (L / 2 - 0.3) + (0.06 if sz > 0 else 0.38), bev=0.07, M=Mb)
-    for sx in (-1, 1):                                          # the dark rim cap along each side board's top
-        _KB(model, c['cap'], sx * bx - (0.4 if sx > 0 else 0.36), top, -L / 2 + 0.24, sx * bx + (0.36 if sx > 0 else 0.4), top + 0.24, L / 2 - 0.24, bev=0.08, M=Mb)
+    if onebox:
+        _wagon_onebox(model, c, Mb, bx, bed0, bed1, top, L)
+    else:
+        # the bed and its side and end boards, chamfered, with plank grooves and iron straps
+        _KB(model, c['bed'], -bx, bed0, -L / 2 + 0.3, bx, bed1, L / 2 - 0.3, bev=0.18, M=Mb)
+        for sx in (-1, 1):
+            _KB(model, c['board'], sx * bx - (0.32 if sx > 0 else 0), bed1, -L / 2 + 0.3, sx * bx + (0 if sx > 0 else 0.32), top, L / 2 - 0.3, bev=0.14, M=Mb)
+            for y in (bed1 + (top - bed1) * 0.36, bed1 + (top - bed1) * 0.68):      # plank grooves on the board's outer face
+                gx0, gx1 = (bx - 0.01, bx + 0.04) if sx > 0 else (-bx - 0.04, -bx + 0.01)
+                _KB(model, c['groove'], gx0, y - 0.05, -L / 2 + 0.45, gx1, y + 0.05, L / 2 - 0.45, bev=0.0, M=Mb)
+            for z in (-L / 2 + 0.9, 0.0, L / 2 - 0.9):              # iron straps over the boards
+                _KB(model, c['iron'], sx * bx - (0.05 if sx > 0 else 0.33), bed0 + 0.1, z - 0.22, sx * bx + (0.33 if sx > 0 else 0.05), top + 0.06, z + 0.22, bev=0.06, M=Mb)
+        for sz in (-1, 1):
+            _KB(model, c['board'], -bx, bed1, sz * (L / 2 - 0.3) - (0.32 if sz > 0 else 0), bx, top - 0.35, sz * (L / 2 - 0.3) + (0 if sz > 0 else 0.32), bev=0.14, M=Mb)
+            _KB(model, c['cap'], -bx + 0.3, top - 0.4, sz * (L / 2 - 0.3) - (0.38 if sz > 0 else -0.06), bx - 0.3, top - 0.18, sz * (L / 2 - 0.3) + (0.06 if sz > 0 else 0.38), bev=0.07, M=Mb)
+        for sx in (-1, 1):                                          # the dark rim cap along each side board's top
+            _KB(model, c['cap'], sx * bx - (0.4 if sx > 0 else 0.36), top, -L / 2 + 0.24, sx * bx + (0.36 if sx > 0 else 0.4), top + 0.24, L / 2 - 0.24, bev=0.08, M=Mb)
     # the axles and the wheels outboard of the bed
     for (z, r) in ((zr, R_), (zf, Rf)):
         _KB(model, c['iron'], -hw + 0.4, r - 0.18, z - 0.2, hw - 0.4, r + 0.18, z + 0.2, bev=0.08, M=Mb)
@@ -104,28 +130,74 @@ def lifeboat(model, M, L, W, H, cols=None):
     def taper(z, y):
         u = abs(z) / hl
         return max(0.18, 1.0 - 0.85 * max(0.0, (u - 0.45) / 0.55) ** 2) * (0.72 + 0.28 * min(1.0, y / hy))
-    extrude_zy(model, c['hull'], hull, -hw, hw, M, bev=0.35, taper=taper)
-    # the white band under the sheer and the dark rubbing strake on it
-    band = [(-hl + 0.2, hy - 0.55), (hl - 0.2, hy - 0.55), (hl - 0.1, hy - 0.05), (-hl + 0.1, hy - 0.05)]
-    extrude_zy(model, c['band'], band, -hw * 1.01, hw * 1.01, M, bev=0.12, taper=lambda z, y: taper(z, y) * 1.01)
-    extrude_zy(model, c['rub'], [(-hl + 0.15, hy - 0.05), (hl - 0.15, hy - 0.05), (hl - 0.1, hy + 0.22), (-hl + 0.1, hy + 0.22)], -hw * 1.03, hw * 1.03, M, bev=0.08,
-               taper=lambda z, y: taper(z, hy) * 1.03)
+    # (3 Dec 2026, Platform's critic r3: "hard facets on the canopy ends, streaky triangles down the hull side": the
+    # tapered extrusion bent its big side caps) the hull and the canopy LOFTED through rounded sections, smooth-shaded
+    def ykeel(z): return hy * (1 - max(0.0, math.sin(math.pi * (z + hl) / (2 * hl))) ** 0.45)
+    rings = []
+    for k in range(25):
+        z = -hl * 0.985 + 2 * hl * 0.985 * k / 24
+        yk = min(hy - 0.05, ykeel(z))
+        ring_ = []
+        for j in range(13):
+            ph = math.radians(-90 + 180 * j / 12)
+            y = yk + (hy - yk) * (1 - math.cos(ph)) ** 0.75
+            ring_.append((hw * taper(z, y) * math.sin(ph), y, z))
+        rings.append(ring_)
+    _loft_smooth(model, c['hull'], rings, M)
+    # the dark rubbing strake round the sheer (Platform's critic r4: "the gunwale band sticks out past the hull at bow and
+    # stern as a flat tab, a white strip floats under it"): ONE band that follows the hull's own outline at the sheer
+    zs_ = [-hl * 0.985 + 2 * hl * 0.985 * k / 24 for k in range(25)]
+    sheer = [(hw * taper(z, hy), z) for z in zs_] + [(-hw * taper(z, hy), z) for z in reversed(zs_)]
+    _plan_band(model, c['rub'], sheer, 0.14, 0.3, hy - 0.12, hy + 0.2, M)
     # the canopy: one rounded, chamfered cap over the hull, a raised steering hump, a row of dark windows each side
     cw = hw * 0.86
     can = [(-hl * 0.86, hy + 0.2), (hl * 0.86, hy + 0.2)] + [(hl * (0.7 + 0.16 * math.cos(math.pi / 2 * k / 5)), hy + 0.2 + (H * 0.86 - hy - 0.2) * math.sin(math.pi / 2 * k / 5)) for k in range(1, 6)] + \
           [(-hl * (0.7 + 0.16 * math.cos(math.pi / 2 * k / 5)), hy + 0.2 + (H * 0.86 - hy - 0.2) * math.sin(math.pi / 2 * k / 5)) for k in range(5, 0, -1)]
     def ctaper(z, y): return taper(z, hy) * (1.0 - 0.32 * max(0.0, (y - hy) / (H * 0.36)))
-    extrude_zy(model, c['canopy'], can, -cw, cw, M, bev=0.75, taper=ctaper)
-    hump = [(-hl * 0.18, H * 0.84), (hl * 0.18, H * 0.84), (hl * 0.12, H), (-hl * 0.12, H)]
-    extrude_zy(model, c['canopy'], hump, -cw * 0.45, cw * 0.45, M, bev=0.25)
+    hc = H * 0.86 - hy - 0.2
+    crings = []
+    for k in range(21):
+        z = -hl * 0.86 + 2 * hl * 0.86 * k / 20
+        e = max(0.08, 1 - (abs(z) / (hl * 0.865)) ** 6) ** 0.35
+        ring_ = []
+        for j in range(11):
+            ph = math.pi * j / 10
+            y = hy + 0.2 + hc * e * max(0.0, math.sin(ph)) ** 0.6
+            ring_.append((cw * ctaper(z, y) * e * math.cos(ph), y, z))
+        crings.append(ring_)
+    _loft_smooth(model, c['canopy'], crings, M)
+    # (Platform's critic r4: "the roof hatch a hard chamfered box on the smooth canopy") a rounded steering hump, lofted
+    hz_, hb_, ht_ = hl * 0.2, H * 0.8, H * 1.0
+    hrings = []
+    for k in range(13):
+        z = -hz_ + 2 * hz_ * k / 12
+        e = max(0.08, 1 - (abs(z) / (hz_ * 1.005)) ** 4) ** 0.35
+        hrings.append([(cw * 0.42 * e * math.cos(math.pi * j / 10), hb_ + (ht_ - hb_) * e * max(0.0, math.sin(math.pi * j / 10)) ** 0.5, z) for j in range(11)])
+    _loft_smooth(model, c['canopy'], hrings, M)
+    # the canopy's own surface: fn(z, ph) -> its point and outward normal, so the windows and hatches lie ON it
+    def can_at(z, ph):
+        e = max(0.08, 1 - (abs(z) / (hl * 0.865)) ** 6) ** 0.35
+        def P_(z_, ph_):
+            y = hy + 0.2 + hc * e * max(0.0, math.sin(ph_)) ** 0.6
+            return Vector((cw * ctaper(z_, y) * e * math.cos(ph_), y, z_))
+        p = P_(z, ph)
+        du = P_(z + 0.05, ph) - P_(z - 0.05, ph); dv = P_(z, ph + 0.02) - P_(z, ph - 0.02)
+        nrm = du.cross(dv).normalized()
+        if nrm.dot(Vector((p.x, p.y - (hy + 0.2), 0.0))) < 0: nrm = -nrm
+        return p, nrm
+    def ph_at(y, z, sx):                                         # the angle round the canopy at height y (this side)
+        e = max(0.08, 1 - (abs(z) / (hl * 0.865)) ** 6) ** 0.35
+        s_ = min(1.0, max(0.0, (y - hy - 0.2) / (hc * e))) ** (1 / 0.6)
+        a_ = math.asin(s_)
+        return a_ if sx > 0 else math.pi - a_
     for sx in (-1, 1):
         for k in range(5):
             z = -hl * 0.55 + k * hl * 0.275
-            xo = sx * cw * ctaper(z, H * 0.7) * 0.98
-            side_plate(model, c['glass'], [(z - 0.45, H * 0.66), (z + 0.45, H * 0.66), (z + 0.4, H * 0.76), (z - 0.4, H * 0.76)], xo, 0.08, M, bev=0.03)
-        # the boarding hatch (the accent's frame), each side
-        xo = sx * cw * ctaper(0, hy + 0.6) * 0.99
-        side_plate(model, c['rub'], [(-0.95, hy + 0.3), (0.95, hy + 0.3), (0.85, H * 0.6), (-0.85, H * 0.6)], xo, 0.1, M, bev=0.05)
+            pa, pb = ph_at(H * 0.66, z, sx), ph_at(H * 0.76, z, sx)
+            _surf_patch(model, c['glass'], can_at, z - 0.42, z + 0.42, min(pa, pb), max(pa, pb), 0.05, 0.08, M, nu=4, nv=3)
+        # the boarding hatch (the dark frame), each side: on the canopy too
+        pa, pb = ph_at(hy + 0.35, 0.0, sx), ph_at(H * 0.6, 0.0, sx)
+        _surf_patch(model, c['rub'], can_at, -0.9, 0.9, min(pa, pb), max(pa, pb), 0.06, 0.08, M, nu=5, nv=4)
     for z in (-hl * 0.62, hl * 0.62):                            # the hoist hooks
         K.B(model, c['rub'], -0.25, H * 0.84, z - 0.25, 0.25, H + 0.35, z + 0.25, bev=0.1, M=M)
         _ring_x(model, c['rub'], 0.32, 0.09, M @ Tr(0, H + 0.55, z) @ Rx(D(90)))
@@ -145,6 +217,77 @@ def _dense(poly, step, closed=True):
         out += [(z0 + (z1 - z0) * j / k, y0 + (y1 - y0) * j / k) for j in range(k)]
     if not closed: out.append(poly[-1])
     return out
+
+def _loft_smooth(model, col, rings, M, deg=55.0, kind='plastic'):
+    """a solid through cross-sections (as _loft), smooth-shaded: only edges sharper than deg stay hard"""
+    bm = bmesh.new()
+    vs = [[bm.verts.new(p) for p in r] for r in rings]
+    n = len(rings[0])
+    for i in range(len(vs) - 1):
+        A_, B_ = vs[i], vs[i + 1]
+        for j in range(n):
+            bm.faces.new((A_[j], A_[(j + 1) % n], B_[(j + 1) % n], B_[j]))
+    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    for e in bm.edges:
+        e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(deg))
+    K.put(model, kind, col, bm, M)
+
+def _plan_band(model, col, loop, out, inn, y0, y1, M, kind='plastic'):
+    """a band round a closed plan outline loop [(x, z), ...] (counter-clockwise or not): from inn inside it to out
+    outside, y0..y1; hard edges stay crisp, the run round the curve smooth"""
+    n = len(loop)
+    area = sum(loop[i][0] * loop[(i + 1) % n][1] - loop[(i + 1) % n][0] * loop[i][1] for i in range(n))
+    sg = 1.0 if area > 0 else -1.0
+    def off(d):
+        res = []
+        for i in range(n):
+            (ax, az), (bx, bz), (cx_, cz_) = loop[i - 1], loop[i], loop[(i + 1) % n]
+            n1 = Vector((az - bz, bx - ax)); n2 = Vector((bz - cz_, cx_ - bx))
+            n1 = n1.normalized() if n1.length > 1e-9 else n2.normalized(); n2 = n2.normalized() if n2.length > 1e-9 else n1
+            nv = (n1 + n2); nv = nv.normalized() if nv.length > 1e-9 else n1
+            k_ = 1.0 / max(0.5, nv.dot(n1))
+            res.append((bx - sg * nv.x * d * k_, bz - sg * nv.y * d * k_))
+        return res
+    po, pi = off(out), off(-inn)
+    bm = bmesh.new()
+    o0 = [bm.verts.new((x, y0, z)) for (x, z) in po]; o1 = [bm.verts.new((x, y1, z)) for (x, z) in po]
+    i0 = [bm.verts.new((x, y0, z)) for (x, z) in pi]; i1 = [bm.verts.new((x, y1, z)) for (x, z) in pi]
+    for k in range(n):
+        j = (k + 1) % n
+        bm.faces.new((o0[k], o0[j], o1[j], o1[k])); bm.faces.new((i0[j], i0[k], i1[k], i1[j]))
+        bm.faces.new((o1[k], o1[j], i1[j], i1[k])); bm.faces.new((o0[j], o0[k], i0[k], i0[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for e in bm.edges:
+        e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(50))
+    K.put(model, kind, col, bm, M)
+
+def _surf_patch(model, col, fn, u0, u1, v0, v1, out, inn, M, nu=5, nv=4, kind='plastic'):
+    """a thin plate lying ON a curved surface: fn(u, v) -> (point, outward normal); out above it, inn under it.
+    (Platform's critic r4: "flat window plates stand off the curved canopy like fins")"""
+    bm = bmesh.new()
+    top, bot = [], []
+    for i in range(nu + 1):
+        rt, rb = [], []
+        for j in range(nv + 1):
+            p, nrm = fn(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv)
+            rt.append(bm.verts.new(p + nrm * out)); rb.append(bm.verts.new(p - nrm * inn))
+        top.append(rt); bot.append(rb)
+    for i in range(nu):
+        for j in range(nv):
+            bm.faces.new((top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]))
+            bm.faces.new((bot[i][j + 1], bot[i + 1][j + 1], bot[i + 1][j], bot[i][j]))
+    for i in range(nu):
+        bm.faces.new((bot[i][0], bot[i + 1][0], top[i + 1][0], top[i][0]))
+        bm.faces.new((top[i][nv], top[i + 1][nv], bot[i + 1][nv], bot[i][nv]))
+    for j in range(nv):
+        bm.faces.new((top[0][j], top[0][j + 1], bot[0][j + 1], bot[0][j]))
+        bm.faces.new((bot[nu][j], bot[nu][j + 1], top[nu][j + 1], top[nu][j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for e in bm.edges:
+        e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(50))
+    K.put(model, kind, col, bm, M)
 
 def _loft(model, col, rings, M, bev=0.08, kind='plastic'):
     """a solid through cross-sections: rings = [[(x, y, z), ...] per station], each the same count, quads between

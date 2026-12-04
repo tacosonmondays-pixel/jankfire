@@ -840,14 +840,20 @@ def compressor_house_dress():
     the roller door's drum box and guides over its opening, an exhaust stack on its roof"""
     m = 'pf_process'
     zf = -15.0 * S
-    lv = []
+    # (critic r4: "a blank glossy panel, sawtooth notches down the frame's edge": the slats' fronts lay level with the
+    # wall's face and were pushed behind it) each grille ONE flat-shaded piece standing 0.5 proud of the wall's north face: a frame
+    # with its opening sunk, six slats tilted like rain louvres across it, a dark back in the opening
     for (a0, a1) in ((-1.0, 0.2), (9.5, 10.7), (12.5, 13.7)):
         x0, x1 = a0 * S, a1 * S
-        lv += [fb(x0 - 0.3, 6.3, zf - 0.05, x1 + 0.3, 6.65, zf + 0.35), fb(x0 - 0.3, 11.35, zf - 0.05, x1 + 0.3, 11.7, zf + 0.35),
-               fb(x0 - 0.3, 6.3, zf - 0.05, x0 + 0.05, 11.7, zf + 0.35), fb(x1 - 0.05, 6.3, zf - 0.05, x1 + 0.3, 11.7, zf + 0.35)]
-        for k in range(5):
-            yy = 6.85 + k * 0.92
-            lv.append(fb(x0, yy, zf, x1, yy + 0.18, zf + 0.42, M=None))
-    fz(m, BLUE2, lv, bevel=0.04, segs=1)
+        frame = FK.fuse('plastic', BLUE2, [fb(x0 - 0.3, 6.3, zf - 0.1, x1 + 0.3, 11.7, zf + 0.5)], cuts=[fb(x0, 6.62, zf + 0.2, x1, 11.38, zf + 1.0)],
+                        bevel=0.05, segs=1, emit=False)
+        sl = [FK.bm_solid(frame)]
+        for k in range(6):
+            yy = 7.05 + k * 0.78
+            sl.append(fb(x0 - 0.12, -0.05, -0.22, x1 + 0.12, 0.05, 0.22, M=Tr(0, yy, zf + 0.28) @ Rx(math.radians(38))))
+        bm = FK.fuse('plastic', BLUE2, sl, bevel=0.02, segs=1, emit=False)
+        for e in bm.edges: e.smooth = False
+        K.put(m, 'plastic', BLUE2, bm)
+        fall(m, '262c31', [fb(x0 + 0.02, 6.66, zf + 0.21, x1 - 0.02, 11.34, zf + 0.25)])   # (critic r5: the wall's trim rib, 0.14 proud, showed through: the back stands in front of it)
     fz(m, STEEL2, [fb(11.4, 9.5, zf - 0.1, 24.6, 11.3, zf + 1.1), fb(11.55, 0.0, zf - 0.04, 12.15, 9.65, zf + 0.62), fb(23.85, 0.0, zf - 0.04, 24.45, 9.65, zf + 0.62)], bevel=0.1, segs=2)   # (critic r2: a shared face made a black sliver)
     fz(m, STEEL, [lathe_y([(0.0, 0.0), (1.6, 0.0), (1.6, 0.4), (1.1, 0.7), (1.1, 6.0), (1.35, 6.2), (1.35, 6.7), (0.0, 6.7)], 4.0 * S, 15.0, -19.5 * S, segs=20)], bevel=0.04, segs=2)
