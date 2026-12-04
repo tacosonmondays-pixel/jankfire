@@ -48,6 +48,40 @@ FAR, FAR2, FARROCK = 'cfd6dc', 'c2cad1', 'a4abb3'
 
 HIT = {k: v for k, v in L.MATS.items()}
 P0 = L.POND
+# ---------------------------------------------------------------- one-piece builders (3 Dec 2026, the batch 4 prop audit; the owner: "can
+# they be one piece? it looks ugly when you can tell they're like 3 different pieces, and they're not even aligned correctly")
+from onepiece import fz, fcarve, fall, fb, flathe, fcyY, frod, prism_z, prism_x, FK, UP as OUP
+import onepiece as OP
+from mathutils import noise
+
+def facet_rock(m, col, x0, y0, z0, x1, y1, z1, seed, sub=2, snow=True, yaw=0.0):
+    """a rock (critic r1: "crumpled facets", "concrete boxes with a slab"): ONE faceted, crisp boulder filling the box
+    (never past it), its bottom flat; a snow mantle following its top facets, not a slab"""
+    rr = random.Random(seed)
+    w, h, d = x1 - x0, y1 - y0, z1 - z0
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(13.0), verts=bm.verts, edges=bm.edges)
+    for v in bm.verts:
+        j = rr.uniform(0.88, 1.0)
+        v.co = Vector((v.co.x * j, (max(v.co.y, -0.5) + 0.5) / 1.5 * j, v.co.z * j))
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    cap = bm.copy() if snow else None
+    for e in bm.edges: e.smooth = False
+    M = Tr((x0 + x1) / 2, y0, (z0 + z1) / 2) @ Ry(yaw) @ Matrix.Diagonal((w / 2, h, d / 2, 1.0))
+    put(m, 'plastic', col, bm, M)
+    if cap is not None:
+        # the snow: the rock's own skin, a hair bigger, cut off below its shoulders and closed: it lies ON the facets
+        for v in cap.verts: v.co = Vector((v.co.x * 1.035, v.co.y * 1.02 + 0.03, v.co.z * 1.035))
+        cut = 0.62 + rr.uniform(-0.06, 0.06)
+        res = bmesh.ops.bisect_plane(cap, geom=cap.verts[:] + cap.edges[:] + cap.faces[:], plane_co=(0, cut, 0), plane_no=(0, 1, 0), clear_inner=True)
+        edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+        if edges: bmesh.ops.edgeloop_fill(cap, edges=edges)
+        bmesh.ops.recalc_face_normals(cap, faces=cap.faces)
+        for e in cap.edges: e.smooth = False
+        put('ac_snow', 'plastic', SNOW, cap, M)
+
 
 # ================================================================ helpers
 def hemi(model, col, cx, cz, rx, rz, h, yaw=0.0, y0=0.0, us=16, vs=8, lean=0.0):
@@ -303,13 +337,39 @@ def stairs():
         stone = mat == 'stone' or (yf == 0 and n == int(L.RIDGE))
         m = 'ac_rock' if stone else ('ac_in' if in_cabin(x0, z0, x1, z1) else 'ac_yard')
         body, tread = (ROCK2, STONE) if stone else (PLANK2, PLANK)
-        for b in L.SOLID:
-            if b[6] not in ('step', 'stone') or not (b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 0.01 and b[5] <= z1 + 0.01): continue
-            if b[4] - b[1] > 20: continue
-            B(m, body, b[0], b[1] - (0.3 if b[1] < 0.5 else 0.0), b[2], b[3], b[4] - 0.3, b[5], bev=0.0)
+        st_ = [b for b in L.SOLID if b[6] in ('step', 'stone') and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 0.01 and b[5] <= z1 + 0.01 and b[4] - b[1] <= 20]
+        outdoor_wood = (not stone) and (not in_cabin(x0, z0, x1, z1)) and len(st_) > 2
+        for b in st_:
+            if not outdoor_wood:
+                B(m, body, b[0], b[1] - (0.3 if b[1] < 0.5 else 0.0), b[2], b[3], b[4] - 0.3, b[5], bev=0.0)
             B(m, tread, b[0], b[4] - 0.3, b[2], b[3], b[4], b[5], bev=0.08)
             if stone or not in_cabin(x0, z0, x1, z1):
                 snowcap(b[0], b[4], b[2], b[3], b[5], th=0.12, inset=0.35, bev=0.05)
+        if outdoor_wood:
+            # (critic r2 6: "the step slabs stick out of a board skirt, no stringers") ONE stepped body under the treads, set
+            # in and dark (the space under a stair), and a sloped stringer board along each side following the treads
+            from onepiece import stair_profile
+            ax_x = ax == 'x'
+            c0_ = min((b[2] if ax_x else b[0]) for b in st_); c1_ = max((b[5] if ax_x else b[3]) for b in st_)
+            prof = [(u, y - 0.3) if y > 0.5 else (u, y) for (u, y) in stair_profile(st_, along=ax)]
+            if ax_x: fall(m, '3e3127', [prism_z(prof, c0_ + 0.3, c1_ - 0.3)])
+            else: fall(m, '3e3127', [prism_x(prof, c0_ + 0.3, c1_ - 0.3)])
+            us = [((b[0] + b[3]) / 2 if ax_x else (b[2] + b[5]) / 2, b[4]) for b in st_]
+            mu = sum(u for u, _ in us) / len(us); my = sum(y for _, y in us) / len(us)
+            sl = sum((u - mu) * (y - my) for u, y in us) / max(1e-6, sum((u - mu) ** 2 for u, _ in us))
+            fit = lambda u: my + sl * (u - mu)
+            ua = min((b[0] if ax_x else b[2]) for b in st_); ub = max((b[3] if ax_x else b[5]) for b in st_)
+            u_bot, u_top = (ua, ub) if sl > 0 else (ub, ua)
+            y_g = min(b[1] for b in st_)
+            pts = [(u_bot, y_g), (u_bot, max(y_g + 0.5, fit(u_bot) + 0.3)), (u_top, fit(u_top) + 0.3)]
+            if fit(u_top) - 1.3 > y_g + 0.2:
+                ug = mu + (y_g + 1.3 - my) / sl
+                pts += [(u_top, fit(u_top) - 1.3), (ug, y_g)]
+            else:
+                pts += [(u_top, y_g)]
+            for (f0, f1) in ((c0_ - 0.06, c0_ + 0.26), (c1_ - 0.26, c1_ + 0.06)):
+                if ax_x: fz(m, PLANK2, [prism_z(pts, f0, f1)], bevel=0.05, segs=1)
+                else: fz(m, PLANK2, [prism_x(pts, f0, f1)], bevel=0.05, segs=1)
     # the ridge stairs' landings (cut into the strata)
     for b in L.SOLID:
         if b[6] == 'step' and b[4] - b[1] > 13 and abs(b[5] - L.CLIFF) < 0.01:
@@ -341,10 +401,27 @@ def rails():
 
 def hearth():
     m = 'ac_stone'
-    B(m, STONE, -5.0, 0.0, -34.0, 5.0, WT - 0.4, -16.0, bev=0.3)
+    # the hearth's stack: coursed stone with its joints let in (critic r1: "a plain box")
+    hcuts = []
+    y_ = 1.2 + 1.3
+    k_ = 0
+    while y_ < WT - 0.8:
+        for (a, b) in ((-6, -4.94), (4.94, 6)):
+            hcuts.append(fb(a, y_ - 0.06, -33.8, b, y_ + 0.06, -16.2))
+        for (c_, d_) in ((-35, -33.94), (-16.06, -15)):
+            hcuts.append(fb(-4.8, y_ - 0.06, c_, 4.8, y_ + 0.06, d_))
+        xq = -4.8 + (1.1 if k_ % 2 else 2.2)              # (critic r2 7: the hearth's stack, its z faces' joints too)
+        while xq < 4.4:
+            for (c_, d_) in ((-35, -33.94), (-16.06, -15)): hcuts.append(fb(xq - 0.06, y_ - 1.22, c_, xq + 0.06, y_ - 0.08, d_))
+            xq += 2.2
+        zz = -34.0 + (1.1 if k_ % 2 else 2.2)
+        while zz < -16.6:
+            if not (-29.5 < zz < -20.5 and y_ < 7.6):
+                for (a, b) in ((-6, -4.94), (4.94, 6)): hcuts.append(fb(a, y_ - 1.22, zz - 0.06, b, y_ - 0.08, zz + 0.06))
+            zz += 2.2
+        y_ += 1.3; k_ += 1
+    fcarve(m, STONE, [fb(-5.0, 0.0, -34.0, 5.0, WT - 0.4, -16.0)], hcuts, bevel=0.25, segs=2, cut_bevel=0.03)
     B(m, STONE2, -5.3, 0.0, -34.3, 5.3, 1.2, -15.7, bev=0.15)                  # its plinth
-    for (y0, y1) in ((4.8, 5.3), (13.2, 13.7), (19.0, 19.5)):                 # stone courses
-        B(m, STONE2, -5.12, y0, -34.12, 5.12, y1, -15.88, bev=0.05)
     for s in (-1, 1):
         x = s * 5.0
         B(m, IRON, min(x, x + s * 0.06), 1.2, -28.6, max(x, x + s * 0.06), 6.4, -21.4, bev=0.0)    # the fire openings (dark)
@@ -353,9 +430,36 @@ def hearth():
         B('ac_glow', EMBER, min(x, x + s * 0.12), 1.25, -26.5, max(x, x + s * 0.12), 1.9, -23.5, bev=0.1, kind='neon')
         light('point', s * 7.0, 3.0, -25.0, (0, -1, 0), 0.9, 14, 0, 'ffb070')
     # the chimney through the roof, its cap, snow on it
-    B(m, STONE, -3.5, WT - 0.4, -28.0, 3.5, 35.4, -22.0, bev=0.25)
-    B(m, STONE2, -4.0, 35.3, -28.5, 4.0, 36.0, -21.5, bev=0.15)
-    snowcap(-4.0, 36.0, -28.5, 4.0, -21.5, th=0.4, inset=0.2)
+    # (critic r1 5: "a plain grey box with a cap band") coursed stone (beds and staggered joints let in), a corbelled cap,
+    # two clay pots, a soft snow cushion between them
+    def coursed(x0, y0, z0, x1, y1, z1, step=1.3):
+        cuts = []
+        k = 0
+        y = y0 + step
+        while y < y1 - 0.3:
+            for (a, b, c_, d_) in ((x0 - 1, x1 + 1, z0 - 1, z0 + 0.06), (x0 - 1, x1 + 1, z1 - 0.06, z1 + 1)):
+                cuts.append(fb(a, y - 0.06, c_, b, y + 0.06, d_))
+            for (a, b) in ((x0 - 1, x0 + 0.06), (x1 - 0.06, x1 + 1)):
+                cuts.append(fb(a, y - 0.06, z0 + 0.2, b, y + 0.06, z1 - 0.2))
+            u = x0 + (1.1 if k % 2 else 2.0)
+            while u < x1 - 0.6:
+                for (c_, d_) in ((z0 - 1, z0 + 0.06), (z1 - 0.06, z1 + 1)):
+                    cuts.append(fb(u - 0.06, y - step + 0.08, c_, u + 0.06, y - 0.08, d_))
+                u += 2.2
+            # (critic r2 7: "the front face shows only horizontal course lines") the joints on the x faces too
+            w = z0 + (2.0 if k % 2 else 1.1)
+            while w < z1 - 0.6:
+                for (a, b) in ((x0 - 1, x0 + 0.06), (x1 - 0.06, x1 + 1)):
+                    cuts.append(fb(a, y - step + 0.08, w - 0.06, b, y - 0.08, w + 0.06))
+                w += 2.2
+            y += step; k += 1
+        return cuts
+    fcarve(m, STONE, [fb(-3.5, WT - 0.4, -28.0, 3.5, 35.4, -22.0)], coursed(-3.5, WT - 0.4, -28.0, 3.5, 35.4, -22.0), bevel=0.2, segs=2, cut_bevel=0.03)
+    fz(m, STONE2, [fb(-3.85, 34.5, -28.35, 3.85, 35.0, -21.65), fb(-4.1, 34.95, -28.6, 4.1, 35.6, -21.4)], bevel=0.1, segs=2)
+    for xp in (-1.6, 1.6):
+        fz(m, 'a06a52', [flathe([(0.0, 0.0), (0.8, 0.0), (0.8, 0.3), (0.6, 0.45), (0.55, 1.5), (0.7, 1.65), (0.7, 1.9), (0.0, 1.9)], xp, 35.5, -25.0, segs=14)], bevel=0.0)
+        fall(m, '2b2a28', [flathe([(0.0, 0.0), (0.45, 0.0), (0.45, 0.1), (0.0, 0.1)], xp, 37.35, -25.0, segs=12)])
+    fz('ac_snow', SNOW, [fb(-3.6, 35.55, -28.1, 3.6, 35.95, -21.9)], bevel=0.25, segs=3)
 
 def roof():
     """the low-pitched snow roof: a snow slab whose top is the surface the terraces follow, a board deck under it, the
@@ -370,13 +474,19 @@ def roof():
     deck = [(-z0, yN - 1.45), (-z0, yN - 0.55), (-zr, top - 0.55), (-z1, yS - 0.55), (-z1, yS - 1.45), (-zr, top - 1.45)]
     plate('ac_roof', PLANK2, deck, 2 * X, M, bev=0.05)
     # snow-stop logs lying across the slopes near both eaves, a rounded snow ridge, a stovepipe over each wing
-    for zz in (z0 + 4.0, z1 - 5.0):
-        cylx('ac_trim', LOG2, -X + 1.0, X - 1.0, L.roof_y(zz) - 0.05, zz, 0.32, segs=8, bev=0.0)
+    for zz in (z0 + 4.0, z1 - 5.0):    # (critic r1 4: "a loose board on the roof") a snow guard: a log on iron brackets, snow banked up behind it
+        yz = L.roof_y(zz)
+        cylx('ac_trim', LOG2, -X + 1.0, X - 1.0, yz + 0.3, zz, 0.32, segs=10, bev=0.0)
+        fz('ac_trim', IRON, [fb(xb - 0.1, yz - 0.1, zz - 0.25, xb + 0.1, yz + 0.75, zz + 0.25) for xb in [-X + 2.0 + 6.0 * k for k in range(int((2 * X - 3.0) / 6.0) + 1)]], bevel=0.03, segs=1)
+        up_ = 1 if zz < L.ROOF_RIDGE_Z else -1
+        fall('ac_roof', SNOWLIP, [prism_x([(zz - 0.05 * up_, yz - 0.05), (zz - 0.05 * up_, yz + 0.75), (zz - up_ * 1.6, yz + 0.1 + abs(L.roof_y(zz - up_ * 1.6) - yz) * 0.0 + 0.05)], -X + 1.0, X - 1.0)])
     cylx('ac_roof', SNOWLIP, -X - 0.1, X + 0.1, top - 0.12, zr, 0.55, segs=10, bev=0.0)
-    for xs in (-24.0, 24.0):
+    for xs in (-24.0, 24.0):           # (critic r1 5: "reads as a giant bolt") a pipe, a flashing cone, a rain cap on legs
         zp = -38.0
-        cyl('ac_trim', IRON, xs, L.roof_y(zp) - 0.6, zp, 0.35, 3.4, segs=10, bev=0.0)
-        cyl('ac_trim', IRON, xs, L.roof_y(zp) + 2.8, zp, 0.55, 0.5, segs=10, bev=0.0)
+        yr = L.roof_y(zp)
+        fz('ac_trim', IRON, [fcyY(xs, yr - 0.6, zp, 0.32, 3.6, segs=14), flathe([(0.32, 0.0), (0.9, 0.0), (0.34, 0.55), (0.32, 0.55)], xs, yr - 0.1, zp, segs=14)] +
+                            [frod((xs + 0.3 * math.cos(a), yr + 2.95, zp + 0.3 * math.sin(a)), (xs + 0.3 * math.cos(a), yr + 3.45, zp + 0.3 * math.sin(a)), 0.05, segs=5) for a in (0.0, 2.1, 4.2)] +
+                            [flathe([(0.0, 0.0), (0.85, 0.0), (0.0, 0.45)], xs, yr + 3.4, zp, segs=14)], bevel=0.0)
     # the fascia boards along both eaves
     for (z, y) in ((z0, yN), (z1, yS)):
         B('ac_trim', TRIMD, -X, y - 1.6, z - 0.25, X, y - 0.5, z + 0.25, bev=0.06)
@@ -496,16 +606,36 @@ def furniture():
             for (lx, lz) in ((x0 + 0.5, z0 + 0.5), (x1 - 0.5, z0 + 0.5), (x0 + 0.5, z1 - 0.5), (x1 - 0.5, z1 - 0.5)):
                 B(m, PLANK2, lx - 0.25, y0, lz - 0.25, lx + 0.25, y1 - 0.4, lz + 0.25, bev=0.05)
         elif kind == 'bed':
-            B(m, PLANK2, x0, y0, z0, x1, y0 + 1.2, z1, bev=0.12)
-            B(m, FABRIC, x0 + 0.2, y0 + 1.2, z0 + 0.2, x1 - 0.2, y1, z1 - 0.2, bev=0.3)
-            B(m, WOOL, x0 + 0.1, y0 + 1.25, (z0 + z1) / 2 - 0.4, x1 - 0.1, y1 + 0.05, z1 - 0.1, bev=0.3)
+            # (critic r2 5: "a plain grey-brown box with a slab lid") ONE timber bed: a panelled headboard against the side
+            # wall, a footboard, side rails, stout legs; a mattress, a wool blanket over its foot two-thirds, a pillow
+            sx = 1 if x0 < 0 else -1                          # (head at the wall, toward the foot)
+            xh = x0 if x0 < 0 else x1
+            xf = x1 if x0 < 0 else x0
+            yb = y0 + 0.95
+            fr = [fb(min(xh, xh + sx * 0.36), y0, z0, max(xh, xh + sx * 0.36), y1, z1),
+                  fb(min(xf, xf - sx * 0.3), y0, z0 + 0.02, max(xf, xf - sx * 0.3), y0 + 1.55, z1 - 0.02),
+                  fb(x0 + 0.1, y0 + 0.42, z0 + 0.03, x1 - 0.1, yb, z0 + 0.33), fb(x0 + 0.1, y0 + 0.42, z1 - 0.33, x1 - 0.1, yb, z1 - 0.03)]
+            fcarve(m, PLANK2, fr, [fb(min(xh, xh + sx * 0.36) - 0.5 if sx < 0 else max(xh, xh + sx * 0.36) - 0.06, yb + 0.25, zz0, max(xh, xh + sx * 0.36) + 0.5 if sx > 0 else min(xh, xh + sx * 0.36) + 0.06, y1 - 0.25, zz1)
+                                   for (zz0, zz1) in ((z0 + 0.3, (z0 + z1) / 2 - 0.12), ((z0 + z1) / 2 + 0.12, z1 - 0.3))], bevel=0.08, segs=1, cut_bevel=0.02)
+            xm0, xm1 = (x0 + 0.38, x1 - 0.32) if sx > 0 else (x0 + 0.32, x1 - 0.38)
+            fz(m, FABRIC, [fb(xm0, yb - 0.12, z0 + 0.22, xm1, yb + 0.55, z1 - 0.22)], bevel=0.22, segs=2)
+            bl0, bl1 = (xm0 + 1.45, xm1 + 0.06) if sx > 0 else (xm0 - 0.06, xm1 - 1.45)
+            fz(m, WOOL, [fb(bl0, yb + 0.1, z0 + 0.1, bl1, yb + 0.72, z1 - 0.1)], bevel=0.24, segs=2)
+            px0, px1 = (xm0 + 0.15, xm0 + 1.2) if sx > 0 else (xm1 - 1.2, xm1 - 0.15)
+            fz(m, 'e4e0d6', [fb(px0, yb + 0.5, z0 + 0.5, px1, yb + 0.98, z1 - 0.5)], bevel=0.2, segs=2)
         elif kind == 'wardrobe':
             B(m, PLANK2, x0, y0, z0, x1, y1, z1, bev=0.15)
             xf = x1 if x0 < 0 else x0
             B(m, TRIMD, xf - 0.05, y0 + 0.8, (z0 + z1) / 2 - 0.06, xf + 0.05, y1 - 0.8, (z0 + z1) / 2 + 0.06, bev=0.0)
-        elif kind in ('bench', 'sauna_bench'):
-            B(m if kind == 'bench' else 'ac_out', PLANK3, x0, y1 - 0.4, z0, x1, y1, z1, bev=0.1)
-            B(m if kind == 'bench' else 'ac_out', PLANK2, x0 + 0.3, y0, z0 + 0.3, x1 - 0.3, y1 - 0.4, z1 - 0.3, bev=0.08)
+        elif kind == 'bench':       # (critic r1 5: "a plain box") a blanket chest: ONE planked body, a lid with its lip, iron straps and corners
+            cuts = [fb(x0 - 1, yy - 0.04, z0 - 1, x1 + 1, yy + 0.04, z0 + 0.05) for yy in (y0 + 0.75, y0 + 1.5)] + [fb(x0 - 1, yy - 0.04, z1 - 0.05, x1 + 1, yy + 0.04, z1 + 1) for yy in (y0 + 0.75, y0 + 1.5)]
+            fcarve(m, PLANK2, [fb(x0 + 0.1, y0, z0 + 0.1, x1 - 0.1, y1 - 0.45, z1 - 0.1)], cuts, bevel=0.08, segs=1, cut_bevel=0.01)
+            fz(m, PLANK3, [fb(x0 - 0.02, y1 - 0.5, z0 - 0.02, x1 + 0.02, y1, z1 + 0.02)], bevel=0.12, segs=2)
+            fz(m, IRON, [fb(xx - 0.15, y0 + 0.2, z0 + 0.04, xx + 0.15, y1 + 0.02, z1 - 0.04) for xx in (x0 + 0.8, x1 - 0.8)] +
+                        [fb(a - 0.18, y0, b - 0.18, a + 0.18, y0 + 0.5, b + 0.18) for (a, b) in ((x0 + 0.1, z0 + 0.1), (x1 - 0.1, z0 + 0.1), (x0 + 0.1, z1 - 0.1), (x1 - 0.1, z1 - 0.1))], bevel=0.03, segs=1)
+        elif kind == 'sauna_bench':
+            B('ac_out', PLANK3, x0, y1 - 0.4, z0, x1, y1, z1, bev=0.1)
+            B('ac_out', PLANK2, x0 + 0.3, y0, z0 + 0.3, x1 - 0.3, y1 - 0.4, z1 - 0.3, bev=0.08)
         elif kind == 'stove':
             B('ac_out', IRON, x0, y0, z0, x1, y1 - 0.6, z1, bev=0.15)
             B('ac_out', ROCK2, x0 + 0.2, y1 - 0.6, z0 + 0.2, x1 - 0.2, y1, z1 - 0.2, bev=0.25)
@@ -527,7 +657,8 @@ def furniture():
             for zz in ((z0 + 1.2, z1 - 1.2) if along_z else (x0 + 1.2, x1 - 1.2)):
                 if along_z: cyl('ac_yard', TRUNK, (x0 + x1) / 2, 0.0, zz, r * 0.8, y1 - r * 1.2, segs=10, bev=0.05)
             if along_z: cylz('ac_yard', LOG, z0, z1, (x0 + x1) / 2, y1 - r * 0.85, r * 0.85, segs=10, bev=0.08)
-            snowcap(x0 + 0.2, y1, z0 + 0.3, x1 - 0.2, z1 - 0.3, th=0.15, inset=0.2, bev=0.06)
+            if along_z:             # (critic r1 6: "a flat slab snow strip") a soft snow roll hugging the log's top
+                fall('ac_snow', SNOW, [FK.cyl(1.0, z0 + 0.35, z1 - 0.35, segs=14, M=Tr((x0 + x1) / 2, y1 - r * 0.1, 0) @ Matrix.Diagonal((r * 0.75, r * 0.32, 1.0, 1.0)))])
 
 def cabin_lights():
     for s in (-1, 1):
@@ -535,14 +666,22 @@ def cabin_lights():
         light('point', s * 24.0, 20.5, -30.0, (0, -1, 0), 0.75, 20, 0, 'ffdcae')
         # pendant lamps (a warm glass globe under a shade) in the wings, upstairs and down
         for y in (WT - 0.4, UP - 0.8):
-            B('ac_in', IRON, s * 24.0 - 0.7, y - 1.6, -30.7, s * 24.0 + 0.7, y - 1.2, -29.3, bev=0.15)
-            cyl('ac_in', IRON, s * 24.0, y - 1.2, -30.0, 0.06, 1.2, segs=6, bev=0.0)
-            Bc('ac_glow', GLOW, s * 24.0, y - 2.0, -30.0, 0.8, 0.8, 0.8, bev=0.3, kind='neon')
+            # (critic r1 5: "a bare ball pressed into the ceiling, no fixture") a ceiling rose, a rod, an iron cone shade
+            fz('ac_in', IRON, [flathe([(0.0, 0.0), (0.45, 0.0), (0.35, -0.2), (0.0, -0.22)], s * 24.0, y, -30.0, segs=12),
+                               fcyY(s * 24.0, y - 1.5, -30.0, 0.06, 1.35, segs=6),
+                               flathe([(0.0, 0.25), (0.22, 0.25), (0.95, -0.45), (0.9, -0.5), (0.18, 0.18), (0.0, 0.18)], s * 24.0, y - 1.7, -30.0, segs=16)], bevel=0.0)
+            OP_sphere = flathe([(0.0, -0.32), (0.22, -0.24), (0.32, 0.0), (0.22, 0.2), (0.0, 0.26)], s * 24.0, y - 2.0, -30.0, segs=12)
+            fall('ac_glow', GLOW, [OP_sphere], kind='neon')
         # lanterns on the balcony posts (porch and balcony level)
         for (x, y) in ((s * 15.0, 8.6), (s * 15.0, 19.6)):
             z = L.BAL[3] + 0.5 + 0.7
-            B('ac_trim', IRON, x - 0.45, y - 0.2, z - 0.45, x + 0.45, y + 1.3, z + 0.45, bev=0.12)
-            Bc('ac_glow', GLOW, x, y + 0.55, z, 0.55, 0.9, 0.55, bev=0.1, kind='neon')
+            # (critic r1 6: "plain") a lantern: a base, four corner posts round the glow, a hipped hood with a ring on top
+            parts_ = [fb(x - 0.5, y - 0.2, z - 0.5, x + 0.5, y + 0.02, z + 0.5)]
+            for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                parts_.append(fb(x + dx * 0.4 - 0.06, y, z + dz * 0.4 - 0.06, x + dx * 0.4 + 0.06, y + 1.15, z + dz * 0.4 + 0.06))
+            parts_.append(FK.sq_lathe([(0.62, 0.0), (0.62, 0.12), (0.15, 0.55), (0.16, 0.62), (0.001, 0.75)], M=Tr(x, y + 1.1, z) @ OUP))
+            fz('ac_trim', IRON, parts_, bevel=0.03, segs=1)
+            Bc('ac_glow', GLOW, x, y + 0.57, z, 0.6, 0.95, 0.6, bev=0.1, kind='neon')
             light('point', x, y + 0.5, z + 0.6, (0, -1, 0), 0.6, 16, 0, 'ffd9a8')
     light('point', 0.0, 18.0, -44.0, (0, -1, 0), 0.7, 20, 0, 'ffdcae')
     light('point', 0.0, 9.0, -13.0, (0, -1, 0), 0.6, 18, 0, 'ffdcae')
@@ -572,6 +711,60 @@ def boards(m, x0, y0, z0, x1, y1, z1, col=BOARD, battens=True):
             for (c, s) in ((x0, -1), (x1, 1)):
                 B1(m, BOARD2, min(c, c + s * 0.12), y0 + 0.1, u - 0.14, max(c, c + s * 0.12), y1 - 0.1, u + 0.14, bev=0.0)
 
+PITCH = 2.2      # the battens' pitch, in world studs: every wall piece's battens in step with its neighbours'
+
+def plank_wall(m, boxes, col=BOARD, bcol=BOARD2):
+    """(critic r2 5: "one plank split in two with an offset seam, dark voids behind the planks": every wall box was its own
+    bevelled board with its own batten spacing) the wall boxes of one plane joined into ONE flat body (no bevel at the
+    joins, so no seam), battens at one world pitch across all of them, each batten one run over the boxes stacked there"""
+    # (critic r3 6: "a full-height black slit at the corner": the corner square sat in two perpendicular wall boxes, their
+    # faces coplanar, and the z-fight fix tore it) a wall running along z stops at the face of a wall running along x
+    xs = [b for b in boxes if (b[3] - b[0]) >= (b[5] - b[2])]
+    trimmed = []
+    for b in boxes:
+        b = list(b[:6])
+        if (b[3] - b[0]) < (b[5] - b[2]):
+            for o in xs:
+                if o[0] < b[3] - 0.01 and o[3] > b[0] + 0.01 and o[1] < b[4] - 0.01 and o[4] > b[1] + 0.01:
+                    if o[2] <= b[2] + 0.01 < o[5]: b[2] = o[5]
+                    if o[2] < b[5] - 0.01 <= o[5]: b[5] = o[2]
+        if b[5] - b[2] > 0.05: trimmed.append(tuple(b))
+    boxes = trimmed
+    groups = {}
+    for b in boxes:
+        ax = (b[3] - b[0]) >= (b[5] - b[2])
+        key = (ax, round(b[2], 2), round(b[5], 2)) if ax else (ax, round(b[0], 2), round(b[3], 2))
+        groups.setdefault(key, []).append(b)
+    for (ax, c0, c1), bs in groups.items():
+        fall(m, col, [fb(*b[:6]) for b in bs])
+        a0 = min((b[0] if ax else b[2]) for b in bs)
+        a1 = max((b[3] if ax else b[5]) for b in bs)
+        bat = []
+        u = math.ceil((a0 + 0.45) / PITCH) * PITCH
+        while u < a1 - 0.45:
+            ivs = sorted((b[1], b[4]) for b in bs if (b[0] if ax else b[2]) + 0.3 <= u <= (b[3] if ax else b[5]) - 0.3)
+            runs = []
+            for (ya, yb) in ivs:
+                if runs and ya <= runs[-1][1] + 0.05: runs[-1][1] = max(runs[-1][1], yb)
+                else: runs.append([ya, yb])
+            for (ya, yb) in runs:
+                for (f0, f1) in ((c0 - 0.12, c0 + 0.02), (c1 - 0.02, c1 + 0.12)):
+                    bat.append(fb(u - 0.15, ya + 0.06, f0, u + 0.15, yb - 0.06, f1) if ax else fb(f0, ya + 0.06, u - 0.15, f1, yb - 0.06, u + 0.15))
+            u += PITCH
+        if bat: fz(m, bcol, bat, bevel=0.03, segs=1)
+
+def plank_box(m, x0, y0, z0, x1, y1, z1, col=BOARD, bcol=BOARD2):
+    """a solid hut's walls: ONE board body, battens at the world pitch on all four faces, one batten piece"""
+    fz(m, col, [fb(x0, y0, z0, x1, y1, z1)], bevel=0.08, segs=1)
+    bat = []
+    for (a0, a1, ax) in ((x0, x1, True), (z0, z1, False)):
+        u = math.ceil((a0 + 0.45) / PITCH) * PITCH
+        while u < a1 - 0.45:
+            if ax: bat += [fb(u - 0.15, y0 + 0.06, z0 - 0.12, u + 0.15, y1 - 0.06, z0 + 0.02), fb(u - 0.15, y0 + 0.06, z1 - 0.02, u + 0.15, y1 - 0.06, z1 + 0.12)]
+            else: bat += [fb(x0 - 0.12, y0 + 0.06, u - 0.15, x0 + 0.02, y1 - 0.06, u + 0.15), fb(x1 - 0.02, y0 + 0.06, u - 0.15, x1 + 0.12, y1 - 0.06, u + 0.15)]
+            u += PITCH
+    if bat: fz(m, bcol, bat, bevel=0.03, segs=1)
+
 def gable_x(m, x0, x1, z0, z1, y_eave, y_ridge, over=0.6, thick=0.5, deck=PLANK2):
     """a gable roof along x over z0..z1: a snow slab over a board deck, the snow's top the walkable surface"""
     zr = (z0 + z1) / 2
@@ -583,6 +776,11 @@ def gable_x(m, x0, x1, z0, z1, y_eave, y_ridge, over=0.6, thick=0.5, deck=PLANK2
     plate('ac_roof', SNOW, snow, (x1 - x0) + 2 * over, M, bev=0.15)
     dk = [(-za, ya - thick - 0.5), (-za, ya - thick), (-zr, y_ridge - thick), (-zb, yb - thick), (-zb, yb - thick - 0.5), (-zr, y_ridge - thick - 0.5)]
     plate(m, deck, dk, (x1 - x0) + 2 * over, M, bev=0.04)
+    # (critic r2 4: seen from the cabin's roof the boathouse's bare deck edge and gable read as "a loose board leaning")
+    # a dark bargeboard over each end of the deck, along both rakes, a hair proud of the snow's end
+    bg = [(-za, ya - thick - 0.75), (-za, ya - thick + 0.08), (-zr, y_ridge - thick + 0.08), (-zb, yb - thick + 0.08), (-zb, yb - thick - 0.75), (-zr, y_ridge - thick - 0.75)]
+    for xb_ in (x0 - over - 0.22, x1 + over - 0.02):
+        plate(m, TRIMD, bg, 0.24, Tr(xb_, 0, 0) @ Ry(math.pi / 2), bev=0.04)
     return slope
 
 def gable_ends_x(m, x0, x1, z0, z1, y_eave, y_ridge, th=0.8, col=BOARD):
@@ -590,37 +788,47 @@ def gable_ends_x(m, x0, x1, z0, z1, y_eave, y_ridge, th=0.8, col=BOARD):
     tri = [(-z0, y_eave - 0.05), (-zr, y_ridge - 0.7), (-z1, y_eave - 0.05)]
     for xx in (x0, x1 - th):
         plate(m, col, tri, th, Tr(xx, 0, 0) @ Ry(math.pi / 2), bev=0.0)
+    # battens up the gables at the walls' pitch, outside, up to the rake
+    bat = []
+    u = math.ceil((z0 + 0.45) / PITCH) * PITCH
+    while u < z1 - 0.45:
+        yt = y_eave + (y_ridge - 0.7 - y_eave) * (1.0 - abs(u - zr) / (zr - z0)) - 0.25
+        if yt - y_eave > 0.5:
+            bat += [fb(x0 - 0.12, y_eave - 0.04, u - 0.15, x0 + 0.02, yt, u + 0.15), fb(x1 - 0.02, y_eave - 0.04, u - 0.15, x1 + 0.12, yt, u + 0.15)]
+        u += PITCH
+    if bat: fz(m, BOARD2, bat, bevel=0.03, segs=1)
 
 def outbuildings():
     for (x0, z0, x1, z1, kind) in L.HUTS:
         if kind == 'sauna':
-            for b in L.SOLID:
-                if b[6] == 'wood' and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 0.01 and b[5] <= z1 + 0.01:
-                    boards('ac_out', *b[:6])
+            plank_wall('ac_out', [b for b in L.SOLID if b[6] == 'wood' and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 0.01 and b[5] <= z1 + 0.01])
             B('ac_out', PLANK, x0 + 1.2, 0.0, z0 + 1.2, x1 - 1.2, 0.12, z1 - 1.2, bev=0.0)
             B('ac_out', PLANK3, x0 + 1.2, 9.6, z0 + 1.2, x1 - 1.2, 10.0, z1 - 1.2, bev=0.0)
             # the roof (its terraces top at 10.8 / 11.8 / 12.6; the snow surface 13.2 - 0.37 |dz| passes through them)
             gable_x('ac_out', x0, x1, z0, z1, 13.2 - 0.37 * 7.0, 13.2, over=0.8, thick=0.45)
             gable_ends_x('ac_out', x0, x1, z0, z1, 10.0, 13.2 - 0.45)
-            for (xa, xb) in ((x0 - 0.3, x0 + 0.5), (x1 - 0.5, x1 + 0.3)):
-                for (za, zb) in ((z0 - 0.3, z0 + 0.5), (z1 - 0.5, z1 + 0.3)):
+            # (critic r3/r4 6: "a full-height black slit at the corner": the two walls meet 1.2 in from the corner, past the old
+            # 0.8 post) the corner boards wrap the whole wall thickness and a little more
+            for (xa, xb) in ((x0 - 0.3, x0 + 1.55), (x1 - 1.55, x1 + 0.3)):
+                for (za, zb) in ((z0 - 0.3, z0 + 1.55), (z1 - 1.55, z1 + 0.3)):
                     B('ac_out', ACCENT, xa, 0.0, za, xb, 10.0, zb, bev=0.08)
             light('point', (x0 + x1) / 2, 7.5, (z0 + z1) / 2, (0, -1, 0), 0.6, 14, 0, 'ffcf9a')
         elif kind == 'woodshed':
-            for b in L.SOLID:
-                if b[6] == 'wood' and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 1.7 and b[5] <= z1 + 0.01:
-                    boards('ac_out', b[0], b[1], max(b[2], L.CLIFF - 0.4), b[3], b[4], b[5])
+            plank_wall('ac_out', [(b[0], b[1], max(b[2], L.CLIFF - 0.4), b[3], b[4], b[5]) for b in L.SOLID if b[6] == 'wood' and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 1.7 and b[5] <= z1 + 0.01])
             # the lean-to roof: snow over boards, falling to the south (the terraces top 12.4 / 11.4 / 10.4)
             za, zb = L.CLIFF - 1.6, z1 + 0.8
             yf = lambda z: 12.4 - 0.253 * (z + 64.1)
             snow = [(-za, yf(za) - 0.45), (-za, yf(za)), (-zb, yf(zb)), (-zb, yf(zb) - 0.45)]
-            plate('ac_roof', SNOW, snow, (x1 - x0) + 1.2, Tr(x0 - 0.6, 0, 0) @ Ry(math.pi / 2), bev=0.12)
+            plate('ac_roof', SNOW, snow, (x1 - x0) + 1.2, Tr(x0 - 0.6, 0, 0) @ Ry(math.pi / 2), bev=0.2)
+            # (critic r2 7: "a crisp flat white slab, reads as a board") soft rolls of snow along both edges of the slope
+            for (zq, dy) in ((zb - 0.25, -0.12), (za + 0.25, -0.12)):
+                fall('ac_roof', SNOW, [FK.cyl(1.0, x0 - 0.75, x1 + 0.75, segs=14, axis='x', M=Tr(0, yf(zq) + dy, zq) @ Matrix.Diagonal((1.0, 0.42, 0.62, 1.0)))])
             dk = [(-za, yf(za) - 0.95), (-za, yf(za) - 0.45), (-zb, yf(zb) - 0.45), (-zb, yf(zb) - 0.95)]
             plate('ac_out', PLANK2, dk, (x1 - x0) + 1.2, Tr(x0 - 0.6, 0, 0) @ Ry(math.pi / 2), bev=0.04)
             for xx in (x0 + 0.5, x1 - 0.5):
                 B('ac_out', ACCENT, xx - 0.35, 0.0, z1 - 0.7, xx + 0.35, yf(z1) - 0.95, z1, bev=0.06)
         elif kind == 'toolshed':
-            boards('ac_out', x0, 0.0, z0, x1, 10.0, z1)
+            plank_box('ac_out', x0, 0.0, z0, x1, 10.0, z1)
             B('ac_out', PLANK2, x0 - 0.6, 10.0, z0 - 0.6, x1 + 0.6, 10.5, z1 + 0.6, bev=0.08)
             snowcap(x0 - 0.6, 10.5, z0 - 0.6, x1 + 0.6, z1 + 0.6, th=0.3, inset=0.0, col=SNOW)
             # its door (closed, the accent) and a lamp over it on the south face, a small window on the yard side
@@ -634,39 +842,62 @@ def outbuildings():
             B('ac_out', '3a3f45', min(xw, xw + s * 0.06), 4.0, (z0 + z1) / 2 - 1.5, max(xw, xw + s * 0.06), 6.8, (z0 + z1) / 2 + 1.5, bev=0.0)
             B('ac_out', ACCENT, min(xw, xw + s * 0.2), 3.6, (z0 + z1) / 2 - 1.9, max(xw, xw + s * 0.2), 7.2, (z0 + z1) / 2 + 1.9, bev=0.05)
         elif kind == 'boathouse':
-            for b in L.SOLID:
-                if b[6] == 'wood' and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 0.01 and b[5] <= z1 + 0.01:
-                    boards('ac_out', *b[:6])
+            plank_wall('ac_out', [b for b in L.SOLID if b[6] == 'wood' and b[0] >= x0 - 0.01 and b[3] <= x1 + 0.01 and b[2] >= z0 - 0.01 and b[5] <= z1 + 0.01])
             B('ac_out', PLANK, x0 + 1.2, 0.0, z0 + 1.2, x1 - 1.2, 0.12, z1 - 1.2, bev=0.0)
             gable_x('ac_out', x0, x1, z0, z1, 13.0, 21.0, over=0.8, thick=0.5)
             gable_ends_x('ac_out', x0, x1, z0, z1, 13.0, 21.0)
             B('ac_out', PLANK3, x0 + 1.2, 12.6, z0 + 1.2, x1 - 1.2, 13.0, z1 - 1.2, bev=0.0)
-            for (xa, xb) in ((x0 - 0.3, x0 + 0.5), (x1 - 0.5, x1 + 0.3)):
-                for (za, zb) in ((z0 - 0.3, z0 + 0.5), (z1 - 0.5, z1 + 0.3)):
-                    B('ac_out', ACCENT, xa, 0.0, za, xb, 13.0, zb, bev=0.08)
+            # (critic r3/r4 6: "a full-height black slit at the corner": the two walls meet 1.2 in from the corner, past the old
+            # 0.8 post) the corner boards wrap the whole wall thickness and a little more
+            for (xa, xb) in ((x0 - 0.3, x0 + 1.55), (x1 - 1.55, x1 + 0.3)):
+                for (za, zb) in ((z0 - 0.3, z0 + 1.55), (z1 - 1.55, z1 + 0.3)):
+                    B('ac_out', ACCENT, xa, 0.0, za, xb, 12.3, zb, bev=0.08)     # (critic r3: its top poked through the eave)
+            # (critic r3: "the gable and the wall below break at a horizontal seam") a dark belt board along each gable's foot
+            for xg_ in (x0 - 0.2, x1 - 0.05):
+                B('ac_out', TRIMD, xg_, 12.55, z0 + 0.4, xg_ + 0.25, 13.35, z1 - 0.4, bev=0.05)
             # oars on the back wall
             xw = x0 + 1.25 if x0 < 0 else x1 - 1.25
             for zz in (35.5, 36.6):
                 Bc('ac_out', PLANK3, xw, 6.0, zz, 0.18, 8.0, 0.3, bev=0.05)
             light('point', (x0 + x1) / 2, 10.5, (z0 + z1) / 2, (0, -1, 0), 0.6, 20, 0, 'ffd9a8')
         elif kind == 'icehut':
-            boards('ac_out', x0, 0.0, z0, x1, 7.2, z1)
-            B('ac_out', PLANK2, x0 - 0.5, 7.2, z0 - 0.5, x1 + 0.5, 7.65, z1 + 0.5, bev=0.08)
-            snowcap(x0 - 0.5, 7.65, z0 - 0.5, x1 + 0.5, z1 + 0.5, th=0.35, inset=0.0, col=SNOW)
-            # its little door faces the cabin side (north), a stovepipe
-            xm = (x0 + x1) / 2
-            B('ac_out', ACCENT, xm - 1.2, 0.0, z0 - 0.15, xm + 1.2, 5.6, z0, bev=0.06)
-            cyl('ac_out', IRON, x1 - 1.0, 7.9, z1 - 1.0, 0.25, 2.2, segs=8, bev=0.0)
-            B1('ac_out', '3a3f45', xm - 1.0, 3.6, z1, xm + 1.0, 5.2, z1 + 0.06, bev=0.0)
-            B1('ac_out', ACCENT, xm - 1.3, 3.3, z1, xm + 1.3, 5.5, z1 + 0.16, bev=0.03)
-            hemi('ac_drift', SNOWLIP, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 + 1.0, (z1 - z0) / 2 + 1.0, 1.1, 0.0, us=16, vs=5)
+            # (critic r2 3: "plain tall brown boxes with a crisp snow-slab lid and a pale slab at the base") a fishing hut:
+            # board-and-batten walls, a pitched roof with snow and bargeboards, a framed door (north, toward the cabin), a
+            # framed window and sill (south), corner boards, a stovepipe with a cap; one windswept drift against its west wall
+            xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
+            plank_box('ac_out', x0, 0.0, z0, x1, 6.2, z1)
+            gable_x('ac_out', x0, x1, z0, z1, 6.4, 7.6, over=0.5, thick=0.35)
+            gable_ends_x('ac_out', x0, x1, z0, z1, 6.2, 7.6, th=0.4)
+            fz('ac_out', TRIMD, [fb(xx - 0.2, 0.0, zz - 0.2, xx + 0.2, 6.3, zz + 0.2) for xx in (x0, x1) for zz in (z0, z1)], bevel=0.05, segs=1)
+            fcarve('ac_out', TRIMD, [fb(xm - 1.45, 0.0, z0 - 0.2, xm + 1.45, 5.35, z0 + 0.02)], [fb(xm - 1.1, -1.0, z0 - 1.0, xm + 1.1, 5.0, z0 + 1.0)], bevel=0.06, segs=1, cut_bevel=0.03)
+            fcarve('ac_out', ACCENT, [fb(xm - 1.08, 0.02, z0 - 0.1, xm + 1.08, 4.98, z0 + 0.01)], [fb(xx - 0.04, 0.3, z0 - 1.0, xx + 0.04, 4.7, z0 - 0.05) for xx in (xm - 0.36, xm + 0.36)], bevel=0.05, segs=1, cut_bevel=0.01)
+            fz('ac_out', IRON, [fb(xm + 0.62, 2.3, z0 - 0.28, xm + 0.78, 2.95, z0 - 0.06)], bevel=0.03, segs=1)
+            fcarve('ac_out', TRIMD, [fb(xm - 1.25, 3.2, z1 - 0.02, xm + 1.25, 5.25, z1 + 0.2)], [fb(xm - 0.9, 3.55, z1 - 1.0, xm + 0.9, 4.9, z1 + 1.0)], bevel=0.05, segs=1, cut_bevel=0.03)
+            B1('ac_out', '3a3f45', xm - 0.92, 3.53, z1 - 0.02, xm + 0.92, 4.92, z1 + 0.06, bev=0.0)
+            fz('ac_out', PLANK2, [fb(xm - 1.4, 2.95, z1 - 0.02, xm + 1.4, 3.25, z1 + 0.42)], bevel=0.05, segs=1)
+            xp_, zp_ = x1 - 1.1, z1 - 1.3
+            fz('ac_out', IRON, [fcyY(xp_, 6.0, zp_, 0.26, 2.9, segs=10)], bevel=0.0)
+            fz('ac_out', IRON, [flathe([(0.0, 0.0), (0.62, 0.0), (0.0, 0.42)], xp_, 9.05, zp_, segs=10)] +
+                               [frod((xp_ + 0.2 * math.cos(a), 8.75, zp_ + 0.2 * math.sin(a)), (xp_ + 0.2 * math.cos(a), 9.12, zp_ + 0.2 * math.sin(a)), 0.04, segs=4) for a in (0.3, 2.4, 4.5)], bevel=0.0)
+            drift('ac_drift', SNOWLIP, x0 - 1.0, zm + 0.4, 1.7, (z1 - z0) / 2 + 0.4, 1.5, 0.0, 0.15, 4100 + int(abs(x0) + abs(z0)))
 
 def crates():
+    # (critic r1 3: "plain brown boxes, a sharp snow-slab lid, a pale plate poking out under the base") ONE crate each:
+    # planks let in, a frame round every face's edge, a diagonal brace; a soft snow cushion on its lid
     for (x0, y0, z0, x1, y1, z1) in L.CRATES:
-        B1('ac_yard', PLANK, x0, y0, z0, x1, y1, z1, bev=0.12)
-        for (ya, yb) in ((y0, y0 + 0.35), (y1 - 0.35, y1)):
-            B1('ac_yard', PLANK2, x0 - 0.05, ya, z0 - 0.05, x1 + 0.05, yb, z1 + 0.05, bev=0.04)
-        snowcap(x0, y1, z0, x1, z1, th=0.25, inset=0.2)
+        cuts = []
+        for yy in [y0 + (y1 - y0) * k / 4 for k in range(1, 4)]:
+            cuts += [fb(x0 + 0.35, yy - 0.04, z0 - 1, x1 - 0.35, yy + 0.04, z0 + 0.05), fb(x0 + 0.35, yy - 0.04, z1 - 0.05, x1 - 0.35, yy + 0.04, z1 + 1),
+                     fb(x0 - 1, yy - 0.04, z0 + 0.35, x0 + 0.05, yy + 0.04, z1 - 0.35), fb(x1 - 0.05, yy - 0.04, z0 + 0.35, x1 + 1, yy + 0.04, z1 - 0.35)]
+        fcarve('ac_yard', PLANK, [fb(x0 + 0.1, y0, z0 + 0.1, x1 - 0.1, y1 - 0.1, z1 - 0.1)], cuts, bevel=0.06, segs=1, cut_bevel=0.01)
+        fr = [fb(a - 0.2, y0 - 0.02, b - 0.2, a + 0.2, y1 + 0.02, b + 0.2) for (a, b) in ((x0 + 0.1, z0 + 0.1), (x1 - 0.1, z0 + 0.1), (x0 + 0.1, z1 - 0.1), (x1 - 0.1, z1 - 0.1))]   # (a hair past the rails' planes: FUSE STRAY)
+        for yy in (y0, y1 - 0.38):
+            fr += [fb(x0 - 0.04, yy, z0 - 0.04, x1 + 0.04, yy + 0.38, z0 + 0.3), fb(x0 - 0.04, yy, z1 - 0.3, x1 + 0.04, yy + 0.38, z1 + 0.04),
+                   fb(x0 - 0.04, yy, z0 + 0.25, x0 + 0.3, yy + 0.38, z1 - 0.25), fb(x1 - 0.3, yy, z0 + 0.25, x1 + 0.04, yy + 0.38, z1 - 0.25)]
+        fz('ac_yard', PLANK2, fr, bevel=0.05, segs=1)
+        # (the braces their own piece, no bevel: bevelled with the frame they threw a vertex to 1e31, FUSE STRAY)
+        fz('ac_yard', PLANK2, [frod((x0 + 0.35, y0 + 0.45, z0 + 0.03), (x1 - 0.35, y1 - 0.45, z0 + 0.03), 0.15, segs=6), frod((x0 + 0.35, y0 + 0.45, z1 - 0.03), (x1 - 0.35, y1 - 0.45, z1 - 0.03), 0.15, segs=6)], bevel=0.0)
+        fz('ac_snow', SNOW, [fb(x0 + 0.3, y1 - 0.1, z0 + 0.3, x1 - 0.3, y1 + 0.32, z1 - 0.3)], bevel=0.2, segs=3)
 
 def firewoods():
     """every woodpile: logs lying along the pile in rows (its long faces show the logs, its ends the cut grain), a dark
@@ -677,8 +908,17 @@ def firewoods():
         long_x = (x1 - x0) >= (z1 - z0)
         a0, a1 = (x0, x1) if long_x else (z0, z1)
         c0, c1 = (z0, z1) if long_x else (x0, x1)
-        if long_x: B1('ac_yard', LOG2, x0 + 0.3, 0.0, z0 + 0.4, x1 - 0.3, h - 0.5, z1 - 0.4, bev=0.0)
-        else: B1('ac_yard', LOG2, x0 + 0.4, 0.0, z0 + 0.3, x1 - 0.4, h - 0.5, z1 - 0.3, bev=0.0)
+        # (critic r1 5: "half crib, half flat panel box") the core set well back, dark; log ends fill the pile's END faces
+        if long_x: B1('ac_yard', '3e3127', x0 + 0.9, 0.0, z0 + 0.9, x1 - 0.9, h - 0.6, z1 - 0.9, bev=0.0)
+        else: B1('ac_yard', '3e3127', x0 + 0.9, 0.0, z0 + 0.9, x1 - 0.9, h - 0.6, z1 - 0.9, bev=0.0)
+        nn = max(1, int((c1 - c0) / 1.05))
+        for k2 in range(max(1, int((h - 0.45) / 1.04))):
+            for j2 in range(nn):
+                cc2 = c0 + (c1 - c0) * (j2 + 0.5) / nn
+                yc2 = 0.52 + k2 * 1.04
+                for (e_, s_) in ((a0 + 0.35, -1), (a1 - 0.35, 1)):
+                    if long_x: cylx('ac_yard', (LOG, LOG2)[(j2 + k2) % 2], e_ - 0.3, e_ + 0.3, yc2, cc2, 0.5, segs=8, bev=0.0)
+                    else: cylz('ac_yard', (LOG, LOG2)[(j2 + k2) % 2], e_ - 0.3, e_ + 0.3, cc2, yc2, 0.5, segs=8, bev=0.0)
         rows = max(1, int((h - 0.45) / 1.04))
         for k in range(rows):
             for side in (0, 1):
@@ -687,6 +927,8 @@ def firewoods():
                 cc = (c0 + r) if side == 0 else (c1 - r)
                 e0, e1 = a0 + rr.random() * 0.4, a1 - rr.random() * 0.4
                 col = (LOG, LOG2, '836349')[int(rr.random() * 3)]
+                if a1 - a0 > 10.0:      # (critic r3 7, the spawn walls: "the far ends taper to points", "rows don't line up") square ends, even rows
+                    r = 0.53; yc = r + k * 1.04; cc = (c0 + r) if side == 0 else (c1 - r); e0, e1 = a0 + 0.08, a1 - 0.08
                 if long_x:
                     cylx('ac_yard', col, e0, e1, yc, cc, r, segs=8, bev=0.0)
                     cylx('ac_yard', ENDGRAIN, e0 - 0.05, e0 + 0.01, yc, cc, r * 0.82, segs=8, bev=0.0)
@@ -697,7 +939,30 @@ def firewoods():
                     cylz('ac_yard', ENDGRAIN, e1 - 0.01, e1 + 0.05, cc, yc, r * 0.82, segs=8, bev=0.0)
         top = rows * 1.04
         # snow lying on the top row (its top is the hit box's)
-        B('ac_snow', SNOW, x0 + 0.1, min(top - 0.2, h - 0.45), z0 + 0.1, x1 - 0.1, h, z1 - 0.1, bev=0.3, segs=1)
+        # (critic r1: "a hard snow slab") a soft snow roll lying along the top logs
+        hh = h - min(top - 0.2, h - 0.45)
+        if a1 - a0 > 10.0:
+            # (critic r2 6, the spawn walls: "only one end of each stack staggered", "the snow cap a uniform slab") a crib of
+            # cross logs at BOTH ends, every other row; the snow in uneven drifts along the top, not one roll
+            for k in range(1, rows, 2):
+                yk = 0.5 + k * 1.04
+                for e_ in (a0 + 0.55, a1 - 0.55):    # (critic r3: "the crib logs read as small dark nubs": they stand proud of both faces now)
+                    if long_x: cylz('ac_yard', LOG2, c0 - 0.35, c1 + 0.35, e_, yk, 0.5, segs=8, bev=0.0)
+                    else: cylx('ac_yard', LOG2, c0 - 0.35, c1 + 0.35, yk, e_, 0.5, segs=8, bev=0.0)
+                    if long_x:
+                        for cq in (c0 - 0.36, c1 + 0.31): cylz('ac_yard', ENDGRAIN, cq, cq + 0.05, e_, yk, 0.41, segs=8, bev=0.0)
+                    else:
+                        for cq in (c0 - 0.36, c1 + 0.31): cylx('ac_yard', ENDGRAIN, cq, cq + 0.05, yk, e_, 0.41, segs=8, bev=0.0)
+            nseg = int((a1 - a0) / 6.0) + 1
+            for s_ in range(nseg):
+                sa = max(a0 + 0.2, a0 + (a1 - a0) * s_ / nseg - 0.7)
+                sb = min(a1 - 0.2, a0 + (a1 - a0) * (s_ + 1) / nseg + 0.7)
+                hs = hh * rr.uniform(0.42, 0.68)
+                wq = (c1 - c0) / 2 - rr.uniform(0.1, 0.4)
+                if long_x: fall('ac_snow', SNOW, [FK.cyl(1.0, sa, sb, segs=14, axis='x', M=Tr(0, h - hh * 0.55, (z0 + z1) / 2 + rr.uniform(-0.2, 0.2)) @ Matrix.Diagonal((1.0, hs, wq, 1.0)))])
+                else: fall('ac_snow', SNOW, [FK.cyl(1.0, sa, sb, segs=14, M=Tr((x0 + x1) / 2 + rr.uniform(-0.2, 0.2), h - hh * 0.55, 0) @ Matrix.Diagonal((wq, hs, 1.0, 1.0)))])
+        elif long_x: fall('ac_snow', SNOW, [FK.cyl(1.0, x0 + 0.2, x1 - 0.2, segs=14, axis='x', M=Tr(0, h - hh * 0.55, (z0 + z1) / 2) @ Matrix.Diagonal((1.0, hh * 0.6, (z1 - z0) / 2 - 0.15, 1.0)))])
+        else: fall('ac_snow', SNOW, [FK.cyl(1.0, z0 + 0.2, z1 - 0.2, segs=14, M=Tr((x0 + x1) / 2, h - hh * 0.55, 0) @ Matrix.Diagonal(((x1 - x0) / 2 - 0.15, hh * 0.6, 1.0, 1.0)))])
 
 def fences():
     for (x0, z0, x1, z1) in L.FENCES:
@@ -712,6 +977,12 @@ def fences():
         for y in (1.25, 2.25):
             if along_x: cylx('ac_yard', LOG, a0, a1, y, c + 0.15, 0.2, segs=7, bev=0.0)
             else: cylz('ac_yard', LOG, a0, a1, c + 0.15, y, 0.2, segs=7, bev=0.0)
+        # (critic r2 7: "short orphan segments that start and stop in the snow") each run ends in a stout capped end post,
+        # snow banked against it
+        for u in (a0, a1):
+            px_, pz_ = (u, c) if along_x else (c, u)
+            fz('ac_yard', LOG2, [flathe([(0.0, 0.0), (0.42, 0.0), (0.42, 3.05), (0.3, 3.3), (0.0, 3.35)], px_, 0.0, pz_, segs=10)], bevel=0.0)
+            hemi('ac_drift', SNOWLIP, px_, pz_, 0.95, 0.95, 0.85, 0.0, us=12, vs=4)
         # half buried: a long low drift along it
         L_ = a1 - a0
         cxm = (a0 + a1) / 2
@@ -720,46 +991,101 @@ def fences():
 
 def rocks():
     rr = random.Random(31)
-    for (x0, y0, z0, x1, y1, z1) in L.ROCKS:
+    for i, (x0, y0, z0, x1, y1, z1) in enumerate(L.ROCKS):
         col = (ROCK, ROCK2)[int(abs(x0 * 7 + z0)) % 2]
-        rockbox('ac_rock', col, x0, y0 - 0.2, z0, x1, y1, z1, rr, cuts=1, jit=0.3, capy=0.3)
-        snowcap(x0, y1, z0, x1, z1, th=0.3, inset=0.35, col=SNOW, bev=0.15)
+        facet_rock('ac_rock', col, x0, y0 - 0.2, z0, x1, y1, z1, 3100 + i, sub=2 if (x1 - x0) > 4 else 1)
+
+def drift(model, col, cx, cz, rx, rz, h, yaw, lean, seed, y0=0.0):
+    """(critic r1 6: "perfect hemispheres, an igloo look") a windswept drift: a long low back slope, a steeper lee face
+    under a crest, its skin rippled by noise; it stays inside its rx x h x rz"""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=10, radius=1.0)
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(-math.pi / 2, 4, 'X'))
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -1e-4], context='VERTS')
+    off = Vector((seed * 3.1, seed * 1.7, seed * 0.9))
+    for v in bm.verts:
+        x, y, z = v.co; y = max(0.0, y)
+        y2 = y ** (0.85 if x > 0 else 1.35)                    # (a steep lee side at +x, a long back slope)
+        crest = 0.12 * max(0.0, 1 - abs(x - 0.25) * 3) * y     # (a lip along the crest)
+        n_ = noise.noise(Vector((x * 2.2, y * 2.2, z * 2.2)) + off) * 0.06
+        v.co = Vector((x * (0.92 + 0.08 * y) + lean * y, min(1.0, (y2 + crest + n_ * y) * 0.97), z * (1.0 - 0.1 * y)))
+    for f in bm.faces: f.smooth = True
+    M = Tr(cx, y0, cz) @ Ry(math.radians(yaw)) @ Matrix.Diagonal((rx, h, rz, 1.0))
+    put(model, 'plastic', col, bm, M)
 
 def drifts():
-    for (cx, cz, rx, rz, h, yaw, lean) in L.DRIFTS:
-        hemi('ac_drift', SNOWLIP if (int(cx) + int(cz)) % 2 else SNOW, cx, cz, rx, rz, h, yaw, us=18, vs=8, lean=lean)
+    for i, (cx, cz, rx, rz, h, yaw, lean) in enumerate(L.DRIFTS):
+        drift('ac_drift', SNOWLIP if (int(cx) + int(cz)) % 2 else SNOW, cx, cz, rx, rz, h, yaw, lean, 3700 + i)
 
 def pine(x, z, r, h, y0=0.0, m='ac_tree', segs=10, cheap=False, high=False):
     """a chunky pine: a trunk, stacked cone tiers, snow lying on each tier's upper part"""
-    cyl(m, TRUNK, x, y0, z, r * 0.95, h * 0.55, segs=8, bev=0.0)
+    # (critic r1 6: "stacked flat-bottomed cone tiers, a fat plain trunk, faceted") a slim trunk flaring at its foot; each
+    # tier a star of drooping boughs round a hollowed underside, snow lying on its upper boughs
+    fall(m, TRUNK, [flathe([(0.0, 0.0), (r * 1.25, 0.0), (r * 0.8, 0.6), (r * 0.62, h * 0.3), (r * 0.42, h * 0.6), (0.0, h * 0.62)], x, y0, z, segs=8)])
     tiers = [(0.2, 0.52, 7.6), (0.38, 0.68, 6.2), (0.54, 0.82, 4.7), (0.7, 0.95, 3.2), (0.84, 1.08, 1.8)]
     if high:      # (in play: the lowest branches clear of heads and sight lines, about 10 up)
         tiers = [(0.3, 0.56, 7.0), (0.44, 0.7, 5.8), (0.58, 0.84, 4.5), (0.72, 0.96, 3.1), (0.85, 1.08, 1.8)]
     if cheap: tiers = tiers[::2]
     sc = (h / 30.0) * (0.9 + 0.2 * rnd.random())
+    rot = rnd.random() * 6.28
     for i, (a, b, R) in enumerate(tiers):
         R *= sc
         ya, yb = y0 + h * a, y0 + h * b
         col = PINE if i % 2 == 0 else PINE2
-        cyl(m, col, x, ya, z, R, yb - ya, segs=segs, bev=0.0, r2=R * 0.18)
-        # snow on its upper slope: a paler cone hugging the tier's upper part
+        put(m, 'plastic', col, star_tier(x, ya, z, R, yb - ya, 9 if not cheap else 7, rot + i * 0.35))
         if cheap: continue
-        yc = ya + (yb - ya) * 0.42
-        Rc = R * (1 - 0.82 * 0.42) * 0.97
-        cyl('ac_tsnow', FROST, x, yc + 0.08, z, Rc, (yb - yc) * 0.75, segs=max(7, segs - 2), bev=0.0, r2=Rc * 0.22)
+        yc = ya + (yb - ya) * 0.4
+        put('ac_tsnow', 'plastic', FROST, star_tier(x, yc + 0.1, z, R * 0.62, (yb - yc) * 0.72, 9, rot + i * 0.35, droop=0.06, hollow=0.0))
+
+def star_tier(x, y, z, R, H, n, rot, droop=0.12, hollow=0.3):
+    """one pine tier: an apex, a star skirt of n drooping bough tips (out to R) and notches between (0.7 R), the
+    underside hollowed up into the tier (not a flat plate)"""
+    bm = bmesh.new()
+    apex = bm.verts.new((x, y + H, z))
+    rim = []
+    for k in range(2 * n):
+        a = rot + math.pi * k / n
+        tip = k % 2 == 0
+        rr_ = R if tip else R * 0.7
+        yy = y - (droop * R if tip else -0.04 * R)
+        rim.append(bm.verts.new((x + rr_ * math.cos(a), yy, z + rr_ * math.sin(a))))
+    under = bm.verts.new((x, y + H * hollow, z))
+    for k in range(2 * n):
+        j = (k + 1) % (2 * n)
+        bm.faces.new((apex, rim[k], rim[j]))
+        bm.faces.new((under, rim[j], rim[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for e in bm.edges: e.smooth = False
+    return bm
 
 def trees():
     for (x, z, r, h, y0) in L.TREES:
         pine(x, z, r, h + 4.0, y0, high=True)
 
 def firepit():
+    # (critic r1 4: "a pile of grey balls, no ring or ash") a ring of faceted stones set shoulder to shoulder, a dished ash
+    # bed inside it, three charred logs crossed over it, glowing ends
     cx, cz, r = L.FIREPIT
-    for k in range(10):
-        a = 2 * math.pi * k / 10
-        Bc('ac_yard', (STONE, STONE2)[k % 2], cx + (r - 0.6) * math.cos(a), 0.6, cz + (r - 0.6) * math.sin(a), 1.4, 1.3, 1.1, bev=0.4, yaw=-a)
-    B('ac_yard', '3d3936', cx - 1.8, 0.0, cz - 1.8, cx + 1.8, 0.25, cz + 1.8, bev=0.3)
-    for (a, l) in ((0.4, 2.6), (1.9, 2.4), (3.0, 2.2)):
-        Bc('ac_yard', '3a3330', cx, 0.45, cz, l, 0.4, 0.4, bev=0.15, yaw=a)
+    n = 12
+    rr_ = random.Random(77)
+    for k in range(n):
+        # (4 Dec: twelve equal icosahedra read as dice) each stone its own size, longer along the ring, turned to it, low
+        a = 2 * math.pi * k / n + rr_.uniform(-0.06, 0.06)
+        px, pz = cx + (r - 0.65) * math.cos(a), cz + (r - 0.65) * math.sin(a)
+        w_, d_, h_ = rr_.uniform(1.45, 1.8), rr_.uniform(0.95, 1.2), rr_.uniform(0.8, 1.15)
+        facet_rock('ac_yard', (STONE, STONE2)[k % 2], px - w_ / 2, -0.1, pz - d_ / 2, px + w_ / 2, h_, pz + d_ / 2, 3500 + k, sub=2, snow=(k % 4 == 0), yaw=-(a + math.pi / 2))
+    fall('ac_yard', '3d3936', [flathe([(0.0, 0.0), (r - 0.9, 0.0), (r - 0.95, 0.22), (r * 0.4, 0.12), (0.0, 0.1)], cx, 0.0, cz, segs=24)])
+    # (critic r2 7: "a perfect thin six-spoke asterisk of equal rods reads as a symbol") a fire lay: three thick, uneven logs
+    # leaning in together, their tops a little apart, and a split log lying across the front; embers glowing under them
+    logs_ = []
+    for (a, l, r_, lift, tw) in ((0.5, 1.95, 0.34, 1.15, 2.3), (2.6, 1.7, 0.3, 0.95, 2.0), (4.35, 1.85, 0.32, 1.25, 2.6)):
+        bx_, bz_ = cx + math.cos(a) * l, cz + math.sin(a) * l
+        tx_, tz_ = cx + math.cos(a + tw) * 0.28, cz + math.sin(a + tw) * 0.28
+        logs_.append(frod((bx_, 0.32, bz_), (tx_, lift, tz_), r_, segs=8))
+    logs_.append(frod((cx - 1.25, 0.34, cz + 0.75), (cx + 1.05, 0.38, cz + 1.05), 0.27, segs=8))
+    fz('ac_yard', '3a3330', logs_, bevel=0.0)
+    Bc('ac_glow', EMBER, cx, 0.26, cz, 1.1, 0.16, 0.9, bev=0.08, kind='neon', yaw=0.4)
+    Bc('ac_glow', EMBER, cx + 0.35, 0.3, cz - 0.3, 0.5, 0.2, 0.4, bev=0.08, kind='neon', yaw=1.3)
 
 # ================================================================ the edge: snowbanks at the old edge, pines past it, the rock wall behind the ridge
 def edge():
@@ -767,10 +1093,11 @@ def edge():
     rr = random.Random(5)
     m = 'ac_edge'
     # snowbank walls standing right on the old edge (the step's face), 10 high, rounded
-    B(m, SNOW2, -E - 7.0, -0.5, ZE, E + 7.0, 10.0, ZE + 7.0, bev=2.2)
+    # (critic r1 5: "dark slivers where pieces don't meet") the banks run past each other at the corners
+    B(m, SNOW2, -E - 9.0, -0.5, ZE - 2.5, E + 9.0, 10.0, ZE + 7.0, bev=2.2)
     for s in (-1, 1):
-        x0, x1 = (E, E + 7.0) if s > 0 else (-E - 7.0, -E)
-        B(m, SNOW2, x0, -0.5, L.CLIFF - 0.5, x1, 10.0, ZE, bev=2.2)
+        x0, x1 = (E - 0.3, E + 7.0) if s > 0 else (-E - 7.0, -E + 0.3)
+        B(m, SNOW2, x0, -0.5, L.CLIFF - 2.5, x1, 9.95, ZE + 2.0, bev=2.2)
         B(m, SNOW2, x0, L.RIDGE - 0.5, -ZE, x1, L.RIDGE + 10.0, L.CLIFF + 1.0, bev=2.2)
         B(m, ROCK2, min(x0, x1), -0.5, -ZE, max(x0, x1), L.RIDGE - 0.3, L.CLIFF + 0.3, bev=0.6)
     # the mountainside behind the ridge: rock masses of their own heights, each a little back from the edge, snow on top
@@ -780,10 +1107,10 @@ def edge():
         top = 24.0 + rr.random() * 24.0
         back = rr.random() * 2.5
         d = 12.0 + rr.random() * 12.0
-        rockbox(m, (ROCK, ROCK2, ROCKD)[int(rr.random() * 3)], x, L.RIDGE - 0.5, -ZE - back - d, x + w + 1.0, top, -ZE - back, rr, cuts=2, jit=0.3, capz=1.5, cap=3.5)
-        snowcap(x + 0.6, top - 0.3, -ZE - back - d + 0.6, x + w + 0.4, -ZE - back - 0.6, th=0.6, inset=0.4, col=SNOW2, model='ac_snow')
-        if rr.random() < 0.45:
-            pine(x + w / 2, -ZE - back - d * 0.5, 1.2, 26.0 + rr.random() * 8.0, top - 0.5, m='ac_etree', segs=7, cheap=True)
+        # (critic r1 3: "crumpled flat-shaded facets, trees pass through, a broken-geometry look") each mass a crisp faceted
+        # crag with snow lying on its top facets; the pines that stood through them are gone
+        facet_rock(m, (ROCK, ROCK2, ROCKD)[int(rr.random() * 3)], x - 1.5, L.RIDGE - 2.5, -ZE - back - d - 2.0, x + w + 2.5, top, -ZE - back, 3300 + int(x * 3))
+        rr.random()
         x += w
     # a loose row of pines on the ridge top just past the edge, in front of the rock
     u = -E - 30.0 + rr.random() * 5.0

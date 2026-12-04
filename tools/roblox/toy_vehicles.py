@@ -320,13 +320,14 @@ def rowboat(model, M, L, W, H, cols=None):
     ytop = lambda z: H * 0.8 + (H * 0.2 - 0.1) * ((z + hl) / L) ** 2.2        # the sheer, rising to a raked bow (the rim's top at H)
     def taper(z, y):
         u = z / hl
-        bow = max(0.04, 1.0 - max(0.0, (u - 0.2) / 0.8) ** 1.7)                # (pointed at the bow, +z)
+        bow = max(0.03, 1.0 - max(0.0, (u + 0.05) / 1.05) ** 1.35)             # (pointed at the bow, +z; 4 Dec, the Arctic critic r2:
+                                                                                #  "blunt at both ends, a bathtub": the taper runs from midships)
         stern = 1.0 - 0.22 * max(0.0, (-u - 0.55) / 0.45)                     # (a narrower square transom)
         return bow * stern * (0.8 + 0.2 * min(1.0, max(0.0, y) / H))           # (the sides nearly upright)
     keel = [(-hl, H * 0.4), (-hl + 0.1, H * 0.33), (-hl + L * 0.22, 0.0), (hl - L * 0.34, 0.0), (hl - L * 0.14, H * 0.3), (hl, ytop(hl) - 0.05)]
     ylo = lambda z: _lerp_pts(keel, z)
     zs = [-hl + L * k / 28 for k in range(29)]
-    wt = 0.34                                                                   # the walls' thickness
+    wt = 0.24                                                                   # the walls' thickness (4 Dec: 0.34 read as slab sides)
     fy = H * 0.36                                                               # the floor's height
     for sx in (-1, 1):
         rings = []
@@ -340,8 +341,8 @@ def rowboat(model, M, L, W, H, cols=None):
         rings = []
         for z in zs:
             y1 = ytop(z); k = taper(z, y1)
-            xi, xo = (hw - wt) * k - 0.1, hw * k + 0.1
-            rings.append([(sx * xi, y1 - 0.3, z), (sx * xo, y1 - 0.3, z), (sx * xo, y1 + 0.1, z), (sx * xi, y1 + 0.1, z)])
+            xi, xo = (hw - wt) * k - 0.04, hw * k + 0.07                    # (4 Dec: a slimmer rim, "a thick uniform rim")
+            rings.append([(sx * xi, y1 - 0.22, z), (sx * xo, y1 - 0.22, z), (sx * xo, y1 + 0.07, z), (sx * xi, y1 + 0.07, z)])
         _loft(model, c['band'], rings, M, bev=0.08)
         # a wood lining on the wall's inside, floor to rim, and a dark strip inlaid under the rim outside
         rings = []
@@ -392,7 +393,11 @@ def rowboat(model, M, L, W, H, cols=None):
     zr = hl * 0.15 - 0.9
     for sx in (-1, 1):
         xr = sx * (hw - wt / 2) * taper(zr, ytop(zr))
-        K.B(model, c['dark'], xr - 0.13, ytop(zr) + 0.08, zr - 0.13, xr + 0.13, ytop(zr) + 0.42, zr + 0.13, bev=0.06, segs=1, flat=True, M=M)
+        # (4 Dec, the Arctic critic r2: "the oarlocks are pegs") a rowlock: a fork on a stem
+        y_ = ytop(zr)
+        K.B(model, c['dark'], xr - 0.1, y_ + 0.04, zr - 0.1, xr + 0.1, y_ + 0.26, zr + 0.1, bev=0.03, segs=1, flat=True, M=M)
+        K.B(model, c['dark'], xr - 0.09, y_ + 0.22, zr - 0.3, xr + 0.09, y_ + 0.34, zr + 0.3, bev=0.03, segs=1, flat=True, M=M)
+        for zq in (zr - 0.3, zr + 0.22): K.B(model, c['dark'], xr - 0.09, y_ + 0.3, zq, xr + 0.09, y_ + 0.62, zq + 0.08, bev=0.02, segs=1, flat=True, M=M)
     # the oars, laid along inside on the thwarts, blades toward the stern
     for sx in (-1, 1):
         xo = sx * 0.55
