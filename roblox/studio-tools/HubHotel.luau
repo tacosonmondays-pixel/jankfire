@@ -481,6 +481,9 @@ function HH.build(K, parent, name, site, live, opts)
 			box(F0, "Scenery", "LoungeDoorPlinth", 27.15, 28, 0, 0.9, zz[1] - 0.1, zz[2] + 0.1, PAL.stone2)
 		end
 		box(F0, "Scenery", "LoungeDoorHead", 27.3, 28, 10.0, 12.1, 8.0, 20.0, PAL.ceil)
+		-- (the opening's sides and underside lined through the wall: they showed raw plaster and a dark band)
+		for _, zz in { { 10.0, 10.1 }, { 17.9, 18.0 } } do box(F0, "Scenery", "LoungeDoorReveal", 28, 30, 0, 9.9, zz[1], zz[2], PAL.ceil) end
+		box(F0, "Scenery", "LoungeDoorReveal", 28, 30, 9.9, 10.0, 10.0, 18.0, PAL.ceil)
 		K.wordSign(K.facing(27.25, 14, -1, 0), "Scenery", "WaySign", 6.4, 1.1, 0, 11.05, 0, "LOUNGE", { accent = PAL.accent, bg = NAVY, lip = 0.2, back = 0.3 })
 		local LG = require(game:GetService("ServerStorage"):WaitForChild("PolishBackup").HubLounge:Clone())
 		HH.lastLounge = LG.build(K, F0, LGV, { PLASTER = PLASTER, MARBLE = MARBLE, CARPET = CARPET })
