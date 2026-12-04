@@ -152,7 +152,7 @@ def ball(model, col, p, r, kind='plastic', sy=1.0):
 # the numbers (shared with the hit boxes in gut_layout.py)
 from gut_heart_dims import *
 
-def tower(m, take, x=0.0, y=0.0, z=0.0, yaw=0.0, legs=4, phase=0.0, heart=True, leg0=None, cradle=1.0):
+def tower(m, take, x=0.0, y=0.0, z=0.0, yaw=0.0, legs=4, phase=0.0, heart=True, leg0=None, cradle=1.0, prongs=True):
     """the whole tower at (x, y, z), turned yaw radians round its up axis. the stair starts at angle `phase` (in the
     tower's own frame) and climbs 315 degrees round to the balcony, then on up to the cradle (look only above a gate).
     models: <m>_tw (plinth, core, legs, balcony, stair), <m>_cr (the cradle), <m>_ht (the heart: its own model so the
@@ -236,7 +236,7 @@ def tower(m, take, x=0.0, y=0.0, z=0.0, yaw=0.0, legs=4, phase=0.0, heart=True, 
     c = cradle
     K.lathe(mc, ROSEGOLD, [(0, CORE_TOP - 2), (5.2, CORE_TOP - 2), (7.5 * c, CORE_TOP + 1.5 * c), (12.5 * c, CORE_TOP + 4.0 * c),
                             (13.0 * c, CORE_TOP + 5.0 * c), (11.6 * c, CORE_TOP + 5.0 * c), (6.0 * c, CORE_TOP + 3.0 * c), (0, CORE_TOP + 3.0 * c)], x, y, z, segs=40)
-    for i in range(6):
+    for i in range(6 if prongs else 0):          # (prongs=False: the anatomical hearts carry their own setting, gut_heart_anat.setting)
         a = 2 * math.pi * i / 6
         ca, sa = math.cos(a), math.sin(a)
         pts = bez(V(12.2 * c * ca, CORE_TOP + 4.5 * c, 12.2 * c * sa), V(21.5 * c * ca, CORE_TOP + 11 * c, 21.5 * c * sa), V(19.0 * c * ca, CORE_TOP + 21 * c, 19.0 * c * sa), 12)

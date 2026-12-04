@@ -108,15 +108,29 @@ def rope(m, col, M, pts, R, strands, rr, twist=2.5, n=10, segs=8):
         G.tube(m, col, pts_k, rr, segs=segs)
 
 def on_surface(m, col, M, path, r, lift=None, n=6, segs=8):
-    """a coronary vessel lying on the ventricles: path = [(s, phi degrees), ...]"""
-    lift = r * 0.55 if lift is None else lift
-    pts = [surf(s, math.radians(ph), lift) for (s, ph) in path]
-    p = spline([M @ q for q in pts], n)
+    """a coronary vessel lying on the ventricles: path = [(s, phi degrees), ...]. (4 Dec 2026, the Gut critic: "the veins
+    are thin tubes floating on the surface") the path is splined in (s, phi) and every sample put ON the surface, the
+    tube sunk a third of its thickness into it, so it lies in its groove and never cuts a chord above the curve"""
+    lift = -r * 0.3 if lift is None else lift
+    sp = spline([Vector((s, ph, 0.0)) for (s, ph) in path], n * 2)
+    p = [M @ surf(q.x, math.radians(q.y), lift) for q in sp]
     G.tube(m, col, p, [r * (1 - 0.45 * k / max(1, len(p) - 1)) for k in range(len(p))], segs=segs)
+
+def setting(m, M, s_c=0.6, n=5):
+    """(4 Dec 2026, main's ruling on the Gut critic's "J-hooks that grip nothing") the cradle's prongs as part of the
+    heart, so they turn with it: a rose-gold collar round the ventricles at s_c and n claws hugging the lower heart from
+    a cap on the apex (where the stem's seat holds it, on the turning axis) up into the collar"""
+    G.tube(m, G.ROSEGOLD, [M @ surf(s_c, 2 * math.pi * k / 64, 0.25) for k in range(64)], 0.95, segs=10, closed=True)
+    for k in range(n):
+        ph = 2 * math.pi * k / n + 0.35
+        path = [(0.985, ph), (0.93, ph), (0.82, ph + 0.05), (0.7, ph + 0.02), (s_c + 0.01, ph)]
+        G.tube(m, G.ROSEGOLD, [M @ surf(s_, p_, 0.35) for (s_, p_) in path], [0.55, 0.7, 0.8, 0.85, 0.9], segs=8)
+    ellip(m, G.ROSEGOLD, M, tuple(BASE + AX * (L * 0.985)), (1.6, 1.6, 1.6), sub=2)
 
 def anat_heart(m, style, M):
     """the anatomical heart in one of three takes, placed by M"""
     ventricles(m, M)
+    setting(m, M)
     # a soft groove between the ventricles, front and back (a slightly darker band, lying on the surface)
     for ph in (78.0, 262.0):
         on_surface(m, MUSCLE2 if style == 'chunky' else ATRIUM, M, [(0.02, ph - 6), (0.3, ph), (0.6, ph + 6), (0.92, ph + 14)], 0.9, lift=0.05, segs=6)
@@ -127,7 +141,8 @@ def anat_heart(m, style, M):
     ellip(m, MUSCLE2, M, (9.5, 10.5, 5.0), (4.2, 2.3, 3.2), Matrix.Rotation(math.radians(30), 3, 'Z'))
     # the great vessels: aorta (rising, arching back over toward +x, down behind), pulmonary trunk (in front of it,
     # splitting left and right under the arch), superior vena cava (up from the right atrium), inferior (down behind)
-    arch = [V(-1, 9, 2), V(-2, 22, 2.5), V(0, 30, 0), V(5, 31, -4), V(9, 25, -8), V(9.5, 12, -10), V(9.5, 2, -10.5)]
+    # (4 Dec 2026: the descending end no longer stops in mid-air behind: it runs down the back and sinks into the ventricles)
+    arch = [V(-1, 9, 2), V(-2, 22, 2.5), V(0, 30, 0), V(5, 31, -4), V(9, 25, -8), V(9.5, 12, -10), surf(0.16, math.radians(296), 1.0), surf(0.3, math.radians(300), -1.6)]
     trunk = [V(4, 5, 6.5), V(4.5, 15, 6.5), V(5.5, 20.5, 3.5)]
     lpa = [V(5.5, 20.5, 3.5), V(12, 22, 0), V(18, 20.5, -3)]
     rpa = [V(5.5, 20.5, 3.5), V(-2, 21.5, -3), V(-14, 20, -5)]
@@ -144,10 +159,21 @@ def anat_heart(m, style, M):
     vessel(m, PULM, M, lpa, 2.1, 1.6)
     vessel(m, PULM, M, rpa, 2.1, 1.6)
     if style != 'chunky':
-        vessel(m, CAVA, M, ivc, 2.2, 2.0)
-        for pv in ([V(9, 13.5, -11), V(14, 15, -14), V(18, 16, -16)], [V(9, 11, -11), V(14, 10, -14.5), V(18, 9.5, -16)],
-                   [V(1, 14, -12), V(-3, 16, -15), V(-6, 17, -17)]):
-            vessel(m, PVEIN, M, pv, 1.4, 1.2, segs=10)
+        # (4 Dec 2026, the Gut critic: "a blue cone is pasted on": the cava's free end) the inferior cava grows out of the
+        # right atrium's underside (rooted inside it) and runs down the back of the ventricles, sinking into them
+        ivc_pts = [V(-9.5, 9.5, -3.5), V(-9.0, 5.5, -7.0), surf(0.08, math.radians(228), 1.2), surf(0.24, math.radians(232), 0.4), surf(0.4, math.radians(236), -1.4)]
+        vessel(m, CAVA, M, ivc_pts, 2.6, 1.2, segs=12)
+        # (4 Dec 2026, the Gut critic: "a straight dark-red rod pokes out of the upper left at an odd angle") the pulmonary
+        # veins as short arcs on the left atrium's back: out of it and back into it, no free ends
+        la_c, la_r = V(5.0, 13.5, -6.5), V(8.5, 6.8, 7.5)
+        def la_pt(d, lift):
+            d = d.normalized()
+            p = V(la_c.x + d.x * la_r.x, la_c.y + d.y * la_r.y, la_c.z + d.z * la_r.z)
+            n_ = V(d.x / la_r.x, d.y / la_r.y, d.z / la_r.z).normalized()
+            return p + n_ * lift
+        for (a0, a1, e) in ((V(0.6, 0.1, -0.8), V(0.2, 0.55, -0.8), 1.1), (V(0.75, -0.25, -0.6), V(0.35, 0.05, -0.93), 1.0), (V(-0.25, 0.25, -0.93), V(-0.6, 0.55, -0.6), 1.0)):
+            mid = (a0 + a1).normalized()
+            vessel(m, PVEIN, M, [la_pt(a0, -1.0), la_pt(a0 * 0.7 + mid * 0.3, 0.4 * e), la_pt(mid, 0.9 * e), la_pt(a1 * 0.7 + mid * 0.3, 0.4 * e), la_pt(a1, -1.0)], 1.25, 1.1, segs=10)
     # the three branches off the top of the arch (forked in the detailed takes, curling feelers in the grand one)
     for k, b in enumerate(brs):
         p = vessel(m, AORTA, M, b, 1.5 if style == 'chunky' else 1.25, 1.1, segs=10)

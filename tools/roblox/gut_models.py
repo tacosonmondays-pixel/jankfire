@@ -673,6 +673,14 @@ def station():
 
 # ================================================================ the train (parked deep in the west tunnel)
 TRAIN_FACE = -470.0
+def anchor(m, p, d):
+    """a cable's wall anchor in the bore: a plate flat on the wall (radius 11.55..11.95 from the axis), a lug to the cable"""
+    w = Vector((p.x, -24.0, L.TRAIN_Z))
+    G.tube(m, CABLE, [w + d * 11.5, w + d * 11.95], 1.25, segs=16)
+    G.tube(m, RIMC, [w + d * 11.45, w + d * 11.6], 0.85, segs=16)
+    G.tube(m, CABLE, [w + d * 10.4, w + d * 11.55], 0.42, segs=10)
+    sphere(m, CABLE, (w + d * 10.5).x, (w + d * 10.5).y, (w + d * 10.5).z, 0.62, segs=10, rings_=6)
+
 def train():
     m = 'gu_trn'
     zc, yc = L.TRAIN_Z, -24.0
@@ -708,12 +716,15 @@ def train():
         d = Vector((0, math.sin(t), math.cos(t)))
         c0 = Vector((xf - 2.0, yc, zc)) + d * (R - 0.4)
         c1 = Vector((xf + 5.0, yc, zc)) + d * (R - 0.2)
-        c2 = Vector((xf + 15.0 + 2.0 * (k % 3), yc, zc)) + d * 10.2
+        # (4 Dec 2026, the Gut critic: "tapered rods with ball ends, no anchor plate at the wall") each cable runs on to the
+        # bore's wall (radius 12) and into an anchor: a round plate on the wall with a lug standing off it
+        c2 = Vector((xf + 15.0 + 2.0 * (k % 3), yc, zc)) + d * 10.6
         pts = G.bez(c0, c1, c2, 12)
         G.tube(m, CABLE, pts, 0.55, segs=8)
-        sphere(m, CABLE, pts[-1].x, pts[-1].y, pts[-1].z, 0.6, segs=10, rings_=6)
-        pb = [Vector((xf - 2.0, yc, zc)) + d * (R - 0.4), Vector((xf - 20.0, yc, zc)) + d * 10.2, Vector((xf - 40.0 - 6 * (k % 2), yc, zc)) + d * 10.2]
+        anchor(m, c2, d)
+        pb = [Vector((xf - 2.0, yc, zc)) + d * (R - 0.4), Vector((xf - 20.0, yc, zc)) + d * 10.6, Vector((xf - 40.0 - 6 * (k % 2), yc, zc)) + d * 10.6]
         G.tube(m, CABLE, G.bez(pb[0], pb[1], pb[2], 10), 0.45, segs=8)
+        anchor(m, pb[2], d)
     # the wagons: commuter cars, cream with a rose band and dark windows (no one at them)
     x = xf - 7.0
     if '--web-wagons' in K.FLAGS:   # (27 Nov 2026: tried and judged; two blind critics kept the old wagons both rounds, so off)
@@ -794,7 +805,7 @@ for s in (-1, 1):
 pavilion(); gazebo(); edge(); cover(); pads(); street_rails(); station(); train()
 # the tower: legs on the axes, the stair's foot facing north. the hearts, each its own model (the place keeps one, the
 # arena's attribute Heart): A, B, C the anatomical takes (the owner: "We can do an actual heart"), V the first candy one
-G.tower('gu', 'candy', phase=L.STAIR_PHASE, leg0=L.LEG0, heart=False, cradle=CRADLE)
+G.tower('gu', 'candy', phase=L.STAIR_PHASE, leg0=L.LEG0, heart=False, cradle=CRADLE, prongs=False)   # (the prongs: on the heart, gut_heart_anat.setting)
 # (4 Dec 2026, the Gut critic r1 5.5: "the heart rests on one thin stub") a turned stem from the cradle's cup up to a seat under
 # the apex (the heart turns round its apex, on the axis: the seat turns with nothing)
 lathe('gu_cr', ROSEGOLD, [(0, T.CORE_TOP + 3.0 * CRADLE - 0.3), (3.0, T.CORE_TOP + 3.0 * CRADLE - 0.3), (2.5, T.CORE_TOP + 3.0 * CRADLE + 1.6), (1.7, T.CORE_TOP + 3.0 * CRADLE + 4.0),
