@@ -1,0 +1,58 @@
+{
+ "key": "katana@katana_hoarfrost",
+ "tris": 7380,
+ "shell_tris": 7191,
+ "pieces": {
+  "kat_tsuka_wzA__wrap": 204,
+  "kat_blade_wzN__glow": 99,
+  "kat_tsuka_wzN__glow": 46,
+  "kat_tsuka_wzN__cord": 376,
+  "frost_spikes_wzN__glow": 44,
+  "kat_guard_wzN__flake": 1088,
+  "kat_guard_wzN__crust": 60,
+  "kat_trims_wzN__cord": 4080,
+  "kat_blade_wzB__ice": 239,
+  "frost_spikes_wzN__frost": 1144,
+  "kat_tsuka_wzN__shade": 580,
+  "kat_guard_wzN__shade": 1148,
+  "kat_trims_wzN__shade": 4080,
+  "kat_blade_wzN__shade": 239,
+  "frost_spikes_wzN__shade": 1144
+ },
+ "lo": [
+  -0.0615,
+  -0.065,
+  -0.8357
+ ],
+ "hi": [
+  0.0615,
+  0.0993,
+  0.151
+ ],
+ "spots": {
+  "muzzle": [
+   0,
+   0.0829,
+   -0.8357
+  ],
+  "grip": [
+   0,
+   0,
+   -0.083
+  ],
+  "fore": [
+   0,
+   0,
+   0.085
+  ]
+ },
+ "atlas": 1024,
+ "texels_per_m": 1152.2,
+ "atlas_used": 0.247,
+ "uv_overlap": 0.0001,
+ "ao_distance": 0.049601,
+ "samples": 96,
+ "device": "OPTIX",
+ "seconds": 251.3,
+ "shell_offset": 0.0008
+}
