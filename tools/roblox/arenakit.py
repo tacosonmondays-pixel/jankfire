@@ -16,6 +16,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rbxglb
 
+# (4 Dec 2026, the batch 4 prop audit: a map script run with --factory-startup that never cleared the scene exported
+#  Blender's default 2-stud cube with its kit, a white box at the arena's origin (Station's carriage aisle; Suburb,
+#  Skatepark, Bazaar v2 and Desert v2 carried it too). The startup scene's own objects go before anything is built)
+for _o in [o for o in bpy.data.objects if o.name in ('Cube', 'Camera', 'Light')]:
+    bpy.data.objects.remove(_o, do_unlink=True)
+
 S = 3.0  # studs per metre
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 FLAGS = [a for a in ARGS if a.startswith('--')]

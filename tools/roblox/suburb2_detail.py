@@ -127,7 +127,7 @@ def items(SOLID, ROT, HOUSES, GARAGES):
     # yards and street (west half; mirrored)
     west += [('kennel', (-36.6, 0, -77.4, -33.0, 3.6, -73.8), 'yardw'),
              ('linepost', (-84.9, 0, 63.4, -84.1, 7.0, 64.2), 'yardw'),
-             ('linepost', (-84.9, 0, 83.4, -84.1, 7.0, 84.2), 'yardw'),
+             ('linepost', (-84.9, 0, 77.4, -84.1, 7.0, 78.2), 'yardw'),     # (critic r2: the far post stood at the shed's door: the line is 14 long)
              ('mower', (-14.4, 0, 70.0, -12.4, 1.8, 72.8), 'yardc'),
              ('hydrant', (-63.4, 0, -13.6, -62.6, 2.6, -12.8), 'post'),
              ('hydrant', (-40.4, 0, 12.8, -39.6, 2.6, 13.6), 'post')]
@@ -175,9 +175,23 @@ def siding_for(x0, z0):
     return SIDING[int(abs(round(x0 / 7.0)) + abs(round(z0 / 11.0))) % len(SIDING)]
 
 
+def _taper_box(x0, y0, z0, x1, y1, z1, k):
+    """a closed bmesh box narrower by k all round at its foot (a bin)"""
+    import bmesh
+    bm = bmesh.new()
+    lo = [bm.verts.new(v) for v in ((x0 + k, y0, z0 + k), (x1 - k, y0, z0 + k), (x1 - k, y0, z1 - k), (x0 + k, y0, z1 - k))]
+    hi = [bm.verts.new(v) for v in ((x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1))]
+    bm.faces.new(lo[::-1]); bm.faces.new(hi)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    return bm
+
+
 def dress(L):
     """dress every detail item and the facades/interiors. call after the map's own dressing (needs bpy: arenakit)"""
     import arenakit as K
+    import onepiece as S_
     from arenakit import cyl, cylx, cylz, ring, plate, light, Tr, Ry
     from mathutils import Vector
 
@@ -269,10 +283,18 @@ def dress(L):
 
     def lantern(m, x, y, z, nx, nz, with_light=True, M=None):
         """a wall lantern at (x, y, z) on a face whose outward normal is (nx, nz)"""
-        cx, cz = x + nx * 0.45, z + nz * 0.45
-        B(m, DARK, cx - 0.32, y - 0.6, cz - 0.32, cx + 0.32, y + 0.6, cz + 0.32, bev=0.08, M=M)
-        B('sb_glow', GLOW, cx - 0.22, y - 0.4, cz - 0.22, cx + 0.22, y + 0.4, cz + 0.22, bev=0.04, kind='neon', M=M)
-        B(m, DARK, cx - 0.42, y + 0.6, cz - 0.42, cx + 0.42, y + 0.8, cz + 0.42, bev=0.06, M=M)
+        cx, cz = x + nx * 0.55, z + nz * 0.55
+        # (critic r1: "plain dark boxes") ONE lantern: a back plate on the wall, an arm, four corner posts round the glow, a
+        # hipped hood with a knob, a base
+        Mx = M if M is not None else S_.I4
+        parts = [S_.fb(x + nx * 0.02 - 0.28 * abs(nz), y - 0.75, z + nz * 0.02 - 0.28 * abs(nx), x + nx * 0.14 + 0.28 * abs(nz), y + 0.75, z + nz * 0.14 + 0.28 * abs(nx), M=Mx),
+                 S_.fb(min(x + nx * 0.1, cx) - 0.08 * abs(nz) - 0.0, y + 0.45, min(z + nz * 0.1, cz) - 0.08 * abs(nx), max(x + nx * 0.1, cx) + 0.08 * abs(nz), y + 0.6, max(z + nz * 0.1, cz) + 0.08 * abs(nx), M=Mx)]
+        for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            parts.append(S_.fb(cx + dx * 0.3 - 0.06, y - 0.45, cz + dz * 0.3 - 0.06, cx + dx * 0.3 + 0.06, y + 0.5, cz + dz * 0.3 + 0.06, M=Mx))
+        parts.append(S_.fb(cx - 0.4, y - 0.62, cz - 0.4, cx + 0.4, y - 0.42, cz + 0.4, M=Mx))
+        parts.append(S_.FK.sq_lathe([(0.5, 0.0), (0.5, 0.12), (0.12, 0.5), (0.13, 0.58), (0.001, 0.72)], M=Mx @ Tr(cx, y + 0.48, cz) @ S_.UP))
+        S_.fz(m, DARK, parts, bevel=0.03, segs=1)
+        B('sb_glow', GLOW, cx - 0.24, y - 0.42, cz - 0.24, cx + 0.24, y + 0.47, cz + 0.24, bev=0.04, kind='neon', M=M)
         if with_light:
             p = Vector((cx + nx * 0.6, y - 0.2, cz + nz * 0.6))
             if M is not None: p = (M @ Vector((p.x, p.y, p.z, 1.0))).xyz
@@ -480,7 +502,7 @@ def dress(L):
                     hh = 1.1 + 0.4 * ((i * 7 + j * 3) % 3) / 2
                     BL(BOOKS[(i + j + i_h) % len(BOOKS)], u0 - 0.15, a + 0.05, u0 + 0.9, a + (v1 - v0 - 0.7) / n - 0.1, yy, yy + hh, bev=0.0)
             BL('8d8a80', u0 - 0.3, v1 + 0.3, u0 + 1.0, v1 + 1.6, 0.0, 1.4, bev=0.25)   # a plant pot by it
-            blob(mi, LEAF, *_w(box, u0 + 0.35, v1 + 0.95, 2.4), 1.2, sy=1.1, sub=2)
+            S_.leaf_crown(mi, *_w(box, u0 + 0.35, v1 + 0.95, 2.5), 1.15, seed=int(abs(u0) * 5 + abs(v1)))     # (the owner's foliage rule: leaf cards)
         elif k == 'bed':
             BL(FWOOD, u0, v0, u1, v1, y0, y0 + 0.9, bev=0.12)
             BL('ece9e2', u0 + 0.15, v0 + 0.15, u1 - 0.15, v1 - 0.4, y0 + 0.9, y0 + 1.7, bev=0.3)
@@ -541,13 +563,14 @@ def dress(L):
         x0, y0, z0, x1, y1, z1 = b
         cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
         my = 'sb_yard'
-        if k == 'mailbox':
-            cyl(my, POST, cx, 0, cz, 0.22, 3.4, segs=8, bev=0.05)
-            B(my, MAILC, x0, 3.3, z0 - 0.3, x1, 4.1, z1 + 0.3, bev=0.3)
-            B(my, shade(MAILC, 0.85), x1 - 0.05, 3.9, cz - 0.1, x1 + 0.12, 4.6, cz + 0.1, bev=0.03)   # its flag, down
-        elif k == 'shrub':
-            blob('sb_hedge', HEDGE, cx, 1.2, cz, 1.25, sy=0.95, sub=2, sx=1.0, sz=0.8)
-            blob('sb_hedge', LEAF2, cx + 0.3, 1.8, cz - 0.1, 0.8, sy=0.9, sub=2)
+        if k == 'mailbox':       # (batch 4: "a stick") a squared post on a foot, the box with a rounded top and its door, the flag
+            S_.fz(my, POST, [S_.fb(cx - 0.3, 0.0, cz - 0.3, cx + 0.3, 3.5, cz + 0.3), S_.fb(cx - 0.55, 0.0, cz - 0.55, cx + 0.55, 0.35, cz + 0.55),
+                             S_.frod((cx, 2.4, cz - 0.25), (cx, 3.35, cz - 1.0), 0.12, segs=6)], bevel=0.06, segs=1)
+            arch = [(x0, 3.4), (x1, 3.4), (x1, 4.0)] + [((x0 + x1) / 2 + (x1 - x0) / 2 * math.cos(math.pi * i / 10), 4.0 + (x1 - x0) / 2 * math.sin(math.pi * i / 10)) for i in range(1, 10)] + [(x0, 4.0)]
+            S_.fcarve(my, MAILC, [S_.prism_z(arch, z0 - 0.3, z1 + 0.3)], [S_.fb(x0 + 0.15, 3.55, z1 + 0.22, x1 - 0.15, 3.9 + (x1 - x0) / 2, z1 + 0.6)], bevel=0.12, segs=2, cut_bevel=0.02)
+            B(my, shade(MAILC, 0.85), x1 - 0.02, 3.9, cz - 0.1, x1 + 0.14, 4.9, cz + 0.1, bev=0.03)   # its flag, down
+        elif k == 'shrub':       # (batch 4: "lawn lumps") a clipped shrub: ONE bumpy body
+            S_.leaf_crown('sb_hedge', cx, 1.15, cz, 1.35, seed=int(abs(cx) * 3 + abs(cz) * 7))     # (the owner's foliage rule: leaf cards)
         elif k == 'patio':
             h = it['house']
             W, D, X, Z, box = frame(h)
@@ -557,9 +580,10 @@ def dress(L):
             cyl(my, WOOD, cx, y1 - 0.25, cz, r, 0.25, segs=20, bev=0.08)
             cyl(my, WOOD2, cx, 0, cz, 0.16, y1 - 0.25, segs=8, bev=0.03)
             cyl(my, WOOD2, cx, 0, cz, 0.7, 0.2, segs=12, bev=0.05)
-            cyl(my, POST, cx, y1, cz, 0.1, 4.6, segs=6, bev=0.0)                       # the parasol
-            from arenakit import lathe
-            lathe(my, 'c9c0ae', [(0, y1 + 4.3), (3.3, y1 + 3.6), (3.3, y1 + 3.45), (0, y1 + 4.15)], cx, 0, cz, segs=12)
+            # the parasol (critic r1: "a hairline pole"): a stout pole with a hub; an eight-sided canopy with a valance and a knob
+            S_.fz(my, POST, [S_.fcyY(cx, y1, cz, 0.2, 4.4, segs=10), S_.fcyY(cx, y1 + 3.0, cz, 0.34, 0.5, segs=10)], bevel=0.03, segs=1)
+            S_.fz(my, 'c9c0ae', [S_.FK.lathe_solid([(0.0, 3.4), (3.4, 3.35), (3.4, 3.65), (0.35, 4.45), (0.0, 4.45)], segs=8, M=Tr(cx, y1, cz) @ S_.UP),
+                                  S_.flathe([(0.0, 0.0), (0.25, 0.0), (0.3, 0.25), (0.0, 0.5)], cx, y1 + 4.35, cz, segs=10)], bevel=0.04, segs=1)
             for (dx, dz) in ((-2.2, 0), (2.2, 0)):                                     # two chairs (look only)
                 B(my, WOOD, cx + dx - 0.7, 1.4, cz + dz - 0.7, cx + dx + 0.7, 1.65, cz + dz + 0.7, bev=0.08)
                 B(my, WOOD2, cx + dx - 0.7 + (1.15 if dx > 0 else 0), 1.65, cz - 0.7, cx + dx - 0.45 + (1.15 if dx > 0 else 0), 3.3, cz + 0.7, bev=0.06)
@@ -583,13 +607,16 @@ def dress(L):
             B(my, 'b7a98f', x0 + 0.2, y1 + 1.2, z1 - 0.12, x1 - 0.2, y1 + 4.0, z1 + 0.02, bev=0.04)   # a pegboard on the wall
             for i in range(5):
                 B(my, DARK, x0 + 0.8 + i * 1.1, y1 + 2.2, z1 - 0.35, x0 + 1.0 + i * 1.1, y1 + 3.4, z1 - 0.1, bev=0.02)
-        elif k == 'tubs':
-            for i in range(3):
-                za = z0 + i * (z1 - z0) / 3
-                B(my, TUB[i % 3], x0, 0, za + 0.05, x1, 1.4, za + (z1 - z0) / 3 - 0.05, bev=0.15)
-                B(my, shade(TUB[i % 3], 0.85), x0 - 0.05, 1.35, za, x1 + 0.05, 1.5, za + (z1 - z0) / 3, bev=0.06)
-            B(my, TUB[1], x0 + 0.1, 1.5, z0 + 0.2, x1 - 0.1, 2.85, z0 + (z1 - z0) / 2 - 0.1, bev=0.15)
-            B(my, shade(TUB[1], 0.85), x0 + 0.05, 2.85, z0 + 0.15, x1 - 0.05, 3.0, z0 + (z1 - z0) / 2 - 0.05, bev=0.06)
+        elif k == 'tubs':          # (critic r1: "plain shapes, no lids or handles") three bins, each ONE tapered body with its lid
+            for i in range(3):     # and a handle; a recycling crate on the middle one
+                za, zb = z0 + i * (z1 - z0) / 3 + 0.06, z0 + (i + 1) * (z1 - z0) / 3 - 0.06
+                bod = S_.FK.bm_solid(_taper_box(x0 + 0.12, 0.0, za + 0.1, x1 - 0.12, 2.25, zb - 0.1, 0.12))
+                S_.fz(my, TUB[i % 3], [bod, S_.fb(x0 - 0.04, 2.2, za - 0.02, x1 + 0.04, 2.48, zb + 0.02)], bevel=0.1, segs=2)
+                S_.fz(my, DARK, [S_.frod((x1 + 0.12, 2.0, za + 0.25), (x1 + 0.12, 2.0, zb - 0.25), 0.07, segs=6),
+                                 S_.fb(x1 - 0.05, 1.95, za + 0.2, x1 + 0.16, 2.06, za + 0.3), S_.fb(x1 - 0.05, 1.95, zb - 0.3, x1 + 0.16, 2.06, zb - 0.2)], bevel=0.0)
+            zm_ = z0 + (z1 - z0) / 2
+            S_.fcarve(my, TUB[1], [S_.fb(x0 + 0.15, 2.5, zm_ - 1.0, x1 - 0.15, 3.0, zm_ + 1.0)], [S_.fb(x0 - 1, 2.72, zm_ - 0.35, x0 + 0.3, 2.88, zm_ + 0.35)], bevel=0.06, segs=1,
+                      cuts1=[S_.fb(x0 + 0.3, 2.65, zm_ - 0.85, x1 - 0.3, 3.5, zm_ + 0.85)], cut_bevel=0.02)
         elif k == 'kennel':
             B(my, WOOD, x0, 0, z0, x1, 2.4, z1, bev=0.15)
             B(my, DARK, x0 - 0.04, 0.2, cz - 0.7, x0 + 0.02, 1.8, cz + 0.7, bev=0.0)   # its doorway (a dark panel)
@@ -599,11 +626,18 @@ def dress(L):
         elif k == 'linepost':
             B(my, WOOD2, x0, 0, z0, x1, y1, z1, bev=0.08)
             B(my, WOOD2, cx - 1.6, y1 - 0.5, cz - 0.15, cx + 1.6, y1 - 0.2, cz + 0.15, bev=0.05)
-            if cz < 70:   # (one line per pair, from the first post): three cords and some washing
+            if cz < 70:   # (one line per pair, from the first post; batch 4: "hairline cords, flat cards") three sagging cords, washing pegged on
+                LN = 14.0
+                sag = lambda zz: 0.45 * math.sin(math.pi * zz / LN)
+                cords = []
                 for dx in (-1.3, 0.0, 1.3):
-                    B(my, 'd8d4cc', cx + dx - 0.04, y1 - 0.55, cz, cx + dx + 0.04, y1 - 0.47, cz + 20.0, bev=0.0)
-                for (dx, zz, w, col) in ((-1.3, 5.0, 2.4, 'c6cdd2'), (0.0, 8.5, 2.0, 'd9cfc0'), (1.3, 12.0, 2.6, 'b8c2b1'), (0.0, 15.5, 1.8, 'cbbfb5')):
-                    B(my, col, cx + dx - 0.05, y1 - 0.5 - w * 0.9, cz + zz, cx + dx + 0.05, y1 - 0.5, cz + zz + w, bev=0.0)
+                    pts_ = [Vector((cx + dx, y1 - 0.5 - sag(zz), cz + zz)) for zz in [LN * i / 10 for i in range(11)]]
+                    cords += [S_.frod(tuple(a_), tuple(b_), 0.06, segs=5) for a_, b_ in zip(pts_, pts_[1:])]
+                S_.fall(my, 'd8d4cc', cords)
+                for (dx, zz, w, col) in ((-1.3, 1.6, 2.4, 'c6cdd2'), (0.0, 4.6, 2.0, 'd9cfc0'), (1.3, 7.4, 2.6, 'b8c2b1'), (0.0, 10.6, 1.8, 'cbbfb5')):
+                    # (critic r2: "flat paper planes") each piece hangs from the sagging cord, bellies out in the breeze, hems curl
+                    S_.cloth(my, col, cx + dx, lambda z_: y1 - 0.5 - sag(z_ - cz) - 0.05, cz + zz, cz + zz + w, w * 0.9, 0.35, seed=int(zz * 10))
+                    S_.fall(my, '8a7a66', [S_.fb(cx + dx - 0.1, y1 - 0.5 - sag(zz + w * f) - 0.2, cz + zz + w * f - 0.08, cx + dx + 0.1, y1 - 0.5 - sag(zz + w * f) + 0.22, cz + zz + w * f + 0.08) for f in (0.15, 0.85)])
         elif k == 'mower':
             B(my, '6f7a6b', x0, 0.4, z0, x1, 1.3, z1 - 0.8, bev=0.25)
             for (a, c) in ((x0 + 0.1, z0 + 0.4), (x1 - 0.1, z0 + 0.4), (x0 + 0.1, z1 - 1.3), (x1 - 0.1, z1 - 1.3)):
