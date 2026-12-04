@@ -4,25 +4,27 @@
 # new model), built with the Blender-artist method (artist_kit.py: curve slabs, sweeps, lathes, exact booleans, bevels
 # and weighted normals) plus a few moulded one-colour pieces (sdf_kit.py fields: the shako's badge, the pompom, the
 # beard), and baked (artist_kit.bake_gun: AO, a soft top-down gradient, a light edge line) with THE MATERIAL baked into
-# the same atlas procedurally (mat_network: lacquer gloss, a night lacquer with fine gold flecks, brushed brass, polished
-# gold, satin):
+# the same atlas procedurally (mat_network: lacquer gloss, a deep black lacquer, brushed brass, polished gold, satin):
 #   shotgun@shotgun_nutcracker   NUTCRACKER     epic  a nutcracker soldier toy, head to boots from muzzle to butt: the
 #                                                     muzzle his black shako (a brass rim round a recessed crown, a
 #                                                     brass muzzle ring, a back band, a brass sunburst badge each side,
 #                                                     a brass cockade and a red pompom); the pump his brass lever-jaw
-#                                                     (four big white teeth in a black mouth, a white handlebar
-#                                                     moustache, a carved white beard under the chin); the receiver his
-#                                                     red-lacquered jacket on the black body (a white sash with gold
-#                                                     piping over the top, three big brass buttons, gold epaulettes on
-#                                                     the back corners); the stock his red trousers with a gold-piped
-#                                                     panel; the black butt his boot; a red magazine tube, brass bands
-#   revolver@revolver_midnight   MIDNIGHT GOLD  epic  New Year's Eve: gloss-black lacquer with fine gold flecks, gold
+#                                                     with his face on each side (a big smooth white handlebar
+#                                                     moustache over a black mouth of four white teeth, a chunky white
+#                                                     spade beard under the chin); the receiver his red-lacquered
+#                                                     jacket on the black body (a white sash with gold piping over the
+#                                                     top, three big brass buttons, a gold epaulette on the right back
+#                                                     corner, out of the first-person view); the stock his red
+#                                                     trousers with a gold-piped panel; the black butt his boot; a red
+#                                                     magazine tube, brass bands
+#   revolver@revolver_midnight   MIDNIGHT GOLD  epic  New Year's Eve: deep gloss-black lacquer, gold
 #                                                     scrollwork inlaid in engraved channels on the barrel flats, a
 #                                                     polished fluted gold cylinder, gold barrel bands, faceted gold
 #                                                     starbursts with soft champagne-glow middles on the grip (in a gold
 #                                                     border) and on the frame (seen in first person), and at the muzzle
-#                                                     one faceted gold firework star leaning forward round a glowing
-#                                                     ring, sparks glowing at its long tips
+#                                                     one big thick faceted gold twinkle star (four long diagonal
+#                                                     points, four short ones) grown from the collar round a glowing
+#                                                     ring
 # Each keeps its gun's CONTRACT (gunskin_kit.py): the live gun's spots, the moving nodes (pump; cylinder six-fold round
 # (x 0, y 0.009), hammer), about its size, wrap zones in the piece names. No text, numbers, logos or code-like patterns.
 #   JF_EXTRA=gun_sets_xmas_d blender -b --factory-startup -P tools/roblox/gun_set.py -- <out> shotgun@shotgun_nutcracker
@@ -182,9 +184,9 @@ def mat_network(kind, C, nb):
         x = nb.m('MULTIPLY', nb.m('ADD', up, 1.0), 0.5)   # 0 down .. 1 up
         nb.l.new(x, cr.inputs['Fac'])
         pale = _toward(C, (1.0, 0.94, 0.7), 0.7)
-        stops = [(0.0, tuple(c * 0.36 for c in C)), (0.36, tuple(c * 0.62 for c in C)), (0.47, tuple(c * 0.46 for c in C)),
-                 (0.55, tuple(min(1.0, c * 1.08) for c in C)), (0.7, pale), (0.86, _toward(C, (1.0, 0.93, 0.66), 0.35)),
-                 (1.0, _toward(C, (1.0, 0.95, 0.72), 0.5))]
+        stops = [(0.0, tuple(c * 0.3 for c in C)), (0.36, tuple(c * 0.6 for c in C)), (0.47, tuple(c * 0.34 for c in C)),
+                 (0.55, tuple(min(1.0, c * 1.12) for c in C)), (0.7, _toward(C, (1.0, 0.96, 0.78), 0.78)),
+                 (0.86, _toward(C, (1.0, 0.93, 0.66), 0.4)), (1.0, _toward(C, (1.0, 0.97, 0.82), 0.62))]
         el = cr.color_ramp.elements
         while len(el) < len(stops): el.new(0.5)
         for e, (pos, c) in zip(el, stops):
@@ -363,9 +365,9 @@ SASH_END = -0.044                                                   # (where it 
 STRAP_IN, STRAP_OUT = 0.0036, 0.0036                                # the strap: from 3.6 mm under the jacket's face to over it
 # the shako (the muzzle), its axis below the bore so the crown can be big and its top stay under the aim line
 HAT_Y, HAT_ZB, HAT_ZF, HAT_RB, HAT_RF = 0.012, -0.628, -0.772, 0.044, 0.0555
-PUMP_PROF = outline([(-0.497, 0.001, 0.008), (-0.304, 0.001, 0.008), (-0.304, -0.058, 0.014), (-0.322, -0.073, 0.012),
-                     (-0.47, -0.078, 's'), (-0.502, -0.083, 0.008), (-0.5225, -0.0665, 0.009), (-0.513, -0.045, 's'),
-                     (-0.506, -0.02, 0.01)])                       # (the jaw: its chin jutting forward and down)
+PUMP_PROF = outline([(-0.506, 0.001, 0.008), (-0.304, 0.001, 0.008), (-0.304, -0.058, 0.014), (-0.322, -0.074, 0.012),
+                     (-0.408, -0.085, 's'), (-0.494, -0.075, 0.012), (-0.512, -0.045, 's'), (-0.509, -0.015, 0.008)])
+FACE_Z = -0.408                                                    # (the jaw's face: its middle along the pump)
 
 
 def hat_r(z):
@@ -399,16 +401,13 @@ def pompom_field(c, r):
 
 
 def beard_field():
-    """the nutcracker's carved white beard hanging under the jaw's chin (it rides on the pump): seven thick strands
-       from a cap under the chin, curling forward at their ends, melted into one carved piece"""
-    parts = [S.ellipsoid((0.0, -0.08, -0.497), (0.034, 0.0095, 0.017))]
-    for i, x in enumerate(np.linspace(-0.026, 0.026, 5)):
-        L = 0.024 + 0.008 * math.cos(math.pi * x / 0.052)
-        z0 = -0.5 + 0.003 * abs(x) / 0.026
-        pts = [(x, -0.081, z0), (x * 1.05, -0.081 - 0.5 * L, z0 - 0.005), (x * 1.08, -0.081 - 0.85 * L, z0 - 0.0115),
-               (x * 1.08, -0.081 - L, z0 - 0.019)]
-        parts.append(S.tube(pts, [0.0092, 0.0082, 0.0064, 0.004], k=0.003))
-    return smin_all(parts, 0.0042)
+    """the nutcracker's white beard: ONE chunky spade hanging under the jaw's chin, right under the mouth's middle,
+       its cap wrapping the jaw's belly (it rides on the pump)"""
+    z = FACE_Z
+    parts = [S.ellipsoid((0.0, -0.08, z), (0.045, 0.012, 0.05)),
+             S.ellipsoid((0.0, -0.098, z - 0.002), (0.036, 0.024, 0.04)),
+             S.tube([(0.0, -0.104, z - 0.003), (0.0, -0.118, z - 0.006), (0.0, -0.128, z - 0.01)], [0.017, 0.011, 0.005], k=0.0)]
+    return smin_all(parts, 0.008)
 
 
 def plate_field():
@@ -539,14 +538,17 @@ def epaulette(g, piece, sx):
 
 
 def moustache(sx):
-    """one side of the nutcracker's white moustache, over the jaw's teeth: a thick roll along the upper lip from the
-       jaw's front corner, tapering back and curling up into a tip"""
-    pts = [(sx * 0.047, 0.006, -0.523), (sx * 0.0525, 0.0085, -0.51), (sx * 0.0545, 0.0095, -0.492),
-           (sx * 0.0545, 0.009, -0.472), (sx * 0.054, 0.0095, -0.454), (sx * 0.0535, 0.0135, -0.439),
-           (sx * 0.053, 0.0225, -0.4305), (sx * 0.0525, 0.0325, -0.4325), (sx * 0.052, 0.0375, -0.441),
-           (sx * 0.0515, 0.034, -0.449)]
-    rads = [0.62, 0.92, 1.0, 0.95, 0.8, 0.66, 0.55, 0.47, 0.4, 0.32]
-    return tube3d(pts, rads, 0.021, res=2)
+    """the nutcracker's big white handlebar moustache on one side of the jaw, centred over the mouth: thickest in the
+       middle, sweeping out both ways along the upper lip and curling up into a tip at each end. smooth shaded"""
+    half = [(0.0, -0.0165, 0.047, 0.92), (0.016, -0.0185, 0.0475, 1.0), (0.033, -0.0205, 0.048, 0.95),
+            (0.048, -0.021, 0.0485, 0.82), (0.061, -0.0185, 0.049, 0.66), (0.0705, -0.0135, 0.049, 0.52),
+            (0.0735, -0.0075, 0.049, 0.42), (0.0695, -0.003, 0.0495, 0.34), (0.0635, -0.0045, 0.0495, 0.28)]
+    seq = [(-d, y, x, r) for d, y, x, r in reversed(half[1:])] + half
+    pts = [(sx * x, y, FACE_Z + d) for d, y, x, r in seq]
+    o = tube3d(pts, [r for *_, r in seq], 0.0135, res=3)
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for f in bm.faces: f.smooth = True
+    return bm
 
 
 def shotgun_nutcracker():
@@ -631,23 +633,26 @@ def shotgun_nutcracker():
     # ---- THE PUMP, the nutcracker's brass lever-jaw (node "pump"): a deep mouth cut along each top edge, black
     # inside, four big white teeth standing in it over the jaw's brass lower lip, the white moustache rolled over them
     # and curling up at the back; the jaw's pivot boss at its back with a black pin
-    mz0, mz1 = -0.5, -0.3525
-    mouths = [prism(outline(rrect(mz0, mz1, -0.036, 0.02, 0.005)), 0.04, x=sx * 0.05) for sx in (-1, 1)]
+    mz0, mz1, my0, my1 = FACE_Z - 0.067, FACE_Z + 0.067, -0.058, -0.026
+    mouths = [prism(outline(rrect(mz0, mz1, my0, my1, 0.008)), 0.04, x=sx * 0.05) for sx in (-1, 1)]
     g.put('pump_wzB__brass', cut(curve_slab(PUMP_PROF, 0.087, 0.0075, res=1), *mouths))
+    tw = (0.026, 0.032, 0.032, 0.026)                   # (the four upper teeth: the middle two bigger, hanging lower)
+    tb = (-0.046, -0.0505, -0.0505, -0.046)
+    zs = FACE_Z - (sum(tw) + 3 * 0.0035) / 2
     for sx in (-1, 1):
-        g.put('pump_wzN__lacq', soft(prism(outline(rrect(mz0 + 0.0008, mz1 - 0.0008, -0.0352, 0.0, 0.0045)), 0.0085,
-                                           x=sx * 0.03475), 0.0012, seg=1))
-        for k in range(4):
-            zt = mz0 + 0.0188 + k * 0.0366
-            g.put('pump_wzN__teeth', prism([(zt - 0.0163, 0.0012), (zt + 0.0163, 0.0012), (zt + 0.0156, -0.022), (zt + 0.0118, -0.029),
-                                            (zt + 0.006, -0.0315), (zt - 0.006, -0.0315), (zt - 0.0118, -0.029), (zt - 0.0156, -0.022)],
-                                           0.0097, x=sx * 0.04165))
-        g.put('pump_wzN__white', moustache(sx))
-        g.put('pump_wzB__brass', lathe([(0.0, 0.0), (0.0, 0.0112), (0.0138, 0.0112), (0.0162, 0.0098), (0.0186, 0.0062),
-                                        (0.0197, 0.0)], (sx * 0.03, -0.0185, -0.3215), (sx, 0, 0), segs=12))
-        g.put('pump_wzN__lacq', lathe([(0.0, 0.0), (0.0, 0.0046), (0.0016, 0.0046), (0.0026, 0.0026), (0.003, 0.0)],
-                                      (sx * 0.0478, -0.0185, -0.3215), (sx, 0, 0), segs=10))
-    sdf_solid(g, 'pump_wzN__white', beard_field(), (-0.05, -0.12, -0.535), (0.05, -0.068, -0.46), h=0.0007, tris=440)
+        g.put('pump_wzN__lacq', soft(prism(outline(rrect(mz0 + 0.0008, mz1 - 0.0008, my0 + 0.0008, my1 - 0.0008, 0.0072)),
+                                           0.0085, x=sx * 0.03475), 0.0012, seg=1))
+        z = zs
+        for w, yb in zip(tw, tb):
+            zt, hw = z + w / 2, w / 2
+            z += w + 0.0035
+            g.put('pump_wzN__teeth', prism([(zt - hw, -0.0215), (zt + hw, -0.0215), (zt + hw * 0.96, yb + 0.009),
+                                            (zt + hw * 0.72, yb + 0.0025), (zt + hw * 0.37, yb), (zt - hw * 0.37, yb),
+                                            (zt - hw * 0.72, yb + 0.0025), (zt - hw * 0.96, yb + 0.009)], 0.0132, x=sx * 0.0434))
+            # (6.5 mm proud of the jaw's face: their roots under the moustache are no flicker pair with it)
+        add_bm(g, 'pump_wzN__white', moustache(sx))
+    sdf_solid(g, 'pump_wzN__white', beard_field(), (-0.056, -0.136, FACE_Z - 0.062), (0.056, -0.064, FACE_Z + 0.062),
+              h=0.0007, tris=480)
     # ---- the stock (red lacquer) with a raised gold piping round each side's panel (the uniform's trousers), its
     # black boot of a butt
     stock = outline([(0.022, 0.04, 0.014), (0.1, 0.0445, 0.04), (0.364, 0.009, 0.014), (0.364, -0.134, 0.014),
@@ -816,7 +821,7 @@ def starburst(sx, c, xs, n=12, RL=0.031, RS=0.021, rv=0.0095, h=0.0068, sink=0.0
     return wsolid(verts, faces)
 
 
-def star_flange(cx, cy, z_face, n=8, RL=0.046, RS=0.032, rv=0.02, rin=0.0128, h=0.016, turn=22.5):
+def star_flange(cx, cy, z_face, n=8, RL=0.06, RS=0.043, rv=0.022, rin=0.0128, h=0.018, turn=0.0):
     """a faceted star burst standing in front of a face (z_face, facing -z) round a bore at (cx, cy): n rays long and
        short by turns, leaning forward like a firework opening (long tips 10 mm ahead of the face, the raised middle h);
        each ray two facets meeting at a ridge from its tip to the raised ring round the bore; a sloped back 5 mm behind
@@ -824,27 +829,28 @@ def star_flange(cx, cy, z_face, n=8, RL=0.046, RS=0.032, rv=0.02, rin=0.0128, h=
        long tips [(point, angle)])"""
     m = 2 * n
     ang = [math.radians(turn + 180.0 * i / n) for i in range(m)]
-    R = [((RL if (i // 2) % 2 == 0 else RS) if i % 2 == 0 else rv) for i in range(m)]
-    zf = [z_face - ((0.010 if (i // 2) % 2 == 0 else 0.008) if i % 2 == 0 else 0.004) for i in range(m)]
+    R = [((RL if (i // 2) % 2 == 1 else RS) if i % 2 == 0 else rv) for i in range(m)]   # (long on the diagonals)
+    zf = [z_face - ((0.012 if (i // 2) % 2 == 1 else 0.010) if i % 2 == 0 else 0.006) for i in range(m)]
+    zb = [z_face + ((0.008 if (i // 2) % 2 == 1 else 0.006) if i % 2 == 0 else 0.003) for i in range(m)]
     vs, fs = [], []
     def add(x, y, z):
         vs.append((x, y, z)); return len(vs) - 1
     of = [add(cx + R[i] * math.sin(ang[i]), cy + R[i] * math.cos(ang[i]), zf[i]) for i in range(m)]
     inf = [add(cx + rin * math.sin(ang[i]), cy + rin * math.cos(ang[i]), z_face - h) for i in range(m)]
-    ob = [add(cx + R[i] * math.sin(ang[i]), cy + R[i] * math.cos(ang[i]), min(zf[i] + 0.005, z_face + 0.001)) for i in range(m)]
+    ob = [add(cx + R[i] * math.sin(ang[i]), cy + R[i] * math.cos(ang[i]), zb[i]) for i in range(m)]
     ib = [add(cx + rin * math.sin(ang[i]), cy + rin * math.cos(ang[i]), z_face + 0.002) for i in range(m)]
     for i in range(m):
         j = (i + 1) % m
         fs += [[inf[i], of[i], of[j]], [inf[i], of[j], inf[j]], [of[i], ob[i], ob[j], of[j]], [inf[j], ib[j], ib[i], inf[i]],
                [ob[j], ob[i], ib[i], ib[j]]]
-    return wsolid(vs, fs), [(vs[of[i]], ang[i]) for i in range(0, m, 4)]
+    return wsolid(vs, fs), [(vs[of[i]], ang[i]) for i in range(2, m, 4)]
 
 
 def crown(g):
-    """THE MUZZLE CROWN, a firework burst: a gold collar round the barrel's end (the third gold ring, its edges well
-       rounded) and on its face ONE faceted gold star flange of eight rays, long and short by turns, reaching out past the
-       barrel's outline; a softly glowing champagne ring round the bore at the star's raised middle and a glowing spark
-       set into the tip of each long ray; a dark liner in the bore"""
+    """THE MUZZLE CROWN, a twinkle star: a gold collar round the barrel's end (the third gold ring, its edges well
+       rounded) growing into ONE big thick faceted gold star of eight points (four long on the diagonals, four short;
+       nothing straight up past the front sight), its points' backs sloping back over the collar; a softly glowing
+       champagne ring round the bore at the star's raised middle; a dark liner in the bore"""
     Z0, Z1 = -0.2935, -0.2655
     bore = cyl(0.0125, (0, REV_BY, Z0 - 0.02), (0, REV_BY, Z1 + 0.012), sides=16)
     g.put('crown_wzN__gold', cut(soft(xprism(outline(BSEC_G), Z0, Z1), 0.0034, seg=2), bore))
@@ -853,9 +859,6 @@ def crown(g):
     h = 0.016
     g.put('crown_wzN__glow', lathe([(0.0, 0.0128), (0.0, 0.0188), (-0.0016, 0.0183), (-0.0026, 0.0158), (-0.0016, 0.0133)],
                                    (0, REV_BY, Z0 - h + 0.0012), (0, 0, 1), segs=16))
-    for (x, y, z), a_ in tips:
-        c = Vector((x, y, z + 0.0012)) - Vector((math.sin(a_), math.cos(a_), 0.0)) * 0.0012   # (a spark on the ray's tip)
-        g.put('crown_wzN__glow', blob(tuple(c), (0.0038, 0.0038, 0.0038), segs=10, rings=5))
     g.put('crown_wzN__bore', tube(0.0125, 0.0094, (0, REV_BY, Z0 - h + 0.0006), (0, REV_BY, Z1 + 0.01), sides=16))   # (a wall over 2.3 mm: its inner face and the bore's are not a flicker pair)
 
 
@@ -865,7 +868,7 @@ def revolver_midnight():
     g = XGun('w_revolver@revolver_midnight')
     g.spots = dict(gun_set.BUILD['revolver']().spots)
     for k, v in MID.items(): g.slot(k, v, 'n' if k == 'glow' else 'p')
-    g.mats = {'night': 'lacquer_night', 'gold': 'gold'}
+    g.mats = {'night': 'lacquer_dark', 'gold': 'gold'}
     gunkit.use_style('C')
     SY, BY, CY, R = g.spots['sight'][1], REV_BY, REV_CY, REV_R
     # ---- the barrel (black lacquer): flat sides, a top rib, a short underlug; the bore. ONE bold gold scroll along each
@@ -885,7 +888,7 @@ def revolver_midnight():
     # ---- the frame (black lacquer): the cylinder's window, a bar under the drum (the live gun's line), the hammer slot
     fr = prism(outline(FRAME), 0.05)
     window = prism(outline(rrect(-0.1013, 0.0013, CY - R - 0.002, CY + R + 0.0015, 0.02), step=0.02), 0.12)
-    hslot = prism([(0.042, 0.028), (0.12, 0.028), (0.12, 0.1), (0.042, 0.1)], 0.019)
+    hslot = prism([(0.042, 0.028), (0.066, 0.028), (0.066, 0.1), (0.042, 0.1)], 0.019)   # (closed at the back)
     g.put('body_wzA__night', cut(soft(fr, 0.0068, seg=2), window, hslot))
     # the trigger guard (black), the trigger (gold)
     g.put('body_wzA__night', curve_sweep(path([(-0.064, -0.047, 'c'), (-0.072, -0.07, 's'), (-0.062, -0.091, 's'), (-0.035, -0.102, 's'),
