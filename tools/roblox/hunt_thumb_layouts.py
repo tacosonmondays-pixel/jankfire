@@ -384,6 +384,26 @@ cfgs['H7'] = dict(cfgs['H6'], items=H7items, dist=float(E('DIST', 33.5)), look=[
     beam={'target': 'spot', 'from_obj': 'torch', 'off': [0.0, 0.0], 'w0': 22, 'w1': float(E('BEAM_W1', 260)), 'alpha': float(E('BEAM_A', 0.26)), 'col': 'e6ebff'})
 
 
+# H8 (round 3: 7/7/6 and 6/6/5): Roblox block heads (flat top) with the classic face (tall ovals, thin smile - the "O"
+# mouth read as a skull); the seeker opaque mid-blue with the hero's navy outline and no inner lines, turned three-
+# quarters so its face shows, its hand on the torch; the light ends at the hero's foot; no plant (a bracket sat on it);
+# the other hider only a head and a hand over the sofa's end; the rug clear of the seeker
+H8items = [
+    {'kind': 'rug', 'at': [3.2, 4.6], 'size': [15.0, 9.5], 'yaw': -3},
+    {'kind': 'furn_armchair', 'at': [4.0, 5.2], 'yaw': 180 + float(E('CHAIR_YAW', -14)), 'name': 'herochair'},
+    {'kind': 'avatar', 'clip': E('HERO_CLIP', 'h_07_hunt_crouch_idle'), 'frame': int(E('HERO_FRAME', 0)), 'at': [8.1, 4.1], 'yaw': float(E('HERO_YAW', 20)), 'hero': True, 'name': 'hero'},
+    {'kind': 'pool', 'at': [float(E('POOL_X', 4.9)), float(E('POOL_Y', 2.2))], 'r': (2.6, 1.7), 'soft': True, 'dot': 0.36, 'core': 0.25, 'name': 'spot'},
+    {'kind': 'avatar', 'clip': 'h_19_victory_pointing_forward', 'frame': int(E('SEEK_FRAME', 70)), 'at': [float(E('SEEK_X', -5.8)), float(E('SEEK_Y', 3.8))], 'yaw': float(E('SEEK_YAW', -55)),
+     'torch': True, 'torch_name': 'torch', 'name': 'seeker', 'seeker': True, 'skip_parts': []},
+    {'kind': 'furn_sofa3', 'at': [-3.5, 14.8], 'yaw': 180 + 4},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': int(E('PEEK_FRAME', 21)), 'at': [float(E('PEEK_X', 0.6)), float(E('PEEK_Y', 16.6))], 'yaw': float(E('PEEK_YAW', 0)), 'name': 'peeker'},
+]
+cfgs['H8'] = dict(cfgs['H7'], items=H8items, head='block', head_round=float(E('HEAD_ROUND', 0.3)), mouth='smile', eye_y=float(E('EYE_Y', 0.26)),
+    dist=float(E('DIST', 35)), look=[float(E('LOOK_X', 2.0)), float(E('LOOK_Y', 8.0)), 1.5],
+    seek_tones={'skin': E('SSKIN', '7a8cfa'), 'shirt': E('SSHIRT', '4658f5'), 'pants': E('SPANTS', '3648f3')}, seek_crease=False, seek_k=1.25,
+    col=dict(cfgs['H7']['col'], seek_line=E('SEEK_LINE', '0d1680')))
+
+
 def icon_of(base, lens, dist, elev, yoff=0.0, cells=46, line_px=2.6, arm=40, th=7, plusz=22, look_dz=1.8):
     c = json.loads(json.dumps(base))
     h = next(i for i in c['items'] if i['kind'] == 'hider' or i.get('hero'))
@@ -399,6 +419,17 @@ if name.endswith('_icon'):
         c = icon_of(cfgs[name[:-5]], lens=120, dist=30, elev=38, cells=40, line_px=2.4, arm=46, th=10, look_dz=2.6)
         c['depth'] = (24, 44); c.pop('beam', None)
         if name == 'H3_icon': c['look'][0] -= 1.6; c['dist'] = 34
+    elif name == 'H8_icon':
+        c = json.loads(json.dumps(cfgs['H8']))
+        for it in c['items']:
+            if it.get('name') == 'seeker': it['at'] = [float(E('ICON_SEEK_X', -1.0)), float(E('ICON_SEEK_Y', 3.0))]
+            if it.get('name') == 'spot': it['dot'] = 0.3
+        c['items'] = [it for it in c['items'] if it.get('name') != 'peeker' and it['kind'] != 'furn_sofa3']  # (scraps at the top edge)
+        c.update(res=[512, 512], lens=float(E('ICON_LENS', 138)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, line_px_single=2.6,
+                 look=[float(E('ICON_LX', 5.4)), float(E('ICON_LY', 3.7)), 1.5], depth=(30, 56))
+        c['brackets'] = [dict(c['brackets'][0], arm=50, th=12, pad=float(E('ICON_PAD', 0.12)))]
+        c['beam'] = dict(c['beam'], w0=16, w1=float(E('ICON_W1', 150)))
+        c['marks'] = []
     elif name == 'H7_icon':
         # the seeker's arm and torch in at the left edge, the light a stride from the hero, the hero ~45% of the height
         c = json.loads(json.dumps(cfgs['H7']))

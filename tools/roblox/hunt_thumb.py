@@ -247,7 +247,7 @@ def r15_parts():
                'UA': rbox_mesh('UA', 0.95, 1.2, 0.95, rb), 'LA': rbox_mesh('LA', 0.9, 1.1, 0.9, rb),
                'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', 0.98, 1.25, 0.98, rb),
                'LL': rbox_mesh('LL', 0.95, 1.2, 0.95, rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
-               'HD': rhead_mesh(), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
+               'HD': (rbox_mesh('HD', 1.22, 1.18, 1.22, cfg.get('head_round', 0.3)) if cfg.get('head') == 'block' else rhead_mesh()), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
                'TB': rbox_mesh('TB', 0.34, 1.1, 0.34, 0.08), 'TH': rbox_mesh('TH', cfg.get('torch_head', 0.58), 0.38, cfg.get('torch_head', 0.58), 0.1)}
     return R15
 
@@ -752,7 +752,7 @@ lineset('single_c', single, LINEB, LTS * cfg.get('crease_k', 0.7), outline=False
 if seekc.objects:
     SL = lin(cfg['col'].get('seek_line', cfg['col']['line']))
     lineset('seek_o', seekc, SL, LT * cfg.get('outline_k', 1.35) * cfg.get('seek_k', 1.15))
-    lineset('seek_c', seekc, SL, LT * cfg.get('crease_k', 0.7), outline=False)
+    if cfg.get('seek_crease', True): lineset('seek_c', seekc, SL, LT * cfg.get('crease_k', 0.7), outline=False)
 sc.render.image_settings.file_format = 'PNG'
 if cfg.get('debug_normals'):
     dm = bpy.data.materials.new('dbg'); dm.use_nodes = True; nt = dm.node_tree
