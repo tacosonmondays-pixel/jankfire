@@ -25,8 +25,8 @@ local LAMPLIGHT = Color3.fromRGB(255, 214, 170)
 S.KITS = {
 	roofdress = 137202955761678,
 	lounge = 104158042477813,
-	playground = 126321401191247, -- (3 Dec: vehicles' prop audit batch 2: pg_shaft, pg_pod, pg_gantry one-piece; the shaft and collar drawn at 32x16 (L) and 32x32 (B); 116399697029561 before)
-	playtower = 139497549393595, -- (3 Dec: the shaft and collar drawn at 32x16, 32x32 and 32x48 (TowerC's): tools/roblox/playground_tower.py; the playground kit, made by playground_models.py, has only the 16x16 ones)
+	playground = 94474576245455, -- (3 Dec: vehicles' prop audit batches 2 and 3B: every pg_ piece one-piece, the shaft and collar drawn at 32x16 (L) and 32x32 (B) too; 116399697029561 before)
+	playtower = 93300282718795, -- (3 Dec: pg_shaftT and pg_collarT, TowerC's 32x48 pylon drawn at size: tools/roblox/playground_tower.py)
 }
 -- (cloth is flat too: Roblox's Fabric weave is big and harsh on a sofa or a tent, the kind of noise the serious pass took out)
 local MAT = {

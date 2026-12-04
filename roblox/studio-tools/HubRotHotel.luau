@@ -220,11 +220,12 @@ function HRH.build(which, parent, opts)
 	local lobbyZ = (A + T) * k + 34
 	local lift = V.lift
 	local ok2, lob = pcall(HH.build, K, root, opts.lobbyName or "Lobby", CFrame.new(site + Vector3.new(0, lift, lobbyZ)), LIVE,
-		{ lobbyOnly = true, northOpen = { -half, half, math.min(headY - lift, 16) }, withBar = FIX, northPortal = FIX, classicSides = FIX, lookZ0 = -33,
+		{ lobbyOnly = true, northOpen = { -half, half, math.min(headY - lift, 16) }, withBar = FIX, northPortal = FIX, classicSides = FIX, lounge = opts.lounge, lookZ0 = -33,
 			golfZ = { -21, 73 } }) -- (the golf room 29 further from the ring: its gym reaches 61 out toward the lobby)
 	if not ok2 then return table.concat(out, "\n") .. "\nLOBBY BUILD ERROR: " .. tostring(lob) end
 	table.insert(out, ("lobby: %d instances, at z +%.1f, %.1f up; its opening %.1f wide, %.1f high"):format(#lob:GetDescendants(), lobbyZ, lift, 2 * half, math.min(headY - lift, 16)))
-	if HH.lastSkirt then table.insert(out, "lobby " .. HH.lastSkirt) end -- (29 Nov: the dado round the lobby's walls, HH.skirt)
+	if HH.lastSkirt then table.insert(out, "lobby " .. HH.lastSkirt) end
+	if opts.lounge and HH.lastLounge then table.insert(out, HH.lastLounge) end -- (3 Dec: HubLounge's report) -- (29 Nov: the dado round the lobby's walls, HH.skirt)
 	-- the opening's passage: a floor and a lid through the ring's wall and the lobby's, the same width
 	S.root = root; S.site = CFrame.new()
 	local P = K.P
@@ -275,7 +276,8 @@ end
 --   "gate":  the training gate's frame at the scale its height says (the armory is 14.6 high: no taller), its wall side
 --            on the wall; the gate's lit passage drawn again (GateKit.restyle) to the frame's narrower opening
 -- B.put's solid boxes for the lockers and benches cut to their new size. HRH.squash(root) lists what is still stretched
-HRH.RINGFIX_KIT = 116858407506975 -- (hb_pierdeep + hb_railrun: tools/roblox/ring_unstretch.py, uploaded 3 Dec)
+HRH.RINGFIX_KIT = 121665175872528 -- (hb_pierdeep + hb_railrun: tools/roblox/ring_unstretch.py from vehicles' batch-3B pier and rail, 3 Dec)
+HRH.RINGFIX_CLASSIC = 98327164053043 -- (hb_pierdeepC + hb_railrunC: the same at THE ROTUNDA's sizes, Map.Hub.Classic)
 HRH.UNSTRETCH = { hb_pier = { "deep", "hb_pierdeep" }, hb_rail = { "run", "hb_railrun" }, rk_lockers = { "pair" }, bc_lockers = { "pair" },
 	rk_bench = { "rigid", "rk_benchLong" }, bc_bench = { "rigid", "rk_benchLong" }, hb_portal = { "gate" } }
 local KIT_ATTR = { AssetId = true, UploadFlipFixed = true, FileFrame = true, Kit = true }
@@ -353,7 +355,12 @@ local function copyLook(from, to)
 	for _, tag in CS:GetTags(from) do CS:AddTag(to, tag) end
 	to.Name = from.Name
 end
-function HRH.unstretch(ring, gate, K)
+-- o.ref: a folder of the templates the hub was built from, when the kit's have changed since (THE ROTUNDA, Map.Hub.Classic,
+-- built before vehicles' batch 3B): a placed piece is read against its own template, and set again from today's;
+-- o.renew: today's design set in place of an unstretched piece too. A deep pier or a rail run is the kit's variant
+-- (hb_pierdeep*, hb_railrun*) nearest the depth or run it needs; none within 0.25: left, and listed (NEEDS)
+function HRH.unstretch(ring, gate, K, o)
+	o = o or {}
 	local lib = game:GetService("ServerStorage"):FindFirstChild("JankfireMeshes")
 	if not lib then return "unstretch: no JankfireMeshes" end
 	local kitLine = ""
@@ -364,23 +371,39 @@ function HRH.unstretch(ring, gate, K)
 	for _, m in ring:GetDescendants() do
 		if m:IsA("Model") then
 			local kn = kitName(m)
-			if kn and HRH.UNSTRETCH[kn] and lib:FindFirstChild(kn) then table.insert(list, { m, kn }) end
+			if kn and HRH.UNSTRETCH[kn] and (lib:FindFirstChild(kn) or (o.ref and o.ref:FindFirstChild(kn))) then table.insert(list, { m, kn }) end
 		end
 	end
 	local done, missing, boxes, portal = {}, {}, 0, nil
+	-- the kit's variant of a piece nearest a length along its own X ("run") or a depth along its Z ("deep")
+	local function variant(prefix, axis, want)
+		local best, bd = nil, math.huge
+		for _, c in lib:GetChildren() do
+			if c:IsA("Model") and c.Name:sub(1, #prefix) == prefix then
+				local lo, hi = boundsIn(c:GetPivot(), c)
+				local d = math.abs((if axis == "Z" then hi.Z - lo.Z else hi.X - lo.X) - want)
+				if d < bd then best, bd = c, d end
+			end
+		end
+		return best, bd
+	end
 	for _, e in list do
 		local m, kn = e[1], e[2]
 		local how = HRH.UNSTRETCH[kn]
-		local t = lib[kn]
+		local t = (o.ref and o.ref:FindFirstChild(kn)) or lib[kn] -- (the template it was built from)
+		local cur = lib:FindFirstChild(kn) or t -- (today's)
 		local F, r, up = against(m, t)
-		if not F or math.max(r.X, r.Y, r.Z) / math.min(r.X, r.Y, r.Z) < 1.03 then continue end
+		if not F then continue end
+		local renew = o.renew == true and how[1] == "gate" and o.ref ~= nil and o.ref:FindFirstChild(kn) ~= nil and cur ~= t -- (the gate's frame only)
+		if math.max(r.X, r.Y, r.Z) / math.min(r.X, r.Y, r.Z) < 1.03 and not renew then continue end
 		local lo0, hi0 = boundsIn(F, m)
 		local kind = how[1]
 		local made
 		if kind == "deep" or kind == "run" then
-			local nt = lib:FindFirstChild(how[2])
-			if not nt then missing[how[2]] = true; continue end
 			local u = if kind == "deep" then up else 1
+			local want = if kind == "deep" then (hi0.Z - lo0.Z) / up else hi0.X - lo0.X
+			local nt, bd = variant(how[2], if kind == "deep" then "Z" else "X", want)
+			if not nt or bd > 0.25 then missing[("%s %s %.3f"):format(how[2], if kind == "deep" then "deep" else "run", want)] = true; continue end
 			local turn = CFrame.identity
 			if kind == "deep" then -- (its front is where its lit slots are: an upload can come in turned half round)
 				local probe = nt:Clone()
@@ -393,13 +416,15 @@ function HRH.unstretch(ring, gate, K)
 				probe:Destroy()
 			end
 			made = { placeCopy(nt, u, F, lo0, hi0, if kind == "deep" then "front" else "mid", 0, turn) }
+			-- (a pier 0.04 down, its foot into the floor: its head's top met the ring's cornice top in one plane, ZFight)
+			if kind == "deep" then made[1]:PivotTo(made[1]:GetPivot() - Vector3.new(0, 0.04, 0)) end
 		elseif kind == "pair" then
-			local tlo, thi = boundsIn(t:GetPivot(), t)
+			local tlo, thi = boundsIn(cur:GetPivot(), cur)
 			local W = hi0.X - lo0.X
 			local u = math.min(W / (2 * (thi.X - tlo.X)), up)
-			made = { placeCopy(t, u, F, lo0, hi0, "back", -W / 4), placeCopy(t, u, F, lo0, hi0, "back", W / 4) }
+			made = { placeCopy(cur, u, F, lo0, hi0, "back", -W / 4), placeCopy(cur, u, F, lo0, hi0, "back", W / 4) }
 		elseif kind == "rigid" then
-			made = { placeCopy((how[2] and lib:FindFirstChild(how[2])) or t, up, F, lo0, hi0, "mid") }
+			made = { placeCopy((how[2] and lib:FindFirstChild(how[2])) or cur, up, F, lo0, hi0, "mid") }
 		elseif kind == "gate" then
 			-- (its wall side: the gate's way in leads into the wall)
 			local zHow = "back"
@@ -412,8 +437,8 @@ function HRH.unstretch(ring, gate, K)
 					end
 				end
 			end
-			made = { placeCopy(t, up, F, lo0, hi0, zHow) }
-			portal = { F = F, w0 = hi0.X - lo0.X, m = made[1] }
+			made = { placeCopy(cur, up, F, lo0, hi0, zHow) }
+			portal = { F = F, w0 = hi0.X - lo0.X, m = made[1], rho = up / r.X } -- (its opening's width now over before: the kit's opening at one scale)
 		end
 		for _, c in made do copyLook(m, c); c.Parent = m.Parent end
 		-- (the lockers' and benches' own solid boxes to their new size)
@@ -436,7 +461,7 @@ function HRH.unstretch(ring, gate, K)
 	for kn, n in done do table.insert(bits, ("%s %d"):format(kn, n)) end
 	table.sort(bits)
 	local line = "unstretch: " .. (if #bits > 0 then table.concat(bits, ", ") else "nothing stretched") .. (", %d solid boxes cut"):format(boxes) .. kitLine
-	for nm in missing do line ..= " | NO " .. nm .. " in JankfireMeshes" end
+	for nm in missing do line ..= " | NEEDS " .. nm end -- (a deep pier or rail run to draw: tools/roblox/ring_unstretch.py)
 	-- the gate's lit passage drawn again to the frame's narrower opening, its end wall where it stood
 	if portal and gate then
 		local GK = require(PB.GateKit:Clone())
@@ -445,9 +470,10 @@ function HRH.unstretch(ring, gate, K)
 		for _, d in ring:GetDescendants() do
 			if d:IsA("BasePart") and d.Name == "GateBack" and typeof(c0) == "Vector3" and (d.Position - c0).Magnitude < gd then gb, gd = d, (d.Position - c0).Magnitude end
 		end
-		if gb and gd < 12 then
-			local lo1, hi1 = boundsIn(portal.F, portal.m)
-			local rho = (hi1.X - lo1.X) / portal.w0
+		if gb and gd < 12 and math.abs(portal.rho - 1) < 0.01 then
+			line ..= " | gate: its opening as wide as before, its passage kept"
+		elseif gb and gd < 12 then
+			local rho = portal.rho
 			local walkIn = gb.CFrame.LookVector
 			local back = gb.Position + walkIn * gb.Size.Z / 2
 			local p0 = Vector3.new(back.X, gb.Position.Y - gb.Size.Y / 2, back.Z) - walkIn * GK.DEPTH
@@ -457,6 +483,7 @@ function HRH.unstretch(ring, gate, K)
 			for _, d in ring:GetDescendants() do
 				if d:IsA("BasePart") and OLD[d.Name] and d.Parent ~= gate.Parent and (d.Position - c0).Magnitude < reach then d:Destroy(); gone += 1 end
 			end
+			for _, sl in gate:GetChildren() do sl:Destroy() end -- (a classic door's slats would give restyle its old F and W)
 			gate:SetAttribute("F", CFrame.lookAt(p0, p0 + walkIn)); gate:SetAttribute("W", W)
 			line ..= (" | gate: its frame %.2f as wide; %s"):format(rho, GK.restyle(gate, gate:GetAttribute("Look") or "passage"))
 			if gone > 0 then line ..= (" (%d more old passage parts away)"):format(gone) end
@@ -466,15 +493,16 @@ function HRH.unstretch(ring, gate, K)
 	end
 	return line
 end
--- what is still stretched: each kit model in root whose pieces are not at one scale (by kit, the worst first)
-function HRH.squash(root, tol)
+-- what is still stretched: each kit model in root whose pieces are not at one scale (by kit, the worst first); ref: the
+-- templates the hub was built from, where the kit's have changed since
+function HRH.squash(root, tol, ref)
 	tol = tol or 0.03
 	local lib = game:GetService("ServerStorage"):FindFirstChild("JankfireMeshes")
 	local by, order = {}, {}
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") then
 			local kn = kitName(m)
-			local t = kn and lib:FindFirstChild(kn)
+			local t = kn and ((ref and ref:FindFirstChild(kn)) or lib:FindFirstChild(kn))
 			if t then
 				local worst, wr = 1, nil
 				for _, p in m:GetChildren() do
@@ -530,11 +558,10 @@ function HRH.fixes(root, ring, R, K, site, k, o)
 	table.insert(out, ("glow: %d teal neons quieted, %d white panels and tubes a step down, %d deck lip strips away"):format(quiet, dimmed, lips))
 	-- the gate
 	local gate, lasers, bars = nil, 0, 0
+	-- (3 Dec, the owner: "bring back the raising floor and laser grid": the gate is GateKit's plain classic again, its light
+	-- bar and lasers as GateKit makes them; the judges' 26 Nov softening is gone)
 	for _, d in ring:GetDescendants() do
-		if d.Name == "GateLightBar" then d:Destroy(); bars += 1
-		elseif d:IsA("BasePart") and d.Name == "LaserBar" then d.Transparency = math.max(d.Transparency, 0.35); lasers += 1
-		elseif d:IsA("BasePart") and d.Name == "LaserField" then d.Transparency = math.max(d.Transparency, 0.94)
-		elseif d:IsA("Model") and d.Name == "TrainingShutter" then gate = d end
+		if d:IsA("Model") and d.Name == "TrainingShutter" then gate = d end
 	end
 	-- (3 Dec) no kit piece stretched on one axis (HRH.unstretch): the gate's frame and its passage among them
 	table.insert(out, HRH.unstretch(ring, gate, K))

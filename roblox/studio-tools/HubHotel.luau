@@ -13,7 +13,7 @@
 local HH = {}
 HH.ID, HH.FOLDER, HH.TITLE, HH.ORDER = "hotel", "Hotel", "THE HOTEL", 4
 HH.SITE = CFrame.new(-200, 240, -17400)
-HH.KIT = 113421693709221 -- (the hotel kit's Model asset: tools/roblox/hotel_models.py; 3 Dec: vehicles' prop audit batch 1, all 25 ht_ models, the fused sofa and armchair among them; 20 Nov's was 124554368492862)
+HH.KIT = 77231517938357 -- (the hotel kit's Model asset: tools/roblox/hotel_models.py; 3 Dec: vehicles' prop audit batches 1 and 3, all 25 ht_ models one-piece, the lift's leaves 0.03 clear; 20 Nov's was 124554368492862)
 HH.FOUNTAIN_KIT = 98042904409962 -- (3 Dec: ht_fountainH, the hollow fountain: tools/roblox/fountain_hollow.py)
 local PAL = {
 	wall = "d6cbb8", wall2 = "cbbfab", floor = "b5a996", floor2 = "a39784", runner = "3f5a4a", carpet = "6e5a4c",
@@ -463,13 +463,20 @@ function HH.build(K, parent, name, site, live, opts)
 	if not LOBBY or BAR then
 	-- ============================================================== THE LOUNGE BAR (east: x 30..66, z -2..30, low)
 	local BX0, BX1, BZa, BZb, BH = 30, 66, -2, 30, 14
-	box(F0, "Shell", "Floor", BX0, BX1 + 2, -1, 0, BZa - 2, BZb + 2, "7a6450", MAT.WoodPlanks)
+	-- (3 Dec, the owner: "redo lounge entirely make a few different types, 3 lounges!") opts.lounge: "A" / "B" / "C",
+	-- HubLounge's three (its floor, ceilings, linings, furniture, lights and the games' places); nil: the lounge as it was
+	local LGV = opts.lounge
+	if not LGV then box(F0, "Shell", "Floor", BX0, BX1 + 2, -1, 0, BZa - 2, BZb + 2, "7a6450", MAT.WoodPlanks) end
 	box(F0, "Shell", "Roof", BX0, BX1 + 2, BH, BH + 1, BZa - 2, BZb + 2, PAL.soffit, PLASTER)
 	box(F0, "Shell", "Wall", BX0, BX1, 0, BH, BZa - 2, BZa, PAL.wall2, PLASTER)
 	box(F0, "Shell", "Wall", BX0, BX1, 0, BH, BZb, BZb + 2, PAL.wall2, PLASTER)
 	K.wall(CFrame.Angles(0, -math.pi / 2, 0), "Wall", BZa - 2, BZb + 2, 0, BH, -(BX1 + 2), -BX1, PAL.wall2, { { 20, 28, 10 } }, PLASTER) -- (the golf room's door)
 	put("ht_doorS", at(30, 0, 14, 90)) -- (the bar's side of the door from the lobby)
 	put("ht_doorS", at(28, 0, 14, -90))
+	if LGV then
+		local LG = require(game:GetService("ServerStorage"):WaitForChild("PolishBackup").HubLounge:Clone())
+		HH.lastLounge = LG.build(K, F0, LGV, { PLASTER = PLASTER, MARBLE = MARBLE, CARPET = CARPET })
+	else
 	-- (round 3, judge round 2: the lounge fell to near-black and was a plain box) a cream coffered ceiling, lamps in the
 	-- coffers, three ring lights; a raised seating step along the N wall
 	-- (27 Nov, Clip v2: the chandeliers, 5.9 across, hung into the beams across the room 6 apart: those beams are gone, the
@@ -492,8 +499,6 @@ function HH.build(K, parent, name, site, live, opts)
 		local sh = box(F0, "Scenery", "BackBarShelfLight", 64.85, 64.95, y, y + 0.15, 6.0, 18.6, PAL.warm, MAT.Neon, { ghost = true, noshadow = true, tr = 0.4 })
 		K.light(sh, 8, 0.5, PAL.warm, { kind = "SurfaceLight", face = Enum.NormalId.Left, angle = 120 })
 	end
-	for _, zz in { { 19.2, 20.0 }, { 28.0, 28.8 } } do box(F0, "Scenery", "GolfDoorJamb", 64.5, 66, 0, 10.8, zz[1], zz[2], PAL.wood) end -- (27 Nov, ZFight: 0.1 proud of the bar's shelf wall, not flush)
-	box(F0, "Scenery", "GolfDoorHead", 64.6, 66, 10.0, 10.8, 19.2, 28.8, PAL.wood)
 	for _, x in { 36.2, 55.8 } do
 		put("ht_sofa", at(x, 0.8, 0.2, 0), { solid = true })
 		put("ht_table", at(x, 0.8, 3.4, 0), { solid = true })
@@ -520,6 +525,10 @@ function HH.build(K, parent, name, site, live, opts)
 	K.arcadeSpot(K.at(F0, 36, 28.5, 0)); K.arcadeSpot(K.at(F0, 42, 28.5, 0)) -- (hub-minigames: the 2.8-deep cabinets clear the wall)
 	K.codePanelSpot(K.at(F0, 46, BZb, 0)) -- (on the S wall, looking north into the bar)
 	palm(62, 1.5); palm(59.5, 26.4) -- (27 Nov, Clip v2: its fronds were 1 into the S wall) -- (26 Nov: the first palm 2 in, its fronds were in the wall) -- (the second palm clear of the golf door's new frame)
+	end -- (opts.lounge, else the lounge as it was)
+	-- the golf door's frame (every lounge's)
+	for _, zz in { { 19.2, 20.0 }, { 28.0, 28.8 } } do box(F0, "Scenery", "GolfDoorJamb", 64.5, 66, 0, 10.8, zz[1], zz[2], PAL.wood) end -- (27 Nov, ZFight: 0.1 proud of the bar's shelf wall, not flush)
+	box(F0, "Scenery", "GolfDoorHead", 64.6, 66, 10.0, 10.8, 19.2, 28.8, PAL.wood)
 	K.golfRoom(F0, { x0 = 70, x1 = 124, z0 = GZ0, z1 = GZ1, h = 18, door = { 68, 20, 28 }, doorSide = "w", doorEnd = "s" })
 	for _, x in { 78, 94, 110 } do -- (round 5: no black void through the golf room's door)
 		K.light(box(F0, "Scenery", "GolfLight", x - 0.3, x + 0.3, 15.8, 16, 23.7, 24.3, PAL.lamp, nil, { ghost = true, tr = 1 }), 28, 0.9, PAL.lamp)
@@ -799,13 +808,17 @@ function HH.fountainWater(K, Ff, fnt)
 	-- (0.65 under the rim's top), 7.6 across from the middle so the shore of its voxels stays inside the 1.8-thick ring
 	-- (the classic Rotunda's lesson: a full voxel under it or a shallow fill meshes as a crumpled mound). The old kit
 	-- fountain keeps its water skins
+	-- (3 Dec, the owner on the Terrain water: "it like blobs up instead of being flat?": Terrain's 4-stud voxels round off
+	-- any surface not on a grid line, and the only grid lines are the floor (240) and over the rim (244). So the basin's
+	-- water is a flat disc too, flush with the bowl's inner wall, the scrolling surface over it; a live build clears the
+	-- Terrain water the 3 Dec builds left)
 	local HOLLOW = fnt ~= nil and fnt.Name == "ht_fountainH"
-	local TERRAIN = HOLLOW and K.S.live
+	local TERRAIN = false
 	local GEO = if HOLLOW then {
 		waters = { { "WaterLow", 5.95, 6.1, 6.8 }, { "WaterHigh", 8.6, 8.75, 3.65 } },
-		basin = { "Water", 1.3, 1.4, 14.4 }, top = 1.4,
+		basin = { "Water", 1.3, 1.4, 14.45 }, top = 1.4,
 		sheets = { { "High", 14, 2.3, 8.85, 2.85, 6.1, 0.35, 0.9 }, { "Low", 18, 4.05, 6.2, 5.0, 1.4, 0.5, 2.0 } },
-		jet = 8.75, surfaces = { { "Lower", 4.5, 6.12, 3, 0.1 }, { "Upper", 2.4, 8.77, 2, 0.08 } },
+		jet = 8.75, surfaces = { { "Basin", 12.8, 1.42, 6, 0.12 }, { "Lower", 4.5, 6.12, 3, 0.1 }, { "Upper", 2.4, 8.77, 2, 0.08 } },
 		land = { High = { 2.85, 6.1 }, Low = { 5.0, 1.4 } },
 	} else {
 		waters = { { "WaterLow", 6.06, 6.19, 6.6 }, { "WaterHigh", 8.68, 8.79, 3.6 } },
@@ -825,6 +838,10 @@ function HH.fountainWater(K, Ff, fnt)
 		T0:FillCylinder(CFrame.new(c), 9, 10.5, Enum.Material.Air) -- (the last build's water away: y -4.5..4.5)
 		T0:FillCylinder(CFrame.new(c + Vector3.new(0, (GEO.top - 4) / 2, 0)), GEO.top + 4, 7.6, Enum.Material.Water)
 		K.S.root:SetAttribute("FountainWater", c)
+	end
+	if HOLLOW and K.S.live and not TERRAIN then -- (the Terrain water of the 3 Dec builds away)
+		workspace.Terrain:FillCylinder(CFrame.new((K.S.site * Ff).Position), 9, 10.5, Enum.Material.Air)
+		K.S.root:SetAttribute("FountainWater", nil)
 	end
 	if HOLLOW then -- (the water for the game's effects: splashes and the wake as someone wades in, the anti-cheat's water)
 		local vol = K.box(Ff, "Scenery", "FountainWaterVolume", -5, 5, 0.1, GEO.top, -5, 5, WATER, nil, { ghost = true, tr = 1, noshadow = true })
