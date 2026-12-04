@@ -611,38 +611,33 @@ local function play(a: any)
 				return CFrame.lookAt(pos, at):Lerp(g, smoother(math.clamp((u - 0.8) / 0.2, 0, 1)))
 			end },
 	}
-	-- (main, 27 Nov, "nothing pops in") a black lead while CineKit.prewarm loads what the film shows: the room's kit, the
-	-- outside spot's map pieces (kept drawn by ZoneCull), the clips and the sounds. The film's clock is the hide's, so the
-	-- lead covers at most INTRO.leadMax s of the opening wide (the hum already under it) and then fades
-	local pgL = me:FindFirstChildOfClass("PlayerGui")
-	if pgL then
-		local lead = Instance.new("ScreenGui")
-		lead.Name = "HuntIntroLead"; lead.IgnoreGuiInset = true; lead.DisplayOrder = 46; lead.ResetOnSpawn = false
-		local blk = Instance.new("Frame")
-		blk.Size = UDim2.fromScale(1, 1); blk.BackgroundColor3 = Color3.new(0, 0, 0); blk.BorderSizePixel = 0; blk.Parent = lead
-		lead.Parent = pgL
-		r.lead = lead
+	-- (4 Dec, the owner: "stuff pops in", the finishers' CineKit.prewarmStart) the film waits under a black cover
+	-- (CineCover, over everything) until what it shows is in: the room's kit, the outside spot's map pieces (kept drawn by
+	-- ZoneCull), the clips, the sounds and the TV's static pictures; with draw, the camera visits every shot's view under
+	-- the cover so each mesh has been drawn once. At most 2.5 s; the film's clock (the hide's) then runs that much later,
+	-- so no beat is skipped. Play draws its first 3 frames under the cover and lifts it. (Was a black lead of
+	-- INTRO.leadMax s over a film already running on the hide's clock, with CineKit.prewarm in the background)
+	local animIds: { string } = {}
+	local function addAnim(id: any) if type(id) == "number" then table.insert(animIds, "rbxassetid://" .. id) end end
+	for _, id in ids do addAnim(id) end
+	addAnim(HC.ANIMS[rig] and HC.ANIMS[rig].idle)
+	addAnim(HC.INTRO.lookAround and HC.INTRO.lookAround[rig])
+	local soundIds: { string } = {}
+	local sets: { Instance } = { folder }
+	local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
+	for _, s in HC.INTRO.sounds do
+		if type(s) == "table" and type(s.id) == "number" then table.insert(soundIds, "rbxassetid://" .. s.id)
+		elseif type(s) == "string" and lib and lib:FindFirstChild(s) then table.insert(sets, lib:FindFirstChild(s) :: Instance) end
 	end
-	task.spawn(function()
-		local animIds: { string } = {}
-		local function addAnim(id: any) if type(id) == "number" then table.insert(animIds, "rbxassetid://" .. id) end end
-		for _, id in ids do addAnim(id) end
-		addAnim(HC.ANIMS[rig] and HC.ANIMS[rig].idle)
-		addAnim(HC.INTRO.lookAround and HC.INTRO.lookAround[rig])
-		local soundIds: { string } = {}
-		local sets: { Instance } = { folder }
-		local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
-		for _, s in HC.INTRO.sounds do
-			if type(s) == "table" and type(s.id) == "number" then table.insert(soundIds, "rbxassetid://" .. s.id)
-			elseif type(s) == "string" and lib and lib:FindFirstChild(s) then table.insert(sets, lib:FindFirstChild(s) :: Instance) end
-		end
-		local w = Cine.prewarm(shots, { key = "huntintro", sets = sets, points = { O.Position, O.Position + flat * 30 },
-			anims = animIds, sounds = soundIds, timeout = 3, keepFor = 40 })
-		if RunService:IsStudio() then print(("[HuntIntro] prewarm: ok %s, %.2f s, %d assets, %d pieces"):format(tostring(w.ok), w.waited, w.assets, #w.pieces)) end
-		if r.alive then r.warm = w else w.release() end
-		r.warmReady = true
-	end)
-	r.cine = Cine.play(shots, { clock = T, flag = "huntintro", warm = 0.4 })
+	local warm = Cine.prewarmStart({ key = "huntintro", shots = shots, sets = sets, points = { O.Position, O.Position + flat * 30 },
+		anims = animIds, sounds = soundIds, images = HC.INTRO.static, keepFor = 40 })
+	r.warm = warm
+	warm.await({ hold = true, draw = true, timeout = 2.5 })
+	if not r.alive then return end -- (stopped while it waited: stop() released it)
+	t0 += warm.held or 0 -- (every beat with it: T() reads t0)
+	if RunService:IsStudio() then print(("[HuntIntro] prewarm: in %s, held %.2f s, missing %d"):format(tostring(warm.allIn), warm.held or 0, #(warm.missing or {}))) end
+	r.warm = nil -- (play has it now, and releases it at stop)
+	r.cine = Cine.play(shots, { clock = T, flag = "huntintro", warm = 0.4, pre = warm })
 	RunService:BindToRenderStep("HuntIntroSolid", Enum.RenderPriority.Last.Value + 90, function()
 		if not r.alive or r.fp or T() < beat("outside") then return end
 		local ch = me.Character

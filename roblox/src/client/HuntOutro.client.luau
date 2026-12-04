@@ -663,39 +663,49 @@ local function play(a: any)
 		r.grade = cc
 	end
 	Cine.bars(true, 0.4)
-	r.cine = Cine.play(shots, { clock = T, flag = "huntoutro" })
-	-- (main, 27 Nov, "nothing pops in") the room, its props, the copies, the clips and the sounds load in the background
-	-- from the first frame: the room isn't seen until the pull-out (beats.pull), the house copy's kit is the lobby's.
-	-- No shots handed over: two of their lenses keep eased state a call ahead of the film would seed
-	task.spawn(function()
-		local sets: { Instance } = {}
-		for _, f in r.folders do table.insert(sets, f) end
-		for _, id in HC.INTRO.static or {} do -- (v14: the static's pictures, its first frames were plain grey)
-			local l = Instance.new("ImageLabel"); l.Image = "rbxassetid://" .. tostring(id); table.insert(sets, l)
+	-- (4 Dec, the owner: "In the winning cinematic for hunters sometimes stuff pops in too", the finishers'
+	-- CineKit.prewarmStart) the film waits under a black cover (CineCover) until what it shows is in: the bodies and the
+	-- map the server sent (need: on this client and stopped growing), the room, its props and the copies made here, the
+	-- clips, the sounds, the static's pictures. At most 2.5 s; the film's clock then runs that much later. No shots handed
+	-- over (two of their lenses keep eased state a call ahead of the film would seed): its spots are the folders' pivots
+	-- and the bodies'. Play draws its first 3 frames under the cover and lifts it. (Was CineKit.prewarm in the background
+	-- of a film already running)
+	local sets: { Instance } = {}
+	for _, f in r.folders do table.insert(sets, f) end
+	local animIds: { string } = {}
+	for _, rigIds in OUT.anims or {} do
+		if type(rigIds) == "table" then
+			for _, id in rigIds do if type(id) == "number" then table.insert(animIds, "rbxassetid://" .. id) end end
 		end
-		local animIds: { string } = {}
-		for _, rigIds in OUT.anims or {} do
-			if type(rigIds) == "table" then
-				for _, id in rigIds do if type(id) == "number" then table.insert(animIds, "rbxassetid://" .. id) end end
-			end
+	end
+	local soundIds: { string } = {}
+	for _, s in S do
+		if type(s) == "table" and type(s.id) == "number" then table.insert(soundIds, "rbxassetid://" .. s.id)
+		elseif type(s) == "table" then
+			for _, x in s do if type(x) == "table" and type(x.id) == "number" then table.insert(soundIds, "rbxassetid://" .. x.id) end end
 		end
-		local soundIds: { string } = {}
-		for _, s in S do
-			if type(s) == "table" and type(s.id) == "number" then table.insert(soundIds, "rbxassetid://" .. s.id)
-			elseif type(s) == "table" then
-				for _, x in s do if type(x) == "table" and type(x.id) == "number" then table.insert(soundIds, "rbxassetid://" .. x.id) end end
-			end
-		end
-		local pts: { Vector3 } = {}
-		for _, f in r.folders do
-			local ok, cf = pcall(function() return (f :: any):GetPivot() end)
-			if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position) end
-		end
-		local w = Cine.prewarm(nil, { key = "huntoutro", sets = sets, points = pts, anims = animIds, sounds = soundIds,
-			timeout = math.max(1, beat("pull") - 1), keepFor = len + 5 })
-		if RunService:IsStudio() then print(("[HuntOutro] prewarm: ok %s, %.2f s, %d assets, %d pieces"):format(tostring(w.ok), w.waited, w.assets, #w.pieces)) end
-		if r.alive then r.warm = w else w.release() end
-	end)
+	end
+	local pts: { Vector3 } = {}
+	for _, f in r.folders do
+		local ok, cf = pcall(function() return (f :: any):GetPivot() end)
+		if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position) end
+	end
+	local need: { any } = {}
+	for _, m in who do
+		table.insert(need, m)
+		local ok, cf = pcall(function() return m:GetPivot() end)
+		if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position) end
+	end
+	if map then table.insert(need, map) end
+	local warm = Cine.prewarmStart({ key = "huntoutro", sets = sets, need = need, points = pts, anims = animIds,
+		sounds = soundIds, images = HC.INTRO.static, keepFor = len + 5 })
+	r.warm = warm
+	warm.await({ hold = true, draw = true, timeout = 2.5 })
+	if not r.alive then return end -- (stopped while it waited: stop() released it)
+	t0 += warm.held or 0 -- (every beat with it: T() reads t0)
+	if RunService:IsStudio() then print(("[HuntOutro] prewarm: in %s, held %.2f s, missing %d"):format(tostring(warm.allIn), warm.held or 0, #(warm.missing or {}))) end
+	r.warm = nil -- (play has it now, and releases it at stop)
+	r.cine = Cine.play(shots, { clock = T, flag = "huntoutro", pre = warm })
 	keep(sound(S.house, 1, true))
 	keep(sound(S.houseTone, 1, true))
 	if win ~= "gunman" then keep(sound(S.heart, 1, true)) end -- (her heartbeat under the walk)
