@@ -129,8 +129,8 @@ def lift():
     it meeting at the middle, the floor indicator let into the head"""
     door_surround(8, 10, slant=False)
     for sx in (-1, 1):
-        x0, x1 = (0.01, 4.0) if sx > 0 else (-4.0, -0.01)
-        F.fuse('plastic', BRASS, [F.box(x0, -0.35, 0.0, x1, 0.05, 10.0)], bevel=0.05, segs=2)
+        x0, x1 = (0.01, 3.97) if sx > 0 else (-3.97, -0.01)                  # (0.03 clear of the opening's faces: they flickered)
+        F.fuse('plastic', BRASS, [F.box(x0, -0.35, 0.0, x1, 0.05, 9.97)], bevel=0.05, segs=2)
     F.fuse('plastic', DARK, [F.box(-1.5, -1.16, 10.35, 1.5, -0.6, 11.25)], bevel=0.06, segs=2)   # the indicator's plate, set in the head
     F.emit_all('neon', WARM, [F.box(-1.1, -1.2, 10.6, 1.1, -1.1, 11.0, bevel=0.02, segs=1)])
 
