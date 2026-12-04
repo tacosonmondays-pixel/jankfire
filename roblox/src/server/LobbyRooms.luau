@@ -82,13 +82,21 @@ local function build(slot: number): Room
 		local cut = part(m, "Cove", Vector3.new(3, 3, 31), at(sx * 19.2, 19.2, 3), C.ceil)
 		cut.CFrame = at(sx * 19.2, 19.2, 3) * CFrame.Angles(0, 0, math.rad(45))
 	end
-	-- the light wall behind the lineup: one big pale panel, framed
-	part(m, "PanelFrame", Vector3.new(30, 11, 0.6), at(0, 8.5, -11.9), C.trim)
-	local panel = part(m, "LightPanel", Vector3.new(28.6, 9.6, 0.4), at(0, 8.5, -11.6), C.panel, nil, Enum.Material.Neon)
-	panel.Transparency = 0.3
+	-- the wall behind the lineup (4 Dec 2026, main for the owner: the pale glowing panel washed the party out): a quiet
+	-- charcoal-violet panelled wall, framed, its vertical slats catching a soft light from a strip along its foot, so the
+	-- party and the cards pop. no logos, no text
+	local BACK = Color3.fromRGB(36, 32, 48)
+	part(m, "PanelFrame", Vector3.new(30, 11, 0.6), at(0, 8.5, -11.9), Color3.fromRGB(28, 25, 38))
+	part(m, "Backdrop", Vector3.new(28.6, 9.6, 0.4), at(0, 8.5, -11.6), BACK)
+	for i = -6, 6, 2 do
+		part(m, "Slat", Vector3.new(0.35, 9.2, 0.25), at(i * 2, 8.5, -11.32), Color3.fromRGB(48, 42, 64))
+	end
+	local foot = part(m, "WallGlow", Vector3.new(28, 0.25, 0.3), at(0, 3.85, -11.3), Color3.fromRGB(122, 96, 196), nil, Enum.Material.Neon)
+	foot.Transparency = 0.45
+	foot.CanCollide = false
 	local wl = Instance.new("SurfaceLight")
-	wl.Face = Enum.NormalId.Front; wl.Brightness = 0.6; wl.Range = 16; wl.Angle = 110; wl.Color = Color3.fromRGB(226, 230, 238); wl.Shadows = false
-	wl.Parent = panel
+	wl.Face = Enum.NormalId.Top; wl.Brightness = 1.1; wl.Range = 9; wl.Angle = 70; wl.Color = Color3.fromRGB(150, 122, 230); wl.Shadows = false
+	wl.Parent = foot
 	-- the dais: one long rounded step across the back, a lower lip in front of it
 	part(m, "Dais", Vector3.new(26, DAIS_TOP, 8), at(0, DAIS_TOP / 2, -7), C.dais)
 	part(m, "DaisLip", Vector3.new(26, DAIS_TOP, DAIS_TOP), at(0, DAIS_TOP / 2, -3), C.dais, Enum.PartType.Cylinder) -- (a cylinder runs along x)

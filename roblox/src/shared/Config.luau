@@ -37,7 +37,10 @@ local Config = {
 	-- it"; Move.client's wallKick): Jump in the air with a wall within reach studs of your body, not in the last low studs
 	-- over the ground (a bhop's press just before landing stays a bhop), off the rope: off the wall at out, up at up, keep
 	-- of your speed along the wall kept. one per wall, max a jump (the ground or a hook gives them back)
-	wall = { reach = 1.4 * S, low = 1.2 * S, out = 14 * S, up = 10 * S, keep = 0.85, max = 2 },
+	-- (4 Dec 2026, main for the owner: "a normal jump next to a wall can kick", the reference clip kicks mid-jump) low 0.5 m
+	-- (a standing jump clears ~0.7 m; a bhop's press just before landing still stays a bhop), one per airtime, cool s
+	-- between kicks
+	wall = { reach = 1.4 * S, low = 0.5 * S, out = 14 * S, up = 10 * S, keep = 0.85, max = 1, cool = 0.35 },
 	hook = {
 		range = 90 * S,
 		pull = 42 * S, -- steady pull toward the point

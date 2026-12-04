@@ -201,9 +201,11 @@ wallParams.FilterType = Enum.RaycastFilterType.Exclude
 wallParams.RespectCanCollide = true
 local wallUsed: { [Instance]: boolean } = {}
 local wallCount = 0
+local wallT = -10
 local function wallKick(root: BasePart, hum: Humanoid, ch: Model): boolean
 	local W = Config.wall
 	if not W or wallCount >= W.max then return false end
+	if os.clock() - wallT < (W.cool or 0) then return false end -- (4 Dec 2026: a short cooldown between kicks)
 	wallParams.FilterDescendantsInstances = { ch }
 	local feet = root.Size.Y / 2 + hum.HipHeight
 	if workspace:Raycast(root.Position, Vector3.new(0, -(feet + W.low), 0), wallParams) then return false end
@@ -224,6 +226,7 @@ local function wallKick(root: BasePart, hum: Humanoid, ch: Model): boolean
 	st.vy = math.max(st.vy, W.up)
 	wallUsed[hit.Instance] = true
 	wallCount += 1
+	wallT = os.clock()
 	Body.kick() -- (Move's fling guard: our own push)
 	Hud.callout("WALL KICK", 0.5)
 	return true

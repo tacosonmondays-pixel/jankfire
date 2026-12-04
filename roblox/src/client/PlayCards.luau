@@ -49,6 +49,10 @@ local CARDS = {
 	{ id = "zombies", name = "ZOMBIES", sub = "Team up, up to 4", pic = "JankfieldHighV2B" },
 }
 
+-- (4 Dec 2026, main for the owner: staged shots, no HUD, one camera height: a zombie in the hall, two players
+-- mid-round, a 1v1 face-off, a busy arena, the house; RANKED keeps its emblem) uploaded Images, by card id; empty =
+-- the map card's render
+PlayCards.ART = { quick = "", duels = "", ranked = "", classic = "", hunt = "", zombies = "" } :: { [string]: string }
 local root: Frame? = nil
 local playBtn: GuiObject? = nil
 local lastClassic: string? = nil
@@ -282,11 +286,12 @@ function PlayCards.draw(ctx: any): Frame
 		FontFace = T.FONT_HEAVY, TextSize = if c then 12 else 13, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(invW, barH - 10) }, party)
 	corner(inv, 6)
-	if K then K.box(inv, "purple", { gloss = false }) else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
+	if K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
 	-- (the box's gradient tints the button's own text too: the label is a child, white)
 	inv.Text = ""
 	local il = lbl(inv, "Label", "INVITE", if c then 12 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 	il.Size = UDim2.fromScale(1, 1); il.ZIndex = 9
+	if K and K.shadow then K.shadow(il, 0.6) end
 	inv.MouseButton1Click:Connect(invite)
 	-- MORE: PRIVATE MATCH, LEADERBOARD, WATCH OTHERS PLAY
 	local moreW = if c then 96 else 112
@@ -383,7 +388,8 @@ function PlayCards.draw(ctx: any): Frame
 		local b = new("TextButton", { Name = "Card_" .. cd.id, AutoButtonColor = false, BorderSizePixel = 0, Text = "", ZIndex = 6, ClipsDescendants = true,
 			BackgroundColor3 = Color3.fromRGB(20, 19, 28), Position = UDim2.fromOffset(gx + col * (cw + gap), gy + row * (ch + gap)), Size = UDim2.fromOffset(cw, ch) }, R)
 		corner(b, 8)
-		local pic = new("ImageLabel", { Name = "Pic", BackgroundTransparency = 1, ZIndex = 6, Image = MapCards.thumb(cd.pic), ScaleType = Enum.ScaleType.Crop,
+		local art = PlayCards.ART[cd.id]
+		local pic = new("ImageLabel", { Name = "Pic", BackgroundTransparency = 1, ZIndex = 6, Image = if art and art ~= "" then art else MapCards.thumb(cd.pic), ScaleType = Enum.ScaleType.Crop,
 			Size = UDim2.new(1, 0, 1, -stripH), ImageTransparency = if dim then 0.45 else 0 }, b)
 		local _ = pic
 		local strip = new("Frame", { Name = "Strip", BorderSizePixel = 0, ZIndex = 7, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
