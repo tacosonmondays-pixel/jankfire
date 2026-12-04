@@ -487,9 +487,20 @@ local function walkCam(s: any, t: number): (Vector3, Vector3, number)
 		return behind + up * 6.8 + right * 1.0, L + fk * 16 + up * 2.2, 58
 	end
 	-- the startle: a whip in to a two-shot, the one in front's face and the huddle behind, then held (a slow drift
-	-- while the card is up)
-	local close = L + fk * 7.0 + up * 4.2 - right * 0.6
-	local look = L + up * 3.7 + right * 0.4
+	-- while the card is up). its height follows the one in front's head, eased (3 Dec: the Terrified cower crouches
+	-- low, and a lens at standing height looked down on the top of the head: Studio v1767), and it stands back: the
+	-- cower ducks the head under the arms, so a close one is all crown and elbows; the huddle cowering reads at mid range.
+	-- standing, the head is ~4.5
+	local hy = 4.5 * k
+	local hb = W.bodies[1]
+	local head = hb and hb.b.model:FindFirstChild("Head") :: BasePart?
+	if head then
+		local want = math.clamp(head.Position.Y - L.Y, 1.6 * k, 4.5 * k)
+		W.headY = if W.headY then W.headY + (want - W.headY) * math.min(1, (W.dt or 1 / 60) * 4) else want
+		hy = W.headY
+	end
+	local close = L + fk * 10.5 + Vector3.new(0, hy + 0.6 * k, 0) - right * 0.8
+	local look = L + Vector3.new(0, hy - 1.3 * k, 0) - fk * 0.8 + right * 0.4
 	local behind = L - fk * 8.0 + up * 6.8 + right * 1.0
 	local w = math.clamp((tt - W.tStop) / 0.16, 0, 1)
 	w = 1 - (1 - w) ^ 3

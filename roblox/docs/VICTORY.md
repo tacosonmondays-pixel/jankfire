@@ -141,7 +141,7 @@ in the same folder.
   behind (`V.WALK.mates`), each looking over its shoulder at its own moment; the one at the back walks backwards,
   watching behind them.
 - **The lens.** TRACK, a slow backward track in front of them; LOW, at their side looking up through the trees; BEHIND,
-  over the last one's shoulder into the dark; then the STARTLE, a whip in on the one in front.
+  over the last one's shoulder into the dark; then the STARTLE, a whip in to a mid shot of the huddle cowering (its height follows the leader's head: the cower ducks low).
 - **The screen.** Over the walk: colour draining toward a cold green, a breathing FOV, a heartbeat-timed vignette and
   blur, double-vision flickers, a rising shake. At the stinger: a flash, a kick, and everyone cowers.
 - **Sounds** (kit `WalkAmb`, `Heartbeat`, `Stinger`, all APM under MUSIC): "Haunted Forest a 30" (1841594571),
