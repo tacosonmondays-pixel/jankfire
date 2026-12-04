@@ -388,7 +388,7 @@ B.PROPGUN = 82725845404500 -- (3 Dec, the vehicles session's hunt_propgun e58c83
 -- (3 Dec) THE BIG HOUSE (hunt_house2_layout.py, hunt_house2_models.py; not live: HuntConfig.MAP_ONLY stays "house"): its
 -- architecture and its furniture kits (split under the 20 MB upload cap). Build it with B.NAME = "HuntHouse2":
 -- W.import("HuntHouse2", B.BIG_ARCH), B.importExtra(B.BIG_FURN), W.build("HuntHouse2"), B.build()
-B.BIG_ARCH = 111230387447638
+B.BIG_ARCH = 106501497499769 -- (hunt_big_arch2, 4 Dec, critic round 1: wall tops under the floors, no seam grooves, the garage ceiling closed; hunt_big_arch1 = 111230387447638)
 B.BIG_FURN = 87723874427038
 B.FRIDGE_SY = 1 -- (29 Nov: props3 draws the fridge at its real 8.5; its two doors are pieces3's)
 local MAT = { plastic = Enum.Material.SmoothPlastic, neon = Enum.Material.Neon, glass = Enum.Material.Glass, water = Enum.Material.SmoothPlastic }
