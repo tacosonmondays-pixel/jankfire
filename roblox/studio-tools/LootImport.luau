@@ -15,9 +15,12 @@ local L = {}
 L.DATA = {
 	crate = { lo = { -2.02, 0, -1.44 }, hi = { 2.02, 2.39, 1.3581 }, height = 2.33, open = "hinge", groups = { Lid = { hinge = { 0.0000, 1.7800, 1.2600 }, angle = 108 } } },
 	bag = { lo = { -1.99, -0.02, -0.9927 }, hi = { 1.99, 2, 0.9927 }, height = 2, open = "flap", run = 2.94, groups = { FlapL = { hinge = { 0.0000, 1.2200, -0.8827 }, angle = -80 }, FlapR = { hinge = { 0.0000, 1.2200, 0.8827 }, angle = 80 }, Zip = {  } } },
-	spray = { lo = { -0.6375, 0, -0.6375 }, hi = { 0.6375, 3.56, 0.6375 }, height = 3.56, open = "pop", groups = { Cap = { hinge = { 0.0000, 3.1300, 0.0000 } } } },
+	spray = { lo = { -0.6227, 0, -0.6227 }, hi = { 0.6227, 3.5598, 0.6227 }, height = 3.56, open = "pop", groups = { Cap = { hinge = { 0.0000, 3.3915, 0.0000 } } } },
 }
 L.ASSET = 98609732244394 -- jf_loot_containers_1 (16 Nov 2026)
+-- (3 Dec 2026: the new cap-off Spray Can alone, loot_models.py --only=spray: load it with L.DATA = { spray = L.DATA.spray } so
+-- the crate and bag stay as they are)
+L.SPRAY_ASSET = 122989228148235 -- loot_spray_can_2
 
 local function look(p: BasePart, code: string)
 	local kind, hex = string.sub(code, 1, 1), string.sub(code, 2, 7)

@@ -217,6 +217,7 @@ function M.build(C: any, X: any)
 		l:GetPropertyChangedSignal("Text"):Connect(function() d.Text = l.Text end)
 	end
 	local MARGIN = px(60)
+	local CLIP = 0 -- (v3layout sets it: how far a page's top reaches up under the tab row, for the heroes)
 	local function scroller(page: Instance): ScrollingFrame
 		for _, c in page:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 		-- (wider than the column by MARGIN each side, the column padded back in: a hero breaking out past a banner's
@@ -225,6 +226,28 @@ function M.build(C: any, X: any)
 			Size = UDim2.new(1, 2 * MARGIN, 1, 0), CanvasSize = UDim2.new(),
 			ScrollBarThickness = if S.compact then 3 else 0, ScrollBarImageColor3 = K.MUTED, ScrollBarImageTransparency = if S.compact then 0.5 else 1, ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true }, page)
 		new("UIPadding", { PaddingLeft = UDim.new(0, MARGIN), PaddingRight = UDim.new(0, MARGIN) }, f)
+		-- (scrolled, the page clips just under the tab row, so nothing slides under the see-through tabs; at the very top
+		-- it reaches up under them, so the first hero can break out over its banner (the owner, 3 Dec). the swap keeps
+		-- the content still: the frame's top moves down by g as the canvas moves on by g)
+		local g = CLIP
+		if g > 1 then
+			local cut, busy = false, false
+			f:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+				if busy then return end
+				local y = f.CanvasPosition.Y
+				if not cut and y > 0.5 then
+					busy = true; cut = true
+					f.Position = UDim2.fromOffset(-MARGIN, g); f.Size = UDim2.new(1, 2 * MARGIN, 1, -g)
+					f.CanvasPosition = Vector2.new(0, y + g)
+					busy = false
+				elseif cut and y < g - 0.5 then
+					busy = true; cut = false
+					f.Position = UDim2.fromOffset(-MARGIN, 0); f.Size = UDim2.new(1, 2 * MARGIN, 1, 0)
+					f.CanvasPosition = Vector2.new(0, math.max(0, y - g))
+					busy = false
+				end
+			end)
+		end
 		return f
 	end
 	-- (the owner, 3 Dec: "will the guns still rotate? And get larger if you hover over it, just a bit!!": every item
@@ -345,6 +368,14 @@ function M.build(C: any, X: any)
 	local function preview(card: GuiObject, view: GuiObject, kind: string, id: string, o: any?, it: any?, zoom: number)
 		if kind == "hat" then V.show(view, V.hat(id), SPIN, zoom * 1.05); return end
 		if Shop.isFlair(kind) then
+			-- (its still on a lighter kit-purple backdrop: on near-black, a pale streak read as an empty box. main, 3 Dec.
+			-- the picture redraws when its size changes, so each new one is recoloured as it comes)
+			view.DescendantAdded:Connect(function(d)
+				if d.Name == "FlairPic" and d:IsA("GuiObject") then
+					d.BackgroundColor3 = Color3.new(1, 1, 1)
+					new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(124, 100, 200), rgb(66, 50, 124)) }, d)
+				end
+			end)
 			pcall(V.flair, view, kind, id, false)
 			card.MouseEnter:Connect(function() pcall(V.flair, view, kind, id, true) end)
 			card.MouseLeave:Connect(function() pcall(V.flair, view, kind, id, false) end)
@@ -581,7 +612,7 @@ function M.build(C: any, X: any)
 		local flat = Shop.isFlair(so.kind) or Shop.isCard(so.kind)
 		local art: Frame
 		if flat then
-			local well = new("Frame", { Name = "Well", BorderSizePixel = 0, BackgroundColor3 = K.CHAR, Position = UDim2.fromOffset(px(12), px(10) * u),
+			local well = new("Frame", { Name = "Well", BorderSizePixel = 0, BackgroundColor3 = rgb(66, 50, 124), Position = UDim2.fromOffset(px(12), px(10) * u),
 				Size = UDim2.new(1, -px(24), 0, px(112) * u), ZIndex = 3 }, c)
 			corner(well, px(12))
 			art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), ZIndex = 3 }, well)
@@ -612,7 +643,8 @@ function M.build(C: any, X: any)
 		corner(r, px(16))
 		dark(r)
 		local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(14), px(20) * h / px(150)), Size = UDim2.fromOffset(px(150), px(110) * h / px(150)), ZIndex = 2 }, r)
-		lazy(view, function() V.show(view, V.container(o.id), SPIN, 0.74) end)
+		-- (the tall Spray Can sits further back so its button and nozzle stay in the frame: 3 Dec)
+		lazy(view, function() V.show(view, V.container(o.id), SPIN, if o.spray == true then 0.96 else 0.74) end)
 		grow(r, view)
 		local isSpray = o.spray == true
 		local name = label(r, if isSpray then "Spray Can" else o.name, px(18), K.WHITE, M.SANSX)
@@ -910,7 +942,15 @@ function M.build(C: any, X: any)
 				dark(c)
 				c.Position = UDim2.fromOffset(col * (hw + gap), y); c.Size = UDim2.fromOffset(hw, hh)
 				local pic = c:FindFirstChild("Pic")
-				if pic and pic:IsA("GuiObject") then grow(c, pic) end
+				if pic and pic:IsA("GuiObject") then
+					grow(c, pic)
+					-- (the well in the card's own tone, not the renders' grey: the picture multiplied down to the kit's
+					-- charcoal-violet, the panel behind it the same. main, 3 Dec)
+					pic.BackgroundColor3 = rgb(46, 46, 62)
+					for _, d in pic:GetDescendants() do
+						if d:IsA("ImageLabel") then d.ImageColor3 = rgb(196, 190, 236) end
+					end
+				end
 			end
 			y += hh + gap
 		end
@@ -1197,6 +1237,7 @@ function M.build(C: any, X: any)
 		if UI.catcher and S.open then T.tween(UI.catcher, 0.3, { BackgroundTransparency = if see() > 0 then 0.36 else 0.2 }) end
 		-- the pages: from the mock's 214 px (less the room kept above the first row)
 		local by = if k then rowY + pillH + 10 - TOP * 0.5 else px(214) - TOP
+		CLIP = math.max(0, rowY + pillH - by)
 		local bottom = if k then 8 else 0 -- (the mock's pages run to the screen's foot)
 		local bx, bwid = if k then side else cx, if k then W - 2 * side else cw
 		UI.body.Position = UDim2.fromOffset(bx, by)

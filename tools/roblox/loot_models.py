@@ -4,6 +4,7 @@
 # guns. Each has a part that opens: the crate's lid on a back hinge, the bag's zip pull and two top flaps, the can's cap.
 #   blender -b --factory-startup -P tools/roblox/loot_models.py -- <out_dir>            # loot_upload.glb + loot.json
 #   blender -b --factory-startup -P tools/roblox/loot_models.py -- <out_dir> --preview  # + preview renders (Cycles)
+#   ... -- <out_dir> --only=spray                                                      # just these (a new can, 3 Dec)
 #
 # THE LOOK (owner's rules: memories chunky-model-style, less-colourful-look, roblox-port-direction; vault
 # Research/Rivals crates and opening.md): a few big chunky masses, every edge chamfered once, a charcoal and steel
@@ -217,30 +218,142 @@ def bag():
 
 
 # ------------------------------------------------------------------------------------------------- the spray can
+def lathe(g, piece, prof, sides=32, tilt=None, keep=False):
+    """a turned solid about the can's axis (y up): prof = [(r, y)] from the bottom centre round the outline to the top
+       centre (r = 0 at both ends). one continuous surface, so a shoulder flows out of its body with no seam; its curved
+       faces shade smooth, a flat end stays crisp. tilt = (y_from, slope, dx, dz): everything above y_from falls by
+       slope per stud toward the direction (dx, dz), so a top slopes down to its nozzle"""
+    bm = bmesh.new()
+    rings = []
+    off = math.pi / sides
+    def at(x, y, z):
+        # (the top falls toward the direction (dx, dz): the nozzle's)
+        if tilt and y >= tilt[0]: y -= tilt[1] * (x * tilt[2] + z * tilt[3])
+        return gunkit.P(x, y, z)
+    for r, y in prof:
+        if r < 1e-6:
+            rings.append([bm.verts.new(at(0, y, 0))])
+        else:
+            rings.append([bm.verts.new(at(r * math.cos(off + 2 * math.pi * i / sides), y, r * math.sin(off + 2 * math.pi * i / sides)))
+                          for i in range(sides)])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            if len(a) == 1 and len(b) == 1: continue
+            if len(a) == 1: bm.faces.new([a[0], b[i], b[j]])
+            elif len(b) == 1: bm.faces.new([a[i], a[j], b[0]])
+            else: bm.faces.new([a[i], a[j], b[j], b[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if keep: return bm
+    up = Vector(gunkit.P(0, 1, 0)).normalized()
+    g._add(piece, bm, smooth=lambda f: abs(f.normal.dot(up)) < 0.97)
+
+
+def turned(prof, c, n, sides=24):
+    """a closed solid turned about an axis through c along n (both in the can's frame): prof = [(r, d)], d along n
+       from c, r = 0 at both ends. (a cutter for cut())"""
+    n = Vector(n).normalized()
+    u = n.cross(Vector((0, 1, 0)))
+    if u.length < 1e-6: u = n.cross(Vector((1, 0, 0)))
+    u.normalize(); v = n.cross(u)
+    bm = bmesh.new(); rings = []
+    for r, d in prof:
+        if r < 1e-6: rings.append([bm.verts.new(gunkit.P(*(Vector(c) + n * d)))])
+        else:
+            rings.append([bm.verts.new(gunkit.P(*(Vector(c) + n * d + (u * math.cos(2 * math.pi * i / sides) + v * math.sin(2 * math.pi * i / sides)) * r)))
+                          for i in range(sides)])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            if len(a) == 1: bm.faces.new([a[0], b[i], b[j]])
+            elif len(b) == 1: bm.faces.new([a[i], a[j], b[0]])
+            else: bm.faces.new([a[i], a[j], b[j], b[i]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def cut(g, piece, solid, cutter):
+    """solid minus cutter (two bmeshes, exact boolean), folded into the piece; smooth like a lathe's"""
+    obs = []
+    for nm, bm in (('solid', solid), ('cutter', cutter)):
+        me = bpy.data.meshes.new(nm); bm.to_mesh(me); bm.free()
+        ob = bpy.data.objects.new(nm, me); bpy.context.scene.collection.objects.link(ob); obs.append(ob)
+    m = obs[0].modifiers.new('c', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = obs[1]
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(obs[0].evaluated_get(dg))
+    for ob in obs:
+        d = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(d)
+    bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    up = Vector(gunkit.P(0, 1, 0)).normalized()
+    g._add(piece, bm, smooth=lambda f: abs(f.normal.dot(up)) < 0.97)
+
+
 def spray():
-    """a big aerosol can: a charcoal label round most of it with one amber and one pale stripe, a steel foot and a
-       steel domed shoulder with a rolled bead, and an amber cap the can's full width that pops off to show the nozzle
-       and a light"""
+    """an aerosol can that reads as one at card size (3 Dec 2026, main: the capped can read as a battery, its nozzle
+       hidden under the cap). CAP OFF: a charcoal body turned in one piece with a rolled bottom rim, a steel domed
+       shoulder narrowing to a rolled bead and the valve cup, and on top the actuator in the house amber (each spray
+       set's colour) with its nozzle facing front (-z), a dark orifice in it. one amber and two pale stripes as before.
+       The actuator is the moving group "Cap": the opening pops it off and the light inside shows at the valve.
+       Same footprint and height as the capped can (radius 0.62 + the stripes, 3.56 tall), the pivot the middle of
+       the bottom face"""
     g = Gun('spray'); palette(g)
-    R = 0.62
+    # (the pieces fuse by colour: every steel part is one body, every pale part one, the bands one, so the can is one
+    #  turned piece in four colours, not a stack of parts; the actuator and its orifice stay their own: they pop off)
+    R = 0.60   # the body's radius (a real can's 3:1 at 3.56 tall)
+    BT = 2.80  # the body's top: the seam bead, where the dome starts
     up = lambda y0, y1: ((0, y0, 0), (0, y1, 0))
-    g.cyl('rim__steel', R - 0.02, *up(0.0, 0.22), sides=16, bev=0.05)
-    g.cyl('body__dark', R, *up(0.2, 2.56), sides=16, bev=0.03)
-    g.cyl('stripe__amber', R + 0.018, *up(1.86, 2.02), sides=16, bev=0.015)
-    g.cyl('stripe2__pale', R + 0.018, *up(0.44, 0.5), sides=16, bev=0.01)
-    g.cyl('stripe2__pale', R + 0.018, *up(2.12, 2.18), sides=16, bev=0.01)
-    g.cyl('shoulder__steel', R, *up(2.54, 2.8), sides=16, bev=0.04, r2=0.46)
-    g.ring('bead__steel', 0.5, 0.36, *up(2.76, 2.86), sides=16, bev=0.02)
-    g.cyl('top__dark', 0.4, *up(2.76, 2.84), sides=16, bev=0.02)
-    g.cyl('stem__dark', 0.09, *up(2.82, 2.98), sides=8, bev=0.02)
-    g.box('nozzle__pale', (-0.14, 0.14), (2.94, 3.16), (-0.16, 0.12), bev=0.04)
-    g.box('nozzle__dark', (-0.05, 0.05), (3.01, 3.09), (-0.19, -0.15), bev=0.01)
-    g.cyl('glow__glow', 0.34, *up(2.84, 2.87), sides=16, bev=0.0)
-    # THE CAP: the can's full width, a soft-edged flat top; it pops straight up and tumbles off
-    g.cyl('Cap-body__amber', R + 0.012, *up(2.7, 3.46), sides=16, bev=0.05, r2=R - 0.01)
-    g.cyl('Cap-top__amber', R - 0.01, *up(3.44, 3.56), sides=16, bev=0.07, r2=R - 0.1)
-    g.ring('Cap-rib__dark', R + 0.03, R - 0.08, *up(2.72, 2.84), sides=16, bev=0.02)
-    info = {'open': 'pop', 'height': 3.56, 'groups': {'Cap': {'hinge': [0, 3.13, 0]}}}
+    def band(piece, ro, y0, y1, e=0.012, ri=R - 0.015):
+        # a raised band turned round the body: an open tube whose outer edges round over (smooth sides, no facets)
+        lathe(g, piece, [(ri, y0), (ro - e, y0), (ro - e * 0.3, y0 + e * 0.3), (ro, y0 + e), (ro, y1 - e),
+                         (ro - e * 0.3, y1 - e * 0.3), (ro - e, y1), (ri, y1)], sides=48)
+    # the foot: the can's chime, a distinct steel ring standing a little proud of the body with a tight bevel
+    lathe(g, 'shell__steel', [(0, 0.0), (0.54, 0.0), (0.590, 0.006), (0.612, 0.022), (0.619, 0.040), (0.619, 0.104),
+                              (0.613, 0.120), (0.598, 0.131), (0, 0.131)], sides=48)
+    # the body
+    lathe(g, 'body__dark', [(0, 0.12), (R - 0.004, 0.12), (R, 0.135), (R, BT + 0.01), (0, BT + 0.01)], sides=48)
+    # the seam: a round rolled bead where the dome is crimped on, just proud of the body
+    band('shell__steel', R + 0.024, BT - 0.04, BT + 0.04, e=0.03, ri=R - 0.03)
+    # the dome: a round shoulder off the seam running into a shallow cone up to the valve cup
+    DH, RW = 0.35, 0.30
+    prof = [(0, BT - 0.01), (R - 0.004, BT - 0.01)]
+    for i in range(1, 13):
+        s = i / 12
+        prof.append((R - 0.004 - (R - 0.004 - RW) * s, BT + DH * (0.55 * math.sqrt(s) + 0.45 * s)))
+    prof.append((0, BT + DH))
+    lathe(g, 'shell__steel', prof, sides=48)
+    # the valve cup: a bright rolled ring (half the can's width) sitting on the dome, its own tier between the grey
+    # dome and the coloured button, the cup sunk inside it
+    CT = BT + DH + 0.10  # the cup ring's top
+    band('trim__pale', 0.30, BT + DH - 0.035, CT, e=0.035, ri=0.215)
+    lathe(g, 'trim__pale', [(0, BT + DH - 0.02), (0.22, BT + DH - 0.02), (0.22, CT - 0.04), (0, CT - 0.04)], sides=32)
+    g.cyl('glow__glow', 0.17, *up(CT - 0.04, CT - 0.034), sides=24, bev=0.0)
+    # the stripes, almost flush like a label: the set's colour as a broad band up top edged right on by two pale
+    # stripes, and a thin band low down
+    band('band__amber', R + 0.006, 0.80, 0.90, e=0.006)
+    band('trim__pale', R + 0.004, 1.94, 2.01, e=0.005)
+    band('band__amber', R + 0.006, 2.01, 2.41, e=0.006)
+    band('trim__pale', R + 0.004, 2.41, 2.48, e=0.005)
+    # THE ACTUATOR (group Cap): a round button on the cup (a third of the can's width), a dished finger pad on top
+    # sloping down to the nozzle; the orifice a near-black hole cut flush into its wall with a small chamfered mouth.
+    # It faces the front (-z) turned 28 degrees toward -x: the shop and the reveal show the can from the front-left
+    # (yaw pi - 0.55, the camera 31.5 degrees round), so you look straight into the hole
+    A0 = CT - 0.04
+    AH = 0.33
+    th = math.radians(-28)
+    dx, dz = math.sin(th), -math.cos(th)
+    AR = 0.198
+    act = lathe(g, 'Cap-act__amber', [(0, A0), (AR - 0.018, A0), (AR - 0.004, A0 + 0.012), (AR, A0 + 0.036), (AR, A0 + AH - 0.04),
+                                      (AR - 0.005, A0 + AH - 0.016), (AR - 0.02, A0 + AH - 0.002), (AR - 0.05, A0 + AH + 0.002),
+                                      (0.11, A0 + AH - 0.022), (0.05, A0 + AH - 0.034), (0, A0 + AH - 0.037)],
+                sides=48, tilt=(A0 + 0.22, 0.12, dx, dz), keep=True)
+    ny = A0 + AH * 0.55
+    HR = 0.05
+    cutter = turned([(0, AR - 0.09), (HR, AR - 0.09), (HR, AR - 0.02), (HR + 0.022, AR + 0.002), (HR + 0.05, AR + 0.04), (0, AR + 0.04)],
+                    (0, ny, 0), (dx, 0, dz), sides=24)
+    cut(g, 'Cap-act__amber', act, cutter)
+    g.cyl('Cap-hole__dark', HR + 0.002, (dx * (AR - 0.095), ny, dz * (AR - 0.095)), (dx * (AR - 0.05), ny, dz * (AR - 0.05)), sides=24, bev=0.0)
+    # (3.56 tall with the finger pad's raised back edge, as the capped can was)
+    info = {'open': 'pop', 'height': 3.56, 'groups': {'Cap': {'hinge': [0, round(ny, 4), 0]}}}
     return g, info
 
 
@@ -275,11 +388,12 @@ def to_scene(kind, at=Matrix.Identity(4), opened=0.0):
     return made, info, g
 
 
-def export_all(out_dir):
+def export_all(out_dir, only=None):
     import rbxglb
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objs, infos = [], {}
     for kind in BUILD:
+        if only and kind not in only: continue
         made, info, g = to_scene(kind)
         lo, hi = g.bounds()
         info['lo'], info['hi'], info['tris'], info['pieces'] = lo, hi, g.tris(), len(g.pieces)
@@ -343,7 +457,8 @@ if __name__ == '__main__':
     os.makedirs(out_dir, exist_ok=True)
     if '--preview' in argv:
         preview(out_dir)
-    path, size, infos = export_all(out_dir)
+    only = [a.split('=', 1)[1] for a in argv if a.startswith('--only=')]
+    path, size, infos = export_all(out_dir, only=only[0].split(',') if only else None)
     for k, v in infos.items():
         print('LOOT', k, v['tris'], 'tris', v['pieces'], 'pieces', 'lo', v['lo'], 'hi', v['hi'], 'groups', json.dumps(v['groups']))
     print('WROTE', path, size, 'bytes')
