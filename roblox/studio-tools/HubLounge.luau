@@ -4,21 +4,28 @@
 -- room x 30..66, z -2..30 under a roof at 14 (F0: x east, z south, y up, the lobby's middle on its floor). HubHotel keeps
 -- its shell: the walls and roof, the lobby's door (W wall, z 10..18), the golf room's door (E wall, z 20..28) with its
 -- jambs and SLAP GOLF sign, the golf room. LG.build(K, F0, v, c) makes everything inside: the floor, the ceilings, the
--- wall linings, the joinery and furniture, the lights, and the games' places (hub-minigames builds on them: a board table,
--- an arm table, two arcade cabinets; the lore's code panel).
+-- wall linings, the joinery and furniture, the lights, the lobby door's casing on this side, and the games' places
+-- (hub-minigames builds on them: a board table, an arm table, two arcade cabinets; the lore's code panel).
 --   "A" THE BAR       a hotel bar: dark panelled wainscot, a coffered wood ceiling, leather booths in bays along the N
 --                     wall under a low soffit, the long bar on the E wall with its lit back-bar, a stone fireplace on the
 --                     S wall with a chesterfield and wing chairs round it
---   "B" THE GAMES ROOM a rec room: oak slats and dark acoustic panels with one amber line round the walls, black baffles
---                     overhead, the pool table under its long lamp, the game tables where the bar was, a media wall
---                     with a sectional, the jukebox, the arcade on the S wall
---   "C" THE PIT       modern: travertine floors and a sunken conversation pit with built-in seating round a stone
---                     drum, a ring light in a lit recess over it, a linear fireplace in a stone wall facing it, oak
---                     slats, a stone bar with a glowing onyx wall
--- Furniture comes from the kits where a piece exists (the vehicles session's lg_* one-piece props when they land, else
--- the joinery here); nothing is stretched (the owner: never squash or stretch a piece on one axis).
+--   "B" THE GAMES ROOM a rec room: oak slats and dark acoustic panels in oak-finned bays with one amber line round the
+--                     walls, oak baffles overhead, the pool table under its long lamp, the game tables where the bar was,
+--                     a media wall with sofas, the jukebox, the arcade on the S wall
+--   "C" THE PIT       modern: travertine floors and a sunken conversation pit with upholstered built-in seating round a
+--                     stone drum, a ring light in a lit recess over it, a linear fireplace in a stone wall facing it, oak
+--                     slats, a fluted stone bar with a glowing onyx wall
+-- Furniture comes from the kits where a piece exists (the vehicles session's lg_* one-piece props, else the joinery
+-- here); nothing is stretched (the owner: never squash or stretch a piece on one axis). (4 Dec, round 2 of the critics:
+-- painted fire from the VFX library in place of wedge flames, round downlights in place of the square ceiling panels,
+-- the pit's seating upholstered, B's walls in bays, the lobby door's casing in the room's wood)
 local LG = {}
 LG.NAMES = { A = "THE BAR", B = "THE GAMES ROOM", C = "THE PIT" }
+-- the room's wood, for the lobby door's casing here and the golf door's frame (HubHotel)
+LG.DOOR = { A = "4f3a2c", B = "9a7b58", C = "c9a77c" }
+-- the VFX Designer library's painted fire (flame_sheet 4x4 one-shot, flames_variety 4x4 random, embers 4x4 random;
+-- tools/roblox: the flames kept in their own colours, the painting's brightness as the alpha)
+LG.FIRE = { flame = "rbxassetid://120932118289339", flames = "rbxassetid://97609107477956", embers = "rbxassetid://78023123813571" }
 local X0, X1, Z0, Z1, H = 30, 66, -2, 30, 14
 local DOOR_W = { 8.2, 19.8 } -- (the lobby door's frame on the W wall: no lining there)
 local DOOR_E = { 19.2, 28.8 } -- (the golf door's jambs on the E wall)
@@ -26,14 +33,17 @@ local DOOR_E = { 19.2, 28.8 } -- (the golf door's jambs on the E wall)
 function LG.build(K, F0, v, c)
 	c = c or {}
 	local MAT = K.MAT
+	local SMOOTH = Enum.Material.SmoothPlastic
 	local lib = game:GetService("ServerStorage"):FindFirstChild("JankfireMeshes")
 	local PL, MB, CP = c.PLASTER or MAT.SmoothPlastic, c.MARBLE or MAT.Slate, c.CARPET or MAT.Fabric
 	local LIME = (function() local ok, m = pcall(function() return (Enum.Material :: any).Limestone end); return if ok and m then m else MAT.Slate end)()
 	local made, seats, props, stand = 0, 0, {}, {}
 	local function bx(folder, name, x0, x1, y0, y1, z0, z1, hex, mat, o) made += 1; return K.box(F0, folder, name, x0, x1, y0, y1, z0, z1, hex, mat, o) end
 	local function cy(folder, name, x, y0, y1, z, dia, hex, mat, o) made += 1; return K.cyl(F0, folder, name, x, y0, y1, z, dia, hex, mat, o) end
+	local function pt(folder, name, cf, size, hex, mat, o) made += 1; return K.part(folder, name, F0 * cf, size, hex, mat, o) end
 	local function at(x, y, z, yaw) return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw or 0), 0) end
 	local function has(t) return lib ~= nil and lib:FindFirstChild(t) ~= nil end
+	local function kp(t, val) return NumberSequenceKeypoint.new(t, val) end
 	-- a kit piece (front +Z: yaw 0 south, 90 east, 180 north, -90 west); the first of names the kit has
 	local function put(names, x, y, z, yaw, o)
 		if type(names) == "string" then names = { names } end
@@ -55,7 +65,7 @@ function LG.build(K, F0, v, c)
 			if p:IsA("BasePart") then
 				local hx = p.Name:match("_(%x%x%x%x%x%x)$")
 				if hx and map and map[hx:lower()] then p.Color = Color3.fromHex(map[hx:lower()]) end
-				if flat and (p.Material == Enum.Material.Fabric or p.Material == Enum.Material.Metal) then p.Material = Enum.Material.SmoothPlastic end
+				if flat and (p.Material == Enum.Material.Fabric or p.Material == Enum.Material.Metal) then p.Material = SMOOTH end
 			end
 		end
 	end
@@ -64,12 +74,23 @@ function LG.build(K, F0, v, c)
 	local function glow(x, y, z, range, bright, hex, o)
 		return K.light(bx("Scenery", "LoungeLamp", x - 0.3, x + 0.3, y - 0.1, y + 0.1, z - 0.3, z + 0.3, hex, nil, { ghost = true, tr = 1, noshadow = true }), range, bright, hex, o)
 	end
+	-- a round downlight let into a ceiling whose underside is y: a trim ring, a lit disc, a spot under it
+	local function downlight(x, y, z, o)
+		o = o or {}
+		cy("Scenery", "DownlightTrim", x, y - 0.06, y, z, 1.15, o.trim or "d8d2c6", nil, { ghost = true })
+		cy("Scenery", "Downlight", x, y - 0.09, y - 0.03, z, 0.75, "fff1d6", MAT.Neon, { ghost = true, noshadow = true })
+		glow(x, y - 0.4, z, o.range or 14, o.bright or 0.6, o.hex or "ffd29a", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = o.angle or 75 })
+	end
 	-- a lining on a wall's face: "N" (z Z0), "S" (z Z1), "E" (x X1), "W" (x X0); a..b along it, y0..y1, d0..d1 out from it
 	local function lining(face, name, a, b, y0, y1, d0, d1, hex, mat, o)
 		if face == "N" then return bx("Scenery", name, a, b, y0, y1, Z0 + d0, Z0 + d1, hex, mat, o)
 		elseif face == "S" then return bx("Scenery", name, a, b, y0, y1, Z1 - d1, Z1 - d0, hex, mat, o)
 		elseif face == "E" then return bx("Scenery", name, X1 - d1, X1 - d0, y0, y1, a, b, hex, mat, o)
 		else return bx("Scenery", name, X0 + d0, X0 + d1, y0, y1, a, b, hex, mat, o) end
+	end
+	-- the point a along a face, d out from it (x, z)
+	local function onFace(face, a, d)
+		if face == "N" then return a, Z0 + d elseif face == "S" then return a, Z1 - d elseif face == "E" then return X1 - d, a else return X0 + d, a end
 	end
 	-- the spans a lining may run on each face: the doors' frames clear; E and W stop at the N and S linings' faces (dn)
 	local function runs(face, dn)
@@ -102,18 +123,36 @@ function LG.build(K, F0, v, c)
 			lining(face, "Slat", s, s + w, y0, y1, d0, d1, hex, mat)
 		end
 	end
-	-- a soffit (a lowered ceiling) over x0..x1, z0..z1 from y down to 14, with a trim band along given edges
+	-- a soffit (a lowered ceiling) over x0..x1, z0..z1 from y up to 14, smooth plaster (round 1: textured plaster read as
+	-- a popcorn ceiling)
 	local function soffit(x0, x1, z0, z1, y, hex, mat)
-		return bx("Scenery", "Soffit", x0, x1, y, H, z0, z1, hex, mat or PL, { ghost = true })
+		return bx("Scenery", "Soffit", x0, x1, y, H, z0, z1, hex, mat or SMOOTH, { ghost = true })
+	end
+	-- a ceiling's face under the roof (the shell's roof is textured plaster): x0..x1, z0..z1 just under 14
+	local function ceiling(x0, x1, z0, z1, hex) return bx("Scenery", "Ceiling", x0, x1, H - 0.05, H, z0, z1, hex, SMOOTH, { ghost = true }) end
+	-- a framed picture on a face: a frame, a field, a lower band (a hill line), each a layer proud of the last
+	local function picture(face, a, b, y0, y1, frame, c1, c2, fmat)
+		lining(face, "PictureFrame", a, b, y0, y1, 0, 0.22, frame, fmat or MAT.Wood)
+		lining(face, "Picture", a + 0.3, b - 0.3, y0 + 0.3, y1 - 0.3, 0, 0.26, c1)
+		lining(face, "PictureHill", a + 0.3, b - 0.3, y0 + 0.3, y0 + 0.3 + (y1 - y0 - 0.6) * 0.4, 0, 0.28, c2)
+	end
+	-- a bottle (a body and a neck) standing on y
+	local function bottle(x, y, z, hex, tall)
+		tall = tall or 1.0
+		cy("Scenery", "Bottle", x, y, y + tall, z, 0.5, hex, MAT.Glass, { tr = 0.15 })
+		cy("Scenery", "BottleNeck", x, y + tall, y + tall + 0.38, z, 0.18, hex, MAT.Glass, { tr = 0.15 })
 	end
 	-- the games' places
 	local function tableAt(x, z, game, yaw) return K.tableSpot(K.at(F0, x, z, yaw or 0), game) end
 	local function arcadeAt(x, z, yaw) return K.arcadeSpot(K.at(F0, x, z, yaw or 0)) end -- (yaw: its screen's look: 0 north, 90 west, -90 east)
 	local function codeAt(x, z, yaw) return K.codePanelSpot(K.at(F0, x, z, yaw or 0)) end
-	-- a bar stool: the kit's lg_barstool, else turned joinery (a foot, a column, a foot ring, a cushion), seat at 2.8
+	-- a bar stool: the kit's lg_barstool (hx.paint: its colours), else turned joinery (a foot, a column, a foot ring, a
+	-- cushion), seat at 2.8
 	local function stool(x, z, yaw, hx)
 		local m = put("lg_barstool", x, 0, z, yaw + 180) -- (a kit piece's yaw is where its front looks; a seat's, the sitter's)
-		if not m then
+		if m then
+			paint(m, hx.paint, false)
+		else
 			stand.barstool = true
 			cy("Scenery", "StoolBase", x, 0, 0.16, z, 1.5, hx.metal)
 			cy("Scenery", "StoolColumn", x, 0.16, 2.45, z, 0.36, hx.metal)
@@ -124,28 +163,52 @@ function LG.build(K, F0, v, c)
 		seat(x, 2.8, z, yaw)
 		return m
 	end
-	-- a fire: logs, flames, a glow and its light, in a firebox whose floor is y0, its back at zb (toward -z or +z: dir)
+	-- painted fire: flames rising off a bed x0..x1, z0..z1 with their feet at y (the library's flame flipbook licking up
+	-- and tearing into wisps, its single flames flickering low, a few embers); sz the flames' size, rate the flames a second
+	local function flames(x0, x1, y, z0, z1, sz, rate)
+		local yc = y + sz * 0.36 -- (a flame's feet sit low in its cell: the cell's middle above the bed)
+		local p = bx("Scenery", "FireFx", x0, x1, yc - 0.05, yc + 0.05, z0, z1, "ff9a3a", nil, { ghost = true, tr = 1, noshadow = true })
+		local function em(name, tex, mode, size, life, r, speed, light, tr)
+			local e = Instance.new("ParticleEmitter")
+			e.Name = name; e.Texture = tex
+			e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; e.FlipbookMode = mode
+			e.Shape = Enum.ParticleEmitterShape.Box; e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+			e.EmissionDirection = Enum.NormalId.Top; e.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+			e.Size = size; e.Lifetime = life; e.Rate = r; e.Speed = speed; e.Transparency = tr
+			e.LightEmission = light; e.LightInfluence = 0; e.ZOffset = 0.3
+			e.Parent = p
+			return e
+		end
+		local f = em("Flames", LG.FIRE.flame, Enum.ParticleFlipbookMode.OneShot, NumberSequence.new({ kp(0, sz * 0.85), kp(1, sz * 1.05) }),
+			NumberRange.new(0.9, 1.3), rate, NumberRange.new(0.1, 0.3), 0.6, NumberSequence.new({ kp(0, 0.1), kp(0.85, 0.2), kp(1, 1) }))
+		f.Acceleration = Vector3.new(0, 0.5, 0); f.Rotation = NumberRange.new(-6, 6); f.Brightness = 1.3
+		local l = em("Licks", LG.FIRE.flames, Enum.ParticleFlipbookMode.Random, NumberSequence.new({ kp(0, sz * 0.4), kp(0.35, sz * 0.6), kp(1, sz * 0.3) }),
+			NumberRange.new(0.35, 0.6), rate * 1.2, NumberRange.new(0.6, 1.0), 0.8, NumberSequence.new({ kp(0, 1), kp(0.15, 0.25), kp(0.7, 0.4), kp(1, 1) }))
+		l.Rotation = NumberRange.new(-8, 8)
+		local e = em("Embers", LG.FIRE.embers, Enum.ParticleFlipbookMode.Random, NumberSequence.new({ kp(0, 0.18), kp(1, 0.05) }),
+			NumberRange.new(1.2, 2.2), math.max(1, rate * 0.2), NumberRange.new(1.2, 2.4), 1, NumberSequence.new({ kp(0, 0), kp(0.8, 0.2), kp(1, 1) }))
+		e.Color = ColorSequence.new(Color3.fromHex("ffb060"), Color3.fromHex("ff6a2a")); e.SpreadAngle = Vector2.new(25, 25); e.Acceleration = Vector3.new(0, 0.4, 0)
+		return p
+	end
+	-- a log fire in a firebox whose floor is y0, its back at zb (toward -z or +z: dir): two logs on a bed of coals, the
+	-- painted flames off the top log, the fire's light
 	local function fire(x0, x1, y0, zb, dir)
 		local zc = zb + dir * 0.6
-		for i, y in { 0.3, 0.75 } do
-			K.part("Scenery", "Log", F0 * CFrame.new((x0 + x1) / 2 + (i - 1.5) * 0.5, y0 + y, zc), Vector3.new(math.min(4.2, x1 - x0 - 0.6), 0.55, 0.55), "4a3426", MAT.Wood, { shape = Enum.PartType.Cylinder })
-			made += 1
-		end
 		local mid = (x0 + x1) / 2
-		local fl = bx("Scenery", "Fire", mid - 2, mid + 2, y0 + 0.1, y0 + 1.0, zc + dir * 0.2 - 0.05, zc + dir * 0.2 + 0.05, "ff7a2a", MAT.Neon, { ghost = true, noshadow = true, tr = 0.35 })
-		for i, f in { { -1.1, 0.5, 1.6 }, { 0, 0.8, 2.3 }, { 1.1, 0.5, 1.7 } } do
-			local hgt = f[3] - f[2]
-			K.part("Scenery", "Flame", F0 * CFrame.new(mid + f[1], y0 + f[2] + hgt / 2 + 0.2, zc - dir * 0.05), Vector3.new(0.5, hgt, 0.9), if i == 2 then "ffd27a" else "ff9a3a", MAT.Neon,
-				{ cls = "WedgePart", ghost = true, noshadow = true, tr = 0.2 })
-			made += 1
+		for i, y in { 0.3, 0.75 } do
+			pt("Scenery", "Log", CFrame.new(mid + (i - 1.5) * 0.5, y0 + y, zc), Vector3.new(math.min(4.2, x1 - x0 - 0.6), 0.55, 0.55), "4a3426", MAT.Wood, { shape = Enum.PartType.Cylinder })
 		end
-		K.light(fl, 16, 1.2, "ff9a50")
+		local coal = bx("Scenery", "Coals", mid - 1.9, mid + 1.9, y0, y0 + 0.16, zc - 0.45, zc + 0.45, "b8481e", MAT.Neon, { ghost = true, noshadow = true, tr = 0.35 })
+		flames(mid - 1.5, mid + 1.5, y0 + 0.75, zc - 0.25, zc + 0.25, 1.7, 9)
+		K.light(coal, 12, 0.8, "ff8a40")
 	end
 
 	-- ================================================================================================== A: THE BAR
 	if v == "A" then
-		local WOOD, WOOD2, BRASS, LEATH, STONE, PLAST, CEIL, FLOOR = "6e5340", "4f3a2c", "a89466", "4d6a58", "cdc2b1", "b9ad99", "e3d9c7", "5e4838"
-		local HX = { dark = "3a2d24", field = WOOD, stile = WOOD2, cap = WOOD2, mat = MAT.Wood, metal = "2f2a26", brass = BRASS, seat = LEATH }
+		local WOOD, WOOD2, BRASS, LEATH, STONE, PLAST, CEIL, FLOOR = "6e5340", "4f3a2c", "8f7c56", "4d6a58", "cdc2b1", "b9ad99", "e3d9c7", "5e4838"
+		local COGNAC = "6a4430"
+		local HX = { dark = "3a2d24", field = WOOD, stile = WOOD2, cap = WOOD2, mat = MAT.Wood, metal = "2f2a26", brass = BRASS, seat = LEATH,
+			paint = { a89466 = BRASS } }
 		bx("Shell", "Floor", X0, X1 + 2, -1, 0, Z0 - 2, Z1 + 2, FLOOR, MAT.WoodPlanks)
 		-- the walls: a panelled wainscot to 4.6 on N, S and W (the E wall is the back-bar's), a picture rail, a cornice
 		for _, f in { "N", "S", "W" } do
@@ -157,16 +220,24 @@ function LG.build(K, F0, v, c)
 				end
 			end
 		end
+		-- pictures on the W wall either side of the lobby door, under the rail
+		picture("W", 0.2, 6.4, 5.4, 8.6, WOOD2, "7a8470", "5e6a58")
+		picture("W", 21.4, 28.2, 5.4, 8.6, WOOD2, "8a7c66", "6a6252")
 		-- the ceiling: a low soffit over the booths (N) and over the bar (E) at 11, the rest coffered in dark wood beams
+		ceiling(X0, X1, Z0, Z1, CEIL)
 		soffit(X0, 57, Z0, 6, 11, CEIL)
 		soffit(57, X1, Z0, DOOR_E[1], 11, CEIL)
 		bx("Scenery", "SoffitTrim", X0, 57.3, 10.6, 11.05, 5.7, 6.3, WOOD2, MAT.Wood, { ghost = true }) -- (its edge in wood, down a little below it)
 		bx("Scenery", "SoffitTrim", 56.7, 57.3, 10.6, 11.05, 6.3, DOOR_E[1], WOOD2, MAT.Wood, { ghost = true })
 		bx("Scenery", "Beam", 44.0, 45.2, 12.6, H, 6.3, Z1, WOOD2, MAT.Wood, { ghost = true }) -- (N-S)
 		bx("Scenery", "Beam", X0, 56.7, 12.6, H, 17.4, 18.6, WOOD2, MAT.Wood, { ghost = true }) -- (E-W)
-		for _, p in { { 37.3, 12 }, { 50.8, 12 } } do -- (the two chandeliers over the game tables, in their coffers)
+		-- (round 1: "only 3-4 beams, not a coffered grid") the S half in a grid of lighter beams (the N half's two big
+		-- coffers keep the chandeliers): N-S at 37 and 51 and along the bar's soffit line, E-W at 24.3 wall to wall
+		for _, x in { 37.0, 51.0, 57.0 } do bx("Scenery", "CofferBeam", x - 0.45, x + 0.45, 13.0, H, 18.6, Z1, WOOD2, MAT.Wood, { ghost = true }) end
+		bx("Scenery", "CofferBeam", X0, 64.4, 13.0, H, 23.85, 24.75, WOOD2, MAT.Wood, { ghost = true }) -- (clear of the SLAP GOLF sign's top)
+		for _, p in { { 37.3, 12 }, { 50.8, 12 } } do -- (the two chandeliers over the game tables, in their coffers: the room's main light)
 			put("ht_chandelier", p[1], H, p[2])
-			glow(p[1], 11.4, p[2], 22, 0.85, "ffe2b8")
+			glow(p[1], 11.4, p[2], 26, 1.15, "ffd29a")
 		end
 		-- the booths: two pairs along the N wall, each a facing pair of high-backed leather benches round a table, a
 		-- partition with a frosted screen between the pairs, a pendant over each table
@@ -206,37 +277,51 @@ function LG.build(K, F0, v, c)
 				dl:PivotTo(dl:GetPivot() + Vector3.new(0, (F0 * CFrame.new(0, 11, 0)).Y - (cf.Position.Y + sz.Y / 2), 0))
 				paint(dl, { fff1d6 = "ffe2b8" }, true)
 			end
-			glow(cx, 7.4, 1.4, 12, 0.6, "ffd29a")
+			glow(cx, 7.4, 1.4, 12, 0.7, "ffd29a")
 			put("ht_sconce", cx, 6.8, Z0, 0) -- (on the plaster above the table)
+			glow(cx, 6.9, Z0 + 0.9, 9, 0.45, "ffd29a")
 		end
 		-- the partition between the pairs: a panelled plinth to 4.8 and a frosted screen in a wood frame up to 8.4
 		bx("Shell", "Partition", 40.6, 42.2, 0, 4.8, -1.7, 5.3, WOOD2, MAT.Wood)
 		bx("Scenery", "PartitionCap", 40.5, 42.3, 4.8, 5.05, -1.75, 5.4, WOOD, MAT.Wood)
-		bx("Scenery", "ScreenGlass", 41.3, 41.5, 5.05, 8.2, -1.6, 4.9, "d9d4c8", MAT.Glass, { tr = 0.35 })
+		bx("Scenery", "ScreenGlass", 41.3, 41.5, 5.05, 8.2, -1.6, 4.9, "eeeae0", SMOOTH, { tr = 0.22 }) -- (round 1: clear glass read as an empty frame)
 		for _, z in { -1.7, 1.6, 4.9 } do bx("Scenery", "ScreenPost", 41.15, 41.65, 5.05, 8.45, z, z + 0.4, WOOD2, MAT.Wood) end
 		bx("Scenery", "ScreenHead", 41.1, 41.7, 8.2, 8.5, -1.7, 5.3, WOOD2, MAT.Wood)
-		-- the bar: x 58.6..60.6, z 0..16, its stools on the W; panelled front, a stone top, a brass foot rail
+		-- the bar: x 58.6..60.6, z 0..16, its stools on the W; panelled front, a stone top, a brass foot rail on brackets
 		bx("Shell", "LoungeBarBody", 58.6, 60.6, 0, 3.6, 0, 16, WOOD2, MAT.Wood)
 		for z = 0, 14, 2 do bx("Scenery", "LoungeBarPanel", 58.45, 58.6, 0.7, 3.2, z + 0.2, z + 1.8, WOOD, MAT.Wood) end
 		bx("Scenery", "LoungeBarKick", 58.5, 58.6, 0, 0.5, 0, 16, "2f2a26")
 		bx("Shell", "LoungeBarTop", 58.0, 60.9, 3.6, 3.85, -0.3, 16.3, STONE, MB)
-		K.part("Scenery", "BarFootRail", F0 * CFrame.new(58.15, 0.75, 8) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(16, 0.26, 0.26), BRASS, nil, { shape = Enum.PartType.Cylinder })
-		for z = 1, 15, 4.66 do bx("Scenery", "BarRailBracket", 58.15, 58.45, 0.6, 0.9, z - 0.08, z + 0.08, BRASS) end
-		for _, z in { 1.6, 4.2, 6.8, 9.4, 12.0, 14.6 } do stool(57.0, z, -90, HX) end
-		-- the back-bar on the E wall: a cabinet, a stone worktop, a mirror, two lit shelves of brass urns in three bays,
-		-- a crown
+		pt("Scenery", "BarFootRail", CFrame.new(58.0, 1.0, 8) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(15.4, 0.26, 0.26), BRASS, nil, { shape = Enum.PartType.Cylinder })
+		for _, z in { 0.6, 5.5, 10.5, 15.4 } do bx("Scenery", "BarRailBracket", 58.0, 58.45, 0.86, 1.14, z - 0.1, z + 0.1, BRASS) end
+		for _, z in { 1.6, 4.2, 6.8, 9.4, 12.0, 14.6 } do stool(57.2, z, -90, HX) end
+		-- the back-bar on the E wall: a cabinet, a stone worktop, a smoked mirror, two softly lit shelves of bottles and
+		-- turned brass urns in three bays, a crown, an end pilaster to the golf door's jamb
 		bx("Shell", "BackBarBase", 64.4, X1, 0, 3.4, -1.4, 18.6, WOOD2, MAT.Wood)
 		for z = -1.2, 16.4, 2.2 do bx("Scenery", "BackBarDoor", 64.28, 64.4, 0.5, 3.0, z + 0.15, z + 2.05, WOOD, MAT.Wood) end
 		bx("Shell", "BackBarTop", 64.2, X1, 3.4, 3.6, -1.4, 18.6, STONE, MB)
-		local mir = bx("Scenery", "BackBarMirror", 65.75, 65.9, 3.6, 10.2, -1.0, 18.2, "8a9294", MAT.Glass)
-		mir.Reflectance = 0.3
+		local mir = bx("Scenery", "BackBarMirror", 65.75, 65.9, 3.6, 10.2, -1.0, 18.2, "4a5052", MAT.Glass)
+		mir.Reflectance = 0.2
 		for _, z in { -1.4, 5.0, 11.8, 18.2 } do bx("Scenery", "BackBarUpright", 64.7, X1 - 0.02, 3.6, 10.2, z, z + 0.4, WOOD2, MAT.Wood) end
-		for _, y in { 5.6, 7.8 } do
+		bx("Scenery", "BackBarPilaster", 64.4, X1, 0, 11.0, 18.6, DOOR_E[1], WOOD2, MAT.Wood) -- (round 1: a bare strip of wall by the golf door)
+		local BOT = { "7a4f2a", "3d5a45", "c9cfc8", "5a3a2a" }
+		for si, y in { 5.6, 7.8 } do
 			bx("Scenery", "BackBarShelf", 64.9, 65.75, y - 0.2, y, -1.0, 18.2, WOOD, MAT.Wood)
-			local strip = bx("Scenery", "BackBarStrip", 65.0, 65.6, y - 0.26, y - 0.2, -0.9, 18.1, "ffe2b8", MAT.Neon, { ghost = true, noshadow = true, tr = 0.3 })
-			K.light(strip, 7, 0.45, "ffd29a", { kind = "SurfaceLight", face = Enum.NormalId.Bottom, angle = 120 })
-			for _, bay in { { -1.0, 5.0 }, { 5.4, 11.8 }, { 12.2, 18.2 } } do
-				for k = 1, 3 do cy("Scenery", "Urn", 65.3, y, y + 1.2 + (k % 2) * 0.3, bay[1] + (bay[2] - bay[1]) * k / 4, 0.9, BRASS) end
+			local strip = bx("Scenery", "BackBarStrip", 65.0, 65.6, y - 0.26, y - 0.2, -0.9, 18.1, "e8c08a", MAT.Neon, { ghost = true, noshadow = true, tr = 0.55 })
+			K.light(strip, 6, 0.3, "ffd29a", { kind = "SurfaceLight", face = Enum.NormalId.Bottom, angle = 120 })
+			for bi, bay in { { -1.0, 5.0 }, { 5.4, 11.8 }, { 12.2, 18.2 } } do
+				for k = 1, 6 do
+					local z = bay[1] + (bay[2] - bay[1]) * k / 7
+					local which = (k + bi + si) % 6
+					if which == 2 or which == 5 then -- (a turned urn: a foot, a body, a lid; two sizes)
+						local big = which == 2
+						cy("Scenery", "UrnFoot", 65.3, y, y + 0.15, z, 0.6, BRASS)
+						cy("Scenery", "Urn", 65.3, y + 0.15, y + (if big then 1.05 else 0.8), z, if big then 0.85 else 0.7, BRASS)
+						cy("Scenery", "UrnLid", 65.3, y + (if big then 1.05 else 0.8), y + (if big then 1.2 else 0.93), z, 0.5, BRASS)
+					else
+						bottle(65.3, y, z, BOT[(k + bi) % 4 + 1], 0.85 + ((k + si) % 3) * 0.12)
+					end
+				end
 			end
 		end
 		bx("Scenery", "BackBarCrown", 64.1, X1, 10.2, 11.0, -1.6, 18.8, WOOD2, MAT.Wood)
@@ -247,7 +332,7 @@ function LG.build(K, F0, v, c)
 				dl:PivotTo(dl:GetPivot() + Vector3.new(0, (F0 * CFrame.new(0, 11, 0)).Y - (cf.Position.Y + sz.Y / 2), 0))
 				paint(dl, { fff1d6 = "ffe2b8" }, true)
 			end
-			glow(59.6, 7.6, z, 10, 0.55, "ffd29a")
+			glow(59.6, 7.6, z, 10, 0.6, "ffd29a")
 		end
 		-- the fireplace on the S wall (x 34..46): a plaster breast up to the cornice with a real firebox in it, a stone
 		-- surround, a hearth, a wood mantel, a painting over it
@@ -266,113 +351,171 @@ function LG.build(K, F0, v, c)
 		bx("Scenery", "Painting", 36.7, 43.3, 7.3, 11.4, 28.3, 28.4, "6f7a68")
 		bx("Scenery", "PaintingHill", 36.7, 43.3, 7.3, 8.9, 28.27, 28.3, "56604f")
 		for _, x in { 32.6, 47.4 } do put("ht_sconce", x, 7.2, Z1, 180); glow(x, 7.4, Z1 - 1.2, 12, 0.5, "ffd29a") end
-		-- by the fire: a rug, a chesterfield facing it, a low table, two wing chairs turned in
+		-- by the fire: a rug, a sofa facing it, a low table, two armchairs turned in, all in one cognac leather
 		bx("Scenery", "FiresideRug", 33.4, 46.6, -0.05, 0.07, 19.2, 26.9, "6e5a4c", CP)
+		local LEATHER = { ["4d6a58"] = COGNAC, ["5d7a67"] = COGNAC, ["5b4434"] = "3a2a20" }
 		local sofa = put({ "lg_chesterfield", "ht_sofa" }, 40, 0, 21.2, 0, { solid = true })
-		local LEATHER = { ["8a8072"] = LEATH, ["5d7a67"] = "56735f" } -- (the kit's fabric as green leather)
-		paint(sofa, LEATHER, false)
+		paint(sofa, LEATHER, true)
 		seatsOn(sofa, 3)
 		put({ "rk_coffeetable", "ht_table" }, 40, 0, 24.6, 0, { solid = true })
 		for _, p in { { 35.3, 24.2, 70 }, { 44.7, 24.2, -70 } } do
 			local ch = put({ "lg_wingchair", "ht_armchair" }, p[1], 0, p[2], p[3], { solid = true })
-			paint(ch, LEATHER, false)
+			paint(ch, LEATHER, true)
 			seatsOn(ch, 1)
 		end
 		-- a palm between the booths and the bar
 		if put("ht_palm", 53.3, 0, 2.2) then cy("Shell", "PalmPot", 53.3, 0, 2.3, 2.2, 3.2, STONE, nil, { tr = 1, noshadow = true }) end
-		-- the games: the two tables in the coffered middle, the cabinets and the code panel on the S wall's east half
-		tableAt(39, 12, "board"); tableAt(50, 12, "arm")
-		arcadeAt(50.2, 28.05); arcadeAt(54.6, 28.05) -- (0.45 further out than on bare plaster: the wainscot)
-		codeAt(58.6, Z1, 0)
-		glow(52.4, 9.5, 26, 14, 0.5, "ffe2b8")
-		-- lights in the soffits
-		for _, x in { 33.2, 44.6, 52.0 } do K.panel(F0, x, 11, 2.2, 1.6, 1.6, { bright = 0.45, range = 14, lightHex = "ffd29a" }) end
-		for _, z in { 2.5, 8.5, 14.5 } do K.panel(F0, 62.4, 11, z, 1.6, 1.6, { bright = 0.4, range = 12, lightHex = "ffd29a" }) end
+		-- the games: the two tables in the coffered middle (their rugs clear of each other and of the bar's stools), the
+		-- cabinets and the code panel on the S wall's east half (round 1: the cabinets east, clear of the fireside chairs)
+		tableAt(38.5, 11.6, "board"); tableAt(49.6, 12.0, "arm")
+		arcadeAt(54.4, 28.05); arcadeAt(58.8, 28.05) -- (0.45 further out than on bare plaster: the wainscot)
+		codeAt(50.4, Z1, 0)
+		glow(56.6, 9.5, 25.6, 14, 0.5, "ffe2b8")
+		-- downlights in the soffits: by the palm, over the back-bar's walk
+		downlight(52.0, 11, 2.2, { bright = 0.45, range = 12 })
+		for _, z in { 2.5, 8.5, 14.5 } do downlight(62.4, 11, z, { bright = 0.45, range = 12 }) end
 
 	-- ================================================================================================== B: THE GAMES ROOM
 	elseif v == "B" then
-		local OAK, DARK, PANEL, CEIL, FLOOR, AMBER, WOOD2 = "9a7b58", "2b2d33", "41454d", "33363d", "4d5058", "e9a64a", "4f3a2c"
+		local OAK, DARK, PANEL, CEIL, FLOOR, AMBER, WOOD2 = "9a7b58", "2b2d33", "37373c", "2a2c31", "4d5058", "ffa53c", "4f3a2c"
+		local CHAR = { metal = DARK, brass = "6a6e77", seat = "5d6470", paint = { ["4d6a58"] = "4a4d55", a89466 = "6a6e77", ["5b4434"] = DARK } }
 		bx("Shell", "Floor", X0, X1 + 2, -1, 0, Z0 - 2, Z1 + 2, FLOOR, CP)
-		-- the walls: oak slats to 4.4 over a dark backing, one amber line above them, dark acoustic panels to 12.2, a dark
-		-- cornice band; the media wall's stretch of the S wall is its own
-		local SPANS = { N = { { X0, X1 } }, S = { { 47.2, X1 } }, W = runs("W", 0.5), E = { { Z0 + 0.5, 10.6 } } } -- (E: bare by the code panel)
+		-- the walls: oak slats to 4.4 over a dark backing, one amber line above them, matte acoustic panels to 12.2 in bays
+		-- of two between oak fins, a wash light over each bay, a dark cornice band; the media wall's stretch of the S wall is
+		-- its own; the E wall clad by the golf door too, bare only where the code panel hangs
+		local SPANS = { N = { { X0, X1 } }, S = { { 47.2, X1 } }, W = runs("W", 0.5), E = { { Z0 + 0.5, 10.6 }, { 14.6, DOOR_E[1] } } }
 		for f, rr in SPANS do
 			for _, r in rr do
 				if r[2] - r[1] > 0.8 then
 					slats(f, r[1], r[2], 0, 4.4, 0.6, 0.34, 0.06, 0.4, OAK, DARK, MAT.Wood)
-					lining(f, "AccentLine", r[1], r[2], 4.45, 4.55, 0, 0.12, AMBER, MAT.Neon, { ghost = true, noshadow = true })
+					lining(f, "AccentLine", r[1], r[2], 4.45, 4.55, 0, 0.12, AMBER, MAT.Neon, { ghost = true, noshadow = true, tr = 0.4 })
 					lining(f, "LedgeCap", r[1], r[2], 4.4, 4.45, 0, 0.5, DARK)
 					local np = math.max(1, math.floor((r[2] - r[1]) / 4.2 + 0.5))
 					local pw = (r[2] - r[1]) / np
-					for i = 0, np - 1 do lining(f, "AcousticPanel", r[1] + i * pw + 0.15, r[1] + (i + 1) * pw - 0.15, 5.0, 12.2, 0, 0.22, PANEL) end
-					lining(f, "Cornice", r[1], r[2], 12.8, H, 0, 0.5, CEIL)
+					for i = 0, np - 1 do lining(f, "AcousticPanel", r[1] + i * pw + 0.15, r[1] + (i + 1) * pw - 0.15, 5.0, 12.2, 0, 0.22, PANEL, MAT.Fabric) end
+					for i = 0, np, 2 do
+						local s = r[1] + i * pw
+						lining(f, "Fin", math.max(r[1], s - 0.25), math.min(r[2], s + 0.25), 4.55, 12.8, 0, 0.58, OAK, MAT.Wood)
+					end
+					for i = 0, np - 1, 2 do
+						local x, z = onFace(f, r[1] + (i + math.min(2, np - i) / 2) * pw, 0.9)
+						glow(x, 12.3, z, 10, 0.6, "ffd9a8", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 60 })
+					end
+					lining(f, "Cornice", r[1], r[2], 12.8, H, 0, 0.5, DARK)
 				end
 			end
 		end
-		-- overhead: black baffles E-W every 2, over the whole room
-		for z = 0, 28, 2 do bx("Scenery", "Baffle", X0, X1, 12.0, H, z - 0.15, z + 0.15, CEIL, nil, { ghost = true }) end
-		-- the pool table (N middle), its long lamp, a cue rack and a stand-up ledge on the N wall
-		local pt = put({ "lg_pooltable", "ph_pooltable" }, 41, 0, 4.0, 0, { solid = true })
-		if not pt then stand.pooltable = true end
-		-- (lg_poollamp hangs from its origin, its rods 4 long: from the baffle over the table (z 4, its underside 12), the
-		-- shade's rim at 7.1)
-		local lamp = put("lg_poollamp", 41, 12, 4.0, 0)
-		if not lamp then
-			stand.poollamp = true
-			bx("Scenery", "PoolLampShade", 37.5, 44.5, 7.1, 7.7, 3.3, 4.7, DARK)
-			bx("Scenery", "PoolLampLens", 37.7, 44.3, 7.04, 7.1, 3.45, 4.55, "fff1d6", MAT.Neon, { ghost = true, noshadow = true })
-			for _, x in { 38.2, 43.8 } do K.part("Scenery", "PoolLampRod", F0 * CFrame.new(x, 9.85, 4.0) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(4.3, 0.12, 0.12), DARK, nil, { shape = Enum.PartType.Cylinder }) end
+		-- overhead: oak baffles E-W every 2 over a dark ceiling, stopping short of the E wall (round 1: they hung across the
+		-- SLAP GOLF sign); two linear lights hung between them
+		ceiling(X0, X1, Z0, Z1, CEIL)
+		for z = 0, 28, 2 do bx("Scenery", "Baffle", X0, 64.0, 12.0, H, z - 0.15, z + 0.15, OAK, MAT.Wood, { ghost = true }) end
+		for _, z in { 13, 23 } do
+			bx("Scenery", "LinearHousing", 32.8, 61.2, 12.0, 12.25, z - 0.3, z + 0.3, "1e2024", nil, { ghost = true })
+			bx("Scenery", "LinearLight", 33.0, 61.0, 11.88, 12.0, z - 0.16, z + 0.16, "fff1d6", MAT.Neon, { ghost = true, noshadow = true, tr = 0.1 })
+			for _, x in { 34.0, 60.0 } do cy("Scenery", "LinearHanger", x, 12.25, H, z, 0.08, "1e2024", nil, { ghost = true }) end
+			for _, x in { 38, 47, 56 } do glow(x, 11.5, z, 18, 0.5, "fff1d6") end
 		end
-		for _, x in { 38.4, 43.6 } do glow(x, 6.8, 4.0, 14, 1.0, "fff1d6", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 }) end
+		-- the pool table, out in the room (round 1: 2 off the cue rack's wall, no room for a shot), its long lamp hung from
+		-- the baffle over it, a rack of balls, a cue on the cloth; the cue rack and a stand-up ledge on the N wall
+		local pool = put({ "lg_pooltable", "ph_pooltable" }, 41, 0, 8.0, 0, { solid = true })
+		if not pool then stand.pooltable = true end
+		local lamp = put("lg_poollamp", 41, 12, 8.0, 0) -- (it hangs from its origin, its rods 4 long: the baffle's underside at 12)
+		if lamp then
+			paint(lamp, { ffe2b8 = "f2cf9a", a89466 = "6a6e77", ["4d6a58"] = DARK }, true)
+		else
+			stand.poollamp = true
+			bx("Scenery", "PoolLampShade", 37.5, 44.5, 7.1, 7.7, 7.3, 8.7, DARK)
+			bx("Scenery", "PoolLampLens", 37.7, 44.3, 7.04, 7.1, 7.45, 8.55, "f2cf9a", MAT.Neon, { ghost = true, noshadow = true })
+			for _, x in { 38.2, 43.8 } do pt("Scenery", "PoolLampRod", CFrame.new(x, 9.85, 8.0) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(4.3, 0.12, 0.12), DARK, nil, { shape = Enum.PartType.Cylinder }) end
+		end
+		for _, x in { 38.4, 43.6 } do glow(x, 6.8, 8.0, 14, 0.8, "ffe2b8", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 }) end
+		if pool then -- (the balls on the cloth: its height from the table itself)
+			local W = K.S.site * F0
+			local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { pool }
+			local cq = {}
+			for _, d in pool:GetDescendants() do if d:IsA("BasePart") then cq[d] = d.CanQuery; d.CanQuery = true end end
+			local hit = workspace:Raycast(W * Vector3.new(41, 8, 8.0), W:VectorToWorldSpace(Vector3.new(0, -10, 0)), rp)
+			for d, q in cq do d.CanQuery = q end
+			if hit then
+				local cloth = W:PointToObjectSpace(hit.Position).Y
+				local BALL = { "e8dcc0", "a63a2c", "2f4a6b", "c48a2c", "3d5f45", "6b3d5e", "b8622f", "1f1f22", "8a2f2f", "d9b54a" }
+				local n = 0
+				for row = 0, 3 do
+					for j = 0, row do
+						n += 1
+						K.ball(F0, "Scenery", "PoolBall", 43.0 + row * 0.32, cloth + 0.18, 8.0 + (j - row / 2) * 0.37, 0.36, BALL[n], nil, { ghost = true })
+						made += 1
+					end
+				end
+				K.ball(F0, "Scenery", "PoolBall", 38.4, cloth + 0.18, 8.0, 0.36, "f2efe6", nil, { ghost = true })
+				pt("Scenery", "PoolCue", CFrame.new(40.0, cloth + 0.07, 9.4) * CFrame.Angles(0, math.rad(10), 0), Vector3.new(4.6, 0.12, 0.12), "c9a77c", nil, { ghost = true, shape = Enum.PartType.Cylinder })
+				made += 1
+			end
+		end
 		bx("Scenery", "CueRack", 38.4, 43.6, 2.4, 7.6, Z0 + 0.45, Z0 + 0.6, WOOD2, MAT.Wood)
-		for i = 0, 5 do K.part("Scenery", "Cue", F0 * CFrame.new(39.0 + i * 0.85, 5.0, Z0 + 0.75) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(4.6, 0.13, 0.13), if i % 2 == 0 then "c9a77c" else "8a6e55", nil, { shape = Enum.PartType.Cylinder }) end
+		for i = 0, 5 do pt("Scenery", "Cue", CFrame.new(39.0 + i * 0.85, 5.0, Z0 + 0.75) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(4.6, 0.13, 0.13), if i % 2 == 0 then "c9a77c" else "8a6e55", nil, { shape = Enum.PartType.Cylinder }) end
 		bx("Scenery", "CueRackShelf", 38.4, 43.6, 2.4, 2.6, Z0 + 0.6, Z0 + 1.1, WOOD2, MAT.Wood)
 		bx("Shell", "Ledge", X0 + 0.5, 35.6, 3.4, 3.6, Z0 + 0.5, Z0 + 1.6, OAK, MAT.Wood)
-		for _, x in { 31.6, 34.2 } do stool(x, Z0 + 2.4, 0, { metal = DARK, brass = "6a6e77", seat = "5d6470" }) end
-		-- the game tables where the bar was (NE)
-		tableAt(55, 3.6, "board"); tableAt(55, 14, "arm")
-		for _, z in { 3.6, 14 } do glow(55, 11.2, z, 16, 0.7, "fff1d6", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 }) end
+		for _, x in { 31.6, 34.2 } do stool(x, Z0 + 2.4, 0, CHAR) end
+		-- the game tables where the bar was (NE), their rugs apart (round 1: they overlapped)
+		tableAt(55, 3.8, "board"); tableAt(55, 15.0, "arm")
+		for _, z in { 3.8, 15.0 } do glow(55, 11.2, z, 16, 0.7, "fff1d6", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 }) end
 		-- the jukebox on the E wall by them, the code panel on the E wall too
 		local jb = put("lg_jukebox", 64.4, 0, 7.0, -90, { solid = true }) -- (its back 0.1 off the slats)
-		if not jb then
+		if jb then
+			paint(jb, { ff6a3d = AMBER }, false)
+		else
 			stand.jukebox = true
 			bx("Shell", "JukeBody", 63.3, 65.5, 0, 4.6, 5.4, 8.6, WOOD2, MAT.Wood)
-			K.part("Shell", "JukeArch", F0 * CFrame.new(64.4, 4.6, 7.0), Vector3.new(2.2, 3.2, 3.2), WOOD2, MAT.Wood, { shape = Enum.PartType.Cylinder })
+			pt("Shell", "JukeArch", CFrame.new(64.4, 4.6, 7.0), Vector3.new(2.2, 3.2, 3.2), WOOD2, MAT.Wood, { shape = Enum.PartType.Cylinder })
 			bx("Scenery", "JukeGlow", 63.22, 63.3, 1.3, 4.3, 5.9, 8.1, AMBER, MAT.Neon, { ghost = true, noshadow = true, tr = 0.25 })
 			bx("Scenery", "JukeGrille", 63.24, 63.3, 0.4, 1.1, 5.9, 8.1, DARK)
-			made += 1
 		end
-		glow(62.2, 3.0, 7.0, 10, 0.6, AMBER)
+		glow(62.2, 3.0, 7.0, 10, 0.5, AMBER)
 		codeAt(X1, 12.6, 90)
-		-- the media wall (S, x 31..47): a low console, a big framed screen, speakers either side; a sectional facing it
+		-- the media wall (S, x 31..47): a low console, a big framed screen showing a dusk sea, speakers either side; sofas
+		-- in cognac leather facing it
 		bx("Shell", "MediaConsole", 33.8, 44.4, 0, 2.0, 28.2, Z1 - 0.05, OAK, MAT.Wood)
 		for _, x in { 34.0, 37.5, 41.0 } do bx("Scenery", "MediaDoor", x, x + 3.2, 0.3, 1.8, 28.1, 28.2, DARK) end
 		slats("S", X0, 47.2, 2.0, 12.2, 0.6, 0.34, 0.06, 0.3, OAK, DARK, MAT.Wood)
 		bx("Scenery", "ScreenBezel", 34.0, 44.2, 3.6, 10.2, 29.0, 29.6, "15181d")
-		local scr = bx("Scenery", "MediaScreen", 34.3, 43.9, 3.9, 9.9, 28.95, 29.0, "28324a", MAT.SmoothPlastic)
-		local g = Instance.new("SurfaceGui"); g.Face = Enum.NormalId.Front; g.LightInfluence = 0; g.Brightness = 1.2
-		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = 12
-		local fr = Instance.new("Frame"); fr.Size = UDim2.fromScale(1, 1); fr.BorderSizePixel = 0; fr.BackgroundColor3 = Color3.fromHex("1f2638"); fr.Parent = g
-		local gr = Instance.new("UIGradient"); gr.Rotation = 90; gr.Color = ColorSequence.new(Color3.fromHex("2f3a55"), Color3.fromHex("161b28")); gr.Parent = fr
-		g.Parent = scr
-		for _, x in { 32.0, 46.2 } do put({ "bc_speaker" }, x, 0, 28.1, 180) end
-		bx("Scenery", "MediaRug", 32.6, 46.4, -0.05, 0.07, 18.8, 27.2, "5d6470", CP)
+		local scr = bx("Scenery", "MediaScreen", 34.3, 43.9, 3.9, 9.9, 28.95, 29.0, "28324a", SMOOTH)
+		do
+			local g = Instance.new("SurfaceGui"); g.Face = Enum.NormalId.Front; g.LightInfluence = 0; g.Brightness = 1.1
+			g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = 12
+			local function frame(parent, pos, size, hex, round)
+				local f = Instance.new("Frame"); f.BorderSizePixel = 0; f.Position = pos; f.Size = size; f.BackgroundColor3 = Color3.fromHex(hex); f.Parent = parent
+				if round then local u = Instance.new("UICorner"); u.CornerRadius = UDim.new(0.5, 0); u.Parent = f end
+				return f
+			end
+			local function grad(f, a, b, mid) local u = Instance.new("UIGradient"); u.Rotation = 90; u.Color = if mid then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex(a)), ColorSequenceKeypoint.new(0.6, Color3.fromHex(mid)), ColorSequenceKeypoint.new(1, Color3.fromHex(b)) }) else ColorSequence.new(Color3.fromHex(a), Color3.fromHex(b)); u.Parent = f end
+			local sky = frame(g, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), "ffffff")
+			grad(sky, "2f3a5c", "e8a060", "b86e4a")
+			local sun = frame(sky, UDim2.fromScale(0.62, 0.64), UDim2.fromScale(0.3, 0.3), "f6d29a", true)
+			sun.AnchorPoint = Vector2.new(0.5, 0.5); sun.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			local hill = frame(sky, UDim2.fromScale(-0.1, 0.56), UDim2.fromScale(0.6, 0.3), "2a2d40", true)
+			hill.ZIndex = 2
+			local sea = frame(sky, UDim2.fromScale(0, 0.68), UDim2.fromScale(1, 0.32), "ffffff")
+			sea.ZIndex = 3
+			grad(sea, "4a4560", "1e2236")
+			g.Parent = scr
+		end
+		for _, x in { 32.0, 46.2 } do paint(put({ "bc_speaker" }, x, 0, 28.1, 180), { ff4fd8 = "3a3f4a" }, true) end -- (round 1: its magenta glow off)
+		bx("Scenery", "MediaRug", 32.6, 46.4, -0.05, 0.07, 18.8, 27.2, "3f4249", CP)
 		for _, x in { 35.6, 43.0 } do
 			local s = put("ht_sofa", x, 0, 20.4, 0, { solid = true })
-			paint(s, { ["8a8072"] = "3f4249", ["4d6a58"] = "5d6470", ["5d7a67"] = "6a6e77" }, true)
+			paint(s, { ["4d6a58"] = "7a5235", ["5d7a67"] = "7a5235", ["5b4434"] = DARK }, true)
 			seatsOn(s, 3)
 		end
 		put({ "rk_coffeetable", "ht_table" }, 39.3, 0, 24.2, 0, { solid = true })
-		glow(39.3, 9.0, 23.5, 14, 0.35, "dfe8ff")
+		glow(39.3, 9.0, 23.5, 14, 0.35, "ffe6c8")
 		-- the arcade: two cabinets on the S wall's east half, the golf door's way clear
 		arcadeAt(51.6, 28.1); arcadeAt(56.0, 28.1) -- (0.4 out: the slats)
 		glow(53.8, 9.0, 25.5, 14, 0.45, "fff1d6")
-		-- lights between the baffles
-		for _, p in { { 35, 13 }, { 47, 13 }, { 47, 24 }, { 60, 24 } } do glow(p[1], 11.6, p[2], 18, 0.55, "fff1d6") end
 
 	-- ================================================================================================== C: THE PIT
 	elseif v == "C" then
-		local PLAST, OAK, STONE, DARK, ACC, FAB, CEIL, FLOOR = "c8c1b5", "c9a77c", "d3cabb", "2b2d33", "c0603a", "b3a896", "e8e3da", "cbbfa9"
+		local PLAST, OAK, STONE, STONE2, DARK, ACC, FAB, BACKF, CEIL, FLOOR = "c8c1b5", "c9a77c", "d3cabb", "bfb4a0", "2b2d33", "c0603a", "9a8f82", "8d8276", "e8e3da", "cbbfa9"
 		-- the floor with the pit in it (x 38..54, z 4..16, its floor at -2): four slabs 3 thick round it (their inner
 		-- faces are the pit's walls) and the pit's floor
 		bx("Shell", "Floor", X0, X1 + 2, -3, 0, Z0 - 2, 4, FLOOR, LIME)
@@ -382,37 +525,53 @@ function LG.build(K, F0, v, c)
 		bx("Shell", "PitFloor", 38, 54, -3, -2, 4, 16, "b7ab95", LIME)
 		for x = 34, 62, 8 do bx("Scenery", "FloorJoint", x - 0.06, x + 0.06, 0, 0.02, Z0, 4, "b3a892") end
 		bx("Scenery", "PitEdge", 37.85, 54.15, -0.02, 0.06, 3.85, 4.15, OAK, MAT.Wood) -- (the steps' nosing line)
-		-- the N side: two broad steps down; built-in seats on the S, W and E sides, a stone drum in the middle
-		bx("Shell", "PitStep", 38, 54, -2, -0.67, 4, 5.4, STONE, LIME)
-		bx("Shell", "PitStep", 38, 54, -2, -1.33, 5.4, 6.8, STONE, LIME)
-		local function pitSeat(x0, x1, z0, z1, back) -- back: "S" / "W" / "E", the side its back is on
-			bx("Shell", "PitSeatBase", x0, x1, -2, -0.75, z0, z1, OAK, MAT.Wood)
-			local cx0, cx1, cz0, cz1 = x0, x1, z0, z1
-			if back == "S" then cz1 = z1 - 0.7 elseif back == "W" then cx0 = x0 + 0.7 else cx1 = x1 - 0.7 end
-			bx("Shell", "PitCushion", cx0 + 0.02, cx1 - 0.02, -0.75, -0.3, cz0 + 0.02, cz1 - 0.02, FAB, MAT.SmoothPlastic)
-			if back == "S" then bx("Shell", "PitBack", x0, x1, -0.75, 0.95, z1 - 0.7, z1, FAB, MAT.SmoothPlastic)
-			elseif back == "W" then bx("Shell", "PitBack", x0, x0 + 0.7, -0.75, 0.95, z0, z1, FAB, MAT.SmoothPlastic)
-			else bx("Shell", "PitBack", x1 - 0.7, x1, -0.75, 0.95, z0, z1, FAB, MAT.SmoothPlastic) end
+		-- the N side: two broad steps down, honed stone (round 1: the rough stone read as a cave), each riser a shade
+		-- darker than its tread
+		for i, s in { { -2, -0.67, 4, 5.4 }, { -2, -1.33, 5.4, 6.8 } } do
+			bx("Shell", "PitStep", 38, 54, s[1], s[2] - 0.12, s[3], s[4], STONE2, SMOOTH)
+			bx("Shell", "PitTread", 38, 54, s[2] - 0.12, s[2], s[3], s[4] + (if i == 1 then 0 else 0.05), FLOOR, SMOOTH)
 		end
-		pitSeat(38, 54, 13.2, 16, "S")
-		pitSeat(38, 40.8, 6.8, 13.2, "W")
-		pitSeat(51.2, 54, 6.8, 13.2, "E")
-		bx("Scenery", "PitBackCap", 37.9, 54.1, 0.95, 1.15, 15.2, 16.05, OAK, MAT.Wood)
-		bx("Scenery", "PitBackCap", 37.9, 38.8, 0.95, 1.15, 6.8, 15.2, OAK, MAT.Wood)
-		bx("Scenery", "PitBackCap", 53.2, 54.1, 0.95, 1.15, 6.8, 15.2, OAK, MAT.Wood)
-		for _, p in { { 41.0, 14.9, 0.0 }, { 47.0, 14.9, 0.0 }, { 39.1, 9.0, 90 }, { 52.9, 11.0, -90 } } do -- (throw cushions: the one accent)
-			K.part("Scenery", "Pillow", F0 * CFrame.new(p[1], -0.05, p[2]) * CFrame.Angles(0, math.rad(p[3]), math.rad(-12)), Vector3.new(1.4, 1.0, 0.35), ACC, MAT.SmoothPlastic)
-			made += 1
+		-- the seating (round 1: hard ledges, the cushions bricks on edge): an oak plinth, deep seat cushions in sections, back
+		-- cushions leaning on the pit's walls, big throw cushions in the one accent. S runs x 38.8..53.2 (its back the S
+		-- wall's whole length), W and E z 6.8..13.2 (their backs to the S seat's back)
+		local SY0, SY1 = -1.4, -0.35 -- (the cushions' underside and top: the sitter's height)
+		local function cushion(x0, x1, z0, z1) bx("Shell", "PitCushion", x0 + 0.04, x1 - 0.04, SY0, SY1, z0 + 0.04, z1 - 0.04, FAB, SMOOTH) end
+		local function backPad(name, cx, cz, w, face) -- face: the wall it leans back on ("S", "W", "E"); its width along that wall
+			local yaw = if face == "S" then 0 elseif face == "W" then math.pi / 2 else -math.pi / 2 -- (S: local +Z is +z; W: +x; E: -x)
+			local tilt = math.rad(if face == "S" then 10 else -10) -- (its top back toward the wall: +Z for S, -Z for W and E)
+			pt("Shell", name, CFrame.new(cx, SY1 + 0.55, cz) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(tilt, 0, 0), Vector3.new(w - 0.08, 1.15, 0.7), BACKF, SMOOTH)
 		end
-		for _, x in { 41.2, 43.7, 46.2, 48.7, 51.2 } do seat(x, -0.3, 14.3, 0) end
-		for _, z in { 8.6, 11.4 } do seat(39.8, -0.3, z, -90); seat(52.2, -0.3, z, 90) end
-		cy("Shell", "PitDrum", 46, -2, -0.95, 10, 4.2, STONE, LIME)
+		bx("Shell", "PitSeatBase", 38, 54, -2, SY0, 13.2, 16, OAK, MAT.Wood)
+		bx("Shell", "PitSeatBase", 38, 40.8, -2, SY0, 6.8, 13.2, OAK, MAT.Wood)
+		bx("Shell", "PitSeatBase", 51.2, 54, -2, SY0, 6.8, 13.2, OAK, MAT.Wood)
+		for i = 0, 3 do
+			local x0 = 38.8 + i * 3.6
+			cushion(x0, x0 + 3.6, 13.25, 15.25)
+			backPad("PitBack", x0 + 1.8, 15.6, 3.6, "S")
+		end
+		for _, zz in { { 6.8, 10.0 }, { 10.0, 13.25 } } do
+			cushion(38.8, 40.8, zz[1], zz[2]); cushion(51.2, 53.2, zz[1], zz[2])
+			backPad("PitBack", 38.4, (zz[1] + zz[2]) / 2, zz[2] - zz[1], "W"); backPad("PitBack", 53.6, (zz[1] + zz[2]) / 2, zz[2] - zz[1], "E")
+		end
+		backPad("PitBack", 38.4, 14.25, 2.0, "W"); backPad("PitBack", 53.6, 14.25, 2.0, "E") -- (the corners)
+		-- (under the W and E backs, the seat's level carried to the wall; the S corners squared off to the backs' height)
+		bx("Shell", "PitCornerBlock", 38, 38.8, SY0, SY1, 6.8, 16, FAB, SMOOTH); bx("Shell", "PitCornerBlock", 53.2, 54, SY0, SY1, 6.8, 16, FAB, SMOOTH)
+		bx("Shell", "PitBackFill", 38.8, 53.2, SY0, SY1 - 0.1, 15.21, 16, BACKF, SMOOTH)
+		bx("Shell", "PitCornerBack", 38, 38.8, SY1, 0.72, 15.25, 16, BACKF, SMOOTH); bx("Shell", "PitCornerBack", 53.2, 54, SY1, 0.72, 15.25, 16, BACKF, SMOOTH)
+		-- (throw cushions: the one accent; yaw so each leans back on its wall: S 0, W -90, E 90)
+		for _, p in { { 41.2, 14.7, 0, 0 }, { 47.6, 14.7, 0, 12 }, { 39.4, 8.6, -90, -8 }, { 52.6, 11.6, 90, 6 } } do
+			pt("Scenery", "Pillow", CFrame.new(p[1], SY1 + 0.75, p[2]) * CFrame.Angles(0, math.rad(p[3] + p[4]), 0) * CFrame.Angles(math.rad(18), 0, 0), Vector3.new(1.9, 1.6, 0.55), ACC, MAT.Fabric)
+		end
+		for _, x in { 40.6, 44.2, 47.8, 51.4 } do seat(x, SY1, 14.2, 0) end
+		for _, z in { 8.4, 11.6 } do seat(39.8, SY1, z, -90); seat(52.2, SY1, z, 90) end
+		cy("Shell", "PitDrum", 46, -2, -0.95, 10, 4.2, STONE, SMOOTH)
 		cy("Scenery", "PitDrumTop", 46, -0.95, -0.85, 10, 4.4, "e3d9c7", MB)
-		cy("Scenery", "Bowl", 46, -0.85, -0.45, 10, 1.4, DARK)
+		cy("Scenery", "Dish", 46, -0.85, -0.68, 10, 1.9, "d8cfbf", MB) -- (round 1: the dark bowl read as a puck)
 		-- the ceiling: low (11.4) all round, a lit recess over the pit to 14, its edge a lip with a warm strip behind it
 		local RX0, RX1, RZ0, RZ1 = 36.5, 55.5, 2.5, 17.5
 		soffit(X0, X1, Z0, RZ0, 11.4, CEIL); soffit(X0, X1, RZ1, Z1, 11.4, CEIL)
 		soffit(X0, RX0, RZ0, RZ1, 11.4, CEIL); soffit(RX1, X1, RZ0, RZ1, 11.4, CEIL)
+		ceiling(RX0, RX1, RZ0, RZ1, CEIL)
 		for _, e in { { RX0, RX1, RZ0, RZ0 + 0.25 }, { RX0, RX1, RZ1 - 0.25, RZ1 }, { RX0, RX0 + 0.25, RZ0, RZ1 }, { RX1 - 0.25, RX1, RZ0, RZ1 } } do
 			bx("Scenery", "CoveLip", e[1], e[2], 11.4, 12.0, e[3], e[4], CEIL, nil, { ghost = true })
 		end
@@ -424,79 +583,106 @@ function LG.build(K, F0, v, c)
 			stand.pendantring = true
 			for i = 0, 23 do
 				local a = i * math.pi / 12
-				K.part("Scenery", "RingSeg", F0 * CFrame.new(46 + math.cos(a) * 4, 9.1, 10 + math.sin(a) * 4) * CFrame.Angles(0, -a, 0), Vector3.new(0.5, 0.35, 1.08), DARK)
-				K.part("Scenery", "RingGlow", F0 * CFrame.new(46 + math.cos(a) * 4, 8.9, 10 + math.sin(a) * 4) * CFrame.Angles(0, -a, 0), Vector3.new(0.36, 0.06, 1.08), "ffe2b8", MAT.Neon, { ghost = true, noshadow = true })
-				made += 2
+				pt("Scenery", "RingSeg", CFrame.new(46 + math.cos(a) * 4, 9.1, 10 + math.sin(a) * 4) * CFrame.Angles(0, -a, 0), Vector3.new(0.5, 0.35, 1.08), DARK)
+				pt("Scenery", "RingGlow", CFrame.new(46 + math.cos(a) * 4, 8.9, 10 + math.sin(a) * 4) * CFrame.Angles(0, -a, 0), Vector3.new(0.36, 0.06, 1.08), "ffe2b8", MAT.Neon, { ghost = true, noshadow = true })
 			end
 			for i = 0, 2 do
 				local a = i * 2 * math.pi / 3
-				K.part("Scenery", "RingRod", F0 * CFrame.new(46 + math.cos(a) * 4, 11.6, 10 + math.sin(a) * 4) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(4.8, 0.08, 0.08), DARK, nil, { shape = Enum.PartType.Cylinder })
-				made += 1
+				pt("Scenery", "RingRod", CFrame.new(46 + math.cos(a) * 4, 11.6, 10 + math.sin(a) * 4) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(4.8, 0.08, 0.08), DARK, nil, { shape = Enum.PartType.Cylinder })
 			end
+		else
+			paint(ring, { a89466 = "6f6250" }, false)
 		end
 		for _, p in { { 42, 7 }, { 50, 7 }, { 46, 13 } } do glow(p[1], 8.2, p[2], 14, 0.55, "ffe2b8") end
 		glow(46, 13.2, 10, 24, 0.5, "ffe2b8")
 		-- the N wall: a stone wall to the soffit with a linear fire in it, a long oak bench before it; oak slats each side
-		bx("Shell", "FireWall", 40, 41.5, 0, 11.4, Z0, Z0 + 1.0, STONE, LIME)
-		bx("Shell", "FireWall", 50.5, 52, 0, 11.4, Z0, Z0 + 1.0, STONE, LIME)
-		bx("Shell", "FireWall", 41.5, 50.5, 0, 1.8, Z0, Z0 + 1.0, STONE, LIME)
-		bx("Shell", "FireWall", 41.5, 50.5, 3.4, 11.4, Z0, Z0 + 1.0, STONE, LIME)
-		bx("Scenery", "FireSlotBack", 41.5, 50.5, 1.8, 3.4, Z0, Z0 + 0.2, "2e2722")
+		bx("Shell", "FireWall", 40, 41.5, 0, 11.4, Z0, Z0 + 1.0, STONE, SMOOTH)
+		bx("Shell", "FireWall", 50.5, 52, 0, 11.4, Z0, Z0 + 1.0, STONE, SMOOTH)
+		bx("Shell", "FireWall", 41.5, 50.5, 0, 1.8, Z0, Z0 + 1.0, STONE, SMOOTH)
+		bx("Shell", "FireWall", 41.5, 50.5, 3.4, 11.4, Z0, Z0 + 1.0, STONE, SMOOTH)
+		for _, y in { 4.6, 7.2, 9.8 } do bx("Scenery", "FireWallJoint", 40.0, 52.0, y - 0.05, y + 0.05, Z0 + 1.0, Z0 + 1.03, STONE2) end
+		bx("Scenery", "FireSlotBack", 41.5, 50.5, 1.8, 3.4, Z0, Z0 + 0.2, "1c1a18")
 		bx("Scenery", "FireSlotBed", 41.6, 50.4, 1.8, 1.95, Z0 + 0.2, Z0 + 1.0, "1c1a18")
-		local strip = bx("Scenery", "FireLine", 42.0, 50.0, 1.95, 2.25, Z0 + 0.5, Z0 + 0.6, "ff8a3a", MAT.Neon, { ghost = true, noshadow = true, tr = 0.2 })
-		for i = 0, 9 do
-			local hgt = 0.6 + (i % 3) * 0.25
-			K.part("Scenery", "Flame", F0 * CFrame.new(42.4 + i * 0.8, 1.95 + hgt / 2 + 0.25, Z0 + 0.55), Vector3.new(0.35, hgt, 0.55), if i % 2 == 0 then "ffd27a" else "ff9a3a", MAT.Neon, { cls = "WedgePart", ghost = true, noshadow = true, tr = 0.25 })
-			made += 1
-		end
-		K.light(strip, 16, 1.1, "ff9a50")
+		local strip = bx("Scenery", "FireLine", 42.0, 50.0, 1.95, 2.05, Z0 + 0.45, Z0 + 0.65, "d0602a", MAT.Neon, { ghost = true, noshadow = true, tr = 0.25 })
+		flames(42.2, 49.8, 2.0, Z0 + 0.4, Z0 + 0.7, 0.95, 26) -- (round 1: the code-drawn wedges read as a bar graph)
+		K.light(strip, 14, 0.9, "ff9a50")
 		bx("Shell", "HearthBench", 36, 56, 0, 1.3, Z0 + 1.0, Z0 + 2.6, OAK, MAT.Wood)
 		bx("Scenery", "HearthBenchShadow", 36.2, 55.8, 0, 0.25, Z0 + 1.0, Z0 + 2.45, DARK) -- (a dark recessed plinth: the bench floats)
 		slats("N", X0, 40, 0, 11.4, 0.5, 0.3, 0.05, 0.3, OAK, "5b4f42", MAT.Wood)
 		slats("N", 52, X1, 0, 11.4, 0.5, 0.3, 0.05, 0.3, OAK, "5b4f42", MAT.Wood)
-		-- W and S walls: plaster with a slim oak skirting; S: two large art panels; the arcade on the W
+		-- W and S walls: plaster with a slim oak skirting; S: two large canvases in oak frames, muted, one orange stroke
+		-- each (round 1: flat fills in black frames read as switched-off screens); the arcade on the W
 		for _, f in { "W", "S" } do for _, r in runs(f, 0.3) do if r[2] - r[1] > 0.5 then lining(f, "Skirting", r[1], r[2], 0, 0.5, 0, 0.18, OAK, MAT.Wood) end end end
 		for _, r in runs("E", 0.3) do if r[2] - r[1] > 0.5 then lining("E", "Skirting", r[1], r[2], 0, 0.5, 0, 0.18, OAK, MAT.Wood) end end
-		for _, a in { { 33.5, 41.5, "8a7a68", "b5a48c" }, { 50.5, 58.5, "6e7468", "a9a28f" } } do
-			lining("S", "ArtFrame", a[1], a[2], 4.6, 10.6, 0, 0.25, DARK)
-			lining("S", "Art", a[1] + 0.3, a[2] - 0.3, 4.9, 10.3, 0, 0.3, a[3])
-			lining("S", "ArtBlock", a[1] + 0.3, (a[1] + a[2]) / 2, 4.9, 7.8, 0, 0.32, a[4])
+		for i, a in { { 33.5, 41.5, "b8ab95", "9fa596" }, { 50.5, 58.5, "a9a28f", "b8ab95" } } do
+			local cx = (a[1] + a[2]) / 2
+			lining("S", "ArtFrame", a[1], a[2], 4.6, 10.6, 0, 0.25, OAK, MAT.Wood)
+			lining("S", "Art", a[1] + 0.3, a[2] - 0.3, 4.9, 10.3, 0, 0.3, "e4ddd0", MAT.Fabric)
+			lining("S", "ArtBlock", a[1] + 0.3, cx + 0.6, 4.9, 7.6, 0, 0.32, a[3], MAT.Fabric)
+			lining("S", "ArtBlock", cx - 0.4, a[2] - 0.3, 7.2, 10.3, 0, 0.31, a[4], MAT.Fabric)
+			pt("Scenery", "ArtStroke", CFrame.new(cx + 0.3, 7.5, Z1 - 0.345) * CFrame.Angles(0, 0, math.rad(if i == 1 then 28 else -22)), Vector3.new(4.2, 0.22, 0.03), ACC, SMOOTH)
 		end
 		arcadeAt(31.8, 22.6, -90); arcadeAt(31.8, 27.0, -90)
 		codeAt(46.2, Z1, 0)
-		tableAt(41, 23, "board"); tableAt(53, 23, "arm")
-		for _, p in { { 41, 23 }, { 53, 23 } } do glow(p[1], 10.6, p[2], 14, 0.6, "fff1d6", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 }) end
-		-- the bar on the E wall (z 2..12): a stone block with a warm line under its top, an onyx wall glowing behind,
-		-- floating oak shelves
-		bx("Shell", "LoungeBarBody", 58.6, 60.6, 0.4, 3.6, 2, 12, STONE, LIME)
+		-- the game tables S of the pit (round 1: the board table's chairs were at the cabinets)
+		tableAt(43, 23.5, "board"); tableAt(54, 23.5, "arm")
+		-- the bar on the E wall (z 2..12): fluted honed stone, a warm line under its top, an onyx wall glowing through its
+		-- veins behind, floating oak shelves of bottles and glasses
+		bx("Shell", "LoungeBarBody", 58.6, 60.6, 0.4, 3.6, 2, 12, STONE, SMOOTH)
+		for z = 2.25, 11.75, 0.5 do bx("Scenery", "BarFlute", 58.45, 58.6, 0.4, 3.45, z - 0.16, z + 0.16, STONE2, SMOOTH) end
 		bx("Scenery", "LoungeBarKick", 58.85, 60.6, 0, 0.4, 2.2, 11.8, DARK)
 		bx("Shell", "LoungeBarTop", 58.1, 60.9, 3.6, 3.9, 1.8, 12.2, "e3d9c7", MB)
 		local ul = bx("Scenery", "BarUnderGlow", 58.2, 58.35, 3.45, 3.55, 2.0, 12.0, "ffe2b8", MAT.Neon, { ghost = true, noshadow = true, tr = 0.3 })
 		K.light(ul, 6, 0.4, "ffd29a", { kind = "SurfaceLight", face = Enum.NormalId.Bottom, angle = 120 })
-		for _, z in { 3.5, 6.0, 8.5, 11.0 } do stool(57.0, z, -90, { metal = DARK, brass = DARK, seat = OAK }) end
-		local onyx = bx("Scenery", "Onyx", 65.8, 65.95, 1.0, 9.4, 2.4, 11.6, "e9c48f", MAT.Neon, { tr = 0.35, noshadow = true })
-		K.light(onyx, 14, 0.7, "ffcf8a", { kind = "SurfaceLight", face = Enum.NormalId.Left, angle = 150 })
+		for _, z in { 3.5, 6.0, 8.5, 11.0 } do stool(57.0, z, -90, { metal = DARK, brass = DARK, seat = OAK, paint = { ["4d6a58"] = "3a3c40", a89466 = "6f6250", ["5b4434"] = OAK } }) end
+		local onyx = bx("Scenery", "OnyxLight", 65.9, 65.97, 1.0, 9.4, 2.4, 11.6, "e9c48f", MAT.Neon, { tr = 0.45, noshadow = true })
+		bx("Scenery", "Onyx", 65.76, 65.86, 1.0, 9.4, 2.4, 11.6, "e7c08a", MAT.Marble, { tr = 0.2, noshadow = true })
+		K.light(onyx, 14, 0.5, "ffcf8a", { kind = "SurfaceLight", face = Enum.NormalId.Left, angle = 150 })
 		for _, e in { { 0.6, 1.0, 2.0, 12.0 }, { 9.4, 9.8, 2.0, 12.0 } } do bx("Scenery", "OnyxFrame", 65.6, X1 - 0.01, e[1], e[2], e[3], e[4], OAK, MAT.Wood) end
 		for _, z in { 2.0, 11.6 } do bx("Scenery", "OnyxFrame", 65.6, X1 - 0.01, 1.0, 9.4, z, z + 0.4, OAK, MAT.Wood) end
-		for _, y in { 5.0, 7.2 } do
+		local BOT = { "7a4f2a", "4a4f52", "c9cfc8" }
+		for si, y in { 5.0, 7.2 } do
 			bx("Scenery", "FloatShelf", 64.6, 65.6, y - 0.2, y, 3.0, 11.0, OAK, MAT.Wood)
-			for k = 1, 3 do cy("Scenery", "Vase", 65.1, y, y + 0.8 + (k % 2) * 0.4, 3.0 + k * 2, 0.7, if k == 2 then DARK else "e3d9c7") end
+			for k = 1, 5 do
+				local z = 3.0 + k * 8 / 6
+				if (k + si) % 3 == 0 then -- (a pair of tumblers)
+					for _, dz in { -0.3, 0.3 } do cy("Scenery", "Tumbler", 65.1, y, y + 0.45, z + dz, 0.4, "d6dcd6", MAT.Glass, { tr = 0.35 }) end
+				else
+					bottle(65.1, y, z, BOT[(k + si) % 3 + 1], 0.8 + (k % 2) * 0.2)
+				end
+			end
 		end
-		-- floor lamps by the pit, plants in the N corners
-		for _, p in { { 36.6, 2.2 }, { 55.4, 2.2 } } do -- (the pit's N corners, between the hearth bench and the steps, arcing over it: its 2.6 base clear of both)
-			if not put("lg_floorlamp", p[1], 0, p[2], if p[1] < 46 then 45 else -45) then
+		-- arc floor lamps standing on the pit's rim at its S corners, their shades over the seats (round 1: one stood behind
+		-- the bar's stools, the other arced over bare floor)
+		for _, p in { { 36.0, 17.4, 45 }, { 56.6, 17.2, 135 } } do
+			local fl = put("lg_floorlamp", p[1], 0, p[2], p[3])
+			if fl then
+				paint(fl, { a89466 = "6f6250" }, false)
+			else
 				stand.floorlamp = true
 				cy("Scenery", "LampFoot", p[1], 0, 0.25, p[2], 1.4, DARK)
 				cy("Scenery", "LampPole", p[1], 0.25, 5.6, p[2], 0.2, DARK)
 				cy("Scenery", "LampShade", p[1], 5.6, 6.8, p[2], 1.6, "e8e3da", nil, { tr = 0.1 })
 			end
-			glow(p[1], 6.0, p[2], 12, 0.6, "ffe2b8")
+			local a = math.rad(p[3])
+			glow(p[1] + math.cos(a) * 3.6, 5.6, p[2] - math.sin(a) * 3.6, 12, 0.6, "ffe2b8")
 		end
 		put("rk_planter", 33.0, 0, 0.8, 0, { solid = true })
-		for _, p in { { 33, 8 }, { 33, 24 }, { 60, 6 }, { 60, 24 }, { 46, 24 } } do K.panel(F0, p[1], 11.4, p[2], 1.4, 1.4, { bright = 0.5, range = 16, lightHex = "ffe2b8" }) end
+		-- round downlights in the low ceiling (round 1: square panels read as an office)
+		for _, p in { { 33.2, 5.0 }, { 33.2, 12.5 }, { 33.2, 20.0 }, { 59.6, 4.5 }, { 59.6, 9.5 }, { 62.8, 16.0 }, { 62.8, 23.5 }, { 37.5, 27.5 } } do downlight(p[1], 11.4, p[2]) end
+		for _, p in { { 43, 23.5 }, { 54, 23.5 } } do downlight(p[1], 11.4, p[2], { bright = 0.65, angle = 80 }) end
 	else
 		return "LOUNGE: no variant " .. tostring(v)
 	end
+
+	-- the lobby door's casing on this side (the W wall, z 8.2..19.8): square jambs, plinths and a head in the room's wood
+	-- (4 Dec: the kit's cream surround with its chamfered corners read as a grey wedge, and as the wrong style in here)
+	local DH = LG.DOOR[v]
+	for _, zz in { { DOOR_W[1], 10.0 }, { 18.0, DOOR_W[2] } } do
+		bx("Scenery", "LoungeDoorJamb", X0, X0 + 0.6, 0, 10.9, zz[1], zz[2], DH, MAT.Wood)
+		bx("Scenery", "LoungeDoorPlinth", X0, X0 + 0.75, 0, 0.9, zz[1] - 0.1, zz[2] + 0.1, DH, MAT.Wood)
+	end
+	bx("Scenery", "LoungeDoorHead", X0, X0 + 0.6, 10.0, 11.4, DOOR_W[1] - 0.2, DOOR_W[2] + 0.2, DH, MAT.Wood)
 
 	local pr = {}
 	for t, k in props do table.insert(pr, t .. " " .. k) end

@@ -216,7 +216,7 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the ways out named on the gallery fascias, big enough to read from the middle (judge round 1)
 	local function fascia(x, z, dx, dz, w, title) K.wordSign(K.facing(x, z, dx, dz), "Scenery", "WaySign", w, 2.0, 0, 12.2, 0, title, { accent = PAL.accent, bg = NAVY }) end
 	if not LOBBY then fascia(-19.7, 0, 1, 0, 8, "GYM") end
-	if not LOBBY or BAR then fascia(19.7, 15.2, -1, 0, 10, "LOUNGE") end
+	if (not LOBBY or BAR) and not opts.lounge then fascia(19.7, 15.2, -1, 0, 10, "LOUNGE") end -- (opts.lounge: the sign on the lounge door's own head)
 	fascia(19.7, -16, -1, 0, 8, "SHOP")
 	if not LOBBY then fascia(-13, 23.9, 0, -1, 12, "ARMORY  ·  TRAINING") end
 	-- (round 5: ZOMBIES over its own door, not stacked over the lifts; TRAINING again over the armory's mouth)
@@ -471,11 +471,25 @@ function HH.build(K, parent, name, site, live, opts)
 	box(F0, "Shell", "Wall", BX0, BX1, 0, BH, BZa - 2, BZa, PAL.wall2, PLASTER)
 	box(F0, "Shell", "Wall", BX0, BX1, 0, BH, BZb, BZb + 2, PAL.wall2, PLASTER)
 	K.wall(CFrame.Angles(0, -math.pi / 2, 0), "Wall", BZa - 2, BZb + 2, 0, BH, -(BX1 + 2), -BX1, PAL.wall2, { { 20, 28, 10 } }, PLASTER) -- (the golf room's door)
-	put("ht_doorS", at(30, 0, 14, 90)) -- (the bar's side of the door from the lobby)
-	put("ht_doorS", at(28, 0, 14, -90))
+	local GOLFDOOR = PAL.wood -- (the golf door's frame: the lounge's own wood with opts.lounge)
 	if LGV then
+		-- (4 Dec, the owner's notes: the kit surround's chamfered corner read as a grey wedge under its head, and the LOUNGE
+		-- sign hung over the alcove, not the door) a plain square casing on the lobby's side (HubLounge makes the lounge's
+		-- side in its own wood), the LOUNGE sign on its head, under the alcove's cornice (12.2)
+		for _, zz in { { 8.2, 10.0 }, { 18.0, 19.8 } } do
+			box(F0, "Scenery", "LoungeDoorJamb", 27.3, 28, 0, 10.9, zz[1], zz[2], PAL.ceil)
+			box(F0, "Scenery", "LoungeDoorPlinth", 27.15, 28, 0, 0.9, zz[1] - 0.1, zz[2] + 0.1, PAL.stone2)
+		end
+		box(F0, "Scenery", "LoungeDoorHead", 27.3, 28, 10.0, 12.1, 8.0, 20.0, PAL.ceil)
+		K.wordSign(K.facing(27.25, 14, -1, 0), "Scenery", "WaySign", 6.4, 1.1, 0, 11.05, 0, "LOUNGE", { accent = PAL.accent, bg = NAVY, lip = 0.2, back = 0.3 })
 		local LG = require(game:GetService("ServerStorage"):WaitForChild("PolishBackup").HubLounge:Clone())
 		HH.lastLounge = LG.build(K, F0, LGV, { PLASTER = PLASTER, MARBLE = MARBLE, CARPET = CARPET })
+		GOLFDOOR = LG.DOOR and LG.DOOR[LGV] or PAL.wood
+	else
+		put("ht_doorS", at(30, 0, 14, 90)) -- (the bar's side of the door from the lobby)
+		put("ht_doorS", at(28, 0, 14, -90))
+	end
+	if LGV then
 	else
 	-- (round 3, judge round 2: the lounge fell to near-black and was a plain box) a cream coffered ceiling, lamps in the
 	-- coffers, three ring lights; a raised seating step along the N wall
@@ -527,8 +541,9 @@ function HH.build(K, parent, name, site, live, opts)
 	palm(62, 1.5); palm(59.5, 26.4) -- (27 Nov, Clip v2: its fronds were 1 into the S wall) -- (26 Nov: the first palm 2 in, its fronds were in the wall) -- (the second palm clear of the golf door's new frame)
 	end -- (opts.lounge, else the lounge as it was)
 	-- the golf door's frame (every lounge's)
-	for _, zz in { { 19.2, 20.0 }, { 28.0, 28.8 } } do box(F0, "Scenery", "GolfDoorJamb", 64.5, 66, 0, 10.8, zz[1], zz[2], PAL.wood) end -- (27 Nov, ZFight: 0.1 proud of the bar's shelf wall, not flush)
-	box(F0, "Scenery", "GolfDoorHead", 64.6, 66, 10.0, 10.8, 19.2, 28.8, PAL.wood)
+	local GDM = if LGV then MAT.Wood else nil
+	for _, zz in { { 19.2, 20.0 }, { 28.0, 28.8 } } do box(F0, "Scenery", "GolfDoorJamb", 64.5, 66, 0, 10.8, zz[1], zz[2], GOLFDOOR, GDM) end -- (27 Nov, ZFight: 0.1 proud of the bar's shelf wall, not flush)
+	box(F0, "Scenery", "GolfDoorHead", 64.6, 66, 10.0, 10.8, 19.2, 28.8, GOLFDOOR, GDM)
 	K.golfRoom(F0, { x0 = 70, x1 = 124, z0 = GZ0, z1 = GZ1, h = 18, door = { 68, 20, 28 }, doorSide = "w", doorEnd = "s" })
 	for _, x in { 78, 94, 110 } do -- (round 5: no black void through the golf room's door)
 		K.light(box(F0, "Scenery", "GolfLight", x - 0.3, x + 0.3, 15.8, 16, 23.7, 24.3, PAL.lamp, nil, { ghost = true, tr = 1 }), 28, 0.9, PAL.lamp)
