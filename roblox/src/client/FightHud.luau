@@ -186,10 +186,14 @@ ammoMag.TextTransparency = 0.28; ammoMag.TextStrokeTransparency = 0.85
 -- should not be visible"); both are back in training, the playground, a map room and a match (Hud.luau: m/s the same)
 local function hubBare()
 	local bare = me:GetAttribute("Zone") == "hub" and me:GetAttribute("DevArms") ~= true -- (DevArms: the owner's dev weapons)
-	if hpPlate.Visible == bare then hpPlate.Visible = not bare end
+	-- (3 Dec: THE HOUSE's lobby with its weapons out, HOUSE HUNT's Hunt.arms: nothing hurts there, so no health; it sat
+	-- on the house's Menu button)
+	local noHp = bare or me:GetAttribute("Hunt") == "lobby"
+	if hpPlate.Visible == noHp then hpPlate.Visible = not noHp end
 	if ammoPlate.Visible == bare then ammoPlate.Visible = not bare end
 end
 me:GetAttributeChangedSignal("Zone"):Connect(hubBare); me:GetAttributeChangedSignal("DevArms"):Connect(hubBare); hubBare()
+me:GetAttributeChangedSignal("Hunt"):Connect(hubBare)
 function H.hp(hp: number)
 	local v = math.max(0, math.ceil(hp))
 	local low = hp <= 25 -- (nearly dead: the number and the bar turn red, and the screen's rim glows faintly)

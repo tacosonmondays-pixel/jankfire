@@ -353,8 +353,10 @@ local function bouncy(H: any, O: Vector3, into: Folder): number
 			n += 1
 		end
 	end
-	-- the trampoline: a round mat (a cylinder lying on its side) and the padded ring round it
+	-- the trampoline: a round mat (a cylinder lying on its side) and the padded ring round it (3 Dec: a map with none,
+	-- THE BIG HOUSE, has just its beds)
 	local t = H.tramp
+	if not t then return n end
 	local c = O + V3(t.x, 0, t.z)
 	local top = t.y + 2.6
 	local mat = Instance.new("Part")

@@ -376,7 +376,7 @@ H.byArena.SuburbV2 = "suburb2"
 -- turned off really darkens a room; HuntConfig.LAMPS raised the lamps, client/HuntLights fades them)
 H.looks.hunt_house = { -- (judge round 3, 27 Nov: the rooms read washed out and cool; a lower, warmer fill, less sky)
 	Lighting = {
-		Ambient = Color3.fromRGB(50, 46, 42), OutdoorAmbient = Color3.fromRGB(118, 112, 104), Brightness = 2.6,
+		Ambient = Color3.fromRGB(64, 59, 54), OutdoorAmbient = Color3.fromRGB(128, 122, 114), Brightness = 2.6, -- (v1760: 50 / 118 left the corners black)
 		ExposureCompensation = -0.16, EnvironmentDiffuseScale = 0.24, EnvironmentSpecularScale = 0.35,
 		ClockTime = 15.6, GeographicLatitude = 40, ColorShift_Top = Color3.fromRGB(255, 232, 205),
 		FogColor = Color3.fromRGB(206, 212, 220), FogStart = 500, FogEnd = 2400,

@@ -51,8 +51,12 @@ local function body(name: string): Model?
 	local model = m :: Model
 	model.Name = name
 	-- no face, no clothes: a dummy
+	-- (Studio: the face came back after the body went into the world: it's taken off then too, and whenever it reappears)
 	local head = model:FindFirstChild("Head")
-	if head then for _, x in head:GetChildren() do if x:IsA("Decal") then x:Destroy() end end end
+	if head then
+		for _, x in head:GetChildren() do if x:IsA("Decal") then x:Destroy() end end
+		head.ChildAdded:Connect(function(x) if x:IsA("Decal") then task.defer(function() x:Destroy() end) end end)
+	end
 	for _, x in model:GetChildren() do if x:IsA("Shirt") or x:IsA("Pants") or x:IsA("ShirtGraphic") or x:IsA("Accessory") then x:Destroy() end end
 	-- the ring on the chest (the hall's dummies)
 	local torso = model:FindFirstChild("UpperTorso") :: BasePart?
@@ -74,6 +78,10 @@ local function body(name: string): Model?
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 		hum.WalkSpeed = 0; hum.JumpPower = 0; hum.UseJumpPower = true
 		hum.AutoRotate = false
+		-- (3 Dec, Studio: a jab's light knock tipped one over; a player stays up, so it does too: only a real down, the
+		-- HuntRagdoll, lays it flat)
+		hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+		hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	end
 	local hs = model:FindFirstChild("Health")
 	if hs then hs:Destroy() end
@@ -139,6 +147,10 @@ local function make(i: number, spot: BasePart, into: Instance): D?
 	table.insert(Fight.all, f)
 	local d: D = { i = i, f = f, m = m, home = home, offT = nil, platform = plat }
 	place(d)
+	task.delay(1, function()
+		local head = m:FindFirstChild("Head")
+		if head then for _, x in head:GetChildren() do if x:IsA("Decal") then x:Destroy() end end end
+	end)
 	return d
 end
 

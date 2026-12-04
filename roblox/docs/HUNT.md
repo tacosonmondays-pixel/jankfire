@@ -708,8 +708,10 @@ its own session.
     spawns and decoys.
   - A round's copy strips Hunt/Dummies.
 - **The lobby's weapons** (Hunt.arms):
-  - O (a weapon-slot key, a pad's Y, the phone's WEAPONS button) brings out your main-game loadout. O again (a pad's Y
-    held) puts it away. Not Y: with the owner's dev aim keys on, Y is the red card.
+  - A weapon-slot key (1-4), a pad's Y or the phone's WEAPONS button brings out your main-game loadout. The held
+    weapon's own key again (a pad's Y held) puts it away, as Roblox's backpack does. No letter key: Y is the owner's
+    dev red card, and O is Roblox's camera zoom, which swallows the press (Studio v1760).
+  - The health readout stays hidden in the lobby (no damage there; it sat on the house's Menu button).
   - The server reads you as the playground zone, so every weapon check lets you through and players can't hurt players.
   - A hit on another lobby player spars (Fight.spar / Fight.sparHit): the shooter's hit marker, an impact, and a light
     knock; no HP.

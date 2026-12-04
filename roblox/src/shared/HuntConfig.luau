@@ -42,7 +42,8 @@ H.HOUSE_ROOMS = {
 -- (3 Dec) the lobby's weapons (Hunt.arms): a hit on another lobby player is a spar: this share of the hit's knock, or
 -- (a hit that carried none) push studs/s away and up; no HP
 H.SPAR = { knock = 0.25, push = 10, up = 4 }
-H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.45, fillRange = 20, fade = 0.15, outside = { porch = true, patio = true } }
+-- (Studio v1760: the corners away from the lamps went near black at fill 0.45, range 20: 0.8, 26)
+H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.8, fillRange = 26, fade = 0.15, outside = { porch = true, patio = true } }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)
 H.TITLE = "HOUSE HUNT" -- (the owner's pick, 27 Nov: the mode's on-screen name, one constant; internal ids stay "hunt")
 H.HOUSE_TITLE = "THE HOUSE"
