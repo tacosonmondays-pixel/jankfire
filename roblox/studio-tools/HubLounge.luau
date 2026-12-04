@@ -157,7 +157,7 @@ function LG.build(K, F0, v, c)
 		local u = Instance.new("UIGradient"); u.Rotation = 90
 		u.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex(pal[1])), ColorSequenceKeypoint.new(0.55, Color3.fromHex(pal[2])), ColorSequenceKeypoint.new(1, Color3.fromHex(pal[3])) })
 		u.Parent = sky
-		local sun = fr(sky, sunX or 0.68, sunY or 0.5, 0.22, 0.22, pal[4], true, 2); sun.AnchorPoint = Vector2.new(0.5, 0.5); sun.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		if pal[4] then local sun = fr(sky, sunX or 0.68, sunY or 0.5, 0.22, 0.22, pal[4], true, 2); sun.AnchorPoint = Vector2.new(0.5, 0.5); sun.SizeConstraint = Enum.SizeConstraint.RelativeYY end
 		fr(sky, -0.25, 0.52, 0.9, 0.7, pal[5], true, 3); fr(sky, 0.35, 0.58, 1.0, 0.7, pal[5], true, 3) -- (the far hills: two broad rounded swells)
 		fr(sky, -0.1, 0.7, 1.3, 0.6, pal[6], true, 4) -- (the near hill)
 		fr(sky, 0, 0.86, 1, 0.14, pal[6], false, 5)
@@ -176,8 +176,8 @@ function LG.build(K, F0, v, c)
 	local function bottle(x, y, z, hex, tall)
 		tall = tall or 1.0
 		-- (round 3: see-through glass took the glow behind it and read as gold blocks: opaque, a little sheen)
-		cy("Scenery", "Bottle", x, y, y + tall, z, 0.5, hex, SMOOTH, { refl = 0.12 })
-		cy("Scenery", "BottleNeck", x, y + tall, y + tall + 0.38, z, 0.18, hex, SMOOTH, { refl = 0.12 })
+		cy("Scenery", "Bottle", x, y, y + tall, z, 0.42, hex, SMOOTH)
+		cy("Scenery", "BottleNeck", x, y + tall, y + tall + 0.38, z, 0.16, hex, SMOOTH)
 	end
 	-- the games' places
 	local function tableAt(x, z, game, yaw) return K.tableSpot(K.at(F0, x, z, yaw or 0), game) end
@@ -420,7 +420,7 @@ function LG.build(K, F0, v, c)
 		-- round a low drinks table by the bar
 		-- (round 3: the club chairs pinned the bar's stools, the arm table's stools touched the sofa's back) the pair faces
 		-- N-S, clear of the stools; the arm table turned, its seats E-W, out of the fireside and the cabinets' room
-		tableAt(37.6, 11.8, "board"); tableAt(52.0, 20.4, "arm", 90)
+		tableAt(37.6, 11.8, "board"); tableAt(53.6, 20.4, "arm", 90) -- (round 4: its W stool by the fireside chair)
 		cy("Shell", "DrinksTable", 49.8, 0, 2.2, 11.2, 1.6, WOOD2, MAT.Wood)
 		cy("Scenery", "DrinksTableTop", 49.8, 2.2, 2.35, 11.2, 2.2, STONE, MB)
 		for _, p in { { 49.8, 8.4, 0 }, { 49.8, 14.0, 180 } } do
@@ -466,7 +466,7 @@ function LG.build(K, F0, v, c)
 						local tip = math.rad(35)
 						local rot = if f == "N" then CFrame.Angles(tip, 0, 0) elseif f == "S" then CFrame.Angles(-tip, 0, 0) elseif f == "E" then CFrame.Angles(0, 0, tip) else CFrame.Angles(0, 0, -tip)
 						local w = pt("Scenery", "WallWasher", CFrame.new(x, 12.2, z) * rot, Vector3.new(0.4, 0.2, 0.4), "ffd9a8", nil, { ghost = true, tr = 1, noshadow = true })
-						K.light(w, 15, 1.5, "ffd9a8", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 })
+						K.light(w, 16, 2.0, "ffd9a8", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 85 }) -- (round 4: the wainscot still dark: brighter, wider)
 					end
 					lining(f, "Cornice", r[1], r[2], 12.8, H, 0, 0.5, DARK)
 				end
@@ -542,9 +542,10 @@ function LG.build(K, F0, v, c)
 		codeAt(X1, 12.6, 90)
 		-- (round 3: a run of identical empty bays) framed prints in the N wall's first and third bays and the W wall's
 		-- north bay, standing off the panels
-		picture("N", 30.6, 37.4, 6.4, 10.4, "1e2024", { "c9b48f", "b89a72", "8e7458", "e8d6b0", "6a5844", "4a3d30" }, 0.3, nil, 0.24, 0.42)
-		picture("N", 46.6, 53.4, 6.4, 10.4, "1e2024", { "8fa1a8", "6f848c", "4d5f66", "d9dccf", "3e4d52", "2b363a" }, 0.7, nil, 0.24, 0.36)
-		picture("W", -0.6, 6.0, 6.4, 10.4, "1e2024", { "b88a6a", "9a6f56", "6e5040", "f0d0a0", "4a3a30", "30261f" }, 0.55, nil, 0.24, 0.4)
+		-- (round 4: four sun-over-horizon pictures read as one stock image) a grey sea, ochre dunes, a pine ridge; no sun
+		picture("N", 30.6, 37.4, 6.4, 10.4, "1e2024", { "9fb0b8", "b9c4c6", "d7dcd8", nil, "4f6470", "33464f" }, nil, nil, 0.24)
+		picture("N", 46.6, 53.4, 6.4, 10.4, "1e2024", { "d9b98a", "e3c79a", "efdcb6", nil, "c08a4e", "a06a36" }, nil, nil, 0.24)
+		picture("W", -0.6, 6.0, 6.4, 10.4, "1e2024", { "8a9a96", "a9b4ae", "c9cfc8", nil, "3e5440", "26382a" }, nil, nil, 0.24)
 		-- the media wall (S, x 31..47): a low console, a big framed screen showing a dusk sea, speakers either side; sofas
 		-- in cognac leather facing it
 		bx("Shell", "MediaConsole", 33.8, 44.4, 0, 2.0, 28.2, Z1 - 0.05, OAK, MAT.Wood)
@@ -589,7 +590,7 @@ function LG.build(K, F0, v, c)
 
 	-- ================================================================================================== C: THE PIT
 	elseif v == "C" then
-		local PLAST, OAK, STONE, STONE2, DARK, ACC, FAB, BACKF, CEIL, FLOOR = "c8c1b5", "c9a77c", "d3cabb", "bfb4a0", "2b2d33", "c8683e", "9a8f82", "8d8276", "e8e3da", "cbbfa9"
+		local PLAST, OAK, STONE, STONE2, DARK, ACC, FAB, BACKF, CEIL, FLOOR = "c8c1b5", "c9a77c", "d3cabb", "bfb4a0", "2b2d33", "d9773f", "9a8f82", "8d8276", "e8e3da", "cbbfa9"
 		-- the floor with the pit in it (x 38..54, z 4..16, its floor at -2): four slabs 3 thick round it (their inner
 		-- faces are the pit's walls) and the pit's floor
 		bx("Shell", "Floor", X0, X1 + 2, -3, 0, Z0 - 2, 4, FLOOR, LIME)
@@ -640,11 +641,13 @@ function LG.build(K, F0, v, c)
 		bx("Scenery", "PitRug", 42.2, 49.8, -2, -1.94, 7.4, 12.6, "a8977c", SMOOTH)
 		-- throw cushions, the one accent (round 2: bricks; round 3: glossy eggs, one above the back): square, matte, each
 		-- sitting on the seat with its foot on the cushion and leaning on the back; yaw so it leans to its wall
-		for _, p in { { 41.6, 14.72, 0, -6 }, { 47.6, 14.72, 0, 8 }, { 39.22, 8.8, -90, -6 }, { 52.78, 11.4, 90, 6 } } do
-			local lean = math.rad(18)
-			local c = CFrame.new(p[1], SY1, p[2]) * CFrame.Angles(0, math.rad(p[3] + p[4]), 0) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, 0.72, 0)
-			pt("Scenery", "Pillow", c, Vector3.new(1.55, 1.45, 0.42), ACC, MAT.Fabric)
-			pt("Scenery", "PillowPuff", c, Vector3.new(1.4, 1.3, 0.52), ACC, MAT.Fabric) -- (a softer middle, a little fuller)
+		-- (round 4: the fabric texture turned them dark brown wafers, and their tops stood over the backs) matte orange,
+		-- smaller, their feet on the seat, their tops under the cap
+		for _, p in { { 41.6, 14.85, 0, -6 }, { 47.6, 14.85, 0, 8 }, { 39.3, 8.9, -90, -6 }, { 52.7, 11.4, 90, 6 } } do
+			local lean = math.rad(16)
+			local c = CFrame.new(p[1], SY1, p[2]) * CFrame.Angles(0, math.rad(p[3] + p[4]), 0) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, 0.5, 0)
+			pt("Scenery", "Pillow", c, Vector3.new(1.25, 1.0, 0.36), ACC, SMOOTH)
+			pt("Scenery", "PillowPuff", c, Vector3.new(1.1, 0.86, 0.46), ACC, SMOOTH) -- (a softer middle, a little fuller)
 		end
 		for _, x in { 40.6, 44.2, 47.8, 51.4 } do seat(x, SY1, 14.2, 0) end
 		for _, z in { 8.4, 11.6 } do seat(39.8, SY1, z, -90); seat(52.2, SY1, z, 90) end
