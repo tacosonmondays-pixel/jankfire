@@ -1,31 +1,33 @@
 {
  "key": "knife@knife_snowman",
- "tris": 7698,
- "shell_tris": 7698,
+ "tris": 9156,
+ "shell_tris": 9156,
  "pieces": {
-  "grip_wzA__snow": 4180,
-  "grip_wzN__band": 112,
-  "guard_wzA__iguard": 428,
-  "blade_wzB__isteel": 305,
-  "grip_wzN__scarf": 1472,
+  "blade_wzN__icicle": 352,
   "grip_wzN__hat": 392,
-  "blade_wzB__ifull": 44,
-  "grip_wzN__coal": 396,
-  "grip_wzN__carrot": 216,
+  "grip_wzN__coal": 406,
+  "grip_wzN__scarf": 1632,
   "blade_wzB__iedge": 153,
-  "grip_wzN__shade": 6768,
-  "guard_wzN__shade": 428,
-  "blade_wzN__shade": 502
+  "guard_wzN__isteel": 252,
+  "blade_wzB__ifull": 44,
+  "blade_wzB__isteel": 305,
+  "grip_wzN__carrot": 126,
+  "grip_wzN__band": 112,
+  "grip_wzA__snow": 5174,
+  "guard_wzN__icicle": 208,
+  "blade_wzN__shade": 854,
+  "grip_wzN__shade": 7842,
+  "guard_wzN__shade": 460
  },
  "lo": [
-  -0.0406,
-  -0.0458,
+  -0.0304,
+  -0.048,
   -0.2138
  ],
  "hi": [
-  0.0252,
-  0.0252,
-  0.1112
+  0.031,
+  0.0281,
+  0.0958
  ],
  "spots": {
   "grip": [
@@ -45,12 +47,12 @@
   ]
  },
  "atlas": 1024,
- "texels_per_m": 3431.9,
- "atlas_used": 0.439,
- "uv_overlap": 0.0,
- "ao_distance": 0.02975,
+ "texels_per_m": 2962.1,
+ "atlas_used": 0.38,
+ "uv_overlap": 0.0001,
+ "ao_distance": 0.029288,
  "samples": 96,
  "device": "OPTIX",
- "seconds": 250.9,
+ "seconds": 53.3,
  "shell_offset": 0.0008
 }
