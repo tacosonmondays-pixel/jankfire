@@ -110,22 +110,34 @@ KNIFE = [
     {'t': 2.15, 'fwd': unit([-0.1, 0.98, 0.1]), 'side': [0, 0, -1], 'roll': 0.3, 'bob': (-0.015, 0.03, 0.0)},
     {'t': 2.45},
 ]
-# -- the butterfly knife: its hand under BAL_OPEN (from the draw's 0.18 s: whips 0.18-0.34, 0.39-0.52, latch 0.61) and
-# under BAL_INSPECT (whips 0.11-0.25, 0.29-0.45, 0.49-0.65, 0.69-0.85, 0.89-1.05, 1.09-1.23, latch 1.32): each whip
-# rolls the forearm the other way, a small flick on each catch; the draw comes up high like the CS2 one
-def whip(t0, t1, sgn, lift=0.03):
-    tm = (t0 + t1) / 2
-    return [{'t': tm, 'froll': 0.32 * sgn, 'flick': -0.12, 'bob': (0, lift + 0.006, 0)},
-            {'t': t1 + 0.02, 'froll': 0.08 * sgn, 'flick': 0.05, 'bob': (0, lift - 0.004, 0)}]
-BFLY_DRAW = [{'t': 0, 'flick': 0.5, 'bob': (0.01, -0.16, 0.02), 'keep': True}, {'t': 0.16, 'froll': 0.1, 'bob': (0, 0.05, 0)}] \
-    + whip(0.18, 0.34, 1, 0.055) + whip(0.39, 0.52, -1, 0.05) + [{'t': 0.63, 'flick': 0.08, 'bob': (0, -0.008, 0)}, {'t': 0.75}]
-BFLY_INSPECT = [{'t': 0}, {'t': 0.08, 'flick': 0.06, 'bob': (0, 0.012, 0)}] \
-    + whip(0.11, 0.25, 1) + whip(0.29, 0.45, -1) + whip(0.49, 0.65, 1) + whip(0.69, 0.85, -1) + whip(0.89, 1.05, 1) + whip(1.09, 1.23, -1) \
-    + [{'t': 1.33, 'flick': 0.1, 'bob': (0, 0.01, 0)}, {'t': 1.45, 'flick': -0.02, 'bob': (0, 0.002, 0)}, {'t': 1.6}]
+# -- the butterfly knife (main, 4 Dec: "the same full treatment" as the karambit). Reference, frame by frame: a real
+# trainer's basic opening (slow motion and full speed) and the CS2 butterfly draw / inspect. Per whip of a handle: the
+# wrist cocks the other way (wind-up), flicks with the handle as it's let go, the forearm rolls (about 60-90 degrees in
+# the footage; our fingerless hand carries the "hand opens to let it pass" as the roll and the flick), the catch closes
+# with a small dip. The CS2 draw holds the hand up high, palm turned to you, through the flips, then drops to rest; its
+# inspect lifts the open knife to the centre-right to show it, fans it, shows it again. Timed to GunParts' BAL_OPEN (from
+# the draw's 0.18 s: whips 0.18-0.34 and 0.39-0.52, latch 0.61), BAL_INSPECT (whips 0.11-0.25 ... 1.09-1.23, latch 1.32)
+# and BAL_KILL (whips 0.08-0.22 and 0.26-0.40, latch 0.49)
+def bwhip(t0, t1, sgn, base, lift):
+    """one whip from t0 to t1: wind-up, throw with the roll, catch. sgn: which way the handle goes over"""
+    return [{'t': t0 + 0.01, 'froll': base - 0.12 * sgn, 'flick': 0.14, 'bob': (0, lift - 0.006, 0)},
+            {'t': (t0 + t1) / 2, 'froll': base + 0.55 * sgn, 'flick': -0.26, 'bob': (0, lift + 0.01, 0)},
+            {'t': t1 + 0.025, 'froll': base + 0.1 * sgn, 'flick': 0.09, 'bob': (0, lift - 0.008, 0)}]
+BFLY_DRAW = [{'t': 0, 'flick': 0.5, 'bob': (0.01, -0.16, 0.02), 'keep': True},
+             {'t': 0.13, 'froll': 0.7, 'flick': -0.08, 'bob': (-0.005, 0.085, 0)}]     + bwhip(0.18, 0.34, 1, 0.65, 0.09) + bwhip(0.39, 0.52, -1, 0.45, 0.08)     + [{'t': 0.6, 'froll': 0.05, 'flick': 0.12, 'bob': (0, 0.02, 0)},
+       {'t': 0.66, 'flick': -0.04, 'bob': (0, -0.012, 0)}, {'t': 0.75, 'flick': 0.01, 'bob': (0, 0.003, 0)}, {'t': 0.85}]
+BFLY_INSPECT = [{'t': 0}, {'t': 0.08, 'froll': 0.3, 'flick': 0.06, 'bob': (-0.02, 0.05, 0)}]
+for i, (a, b) in enumerate([(0.11, 0.25), (0.29, 0.45), (0.49, 0.65), (0.69, 0.85), (0.89, 1.05), (1.09, 1.23)]):
+    BFLY_INSPECT += bwhip(a, b, 1 if i % 2 == 0 else -1, 0.3, 0.05)
+BFLY_INSPECT += [{'t': 1.33, 'froll': 0.25, 'flick': 0.12, 'bob': (-0.02, 0.04, 0)},
+                 {'t': 1.42, 'froll': 0.2, 'flick': -0.03, 'bob': (-0.02, 0.052, 0)},
+                 {'t': 1.62, 'froll': 0.1, 'bob': (-0.01, 0.02, 0)}, {'t': 1.85}]
+BFLY_KILL = [{'t': 0}] + bwhip(0.08, 0.22, 1, 0.2, 0.03) + bwhip(0.26, 0.40, -1, 0.2, 0.03)     + [{'t': 0.5, 'flick': 0.1, 'bob': (0, -0.008, 0)}, {'t': 0.62}]
 
 PIVOT = {'inspect_pistol': 0.7}
 CLIPS = [('inspect_pistol', 'pistol', PISTOL), ('inspect_knife', 'knife', KNIFE),
-         ('fl_butterfly_draw', 'knife', BFLY_DRAW), ('fl_butterfly_inspect', 'knife', BFLY_INSPECT)]
+         ('fl_butterfly_draw', 'knife', BFLY_DRAW), ('fl_butterfly_inspect', 'knife', BFLY_INSPECT),
+         ('fl_butterfly_kill', 'knife', BFLY_KILL)]
 
 def js(x):
     x = round(float(x), 5)

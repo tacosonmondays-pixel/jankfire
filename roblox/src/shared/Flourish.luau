@@ -20,7 +20,8 @@
 --         where it started). A wrap row has no keys
 --   snd   { t s, name } recordings (store.json fl_*) played as the move passes t
 --   fx    { t s, kind, args } effects (client FlourishFx: "glint", "glow", "vfx" a bought-pack effect), no text or logos
---   bal   true: the butterfly knife's own balisong inspect (GunParts' BAL_INSPECT flips) instead of a turn
+--   bal   true: the butterfly knife's own balisong inspect (GunParts' BAL_INSPECT flips) instead of a turn; "kill" its
+--         kill fan (BAL_KILL)
 --   clip  an Anims clip of the hand and forearm under the move (from its start, delay included): the viewmodel plays
 --         it in first person, ThirdPerson on the body (tools/roblox/flourish_hand.py, timed from reference footage)
 --   delay s held at rest before the move starts (a draw)
@@ -66,7 +67,9 @@ local function set(ids: { string }, row: Row)
 end
 -- the butterfly knife: I plays the balisong inspect it already does after a while holding it (GunParts)
 -- (4 Dec) and its hand rides the flips: the forearm rolls the other way with each whip (tools/roblox/flourish_pose.py)
-Flourish.SKIN.knife_butterfly = { inspect = { bal = true, clip = "fl_butterfly_inspect" }, draw = { clip = "fl_butterfly_draw" } }
+-- (4 Dec, the owner: "the same animation and hand animation as karambit": reference-timed per whip, the idle flips too)
+Flourish.SKIN.knife_butterfly = { inspect = { bal = true, clip = "fl_butterfly_inspect" }, draw = { clip = "fl_butterfly_draw" },
+	kill = { bal = "kill", clip = "fl_butterfly_kill", snd = { { 0.08, "fl_spin" }, { 0.26, "fl_spin" } } } }
 -- Seraph: a soft white-gold puff and a warm light as it comes out; a glow and pale sparkles while you look at it
 set({ "ar_seraph", "ar_seraph_tripo", "burst_seraph", "katana_seraph", "pistol_seraph", "sniper_seraph" }, {
 	draw = { fx = { { 0.05, "vfx", { name = "WF_Puff", scale = 0.02, tint = "fff4d6" } }, { 0.1, "glow", { color = "ffe9a8", dur = 0.6, peak = 1.0 } } } },

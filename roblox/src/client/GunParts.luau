@@ -161,6 +161,10 @@ local BAL_INSPECT = { -- unlatch, bite over the edge, fold in, fan out and in tw
 	{ 0.85, PI, PI, BAL_FREE }, { 0.89, PI, PI, BAL_FREE }, { 1.05, 0, PI, BAL_FREE }, { 1.09, 0, PI, BAL_FREE },
 	{ 1.23, 0, 0, BAL_FREE }, { 1.27, 0, 0, BAL_FREE }, { 1.32, 0, 0, 0 },
 }
+local BAL_KILL = { -- (4 Dec 2026) a kill's quick fan (Flourish: the butterfly's kill): the bite handle over and back, latch
+	{ 0, 0, 0, 0 }, { 0.06, 0, 0, BAL_FREE }, { 0.08, 0, 0, BAL_FREE }, { 0.22, 0, PI, BAL_FREE }, { 0.26, 0, PI, BAL_FREE },
+	{ 0.40, 0, 0, BAL_FREE }, { 0.44, 0, 0, BAL_FREE }, { 0.49, 0, 0, 0 },
+}
 local function balAt(keys: { { number } }, t: number): (number, number, number)
 	if t <= keys[1][1] then return keys[1][2], keys[1][3], keys[1][4] end
 	for i = 1, #keys - 1 do
@@ -237,7 +241,9 @@ local function flStep(st: State, F: any, dt: number, c: Ctx): CFrame?
 			st.flKill = nil
 			if m then m:SetAttribute("FlKill", "expired") end
 		elseif not clip and not (st.flFP and os.clock() - GunParts.myBusyT < 0.5) then
-			st.flIdle = 0; flStart(st, st.flKill); st.flKill = nil
+			local km = st.flKill
+			st.flIdle = 0; flStart(st, km); st.flKill = nil
+			if km.bal then st.balSeq, st.balT, st.balIdle = (if km.bal == "kill" then BAL_KILL else BAL_INSPECT), 0, 0 end -- (the butterfly)
 			if m then m:SetAttribute("FlKill", "started") end
 		elseif m and m:GetAttribute("FlKill") ~= "queued" then
 			m:SetAttribute("FlKill", "queued")
@@ -503,17 +509,20 @@ function GunParts.step(st: State, dt: number, c: Ctx, w: any)
 	if P.balisong then
 		local Bp = P.balisong
 		local clip = c.clip
-		if clip == "draw_knife" then
+		if clip == "draw_knife" or clip == "fl_butterfly_draw" then -- (4 Dec: the draw's hand clip carries the same flip)
 			-- (held folded for the draw's first 0.18 s, while the knife comes up into view: the first Play test showed the
 			-- flip spent rising from below the screen)
 			if not st.balDraw then st.balDraw = true; st.balSeq, st.balT = BAL_OPEN, -0.18 end
 		else
 			st.balDraw = false
-			if clip then st.balSeq = nil; st.balIdle = 0 end -- (a swing or a stab: open and locked at once)
+			-- (a swing or a stab: open and locked at once. 4 Dec: not the flips' own hand clips, Flourish fl_*)
+			if clip and string.sub(clip, 1, 3) ~= "fl_" then st.balSeq = nil; st.balIdle = 0 end
 		end
 		if not clip then st.balIdle = (st.balIdle or 0) + dt end
 		if not st.balSeq and (st.balIdle or 0) > BAL_IDLE then
 			st.balSeq, st.balT, st.balIdle = BAL_INSPECT, 0, -3 * math.random()
+			local F = (st.parts :: any).flourish -- (4 Dec: the hand rides the idle flips too)
+			if F and F.inspect and F.inspect.clip then st.flClipReq = F.inspect.clip end
 		end
 		local s, b, l = 0, 0, 0
 		local seq = st.balSeq
