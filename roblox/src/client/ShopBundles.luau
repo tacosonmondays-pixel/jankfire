@@ -579,6 +579,7 @@ return function(C: any): any
 		local W = (if s.AbsoluteSize.X > 100 then s.AbsoluteSize.X / k0 else (S.bw or 1100)) - 16
 		local H = if s.AbsoluteSize.Y > 100 then s.AbsoluteSize.Y / k0 else 520
 		local h = math.max(if k then 250 else 420, H - 34) -- (a row fills the page, its heading above it)
+		if X.v3fill then h = math.min(h, if k then 250 else 400) end -- (V3: the cards no taller than the crate needs)
 		local y = 4 -- (and 4 in from the left: room for a card's lift under the mouse)
 		local function head(text: string)
 			if X.v3head then y = X.v3head(s, text, y, W); return end -- (V3: the pages' italic bar)
@@ -839,7 +840,7 @@ return function(C: any): any
 		local g: any = nil
 		-- (a narrow card, V3's three-a-row in the mock's column: smaller buttons, so GIFT and both prices fit)
 		local nar = (w or 300) < 320
-		local gW, rW, cW = if nar then 62 else 84, if nar then 90 else 112, if nar then 92 else 110
+		local gW, rW, cW = if nar then 56 else 84, if nar then 86 else 112, if nar then 88 else 110
 		if canGift then
 			g = button(bar, "GIFT", "dark", UDim2.fromOffset(gW, 32), UDim2.new(0, 14, 0.5, -18))
 			g.face.MouseButton1Click:Connect(function() ShopUI.showGift(o.id) end)

@@ -40,7 +40,7 @@ local K: any = {
 	OUTLINE = rgb(20, 20, 28), TAB1 = hex("2E2F3C"), TAB2 = hex("1A1B24"), CHIPINK = hex("4A2A9A"), WAS = hex("8E8BA6"),
 	PILLIC = hex("262734"), LAV = hex("E8DFFF"), INKSUB = hex("5D5A72"),
 }
-K.RAR = { legendary = hex("E2BC5C"), epic = hex("A877FF"), rare = hex("4E96E2"), common = hex("7AB268") }
+K.RAR = { legendary = hex("E2BC5C"), epic = hex("A877FF"), rare = hex("4E96E2"), common = hex("7AB268"), exotic = hex("E2566E") }
 -- the banners' washes (the mock's 110deg gradients: dark, mid at `m`, bright)
 K.WASH = {
 	purple = { hex("1E1733"), hex("33205F"), hex("5A2DB8"), 0.45 },
@@ -104,11 +104,18 @@ function M.theme(): any
 		g.Name = "V3Gloss"; g.Rotation = 90; g.Color = GLOSS
 		g.Parent = face
 	end
-	P.v3card = function(c: GuiObject, _st: UIStroke?)
+	P.v3card = function(c: GuiObject, _st: UIStroke?, r: string?)
 		c.BackgroundTransparency = 0.34 -- (see-through, like the kit's panels: the owner, 3 Dec)
+		-- (rarity, the shop's one way: no strip (the owner: "No color under the grey. I think this is a common thing ai
+		-- does"); the card's own gradient takes a low tint of its rarity, more at the foot. ShopUI adds its strip after
+		-- this hook: it's hidden as it comes)
+		local rc = if r then K.RAR[r] else nil
+		local top, foot = Color3.new(1, 1, 1), rgb(150, 146, 172)
+		if rc then top, foot = top:Lerp(rc, 0.18), foot:Lerp(rc, 0.38) end
 		local g = Instance.new("UIGradient")
-		g.Name = "V3Gloss"; g.Rotation = 90; g.Color = ColorSequence.new(Color3.new(1, 1, 1), rgb(150, 146, 172))
+		g.Name = "V3Gloss"; g.Rotation = 90; g.Color = ColorSequence.new(top, foot)
 		g.Parent = c
+		c.ChildAdded:Connect(function(ch) if ch.Name == "Rarity" and ch:IsA("GuiObject") then ch.Visible = false end end)
 	end
 	P.corner = function(o: Instance, r: number?): UICorner return Theme.corner(o, r or 10) end
 	P.edge = function(o: Instance, color: Color3?, alpha: number?, thick: number?): UIStroke
@@ -172,7 +179,7 @@ function M.build(C: any, X: any)
 		grad(o, K.TAB1, K.TAB2)
 		local st = o:FindFirstChild("V3Rim")
 		if not st then
-			st = stroke(o, Color3.new(1, 1, 1), 1 - (rim or 0.06), px(2))
+			st = stroke(o, Color3.new(1, 1, 1), 1 - (rim or 0.06) * 0.6, px(2)) -- (the mock's inset rim: barely there)
 			st.Name = "V3Rim"
 		end
 	end
@@ -187,8 +194,11 @@ function M.build(C: any, X: any)
 		grad(o, c[1], c[2])
 		if KS and type(KS.gloss) == "function" and color ~= "light" then pcall(KS.gloss, o) end
 	end
+	-- (Roblox draws these fonts smaller than the mock's browser did at the same size: "1,200" at 50 came out 108 px wide
+	-- against the mock's 137. so the mock's sizes are scaled up to look the mock's size)
+	local FS = { [M.BLACK] = 1.2, [M.SANS] = 1.08, [M.SANSX] = 1.08 }
 	local function label(parent: Instance, text: string, size: number, col: Color3, font: Font, align: Enum.TextXAlignment?): TextLabel
-		return new("TextLabel", { BackgroundTransparency = 1, Text = text, TextSize = size, TextColor3 = col, FontFace = font, RichText = true,
+		return new("TextLabel", { BackgroundTransparency = 1, Text = text, TextSize = size * (FS[font] or 1), TextColor3 = col, FontFace = font, RichText = true,
 			TextXAlignment = align or Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd }, parent)
 	end
 	-- a soft dark edge so words read over the see-through panels (KitStyle.shadow when it's there)
@@ -213,7 +223,7 @@ function M.build(C: any, X: any)
 		-- left edge isn't cut off, as in the mock; the scroll bar sits outside the column)
 		local f = new("ScrollingFrame", { Name = "V3Scroll", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(-MARGIN, 0),
 			Size = UDim2.new(1, 2 * MARGIN, 1, 0), CanvasSize = UDim2.new(),
-			ScrollBarThickness = 3, ScrollBarImageColor3 = K.MUTED, ScrollBarImageTransparency = 0.5, ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true }, page)
+			ScrollBarThickness = if S.compact then 3 else 0, ScrollBarImageColor3 = K.MUTED, ScrollBarImageTransparency = if S.compact then 0.5 else 1, ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true }, page)
 		new("UIPadding", { PaddingLeft = UDim.new(0, MARGIN), PaddingRight = UDim.new(0, MARGIN) }, f)
 		return f
 	end
@@ -314,9 +324,20 @@ function M.build(C: any, X: any)
 		return y + px(34) + px(14)
 	end
 	local function rarityCol(r: string?): Color3 return K.RAR[r or ""] or rarityColor(r or "common") end
-	local function rarityBar(parent: Instance, r: string?, pos: UDim2, size: UDim2, z: number?)
-		local f = new("Frame", { Name = "Rarity", BorderSizePixel = 0, BackgroundColor3 = rarityCol(r), Position = pos, Size = size, ZIndex = z or 4 }, parent)
-		corner(f, px(2))
+	-- rarity, ONE way everywhere (the owner, 3 Dec, on the coloured strip under a tile: "No color under the grey. I think
+	-- this is a common thing ai does"): no strip; the tile's own gradient takes a low tint of its rarity, a touch at the
+	-- top and more at the foot (KitStyle's dark-to-light, kept quiet). a light card: its foot only
+	local function tint(o: GuiObject, r: string?, light: boolean?)
+		local g = o:FindFirstChild("V3Fill")
+		if not (g and g:IsA("UIGradient")) then return end
+		local c = rarityCol(r)
+		g.Color = if light then ColorSequence.new(FILL.light[1], FILL.light[2]:Lerp(c, 0.16))
+			else ColorSequence.new(K.TAB1:Lerp(c, 0.07), K.TAB2:Lerp(c, 0.15))
+	end
+	-- a wrap on its own shows on the default rifle, turning like everything else (the owner, 3 Dec: never a flat swatch)
+	local function onRifle(it: any): any
+		if it.kind == "wrap" then return { kind = "wrap", id = it.item or it.id, weapon = "ar" } end
+		return nil
 	end
 
 	-- ---------------------------------------------------------------- previews built as they come near the view
@@ -483,11 +504,11 @@ function M.build(C: any, X: any)
 				local tl = new("Frame", { Name = "Tile" .. i, BorderSizePixel = 0, ZIndex = 4,
 					Position = UDim2.fromOffset(ts[1] + col * (ts[4] + g), ts[2] + row * (ts[4] + g)), Size = UDim2.fromOffset(ts[4], ts[4]) }, f)
 				corner(tl, px(12))
-				dark(tl, see() * 0.3, 0.07) -- (barely see-through: the hero stands behind these)
+				dark(tl, 0, 0.07) -- (solid: the hero stands behind these)
 				local _, r = Shop.itemInfo(it.kind, it.id)
-				rarityBar(tl, r, UDim2.new(0, 0, 1, -px(5)), UDim2.new(1, 0, 0, px(5)), 6)
+				tint(tl, r)
 				local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.07, 0.12), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 5 }, tl)
-				lazy(view, function() if it.kind == "hat" then V.show(view, V.hat(it.id), SPIN, 1.1) else V.put(view, nil, it, SPIN, 1.0) end end)
+				lazy(view, function() if it.kind == "hat" then V.show(view, V.hat(it.id), SPIN, 0.9) else V.put(view, nil, onRifle(it) or it, SPIN, 0.86) end end)
 				if i == nT and #list > nT then chip(tl, "+" .. (#list - nT), false, UDim2.new(1, -px(5), 0, px(5)), Vector2.new(1, 0), 7, px(14), px(8), px(3)) end
 			end
 		end
@@ -553,14 +574,14 @@ function M.build(C: any, X: any)
 		else
 			art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), -px(22) * u), Size = UDim2.new(1, -px(20), 0, px(140) * u), ZIndex = 3 }, c)
 		end
-		lazy(art, function() V.put(art, so, nil, SPIN, 0.82) end)
+		lazy(art, function() V.put(art, so, onRifle(so), SPIN, 0.7) end)
 		grow(c, art)
 		local nm = label(c, so.name, px(17) * math.min(u, 1), K.INK, M.SANSX)
 		nm.ZIndex = 4; nm.Position = UDim2.new(0, px(14), 0, px(132) * u); nm.Size = UDim2.new(1, -px(28), 0, px(22) * u)
 		local kind = Shop.KIND_NAMES[so.kind] or so.kind
 		local sb = label(c, string.upper(tostring(so.rarity) .. "  ·  " .. kind), px(12) * math.min(u, 1), K.INKSUB, M.SANS)
 		sb.ZIndex = 4; sb.Position = UDim2.new(0, px(14), 0, px(156) * u); sb.Size = UDim2.new(1, -px(28), 0, px(15) * u)
-		rarityBar(c, so.rarity, UDim2.new(0, px(14), 0, px(176) * u), UDim2.new(1, -px(28), 0, px(4)), 4)
+		tint(c, so.rarity, true)
 		local kd, n = costOf(so)
 		local o = { h = px(40), fs = px(19), pad = px(16), r = px(12), lip = px(3), pos = UDim2.new(0.5, 0, 1, px(16)), anchor = Vector2.new(0.5, 1), z = 6 }
 		local b = if kd == "owned" then buy(c, "dark", "OWNED", o)
@@ -577,7 +598,7 @@ function M.build(C: any, X: any)
 		corner(r, px(16))
 		dark(r)
 		local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(14), px(20) * h / px(150)), Size = UDim2.fromOffset(px(150), px(110) * h / px(150)), ZIndex = 2 }, r)
-		lazy(view, function() V.show(view, V.container(o.id), SPIN, 1.0) end)
+		lazy(view, function() V.show(view, V.container(o.id), SPIN, 0.74) end)
 		grow(r, view)
 		local isSpray = o.spray == true
 		local name = label(r, if isSpray then "Spray Can" else o.name, px(18), K.WHITE, M.SANSX)
@@ -604,8 +625,8 @@ function M.build(C: any, X: any)
 		local y = TOP
 		if feat then
 			local hu = fh / px(420)
-			banner(sc, feat, 0, y, leftW, fh, { hero = { px(-60) * fx, px(-96) * hu, px(760) * fx * hu, px(420) * hu }, zoom = 0.92,
-				tiles = { px(430) * fx, px(96) * hu, 2, px(118) * hu, 4 }, name = px(84) * hu,
+			banner(sc, feat, 0, y, leftW, fh, { hero = { px(-60) * fx, px(-112) * hu, px(760) * fx * hu, px(410) * hu }, zoom = 0.92,
+				tiles = { if k then W * 0.56 else px(430) * fx, px(96) * hu, 2, px(118) * hu, 4 }, name = px(84) * hu,
 				sub = "TODAY'S FEATURED " .. (if feat.set then "SET" else "BUNDLE"), tag = "FEATURED" })
 		end
 		-- today and your deals, beside it (under it on a phone)
@@ -625,9 +646,9 @@ function M.build(C: any, X: any)
 				Position = UDim2.fromOffset(rx + cx, cy), Size = UDim2.fromOffset(tw, th) }, sc)
 			corner(t, px(12))
 			dark(t, nil, 0.07)
-			rarityBar(t, so.rarity, UDim2.new(0, 0, 1, -px(5)), UDim2.new(1, 0, 0, px(5)), 3)
+			tint(t, so.rarity)
 			local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.07, 0.12), Size = UDim2.fromScale(0.86, 0.72), ZIndex = 2 }, t)
-			lazy(view, function() V.put(view, so, nil, SPIN, 1.0) end)
+			lazy(view, function() V.put(view, so, onRifle(so), SPIN, 0.86) end)
 			grow(t, view)
 			if Till.owns(so.kind, so.item, so.weapon) then chip(t, "OWNED", false, UDim2.new(0, px(6), 0, px(6)), nil, 4, px(12), px(8), px(3)) end
 			t.MouseButton1Click:Connect(function() ShopUI.inspect(id) end)
@@ -692,10 +713,10 @@ function M.build(C: any, X: any)
 				local o = list[i + j]
 				local spec
 				if per == 1 then
-					spec = { hero = { px(-50) * fx, px(-86), px(740) * fx, px(400) }, zoom = 0.92, tiles = { px(660) * fx, px(40), 4, px(132) * math.min(fx, 1), 4 },
+					spec = { hero = { px(-50) * fx, px(-100), px(740) * fx, px(380) }, zoom = 0.92, tiles = if k then { W * 0.44, px(30), 4, px(92), 4 } else { px(660) * fx, px(40), 4, px(132) * math.min(fx, 1), 4 },
 						name = px(72), sub = lineOf(o), tag = if i + j == 1 then "FEATURED" else nil }
 				elseif per == 2 then
-					spec = { hero = { px(-34), px(-70), w * 0.72, w * 0.44 }, zoom = 0.82, tiles = if k then nil else { w * 245 / 623, px(22), 4, px(82), 4 },
+					spec = { hero = { if j > 0 then px(10) else px(-34), px(-70), w * 0.72, w * 0.44 }, zoom = 0.82, tiles = if k then nil else { w * 245 / 623, px(22), 4, px(82), 4 },
 						name = px(44), sub = lineOf(o) }
 				else
 					spec = { hero = { px(-26), px(-70), w * 0.95, w * 0.56 }, zoom = 0.82, name = px(40), sub = if o.set then "SKIN SET" else "BUNDLE", top = true }
@@ -821,7 +842,7 @@ function M.build(C: any, X: any)
 					stroke(c, K.P1, 0.75, px(2))
 					local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), px(20)), Size = UDim2.new(1, -px(20), 0, px(86)), ZIndex = 2 }, c)
 					local wid = Shop.skinWeapon(e.skin)
-					lazy(view, function() V.show(view, V.gun(wid or "ar", nil, nil, nil, e.skin), SPIN, 1.0) end)
+					lazy(view, function() V.show(view, V.gun(wid or "ar", nil, nil, nil, e.skin), SPIN, 0.8) end)
 					grow(c, view)
 					local pv = new("TextButton", { Name = "Play", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = K.TAB2,
 						BackgroundTransparency = 0.15, Position = UDim2.fromOffset(px(10), px(10)), Size = UDim2.fromOffset(px(30), px(30)), ZIndex = 4 }, c)
@@ -901,9 +922,9 @@ function M.build(C: any, X: any)
 			if k then ts *= 0.72 end
 			local amt = label(c, amount, ts, K.WHITE, M.BLACK)
 			edge(amt)
-			amt.ZIndex = 3; amt.Position = UDim2.fromOffset(px(26), px(24)); amt.Size = UDim2.new(0.7, 0, 0, ts)
+			amt.ZIndex = 3; amt.Position = UDim2.fromOffset(px(26), px(24)); amt.Size = UDim2.new(0.7, 0, 0, ts * 1.15)
 			local sl = label(c, small, px(20), K.LAV, M.BLACK)
-			sl.ZIndex = 3; sl.Position = UDim2.fromOffset(px(26), px(24) + ts + px(6)); sl.Size = UDim2.fromOffset(px(300), px(22))
+			sl.ZIndex = 3; sl.Position = UDim2.fromOffset(px(26), px(24) + ts * 1.15 + px(4)); sl.Size = UDim2.fromOffset(px(300), px(24))
 			if bonus and bonus ~= "" then
 				local b = new("Frame", { Name = "Bonus", BorderSizePixel = 0, BackgroundColor3 = K.WHITE, BackgroundTransparency = 0.88,
 					Position = UDim2.fromOffset(px(26), if big then px(146) else px(120)), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, ZIndex = 3 }, c)
@@ -947,7 +968,7 @@ function M.build(C: any, X: any)
 		new("UIGradient", { Rotation = 20, Color = ColorSequence.new(hex("1E1733"), hex("5A2DB8")) }, vart)
 		local dh = if k then px(220) else px(300)
 		local view = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -px(10), 0, -px(6)), Size = UDim2.fromOffset(dh, dh), ZIndex = 2 }, v)
-		lazy(view, function() V.show(view, V.hat("royalduck"), SPIN, 1.0) end)
+		lazy(view, function() V.show(view, V.hat("royalduck"), SPIN, 0.7) end)
 		grow(v, view)
 		texts(v, "VIP", "FOR GOOD", string.lower(string.sub(Shop.vip.blurb or "", 1, 1)) .. string.sub(string.gsub(Shop.vip.blurb or "", "%.$", ""), 2), true, bh2)
 		local mine = me:GetAttribute("VIP") == true
@@ -970,10 +991,10 @@ function M.build(C: any, X: any)
 	-- the open tab's glow (the mock's 0 0 22px rgba(150,112,255,.55)): two soft rims round it
 	local glow1 = new("Frame", { Name = "Glow1", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
 	corner(glow1, px(14))
-	stroke(glow1, rgb(150, 112, 255), 0.55, px(6))
+	stroke(glow1, rgb(150, 112, 255), 0.72, px(4))
 	local glow2 = new("Frame", { Name = "Glow2", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
 	corner(glow2, px(18))
-	stroke(glow2, rgb(150, 112, 255), 0.82, px(14))
+	stroke(glow2, rgb(150, 112, 255), 0.9, px(12))
 	local tabs: { [string]: any } = {}
 	local artDone = false
 	for i, d in TABS3 do
@@ -998,7 +1019,7 @@ function M.build(C: any, X: any)
 			tb.st.Transparency = if on then 0.75 else 0.95
 			local gl = tb.b:FindFirstChild("KitGloss")
 			if gl then gl:Destroy() end
-			if on and KS and type(KS.gloss) == "function" then pcall(KS.gloss, tb.b) end
+			-- (the open tab: flat lavender, as mocked; no gloss band on it)
 			if on then
 				glow1.Visible = true; glow2.Visible = true
 				glow1.Position = tb.b.Position; glow1.Size = tb.b.Size
@@ -1012,13 +1033,13 @@ function M.build(C: any, X: any)
 		if artDone then return end
 		artDone = true
 		local function view(id: string, m: Model?)
-			if m then V.show(tabs[id].art, m, "none", 0.95) end
+			if m then V.show(tabs[id].art, m, "none", 0.78) end
 		end
 		local function icon(id: string, cell: string, size: number, lift: number)
 			Look.cell(tabs[id].art, cell, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -px(lift)), Size = UDim2.fromOffset(px(size), px(size)),
 				ZIndex = 7, ScaleType = Enum.ScaleType.Fit })
 		end
-		pcall(icon, "home", "shop", 44, 17)
+		pcall(icon, "home", "shop", 56, 14)
 		pcall(function() view("sets", V.gun("ar", nil, nil, nil, "ar_seraph_tripo")) end)
 		pcall(function() view("daily", V.hat("tricorne")) end)
 		pcall(function() view("containers", V.container("crate")) end)
@@ -1027,8 +1048,8 @@ function M.build(C: any, X: any)
 			local pg = kit and kit:FindFirstChild("hiT_propgun")
 			if pg and pg:IsA("Model") then view("hunt", pg:Clone()) end
 		end)
-		pcall(icon, "packs", "coin", 50, 11)
-		pcall(icon, "inventory", "grid", 36, 20)
+		pcall(icon, "packs", "coin", 62, 6)
+		pcall(icon, "inventory", "grid", 46, 16)
 	end
 	-- the wallet: the kit's dark pills (coins with a "+" to COINS, tickets), the mock's sizes
 	local wallet = new("Frame", { Name = "V3Wallet", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, px(46)),
@@ -1094,7 +1115,10 @@ function M.build(C: any, X: any)
 	end
 	-- ShopBundles' CRATES headings ("CRATES AND BAGS", "SPRAY SETS"): the mock's heading. returns the y under it
 	function X.v3head(parent: Instance, text: string, y: number, _w: number): number
-		return heading(parent, string.upper(text), "", y)
+		local u = string.upper(text)
+		if u == "CRATES AND BAGS" then return heading(parent, "CRATES", "one random thing each", y, "shop") end
+		if u == "SPRAY SETS" then return heading(parent, "SPRAY SETS", "a wrap from each set", y) end
+		return heading(parent, u, "", y)
 	end
 	function X.v3fill(t: string): boolean
 		paintTabs(t)
@@ -1126,12 +1150,12 @@ function M.build(C: any, X: any)
 		local tw = (cw - closeW - walletW - gap * (n + (if k then 1 else 0))) / n
 		row.Position = UDim2.fromOffset(cx, rowY); row.Size = UDim2.fromOffset(cw, pillH)
 		-- (every tab's word one size, the mock's 24 px where it fits; a phone says HUNT for HOUSE HUNT)
-		local ws = math.floor(math.min(if k then 15 else px(24), (tw - 8) / ((if k then 7 else 10) * 0.6)))
+		local ws = math.floor(math.min(if k then 16 else px(24) * 1.15, (tw - 8) / ((if k then 7 else 10) * 0.52))) -- (Fredoka draws small too)
 		for _, d in TABS3 do
 			local tb = tabs[d.id]
 			tb.b.Position = UDim2.fromOffset((tb.order - 1) * (tw + gap), 0); tb.b.Size = UDim2.fromOffset(tw, pillH)
-			local ah = if k then 34 else px(74)
-			tb.art.Size = UDim2.fromOffset(math.min(tw * 0.82, if k then 60 else px(150)), ah); tb.art.Position = UDim2.new(0.5, 0, 1, -(if k then 16 else px(22)))
+			local ah = if k then 34 else px(84)
+			tb.art.Size = UDim2.fromOffset(math.min(tw * 0.9, if k then 60 else px(160)), ah); tb.art.Position = UDim2.new(0.5, 0, 1, -(if k then 16 else px(22)))
 			tb.word.Position = UDim2.new(0, 0, 1, -(if k then 3 else px(6))); tb.word.Size = UDim2.new(1, 0, 0, ws * 1.3)
 			tb.word.TextSize = ws
 			tb.word.Text = if k and d.id == "hunt" then "HUNT" else d.word
@@ -1142,7 +1166,7 @@ function M.build(C: any, X: any)
 		cf.Text = ""
 		if not cf:FindFirstChild("V3Close") then
 			local x = Look.cell(cf, "close", { Name = "V3Close", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(px(20), px(20)), ZIndex = cf.ZIndex + 2 })
+				Size = UDim2.fromOffset(px(16), px(16)), ZIndex = cf.ZIndex + 2 })
 			x.Name = "V3Close"
 		end
 		local cp = cf:FindFirstChildOfClass("UIPadding"); if cp then cp.PaddingLeft = UDim.new(0, 0) end
@@ -1156,7 +1180,7 @@ function M.build(C: any, X: any)
 		if UI.catcher and S.open then T.tween(UI.catcher, 0.3, { BackgroundTransparency = if see() > 0 then 0.36 else 0.2 }) end
 		-- the pages: from the mock's 214 px (less the room kept above the first row)
 		local by = if k then rowY + pillH + 10 - TOP * 0.5 else px(214) - TOP
-		local bottom = if k then 8 else px(30)
+		local bottom = if k then 8 else 0 -- (the mock's pages run to the screen's foot)
 		local bx, bwid = if k then side else cx, if k then W - 2 * side else cw
 		UI.body.Position = UDim2.fromOffset(bx, by)
 		UI.body.Size = UDim2.fromOffset(bwid, H - by - bottom)
