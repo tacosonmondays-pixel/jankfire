@@ -325,6 +325,13 @@ for _r in (sb(b) for b in D['boxes'] if b['mat'] == 'roofg'):
     if len(_p) == 4 and _bs: WELLS.append((_r, _p, _bs[0]))
 WELL_BOXES = {s for (r, p, b) in WELLS for s in [r, b] + p}
 FEET = []
+DESERT = []
+def desert():
+    """(critic D r4-r7, main: "a straight floor seam outside the wall") the desert's boxes fused into ONE slab: drawn as
+    separate boxes their tops lay edge to edge in one plane and the flicker fix stepped one, a dark line across the sand.
+    Each box overlaps its neighbours a little so the union closes"""
+    if DESERT:
+        fz('bz_desert', SAND, [fb(b[0] - 0.05, b[1], b[2] - 0.05, b[3] + 0.05, b[4], b[5] + 0.05) for b in DESERT], bevel=0.0)
 # (critic D r4: "all 11 grey back panels survived the stall rebuild: blank flat slabs hanging off the ground") a stall's
 # back wall: a cloth curtain hung from the stall's rear eave down to the ground, in folds
 BACKS = [s for s in (sb(b) + (b['mat'],) for b in D['boxes']) if sorted((round(s[3] - s[0], 2), round(s[5] - s[2], 2))) == [0.15, 9.6] and abs(s[4] - s[1] - 6.0) < 0.05]
@@ -497,8 +504,8 @@ def dress():
             fz('bz_columns', WOOD, [fcyY(cx_, y0, cz_, rp, sy - 0.02, segs=10), flathe([(0.0, 0.0), (rp + 0.12, 0.0), (rp + 0.12, 0.18), (rp * 0.6, 0.42), (rp * 0.45, 0.6), (0.0, 0.66)], cx_, y1 - 0.05, cz_, segs=10)], bevel=0.04, segs=1)
             POSTS.append((cx_, y1, cz_, rp))
             continue
-        if mat == 'sand':                                   # the desert outside the walls
-            B('bz_desert', SAND, x0, y0, z0, x1, y1, z1, bev=0.0); continue
+        if mat == 'sand':                                   # the desert outside the walls (desert(): one piece)
+            DESERT.append(s6); continue
         if b.get('rug'):
             B('bz_goods', RUG, x0, y0, z0, x1, y1, z1, bev=0.05, segs=1); continue
         # the walls of houses, the hall, the caravanserai, the city wall
@@ -1260,7 +1267,7 @@ import bpy
 bpy.ops.wm.read_factory_settings(use_empty=True)
 G = merged_ground()
 print('GROUND: %d web boxes -> %d merged' % (sum(1 for b in D['boxes'] if b.get('ter')), len(G)))
-dress(); stalls(); back_curtains(); bridges(); wells(); crate_shelves(); carts(); fountains_and_pots(); palm_crowns(); palm_trunks(); domes(); lamp_tower(); heightfield(); cords(); deco(dunes()); far_mesas(); jars_and_camels_and_ropes(); lights_()
+dress(); desert(); stalls(); back_curtains(); bridges(); wells(); crate_shelves(); carts(); fountains_and_pots(); palm_crowns(); palm_trunks(); domes(); lamp_tower(); heightfield(); cords(); deco(dunes()); far_mesas(); jars_and_camels_and_ropes(); lights_()
 for (_m, _k), _items in K.PIECES.items():       # (critic D r6: the far pieces' faces all wound outward)
     if _m.startswith('bz_far'):
         for _bm, _M in _items: bmesh.ops.recalc_face_normals(_bm, faces=_bm.faces)
