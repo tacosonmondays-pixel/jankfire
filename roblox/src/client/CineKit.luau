@@ -161,8 +161,8 @@ local CONTENT: { [string]: { string } } = {
 	ImageLabel = { "Image" }, ImageButton = { "Image" },
 	Shirt = { "ShirtTemplate" }, Pants = { "PantsTemplate" }, ShirtGraphic = { "Graphic" },
 }
-local function gather(roots: { Instance }): { Instance }
-	local seen: { [string]: boolean } = {}
+local function gather(roots: { Instance }, seenIn: { [string]: boolean }?): { Instance }
+	local seen: { [string]: boolean } = seenIn or {} -- (shared across a prewarm's batches: an id is fetched once)
 	local list: { Instance } = {}
 	local function one(d: Instance)
 		local props = CONTENT[d.ClassName]
@@ -328,39 +328,11 @@ function K.prewarmStart(spec: any): any
 	end
 	task.spawn(function()
 		local deadline = t0 + budget
-		-- 1. what the server makes for the film (a helicopter, a cast body) must be on this client first: waited for, and
-		-- until it stops growing (a model arrives or is built over a few frames)
-		local found: { Instance } = {}
-		if spec.need and #spec.need > 0 then
-			local left = table.clone(spec.need)
-			while #left > 0 and os.clock() < deadline do
-				for i = #left, 1, -1 do
-					local x = resolve(left[i])
-					if x then table.insert(found, x); table.remove(left, i) end
-				end
-				if #left > 0 then RunService.Heartbeat:Wait() end
-			end
-			local last, still = -1, 0
-			while still < 3 and os.clock() < deadline do
-				local c = 0
-				for _, x in found do c += #x:GetDescendants() end
-				if c == last then still += 1 else still = 0; last = c end
-				RunService.Heartbeat:Wait()
-			end
-			for _, x in left do table.insert(warm.missing, tostring(x)) end
-			for _, x in found do
-				local ok, cf = pcall(function() return if x:IsA("Model") then x:GetPivot() elseif x:IsA("BasePart") then x.CFrame else nil end)
-				if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position) end
-				if workspace.StreamingEnabled and x:IsA("Model") and (x :: any).ModelStreamingMode ~= Enum.ModelStreamingMode.Persistent and RunService:IsStudio() then
-					warn(("[CineKit] %s: set ModelStreamingMode = Persistent on the server (a film model can stream out mid-film)"):format(x:GetFullName()))
-				end
-			end
-		end
-		warm.needed = found
-		-- 2. streaming (only if StreamingEnabled is ever turned on; off in this place, 29 Nov): every spot, first shot first
 		local streams = 0
-		if spec.stream ~= false and workspace.StreamingEnabled then
-			for _, p in pts do
+		local function stream(list: { Vector3 })
+			-- (only if StreamingEnabled is ever turned on; off in this place, 29 Nov): every spot, first shot first
+			if spec.stream == false or not workspace.StreamingEnabled then return end
+			for _, p in list do
 				streams += 1
 				task.spawn(function()
 					pcall(function() me:RequestStreamAroundAsync(p, math.max(0.5, deadline - os.clock())) end)
@@ -368,18 +340,32 @@ function K.prewarmStart(spec: any): any
 				end)
 			end
 		end
-		-- 3. ZoneCull keeps every map piece the views see
-		if CullKeep and not released then
+		local function keepNow(): { Instance }
+			-- ZoneCull keeps every map piece the spots see
+			if not CullKeep or released then return {} end
 			if spec.keep ~= false then
 				(CullKeep :: any).keep(key, { names = spec.names, points = pts, seconds = spec.keepFor or 120 })
 				RunService.PreRender:Wait(); RunService.PreRender:Wait() -- (ZoneCull steps in PreRender: the pieces are back)
 			end
-			warm.pieces = (CullKeep :: any).pieces(pts, spec.names)
+			return (CullKeep :: any).pieces(pts, spec.names)
 		end
-		-- 4. the assets: everything those pieces, the sets and the needed instances use
+		local seenIds: { [string]: boolean } = {}
+		local pending = 0
+		local function preload(roots: { Instance })
+			local list = gather(roots, seenIds)
+			warm.assets += #list
+			pending += 1
+			task.spawn(function()
+				pcall(function() ContentProvider:PreloadAsync(list) end)
+				pending -= 1
+			end)
+		end
+		-- 1. what's known now - the views' spots, the sets, the clips, the sounds, the pictures - fetched at once, never
+		-- behind a need (4 Dec, zombies' extraction: its 573 assets waited on the helicopter that only comes 55 s later)
+		stream(pts)
+		warm.pieces = keepNow()
 		local roots: { Instance } = table.clone(warm.pieces)
 		for _, x in spec.sets or {} do table.insert(roots, x) end
-		for _, x in found do table.insert(roots, x) end
 		for _, id in spec.anims or {} do local a = Instance.new("Animation"); a.AnimationId = id; table.insert(roots, a) end
 		for _, id in spec.sounds or {} do local a = Instance.new("Sound"); a.SoundId = id; table.insert(roots, a) end
 		local imgs: { string } = {}
@@ -402,17 +388,49 @@ function K.prewarmStart(spec: any): any
 				end
 			end
 		end
-		local list = gather(roots)
-		warm.assets = #list
-		local loaded = false
-		task.spawn(function()
-			pcall(function() ContentProvider:PreloadAsync(list) end)
-			loaded = true
-		end)
-		while not (loaded and warm.streamed >= streams) and os.clock() < deadline do RunService.Heartbeat:Wait() end
-		-- 5. the pictures, drawn once
+		preload(roots)
+		-- 2. what the server makes for the film (a helicopter, a cast body), waited for alongside until it's on this client
+		-- and has stopped growing (a model arrives or is built over a few frames); then its spots are kept and what it uses
+		-- that isn't in yet is fetched (little, when its kit was in sets)
+		local found: { Instance } = {}
+		if spec.need and #spec.need > 0 then
+			local left = table.clone(spec.need)
+			while #left > 0 and os.clock() < deadline do
+				for i = #left, 1, -1 do
+					local x = resolve(left[i])
+					if x then table.insert(found, x); table.remove(left, i) end
+				end
+				if #left > 0 then RunService.Heartbeat:Wait() end
+			end
+			local last, still = -1, 0
+			while still < 3 and os.clock() < deadline do
+				local c = 0
+				for _, x in found do c += #x:GetDescendants() end
+				if c == last then still += 1 else still = 0; last = c end
+				RunService.Heartbeat:Wait()
+			end
+			for _, x in left do table.insert(warm.missing, tostring(x)) end
+			local more: { Vector3 } = {}
+			for _, x in found do
+				local ok, cf = pcall(function() return if x:IsA("Model") then x:GetPivot() elseif x:IsA("BasePart") then x.CFrame else nil end)
+				if ok and typeof(cf) == "CFrame" then table.insert(pts, cf.Position); table.insert(more, cf.Position) end
+				if workspace.StreamingEnabled and x:IsA("Model") and (x :: any).ModelStreamingMode ~= Enum.ModelStreamingMode.Persistent and RunService:IsStudio() then
+					warn(("[CineKit] %s: set ModelStreamingMode = Persistent on the server (a film model can stream out mid-film)"):format(x:GetFullName()))
+				end
+			end
+			warm.needed = found
+			stream(more)
+			local roots2: { Instance } = table.clone(found)
+			if #more > 0 then
+				warm.pieces = keepNow()
+				for _, p in warm.pieces do table.insert(roots2, p) end
+			end
+			preload(roots2)
+		end
+		-- 3. until it's all in (or the budget), then the pictures, drawn once
+		while not (pending == 0 and warm.streamed >= streams) and os.clock() < deadline do RunService.Heartbeat:Wait() end
 		pcall(drawImages, imgs)
-		warm.allIn = loaded and warm.streamed >= streams and #warm.missing == 0
+		warm.allIn = pending == 0 and warm.streamed >= streams and #warm.missing == 0
 		warm.done = true
 	end)
 	-- yields until the work is done or timeout (default 2.5 s). With hold, a black cover is up from now until reveal (or
