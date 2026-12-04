@@ -71,6 +71,14 @@ def burst(w, h, seed, fill=BLACK, rim=WHITE):
         sweep = 1.0 + 0.45 * max(0.0, -math.cos(a))  # longer points out to the left
         k = ((1.0 + rnd.uniform(-0.6, 0.6) * 0.5) * sweep) if i % 2 == 0 else (0.58 + rnd.uniform(-0.6, 0.6) * 0.2)
         pts.append((cx + math.cos(a) * w * S * 0.42 * k, cy + math.sin(a) * h * S * 0.47 * k))
+    # (fit inside its own canvas: the swept points ran off the left edge)
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    m = 0.03
+    sx = (w * S * (1 - 2 * m)) / (max(xs) - min(xs)); sy = (h * S * (1 - 2 * m)) / (max(ys) - min(ys))
+    k2 = min(1.0, sx, sy)
+    mx, my = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    pts = [((x - mx) * k2 + w * S / 2, (y - my) * k2 + h * S / 2) for x, y in pts]
+    cx, cy = w * S / 2, h * S / 2
     d.polygon(pts, fill=rim + (255,))
     d.polygon([(cx + (x - cx) * 0.86, cy + (y - cy) * 0.82) for x, y in pts], fill=fill + (255,))
     return im.resize((w, h), Image.LANCZOS)
@@ -222,7 +230,39 @@ def sprites(folder, style):
     print("sprites", style)
 
 
+def game_b(folder):
+    # (4 Dec 2026, the owner's pick: "B comic!! Easily") the game's digit images: B's heavy round digit, upright (the
+    # game tips each one), a thick black edge and a hard shadow down-right baked in, every image the same height so the
+    # digits share a baseline. white for a body hit, red for a crit; one digit per image (main's upload exception). and
+    # the crit's lopsided burst. prints each digit's width / height, for HitPop's table
+    os.makedirs(folder, exist_ok=True)
+    size, H = 112, 152
+    st = 11
+    off = 10
+    asp = {}
+    for colname, col in (("white", WHITE), ("red", RED)):
+        for ch in "0123456789":
+            main = glyph(ch, "lucky", size, col + (255,), stroke=st)
+            shadow = glyph(ch, "lucky", size, BLACK + (255,), stroke=st)
+            f = font("lucky", size)
+            asc = f.getbbox("0", stroke_width=st)
+            w = main.width + off + 6
+            im = Image.new("RGBA", (w, H), (0, 0, 0, 0))
+            # one baseline for all: every digit's box top where "0"'s is
+            bb = f.getbbox(ch, stroke_width=st)
+            y = 6 + (bb[1] - asc[1])
+            im.alpha_composite(shadow, (3 + off, y + off))
+            im.alpha_composite(main, (3, y))
+            im.save(os.path.join(folder, f"dmg_{colname}_{ch}.png"))
+            asp[ch] = round(w / H, 3)
+    b = burst(420, 300, 7)
+    b.save(os.path.join(folder, "dmg_burst.png"))
+    print("aspect", asp)
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "game":
+        game_b(sys.argv[2]); sys.exit(0)
     if sys.argv[1] == "sheet":
         sheet(sys.argv[2], sys.argv[3])
     else:

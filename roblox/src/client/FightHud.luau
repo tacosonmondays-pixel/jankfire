@@ -478,7 +478,7 @@ end
 
 -- ---------------------------------------------------------------- kill feed (top right, 6 lines, 7 s)
 local feed = Instance.new("Frame")
-feed.Name = "Feed"; feed.BackgroundTransparency = 1; feed.AnchorPoint = Vector2.new(1, 0); feed.Position = UDim2.new(1, -40, 0, 26)
+feed.Name = "Feed"; feed.BackgroundTransparency = 1; feed.AnchorPoint = Vector2.new(1, 0); feed.Position = UDim2.new(1, -40, 0, 66) -- (4 Dec 2026: under the coins and tickets bar, HubTopBar, which it ran over in the hub and training)
 feed.Size = UDim2.fromOffset(520, 6 * 31); feed.Parent = hud
 local fl = Instance.new("UIListLayout"); fl.HorizontalAlignment = Enum.HorizontalAlignment.Right; fl.Padding = UDim.new(0, 4)
 fl.SortOrder = Enum.SortOrder.LayoutOrder; fl.Parent = feed
