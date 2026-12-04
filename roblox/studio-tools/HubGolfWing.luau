@@ -306,6 +306,17 @@ function GW.build(K, parent, site, live)
 		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "fff1d8", MAT.Neon, { ghost = true, noshadow = true })
 		K.light(lens, 50, 2.4, "ffe6c4", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
 		drum.CastShadow = false
+		-- the hole's number on a block on the rod above the lamp, all four sides (where each hole is, from anywhere)
+		local cube = K.box(F, "Scenery", "HoleNumber", cx - 1.4, cx + 1.4, ly + 3.2, ly + 6, cz - 1.4, cz + 1.4, "39404b", nil, { ghost = true })
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+			local g = Instance.new("SurfaceGui")
+			g.Face = face; g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = 40; g.LightInfluence = 0.2
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1; t.Size = UDim2.fromScale(0.8, 0.8); t.Position = UDim2.fromScale(0.1, 0.1)
+			t.Text = tostring(h.n); t.TextScaled = true; t.Font = Enum.Font.GothamBlack; t.TextColor3 = Color3.fromHex("f2eee6")
+			t.Parent = g
+			g.Parent = cube
+		end
 	end
 
 	-- ---------------------------------------------------------------- the game's marker, the look zone
