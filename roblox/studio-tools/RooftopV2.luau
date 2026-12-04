@@ -24,7 +24,10 @@ R.ASSET = 137402177931252 -- the uploaded rooftop2.glb (Model asset "jf_rooftop2
 local hex = Color3.fromHex
 local V3, CF = Vector3.new, CFrame.new
 local SP = Enum.Material.SmoothPlastic
-local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Glass, matte = Enum.Material.Plastic }
+local MAT = { plastic = SP, neon = Enum.Material.Neon, glass = Enum.Material.Glass, matte = Enum.Material.Plastic, leaf = SP }
+-- (4 Dec 2026, the batch 4 prop audit; the owner's foliage rule of 27 Nov) kind "leaf": see-through cards showing a cell of
+-- the leaf atlas (tools/roblox/leaf_atlas.py), the atlas Image laid on as a SurfaceAppearance (WebArena.leafify's way)
+R.LEAF_IMAGE = 112495419517618
 
 local function lib(): Instance return ServerStorage:WaitForChild("JankfireMeshes") end
 local function layout()
@@ -49,6 +52,14 @@ function R.import(id: number?): string
 		d.CastShadow = kind ~= "neon"
 		d.DoubleSided = false
 		d:SetAttribute("Kind", kind)
+		if kind == "leaf" then
+			d.Color = Color3.new(1, 1, 1); d.DoubleSided = true; d.CastShadow = false
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = "rbxassetid://" .. tostring(R.LEAF_IMAGE)
+			sa.AlphaMode = Enum.AlphaMode.Transparency
+			pcall(function() (sa :: any).Color = hex(h) end)
+			sa.Parent = d
+		end
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end

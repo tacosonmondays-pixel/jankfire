@@ -250,7 +250,7 @@ CORE = '506b3c'
 LEAF_TINTS = ('f4f7ef', 'e8efe0', 'ffffff', 'dfe8d6')
 
 
-def leaf_cards(m, pts, seed=0, size=(2.0, 3.4), lift=(0.1, 0.5), tilt=55.0, tint=None):
+def leaf_cards(m, pts, seed=0, size=(2.0, 3.4), lift=(0.1, 0.5), tilt=55.0, tint=None, kind='leaf'):
     """one card per (point, outward normal) on a core's skin: a quad facing out (tilted up to `tilt` degrees, spun at
     random), standing `lift` off the skin, showing one atlas cell"""
     rr = random.Random(seed)
@@ -273,7 +273,7 @@ def leaf_cards(m, pts, seed=0, size=(2.0, 3.4), lift=(0.1, 0.5), tilt=55.0, tint
         u0, v0 = (cell % 2) * 0.5, (cell // 2) * 0.5
         for lp, (u, v) in zip(face.loops, ((u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5))):
             lp[uv].uv = (u, v)
-    K.put(m, 'leaf', tint or LEAF_TINTS[seed % len(LEAF_TINTS)], bm)
+    K.put(m, kind, tint or LEAF_TINTS[seed % len(LEAF_TINTS)], bm)
 
 
 def ellipsoid_points(c, rx, ry, rz, n, rr, top_bias=0.6, floor=-0.35):
@@ -312,6 +312,54 @@ def leaf_crown(m, cx, cy, cz, r, seed=0, n=None, ry=0.85, core=CORE):
         pts.append((Vector((cx + math.cos(a) * d_, cy - r * ry * rr.uniform(0.35, 0.6), cz + math.sin(a) * d_)), Vector((math.cos(a) * 0.6, -1.0, math.sin(a) * 0.6)).normalized()))
     sz = (max(1.3, min(2.6, r * 0.38)), max(1.9, min(4.0, r * 0.64)))
     leaf_cards(m, pts, seed=seed, size=sz, lift=(0.05, 0.35 + r * 0.04))
+
+
+def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core='243522', tint='f2f6ec', density=1.0, core_segs=10, kind='needle', core_k=0.2, card=1.45):
+    """(4 Dec 2026, the Forest critic r1 4: "three or four solid faceted cones stacked into tiers, each with a hard rim")
+    a conifer under the owner's foliage rule: a tapering trunk; per tier a dark cone core set inside a skin of leaf cards
+    that stand out from its slope and hang over its rim, the tiers overlapping so no hard rim shows. (the Forest critic r2:
+    "the solid dark cone tiers still dominate... the cards are broad lobed leaves, wrong for a pine": needle-tuft cards,
+    kind 'needle', and the cores slimmer, core_k of the tier's radius, so the cards make the outline; r3: "the cone tiers
+    show as solid green faces, the tufts as dark blotches on them": the core a deep shade under cards tinted lighter)"""
+    rr = random.Random(seed)
+    if trunk: K.lathe(mt or m, trunk, [(0.0, -1.2), (0.85, -1.2), (0.5, ht * 0.75), (0.0, ht * 0.75)], x, y, z, segs=7)
+    yb, span = y + ht * 0.22, ht * 0.78
+    cores, pts = [], []
+    for k in range(tiers):
+        f = k / max(1, tiers - 1)
+        y0 = yb + span * 0.6 * f
+        th = span * (0.5 - 0.12 * f) if tiers > 1 else span * 0.9
+        r = r0 * (1.0 - 0.55 * f)
+        cores.append(flathe([(0.0, -0.2), (r * 1.6 * core_k, th * 0.12), (r * core_k, th * 0.5), (0.0, th * 0.9)], x, y0, z, segs=core_segs))
+        n = int(density * (6 + 1.3 * r * th))
+        for i in range(n):
+            t = rr.random() ** 0.8
+            a = rr.uniform(0, 2 * math.pi)
+            rad = r * 0.8 * (1 - t) + 0.15
+            pts.append((Vector((x + math.cos(a) * rad, y0 + th * 0.12 + t * th * 0.8, z + math.sin(a) * rad)), Vector((math.cos(a), 0.55, math.sin(a))).normalized()))
+        for i in range(max(4, int(n * 0.3))):
+            a = rr.uniform(0, 2 * math.pi)
+            pts.append((Vector((x + math.cos(a) * r * 0.82, y0 + th * 0.06, z + math.sin(a) * r * 0.82)), Vector((math.cos(a) * 0.7, -0.8, math.sin(a) * 0.7)).normalized()))
+    fall(m, core, cores)
+    leaf_cards(m, pts, seed=seed, size=(max(1.4, r0 * 0.3) * card, max(2.2, r0 * 0.5) * card), lift=(0.05, 0.3), tilt=30.0, tint=tint, kind=kind)   # (r3: bigger cards, a thinner core: the cards make the tree)
+
+
+def leaf_bush_light(m, x, y, z, r, seed=0, n=26, core='3f5a35', ry=0.65, segs=8, tint=None):
+    """a light bush for big counts (a forest's edge, undergrowth): ONE dark core puff and a few leaf cards over it (a full
+    leaf_crown is five lathed lobes: about 1,200 triangles a bush)"""
+    rr = random.Random(seed)
+    fall(m, core, [FK.lathe_solid(puff(r * 0.82), segs=segs, M=Tr(x, y, z) @ UP @ Matrix.Diagonal((1.0, 1.0, ry, 1.0)))])
+    pts = ellipsoid_points((x, y, z), r * 0.95, r * 0.95 * ry, r * 0.95, n, rr, top_bias=0.3, floor=-0.5)
+    leaf_cards(m, pts, seed=seed, size=(max(1.2, r * 0.42), max(1.8, r * 0.7)), lift=(0.05, 0.3), tilt=45.0, tint=tint)
+
+
+def leaf_fern(m, x, y, z, s, seed=0, tint='d2e0c4', n=9):
+    """a fern: a fan of leaf cards standing out and up from its root, no core (the Forest critic r1: "a flat X-star of planks")"""
+    rr = random.Random(seed)
+    a0 = rr.uniform(0, 2 * math.pi)
+    pts = [(Vector((x + math.cos(a0 + 2 * math.pi * k / n) * s * 0.42, y + s * 0.14, z + math.sin(a0 + 2 * math.pi * k / n) * s * 0.42)),
+            Vector((math.cos(a0 + 2 * math.pi * k / n) * 0.8, 1.0, math.sin(a0 + 2 * math.pi * k / n) * 0.8)).normalized()) for k in range(n)]
+    leaf_cards(m, pts, seed=seed, size=(s * 0.6, s * 1.15), lift=(0.0, 0.08), tilt=15.0, tint=tint)
 
 
 def leaf_tree(m, mt, cx, cz, r, h, big, trunk, seed=0, y0=0.0):

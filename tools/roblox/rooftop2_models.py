@@ -66,6 +66,41 @@ def bevel(bm, amount, segs=2, sharp=0.9):
 def put(model, kind, col, bm, M=I4):
     PIECES.setdefault((model, kind + '_' + col), []).append((bm, M))
 
+# (4 Dec 2026, the batch 4 prop audit: "can they be one piece?") the fusekit one-piece builders (tools/roblox/onepiece.py),
+# their pieces put into THIS kit's PIECES; leaf cards (kind 'leaf') for planting, the owner's foliage rule of 27 Nov
+import onepiece as OP
+import fusekit as FK
+OP.K.put = lambda model, kind, col, bm, M=I4: put(model, kind, col, bm, M)
+from onepiece import fz, fcarve, fall, fb, flathe
+
+def chamf_pts(x0, z0, x1, z1, ch):
+    ch = min(ch, (x1 - x0) * 0.3, (z1 - z0) * 0.3)
+    return [(x0 + ch, z0), (x1 - ch, z0), (x1, z0 + ch), (x1, z1 - ch), (x1 - ch, z1), (x0 + ch, z1), (x0, z1 - ch), (x0, z0 + ch)]
+
+def xslab_solid(pts, x0, x1):
+    """slab_x's shape as a fusekit solid: an outline [(z, y), ...] made x0..x1 deep"""
+    pts = dedupe(pts)
+    x0, x1 = min(x0, x1), max(x0, x1)
+    bm = bmesh.new()
+    a = [bm.verts.new((x0, y, z)) for (z, y) in pts]
+    b = [bm.verts.new((x1, y, z)) for (z, y) in pts]
+    fa = bm.faces.new(a); fb_ = bm.faces.new(list(reversed(b)))
+    for i in range(len(pts)):
+        j = (i + 1) % len(pts)
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[fa, fb_], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    return FK.bm_solid(bm)
+
+def block(model, col, x0, y0, z0, x1, y1, z1, ch=0.5, foot=0.25, cap=0.25, foot_h=0.7, cap_h=0.7, M=None, bevel=0.14):
+    """a chamfered stone block whose foot and coping are carved from the same stone: ONE piece, no slab stacked on a
+    box (the critics: "three stacked parts with hard joins"). Look only: hit boxes are the caller's"""
+    M_ = M if M is not None else I4
+    parts = [FK.prism_solid(chamf_pts(x0, z0, x1, z1, ch), y0 + 0.03, y1 - 0.03, M=M_)]
+    if foot: parts.append(FK.prism_solid(chamf_pts(x0 - foot, z0 - foot, x1 + foot, z1 + foot, ch + foot * 0.4), y0, y0 + foot_h, M=M_))
+    if cap: parts.append(FK.prism_solid(chamf_pts(x0 - cap, z0 - cap, x1 + cap, z1 + cap, ch + cap * 0.4), y1 - cap_h, y1, M=M_))
+    fz(model, col, parts, bevel=bevel, segs=2)
+
 def sol(c, s, rot=(0, 0, 0)):
     COL.append(('b', tuple(c), tuple(s), tuple(rot)))
 
@@ -290,9 +325,11 @@ def parapet(model, x0, z0, x1, z1, y0=0.0, top=None, solid=True):
     if solid: solB(lx, y0, lz, hx, top, hz)
 
 def pier(model, x0, z0, x1, z1, y0, y1, col=STONE, cap=True, solid=True, base=True):
-    chamfer_box(model, col, x0, y0, z0, x1, y1, z1, ch=0.55, solid=solid)
-    if base: B(model, TRIM, x0 - 0.3, y0, z0 - 0.3, x1 + 0.3, y0 + 0.6, z1 + 0.3, bev=0.2, solid=False)
-    if cap: B(model, TRIM, x0 - 0.3, y1 - 0.7, z0 - 0.3, x1 + 0.3, y1, z1 + 0.3, bev=0.2, solid=False)
+    # (4 Dec 2026, critic C r1 7/10: "a dark base slab, a cream shaft and a dark cap slab: three stacked parts"; "the cap
+    # a wide slab overhanging a narrow shaft, like a table top") one carved pier: its base and capital in its own stone,
+    # the capital a stepped moulding that overhangs a little
+    block(model, col, x0, y0, z0, x1, y1, z1, ch=0.55, foot=0.22 if base else 0, cap=0.2 if cap else 0, foot_h=0.6, cap_h=0.8)
+    if solid: solB(x0, y0, z0, x1, y1, z1)
 
 def door_outline(w0, w1, y0, y1, d0, d1, dtop, r=2.2):
     """the outline of a wall (w0..w1 wide, y0..y1 high) with a door d0..d1 wide, dtop high, round top corners"""
@@ -328,10 +365,17 @@ def lamp(model, x, y, z, face, warm=False, light=True, brightness=1.2, rng=16.0)
     """a chunky wall lamp: a slate housing with a white panel, a real light in front (face: unit (dx, dz))"""
     dx, dz = face
     w, h, d = 2.2, 1.2, 0.9
-    B(model, SLATE, x - (d if dx < 0 else 0) if abs(dx) > 0.5 else x - w / 2, y - h / 2,
-      z - (d if dz < 0 else 0) if abs(dz) > 0.5 else z - w / 2,
-      x + (d if dx > 0 else 0) if abs(dx) > 0.5 else x + w / 2, y + h / 2,
-      z + (d if dz > 0 else 0) if abs(dz) > 0.5 else z + w / 2, bev=0.22, solid=False)
+    # (4 Dec 2026, critic C r1 7/12: "the dark lamp box sits half on the coping, glued on") a sconce in one piece: a back
+    # plate flat on the wall, a short neck, the housing standing off it, all one slate body; the panel in its face
+    def lb(u0, u1, v0, v1, o0, o1):
+        if abs(dx) > 0.5:
+            a, b = sorted((x + dx * o0, x + dx * o1))
+            return fb(a, y + v0, z + u0, b, y + v1, z + u1)
+        a, b = sorted((z + dz * o0, z + dz * o1))
+        return fb(x + u0, y + v0, a, x + u1, y + v1, b)
+    fz(model, SLATE, [lb(-w / 2 - 0.25, w / 2 + 0.25, -h / 2 - 0.08, h / 2, -0.02, 0.16),
+                      lb(-0.45, 0.45, -0.35, 0.35, 0.1, 0.32),
+                      lb(-w / 2, w / 2, -h / 2, h / 2, 0.28, d)], bevel=0.1, segs=2)
     px, pz = x + dx * (d + 0.05), z + dz * (d + 0.05)
     if abs(dx) > 0.5: B(model, WARM if warm else LAMP, px - 0.12, y - h / 2 + 0.22, z - w / 2 + 0.25, px + 0.12, y + h / 2 - 0.22, z + w / 2 - 0.25, bev=0.05, kind='neon', solid=False)
     else: B(model, WARM if warm else LAMP, x - w / 2 + 0.25, y - h / 2 + 0.22, pz - 0.12, x + w / 2 - 0.25, y + h / 2 - 0.22, pz + 0.12, bev=0.05, kind='neon', solid=False)
@@ -343,24 +387,29 @@ def ceiling_panel(model, x, y, z, w=3.0, d=3.0, warm=False, light=None):
     B(model, WARM if warm else LAMP, x - w / 2, y - 0.45, z - d / 2, x + w / 2, y - 0.25, z + d / 2, bev=0.05, kind='neon', solid=False)
     if light: LIGHTS.append(('spot', (x, y - 0.6, z), (0, -1, 0)) + light)
 
+PLANT_TINT = 'dfe3d6'      # (the leaf atlas's greens, a touch greyed: the quiet palette)
 def planter_round(model, x, y0, z, r=3.2, h=3.5):
-    cyl(model, SLATE, x, y0, z, r + 0.3, 0.9, segs=32, bev=0.2, solid=False)
-    cyl(model, TRIM, x, y0, z, r, h - 0.1, segs=32, bev=0.35)
-    cyl(model, SLATE, x, y0 + h - 0.35, z, r - 0.55, 0.3, segs=28, bev=0.05, solid=False)
-    for (ox, oz, rr) in ((0.0, 0.0, 1.9), (1.2, 0.8, 1.35), (-1.1, 0.9, 1.3), (0.3, -1.3, 1.4), (-0.9, -0.8, 1.2)):
-        blob(model, SAGE if rr > 1.35 else SAGE2, x + ox, y0 + h + rr * 0.35, z + oz, rr, sy=0.62)
+    # (4 Dec 2026, critic C r1 1: "blob shrubs" and "the body on a separate dark plinth: two pieces") ONE turned stone
+    # body: a flared foot, the bowl, a rolled lip, the soil sunk inside; planting as leaf cards (the owner's rule)
+    prof = [(0.0, 0.0), (r + 0.3, 0.0), (r + 0.3, 0.3), (r, 0.85), (r, h - 0.3), (r + 0.16, h - 0.18), (r + 0.16, h), (r - 0.34, h), (r - 0.4, h - 0.32), (0.0, h - 0.32)]
+    fz(model, TRIM, [flathe(prof, x, y0, z, segs=32)], bevel=0.06, segs=2)
+    COL.append(('c', (x, y0, z), r, h - 0.1))
+    cyl(model, '4d4943', x, y0 + h - 0.42, z, r - 0.36, 0.14, segs=28, bev=0.0, solid=False)
+    sd = int(abs(x * 7 + z * 3))
+    for k, (ox, oz, rr) in enumerate(((0.0, 0.0, 2.1), (1.25, 0.8, 1.4), (-1.15, 0.95, 1.35), (0.35, -1.3, 1.45))):
+        OP.leaf_bush_light(model, x + ox, y0 + h + rr * 0.32, z + oz, rr, seed=sd + k, n=int(10 + 6 * rr * rr), core=SAGE2, ry=0.7, segs=10, tint=PLANT_TINT)
 
 def planter_box(model, x0, z0, x1, z1, y0=0.0, h=3.5):
-    B(model, SLATE, x0 - 0.3, y0, z0 - 0.3, x1 + 0.3, y0 + 0.9, z1 + 0.3, bev=0.2, solid=False)
-    B(model, TRIM, x0, y0, z0, x1, y0 + h, z1, bev=0.4)
-    B(model, SLATE, x0 + 0.5, y0 + h - 0.3, z0 + 0.5, x1 - 0.5, y0 + h + 0.05, z1 - 0.5, bev=0.05, solid=False)
-    lx, lz = abs(x1 - x0), abs(z1 - z0)
-    n = max(1, int(max(lx, lz) / 3.2))
-    for i in range(n):
-        f = (i + 0.5) / n
-        bx, bz = (x0 + (x1 - x0) * f, (z0 + z1) / 2) if lx >= lz else ((x0 + x1) / 2, z0 + (z1 - z0) * f)
-        rr = 1.25 + 0.25 * ((i * 7) % 3) / 2
-        blob(model, SAGE if i % 2 == 0 else SAGE2, bx, y0 + h + rr * 0.3, bz, rr, sy=0.6)
+    # (4 Dec 2026, critic C r1 1) ONE carved trough: its foot and its lip cut from the same stone, the soil sunk inside it;
+    # a clipped hedge of leaf cards in it
+    x0, x1 = min(x0, x1), max(x0, x1); z0, z1 = min(z0, z1), max(z0, z1)
+    # (fz with the cut, bevelled 'before': fcarve tore these at floor level, FUSE TORN)
+    fz(model, TRIM, [fb(x0, y0 + 0.03, z0, x1, y0 + h - 0.03, z1), fb(x0 - 0.28, y0, z0 - 0.28, x1 + 0.28, y0 + 0.75, z1 + 0.28),
+                     fb(x0 - 0.16, y0 + h - 0.32, z0 - 0.16, x1 + 0.16, y0 + h, z1 + 0.16)],
+       cuts=[fb(x0 + 0.42, y0 + h - 0.36, z0 + 0.42, x1 - 0.42, y0 + h + 1.0, z1 - 0.42)], bevel=0.1, segs=2, mode='before')
+    solB(x0, y0, z0, x1, y0 + h, z1)
+    B(model, '4d4943', x0 + 0.44, y0 + h - 0.5, z0 + 0.44, x1 - 0.44, y0 + h - 0.36, z1 - 0.44, bev=0.0, solid=False)
+    OP.leaf_hedge(model, x0 + 0.5, y0 + h - 0.4, z0 + 0.5, x1 - 0.5, y0 + h + 1.0, z1 - 0.5, seed=int(abs(x0 * 5 + z0 * 3)), density=0.5, core=SAGE2, bevel=0.35)
 
 def louvres(model, x0, x1, z, y0, y1, face, n=6):
     """a recessed louvre panel on a face at z (face = +1 / -1: which way it looks), x0..x1 wide"""
@@ -449,9 +498,10 @@ def court():
     COL.append(('c', (0, LEDGE, CZ), 6.5, 12.6 - LEDGE))
     for y in (-1.2, 2.4, 6.0): cyl(c, STONE2, 0, y, CZ, 6.85, 1.0, segs=40, bev=0.25, solid=False)
     cyl(c, '858990', 0, 8.0, CZ, 6.62, 2.4, segs=40, bev=0.1, solid=False)
-    for i in range(20):
-        a = 2 * math.pi * i / 20
-        box(c, MID, (6.75 * math.cos(a), 9.2, CZ + 6.75 * math.sin(a)), (0.55, 2.3, 0.9), (0, -a, 0), bev=0.15, solid=False)
+    # (critic C r1 11: "separate teeth glued between the stacked drum bands") the louvre band as ONE ring, its twenty
+    # vents cut into it (the dark band shows at the back of each)
+    fcarve(c, MID, [flathe([(0.0, 8.02), (7.0, 8.02), (7.0, 10.38), (0.0, 10.38)], 0, 0, CZ, segs=40)],
+           [fb(6.5, 8.35, -0.27, 7.6, 10.05, 0.27, M=Tr(0, 0, CZ) @ Ry(-2 * math.pi * i / 20)) for i in range(20)], bevel=0.06, segs=1, cut_bevel=0.03)
     cyl(c, LAMP, 0, 10.75, CZ, 6.72, 0.8, segs=40, bev=0.05, kind='neon', solid=False)
     cyl(c, TRIM, 0, 11.55, CZ, 7.5, 1.1, segs=40, bev=0.35, solid=False)       # cornice
     lathe(c, 'a3854f', [(6.4, 12.6)] + [(6.4 * math.cos(t), 12.6 + 4.0 * math.sin(t)) for t in [math.pi / 2 * i / 8 for i in range(1, 8)]] + [(0.0, 16.6)], 0, 0, CZ, segs=40)
@@ -467,13 +517,13 @@ def court():
         nx, nz = nrm(k)
         c = (nx * 24.0, FLOOR + 4.75, CZ + nz * 24.0)
         yaw = math.pi / 2 - k * math.pi / 4
-        box(m, SLATE, (c[0], FLOOR + 0.45, c[2]), (14.6, 0.9, 3.6), (0, yaw, 0), bev=0.2, solid=False)
-        box(m, STONE, c, (14.0, 9.5, 3.0), (0, yaw, 0), bev=0.9, segs=1)
-        box(m, SLATE, (c[0], FLOOR + 9.6, c[2]), (14.4, 0.8, 3.4), (0, yaw, 0), bev=0.25, solid=False)
+        # (critic C r1 4: "a plain tall box on a dark plinth under a dark cap slab") one carved wall: foot and coping its own
+        block(m, STONE, -7.0, FLOOR, -1.5, 7.0, FLOOR + 10.0, 1.5, ch=0.7, foot=0.3, cap=0.2, foot_h=0.9, cap_h=0.8, M=Tr(c[0], 0, c[2]) @ Ry(yaw))
+        sol(c, (14.0, 9.5, 3.0), (0, yaw, 0))
     for oz in (23, -23):
-        B(m, SLATE, -6.3, FLOOR, CZ + oz - 1.6, 6.3, FLOOR + 0.9, CZ + oz + 1.6, bev=0.2, solid=False)
-        B(m, STONE, -6, FLOOR, CZ + oz - 1.3, 6, FLOOR + 3.0, CZ + oz + 1.3, bev=0.45)
-        B(m, TRIM, -6.3, FLOOR + 2.9, CZ + oz - 1.6, 6.3, FLOOR + 3.5, CZ + oz + 1.6, bev=0.25, solid=False)
+        # (critic C r1 9: "a cream box on a narrower dark plinth, two visible parts") one carved stone bench
+        block(m, STONE, -6.0, FLOOR, CZ + oz - 1.3, 6.0, FLOOR + 3.5, CZ + oz + 1.3, ch=0.45, foot=0.3, cap=0.3, foot_h=0.9, cap_h=0.6)
+        solB(-6, FLOOR, CZ + oz - 1.3, 6, FLOOR + 3.0, CZ + oz + 1.3)
         solB(-6.3, FLOOR, CZ + oz - 1.6, 6.3, FLOOR + 3.5, CZ + oz + 1.6)
     # bollard lights on the step's corners (low, warm)
     for k in range(8):
@@ -518,14 +568,24 @@ def forecourt(s):
     for (fv, out) in ((42.0, -1), (55.0, 1)):                # the kiosk's ends: a framed service door and a vent
         def sx(a, b):
             return xr(*sorted((fv + out * a, fv + out * b)))
-        e0, e1 = sx(-0.05, 0.3)
-        B(m, TRIM, e0, 0.7, 15.9, e1, 7.6, 21.1, bev=0.15, solid=False)
-        d0, d1 = sx(-0.05, 0.18)
-        B(m, '6f747c', d0, 0.7, 16.5, d1, 7.0, 20.5, bev=0.1, solid=False)
-        h0, h1 = sx(0.18, 0.32)
-        B(m, TRIM, h0, 3.4, 19.4, h1, 4.4, 19.8, bev=0.05, solid=False)
-        v0, v1 = sx(-0.05, 0.15)
-        B(m, MIDSL, v0, 5.0, 22.6, v1, 6.8, 24.6, bev=0.1, solid=False)
+        # (critic C r1 5: "a light square panel laid flat on it, a small dark plate: no frame or depth") a door frame (a
+        # ring, open at the sill) standing proud, the door set back in it with two sunk panels and a handle; the vent a
+        # framed grille of slats
+        e0, e1 = sx(-0.05, 0.4)
+        fcarve(m, TRIM, [fb(e0, 0.7, 15.9, e1, 7.6, 21.1)], [fb(e0 - 1, 0.5, 16.5, e1 + 1, 7.0, 20.5)], bevel=0.1, segs=1, cut_bevel=0.03)
+        d0, d1 = sx(-0.05, 0.14)
+        p0, p1 = sx(0.08, 0.3)
+        fcarve(m, '6f747c', [fb(d0, 0.7, 16.5, d1, 7.0, 20.5)], [fb(p0, 1.4, 17.0, p1, 3.7, 20.0), fb(p0, 4.1, 17.0, p1, 6.4, 20.0)], bevel=0.06, segs=1, cut_bevel=0.02)
+        h0, h1 = sx(0.1, 0.32)
+        B(m, TRIM, h0, 3.75, 19.3, h1, 4.05, 19.9, bev=0.05, solid=False)
+        v0, v1 = sx(-0.05, 0.35)
+        fcarve(m, TRIM, [fb(v0, 4.8, 22.4, v1, 7.0, 24.8)], [fb(v0 - 1, 5.1, 22.7, v1 + 1, 6.7, 24.5)], bevel=0.06, segs=1, cut_bevel=0.02)
+        g0, g1 = sx(-0.05, 0.1)
+        B(m, DARK, g0, 5.1, 22.7, g1, 6.7, 24.5, bev=0.0, solid=False)
+        for k in range(4):
+            yy = 5.3 + 0.4 * k
+            s0, s1 = sx(0.05, 0.28)
+            B(m, MIDSL, s0, yy - 0.08, 22.75, s1, yy + 0.12, 24.45, bev=0.03, solid=False)
     louvres(m, kx0 + 1.2, kx1 - 1.2, 26.1, 2.0, 6.8, 1)
     for (zf, sgn) in ((11.75, -1), (26.25, 1)):                # a frame round each louvre panel
         B(m, TRIM, kx0 + 0.6, 1.4, zf - 0.25, kx1 - 0.6, 2.0, zf + 0.25, bev=0.12, solid=False)
@@ -553,9 +613,7 @@ def forecourt(s):
     # two chest-high stone blocks at the court's edge (cover every ten studs or so on the way in)
     for (za, zb) in ((4.0, 10.0), (-18.0, -12.0)):
         bx0, bx1 = xr(38.5, 41.5)
-        B(m, SLATE, bx0 - 0.3, 0.0, za - 0.3, bx1 + 0.3, 0.9, zb + 0.3, bev=0.2, solid=False)
-        B(m, STONE, bx0, 0.0, za, bx1, 3.2, zb, bev=0.45, solid=False)
-        B(m, TRIM, bx0 - 0.3, 3.0, za - 0.3, bx1 + 0.3, 3.6, zb + 0.3, bev=0.25, solid=False)
+        block(m, STONE, bx0, 0.0, za, bx1, 3.6, zb, ch=0.45, foot=0.3, cap=0.3, foot_h=0.9, cap_h=0.6)     # (critic C r1 9)
         solB(bx0 - 0.3, 0.0, za - 0.3, bx1 + 0.3, 3.6, zb + 0.3)
     pad(X(62.0), 0.0, -35.0, (s * -13.1, 56.0, -16.6), model=m)
 
@@ -586,7 +644,7 @@ def gallery():
         solB(x0, GY, GZ0, x1, GY + PAR_TOP, GZ0 + 1.5)
     for x in (-56, -40, -24, 24, 40, 56):
         pier(m, x - 1.4, GZ0 - 0.2, x + 1.4, GZ0 + 1.7, GY, GY + 6.0, base=False)
-        lamp(m, x, GY + 4.6, GZ0 + 1.7, (0, 1), brightness=0.9, rng=14)
+        lamp(m, x, GY + 4.6, GZ0 + 1.7, (0, 1), brightness=0.9, rng=14)     # (r2: the plate no taller than the housing: clear of the coping, up to the capital)
     # the Lookout: a small roofed room in the middle of the gallery (doors on the walk, a window on the court)
     lk = 11.0
     wall_x(m, STONE, -lk, -lk + 1.5, GZ0, GZ1, GY, 19.0, door=(53.5, 60.0), dtop=GY + 8.0)
@@ -600,14 +658,13 @@ def gallery():
     for s in (-1, 1):                       # head-high blocks on the walk, one by the balustrade, one by the wall
         for (x0, x1, z0, z1) in ((33.0, 37.0, GZ0 + 1.5, GZ0 + 4.5), (50.0, 54.0, GZ1 - 3.0, GZ1)):
             a0, a1 = min(s * x0, s * x1), max(s * x0, s * x1)
-            B(m, SLATE, a0 - 0.3, GY, z0 - 0.3, a1 + 0.3, GY + 0.9, z1 + 0.3, bev=0.2, solid=False)
-            chamfer_box(m, STONE, a0, GY, z0, a1, GY + 9.0, z1, ch=0.6)
-            B(m, SLATE, a0 - 0.3, GY + 9.0, z0 - 0.3, a1 + 0.3, GY + 9.8, z1 + 0.3, bev=0.25, solid=False)
+            # (critic C r1 10) one carved block: foot and coping its own stone
+            block(m, STONE, a0, GY, z0, a1, GY + 9.8, z1, ch=0.6, foot=0.3, cap=0.3, foot_h=0.9, cap_h=0.8)
+            solB(a0, GY, z0, a1, GY + 9.0, z1)
         c0, c1 = min(s * 42.0, s * 46.0), max(s * 42.0, s * 46.0)
-        B(m, SLATE, c0 - 0.3, GY, 51.7, c1 + 0.3, GY + 0.9, 56.3, bev=0.2, solid=False)
-        B(m, STONE, c0, GY, 52.0, c1, GY + 3.0, 56.0, bev=0.45)
-        B(m, SLATE, c0 - 0.3, GY + 2.9, 51.7, c1 + 0.3, GY + 3.6, 56.3, bev=0.22, solid=False)
-        solB(c0 - 0.3, GY, 51.7, c1 + 0.3, GY + 3.6, 56.3)
+        # (critic C r1 2: "a cap slab, a cream box and a base slab: it doesn't read as anything") a planter (chest-high cover)
+        solB(c0, GY, 52.0, c1, GY + 3.0, 56.0)                 # (the old block's own hit box, kept: the layout stays as it is)
+        planter_box(m, c0 - 0.3, 51.7, c1 + 0.3, 56.3, y0=GY, h=3.6)
     # its court-side wall with the window (sill at chest height)
     B(m, STONE, -lk, GY, GZ0, lk, GY + 3.5, GZ0 + 1.5, bev=0.3)
     B(m, STONE, -lk, GY + 7.5, GZ0, lk, 19.0, GZ0 + 1.5, bev=0.3)
@@ -721,6 +778,19 @@ def pavilion(s):
     parapet(m, xa, -46.0, xb, -44.5, y0=13.2)
     parapet(m, xa, -64.0, xb, -62.5, y0=13.2)
 
+def eaves_roof(m, x0, x1, z0, z1, y0=11.0, y1=12.4):
+    """(critic C r1 13: "a flat roof slab on thin posts") the roof slab with a deep fascia hanging along both eaves and
+    beams across under it, one piece; the hit box is the slab's"""
+    parts = [fb(x0, y0, z0, x1, y1, z1)]
+    for (a, b) in ((z0 + 0.02, z0 + 0.9), (z1 - 0.9, z1 - 0.02)):
+        parts.append(fb(x0 + 0.02, y0 - 0.9, a, x1 - 0.02, y0 + 0.4, b))
+    u = x0 + 2.5
+    while u < x1 - 1.5:
+        parts.append(fb(u - 0.4, y0 - 0.55, z0 + 0.6, u + 0.4, y0 + 0.3, z1 - 0.6))
+        u += 5.0
+    fz(m, STONE2, parts, bevel=0.15, segs=2)
+    solB(x0, y0, z0, x1, y1, z1)
+
 # ================================================================ BRIDGES (the gaps x 72..92 each side)
 def bridges(s):
     m = 'r2_bridges'
@@ -740,8 +810,10 @@ def bridges(s):
         parapet(m, x0, z0, x1, z1)
         B(m, TRIM, x0, -4.5, z0 - 0.3, x1, -0.6, z1 + 0.3, bev=0.35, solid=False)
         for x in (77, 82, 87):
-            pier(m, s * x - 0.8, z0, s * x + 0.8, z1, PAR_TOP, 11.0, cap=False)
-    B(m, STONE2, x0, 11.0, -62.5, x1, 12.4, -45.0, bev=0.35)
+            # (critic C r1 13: "a flat roof slab on thin posts") stouter posts with a bracket capital under the roof
+            block(m, STONE, s * x - 1.1, PAR_TOP, z0, s * x + 1.1, 11.0, z1, ch=0.35, foot=0.15, cap=0.4, foot_h=0.45, cap_h=1.1)
+            solB(s * x - 0.8, PAR_TOP, z0, s * x + 0.8, 11.0, z1)
+    eaves_roof(m, x0, x1, -62.5, -45.0)
     B(m, SLATE, x0, 10.6, -61.0, x1, 11.05, -46.5, bev=0.15, solid=False)
     for x in (77, 87):
         ceiling_panel(m, s * x, 10.6, -53.75, 2.4, 6.0, warm=True)
@@ -808,11 +880,11 @@ def spawn_roof(s):
     step = 39.0 / 4
     for i in range(1, 4):                   # beams across, beams along: 4 x 7 coffers
         xx = X(111 + step * i)
-        B(m, STONE, xx - 0.6, 10.9, -28.0, xx + 0.6, 12.1, 28.0, bev=0.2, solid=False)
+        B(m, STONE, xx - 0.6, 10.9, -26.0, xx + 0.6, 12.05, 26.0, bev=0.2, solid=False)   # (critic C r1 6: ends under the fascia)
     for j in range(1, 7):
         zz = -28 + 8 * j
-        b0_, b1_ = (c0, c1) if abs(zz) > 8 else xr(111 + step - 0.6, 150)
-        B(m, STONE, b0_, 10.9, zz - 0.6, b1_, 12.1, zz + 0.6, bev=0.2, solid=False)
+        b0_, b1_ = xr(114, 150) if abs(zz) > 8 else xr(111 + step - 0.6, 150)
+        B(m, STONE, b0_, 10.9, zz - 0.6, b1_, 12.05, zz + 0.6, bev=0.2, solid=False)
     for i in range(4):
         for j in range(7):
             cx, cz = X(111 + step * (i + 0.5)), -24 + 8 * j
@@ -823,10 +895,24 @@ def spawn_roof(s):
     wall_x(m, STONE, w0, w1, -28.0, 28.0, 0.0, 12.0, door=(-5.0, 5.0), dtop=9.0, r=2.6)
     # the portal: 4 deep in front of the door, 14 wide, 12 high, its sides cut back at 45 degrees, the team's sign on it
     po0, po1 = xr(107, 111)
-    slab_x(m, STONE, door_outline(-7.0, 7.0, 0.0, 12.0, -5.0, 5.0, 9.0, 2.6), po0, po1, bev=0.35)
+    # (4 Dec 2026, critic C r1 3: "a flat slab stuck on the wall: a rounded board, no frame or recess") the portal and
+    # its two raking buttresses as ONE carved piece (the buttresses' faces run into the portal's sides)
+    pparts = [xslab_solid(door_outline(-7.0, 7.0, 0.0, 12.0, -5.0, 5.0, 9.0, 2.6), po0, po1)]
+    for sz in (-1, 1):
+        # (round 2: a raking wedge still read as a board laid on the wall) three stepped wings, each lower and further
+        # back, the old wedge's footprint as a staircase
+        # (no two parts share a face plane: staggered backs, feet and fronts, or the union throws stray vertices)
+        # (r2 7.5: "three separate upright boxes, each with its own top": one stepped jamb, its plinth and coping running
+        # round all three steps)
+        def wing(d, xb):
+            return [(X(107.08 - d), sz * (6.9 - 0.3 * d)), (X(107.08 - d), sz * (8.05 + d)), (X(108.3 - d), sz * (8.05 + d)), (X(108.3 - d), sz * (9.35 + d)),
+                    (X(109.6 - d), sz * (9.35 + d)), (X(109.6 - d), sz * (10.7 + d)), (X(xb), sz * (10.7 + d)), (X(xb), sz * (6.9 - 0.3 * d))]
+        pparts.append(FK.prism_solid(wing(0.0, 111.1), 0.02, 9.98))
+        pparts.append(FK.prism_solid(wing(0.25, 111.15), -0.04, 0.8))
+        pparts.append(FK.prism_solid(wing(0.2, 111.2), 9.3, 10.0))
+    fz(m, STONE, pparts, bevel=0.25, segs=2)
     solB(po0, 0.0, -7.0, po1, 12.0, -5.0); solB(po0, 0.0, 5.0, po1, 12.0, 7.0); solB(po0, 9.0, -5.0, po1, 12.0, 5.0)
     for sz in (-1, 1):
-        prism(m, STONE, [(X(111), sz * 7.0), (X(107), sz * 7.0), (X(111), sz * 11.0)], 0.0, 11.0, bev=0.3)
         z0, z1 = sorted((sz * 7.0, sz * 9.0))
         q0, q1 = xr(109.5, 111)
         solB(q0, 0.0, z0, q1, 11.0, z1)
@@ -955,8 +1041,9 @@ def spawn_roof(s):
         ex, ez = cxs - (R0 + R1) / 2 * math.cos(HALF), sz * (R0 + R1) / 2 * math.sin(HALF)
         c = (X(ex + 1.6), 1.75, ez + sz * 1.6)
         yaw = math.atan2(-sz * 0.7071, s * 0.7071)
-        box(m, STONE, c, (4.6, 3.5, 2.4), (0, yaw, 0), bev=0.5, segs=1)
-        box(m, SLATE, (c[0], 3.55, c[2]), (4.9, 0.7, 2.7), (0, yaw, 0), bev=0.2, solid=False)
+        # (critic C r1 12: "the dark counter ledge sticks out as a separate plank") one carved arm, its coping its own stone
+        block(m, STONE, -2.3, 0.0, -1.2, 2.3, 3.9, 1.2, ch=0.4, foot=0.0, cap=0.15, cap_h=0.6, M=Tr(c[0], 0, c[2]) @ Ry(yaw))
+        sol(c, (4.6, 3.5, 2.4), (0, yaw, 0))
     # the stair house: a stair along the north edge up to +10, the landing the high bridge leaves from
     st0, st1 = xr(104, 128)
     n = 16
@@ -1002,7 +1089,7 @@ def spawn_roof(s):
     for fx in (138, 146): fan(m, X(fx), 7.5, -41.0, 2.8)
     # the covered porch the covered bridge leaves from, and chest-high planters at the bridge heads
     r0, r1 = xr(92, 112)
-    B(m, STONE2, r0, 11.0, -62.5, r1, 12.4, -45.0, bev=0.35)
+    eaves_roof(m, r0, r1, -62.5, -45.0)
     B(m, SLATE, r0, 10.6, -61.0, r1, 11.05, -46.5, bev=0.15, solid=False)
     for (za, zb) in ((-61.5, -59.0), (-48.5, -46.0)):
         q0, q1 = xr(109.5, 112)
@@ -1011,13 +1098,18 @@ def spawn_roof(s):
 
 
 # ================================================================ THE BUILDINGS UNDER IT ALL (look only)
-def tower_body(m, x0, x1, z0, z1, top, bottom=-470.0):
+def tower_body(m, x0, x1, z0, z1, top, bottom=-470.0, pier_top=None, pier_w=1.0):
     """a tower's body: glass between stone floor bands, stone piers every 12 studs"""
     B(m, BODYG, x0 + 0.6, bottom, z0 + 0.6, x1 - 0.6, top, z1 - 0.6, bev=0.0, solid=False)
     y = top - 2.0
     while y > bottom:
         B(m, BODY, x0, y - 1.4, z0, x1, y, z1, bev=0.25, solid=False)
         y -= 12.0
+    # (critic C r1 8: "a pure-black vertical void where the facade meets the parapet") a stone pier on every corner
+    for (cx_, cz_) in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)):
+        # (r2: "the pier shows only below the parapet; above it the black slot is still there": carried up through the
+        # cornice to its coping)
+        B(m, BODY, cx_ - pier_w, bottom, cz_ - pier_w, cx_ + pier_w, (top - 0.2) if pier_top is None else pier_top, cz_ + pier_w, bev=0.25, solid=False)
     for (a0, a1, fixed, axis) in ((x0, x1, z0, 'x'), (x0, x1, z1, 'x'), (z0, z1, x0, 'z'), (z0, z1, x1, 'z')):
         v = a0 + 6.0
         while v < a1 - 3.0:
@@ -1026,10 +1118,10 @@ def tower_body(m, x0, x1, z0, z1, top, bottom=-470.0):
             v += 12.0
 
 def bodies():
-    tower_body('r2_bodies', -CBX + 0.6, CBX - 0.6, -CBZ + 0.6, CBZ - 0.6, -12.0)
+    tower_body('r2_bodies', -CBX + 0.6, CBX - 0.6, -CBZ + 0.6, CBZ - 0.6, -12.0, pier_top=-0.75, pier_w=1.4)
     for s in (-1, 1):
         x0, x1 = min(s * 92, s * 152), max(s * 92, s * 152)
-        tower_body('r2_bodies', x0 + 0.6, x1 - 0.6, -CBZ + 0.6, CBZ - 0.6, -2.4)
+        tower_body('r2_bodies', x0 + 0.6, x1 - 0.6, -CBZ + 0.6, CBZ - 0.6, -2.4, pier_top=-2.5, pier_w=1.4)
         # the spawn roof's edges (cornice band all round its outside face)
         for (a0, b0, a1, b1) in ((x0, -CBZ, x1, -CBZ + 2.5), (x0, CBZ - 2.5, x1, CBZ), (x0, -CBZ, x0 + 2.5, CBZ), (x1 - 2.5, -CBZ, x1, CBZ)):
             B('r2_bodies', STONE, a0, -12.0, b0, a1, -2.4, b1, bev=0.2, solid=False)
@@ -1099,14 +1191,14 @@ def city_kit():
         B(m, '58626e', -hw + 0.5, y0, -hw + 0.5, hw - 0.5, y1, hw - 0.5, bev=0.0, solid=False)
         B(m, 'c4bfb5', -hw - 0.6, y1 - 3, -hw - 0.6, hw + 0.6, y1, hw + 0.6, bev=0.0, solid=False)
         yy = y1 - 15
-        while yy > max(y0, y1 - 200):
+        while yy > y0 + 2:                       # (r2: "a plain dark slab": bands and mullions the whole height)
             B(m, 'b0aba2', -hw, yy - 1.2, -hw, hw, yy, hw, bev=0.0, solid=False)
             yy -= 12
         for i in range(int(2 * hw / 6) + 1):
             v = -hw + 6 * i
             for zz in (-hw, hw):
-                B(m, 'b0aba2', v - 0.5, max(y0, y1 - 200), zz - 0.3, v + 0.5, y1 - 3, zz + 0.3, bev=0.0, solid=False)
-                B(m, 'b0aba2', zz - 0.3, max(y0, y1 - 200), v - 0.5, zz + 0.3, y1 - 3, v + 0.5, bev=0.0, solid=False)
+                B(m, 'b0aba2', v - 0.5, y0, zz - 0.3, v + 0.5, y1 - 3, zz + 0.3, bev=0.0, solid=False)
+                B(m, 'b0aba2', zz - 0.3, y0, v - 0.5, zz + 0.3, y1 - 3, v + 0.5, bev=0.0, solid=False)
 
 # ================================================================ spawn points for the other modes
 def spawn_points():
@@ -1286,6 +1378,22 @@ def flush(budget=15000):
             if kind == 'neon':
                 bsdf.inputs['Emission Color'].default_value = (rgb[0], rgb[1], rgb[2], 1)
                 bsdf.inputs['Emission Strength'].default_value = 3.0
+            if kind == 'leaf':
+                # (4 Dec 2026) leaf cards preview with the leaf atlas (arenakit's way); RooftopV2.import lays the atlas
+                # Image on them as a SurfaceAppearance in Studio, and the picture is taken off before the export
+                bsdf.inputs['Roughness'].default_value = 0.95
+                atlas = OP.K.LEAF_ATLAS('leaf')
+                if atlas:
+                    nt = mt.node_tree
+                    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(atlas, check_existing=True)
+                    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+                    mix.inputs['Factor'].default_value = 1.0
+                    nt.links.new(tex.outputs['Color'], mix.inputs[6])
+                    mix.inputs[7].default_value = (min(1, rgb[0] * 2.2), min(1, rgb[1] * 2.2), min(1, rgb[2] * 2.2), 1)
+                    nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+                    nt.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+                mt.use_backface_culling = False
+                for p_ in me.polygons: p_.use_smooth = False
             me.materials.append(mt)
             objs.append(ob)
             ntri = sum(len(p.vertices) - 2 for p in me.polygons); total += ntri
@@ -1341,11 +1449,16 @@ if not CHECK_ONLY:
     # no flicker: faces of different looks that share a plane are pushed apart (tools/roblox/zfightfix.py, 16 Nov).
     # the tower designs r2_tw* each stand on their own in the city, so each is compared only with itself
     import zfightfix
+    leaves = {k_: PIECES.pop(k_) for k_ in [k_ for k_ in PIECES if k_[1].startswith('leaf_')]}   # (cards cross by design)
     zfightfix.fix(PIECES, group=lambda m: m if m.startswith('r2_tw') else 'arena')
+    PIECES.update(leaves)
     flush()
     if PREVIEW:
         try: render_preview(PREVIEW)
         except Exception as e: print('PREVIEW FAILED', e)
+    for mt in bpy.data.materials:          # (the leaf picture never goes into the upload: Roblox keeps it without its alpha)
+        if mt.use_nodes and '__leaf_' in mt.name:
+            for nd in [nd for nd in mt.node_tree.nodes if nd.type in ('TEX_IMAGE', 'MIX')]: mt.node_tree.nodes.remove(nd)
     rbxglb.turn_for_roblox()
     out = os.path.join(OUT_DIR, 'rooftop2.glb')
     print('WROTE %s %d bytes' % (out, rbxglb.export_glb(out)))
