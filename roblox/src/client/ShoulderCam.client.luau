@@ -62,6 +62,9 @@ local C = {
 	-- the near clip cutting a kit wall's thickness in front of its Solid) the camera keeps wallGap studs off whatever
 	-- stops it, past its own radius
 	wallGap = 1.6,
+	-- (a wall beside or over the camera, not on its arm: Studio, 4 Dec 2026, a bathroom corner left dark ticks down the
+	-- frame's edge with a side wall 0.9 off) the camera keeps sideGap off walls to its sides, above and below too
+	sideGap = 1.4,
 }
 local function merge(dst: any, src: any)
 	for k, v in src do
@@ -173,6 +176,26 @@ local function clear(from: Vector3, dir: Vector3, want: number, fades: { BasePar
 		end
 	end
 	return want
+end
+-- (4 Dec 2026) the camera's spot p, kept sideGap off what stops it to its sides, above and below (rot: its turn); the
+-- nudge is kept only if the line from the head still reaches it
+local function sideClear(focus: Vector3, p: Vector3, rot: CFrame): Vector3
+	local push = Vector3.zero
+	for _, d in { rot.RightVector, -rot.RightVector, rot.UpVector, -rot.UpVector } do
+		local hit = workspace:Raycast(p, d * C.sideGap, params)
+		local n = 0
+		while hit and n < 4 and hit.Instance:IsA("BasePart") and not blocks(hit.Instance :: BasePart) do
+			n += 1
+			hit = workspace:Raycast(hit.Position + d * 0.05, d * (C.sideGap - hit.Distance), params)
+		end
+		if hit and n < 4 then push -= d * math.max(0, C.sideGap - (hit.Position - p):Dot(d)) end
+	end
+	if push.Magnitude < 0.02 then return p end
+	local q = p + push
+	local to = q - focus
+	if to.Magnitude < 0.05 then return p end
+	local free = clear(focus, to.Unit, to.Magnitude)
+	return if free >= to.Magnitude - 0.05 then q else p
 end
 -- (4 Dec 2026) the point the camera turns about, kept under a ceiling: the owner, lying on a bed in THE HOUSE, "could
 -- see the floor above me" (the point 1.5 over the root sat in the floor above, where no sweep from it sees anything)
@@ -452,7 +475,8 @@ RunService:BindToRenderStep("JankShoulderCam", Enum.RenderPriority.Camera.Value 
 	local sk = if type(sc) == "number" then math.clamp(sc, 0, 1) else 0
 	sk = sk * sk * (3 - 2 * sk)
 	local dist = want * S.frac * (1 - sk)
-	cam.CFrame = CFrame.new(focus + dir * dist) * rot
+	local spot = sideClear(focus, focus + dir * dist, rot)
+	cam.CFrame = CFrame.new(spot) * rot
 	setScope(sk > 0.98)
 	local wall = 1 - math.clamp((dist - C.fadeNear) / (C.fadeFar - C.fadeNear), 0, 1)
 	fade(ch, wall)
@@ -535,7 +559,11 @@ local function hidesView(p: BasePart): boolean
 	if p.Transparency < 0.25 then return true end
 	return p.CanCollide and p.Transparency >= 0.95 and p.Material ~= Enum.Material.Glass
 end
+-- (in sight: its head, chest or root, or two limbs. Studio, 4 Dec 2026, an arena corner: the head saw one hand round a
+-- crate and the camera then showed the whole body)
+local CORE = { Head = true, UpperTorso = true, Torso = true, HumanoidRootPart = true }
 local function inSight(eye: Vector3, m: Model): boolean
+	local limbs = 0
 	for _, n in POINTS do
 		local bp = m:FindFirstChild(n)
 		if bp and bp:IsA("BasePart") then
@@ -547,7 +575,11 @@ local function inSight(eye: Vector3, m: Model): boolean
 				local p = hit.Instance
 				if p:IsA("BasePart") and not hidesView(p) then los:AddToFilter(p) else break end
 			end
-			if clearLine then return true end
+			if clearLine then
+				if CORE[n] then return true end
+				limbs += 1
+				if limbs >= 2 then return true end
+			end
 		end
 	end
 	return false

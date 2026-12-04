@@ -111,8 +111,22 @@ body in the middle of the screen, the mouse free, and the right mouse button bot
     - The cull: the dummy behind the wall is hidden (its parts at 1) in a round, shown out of it, hidden again back in
       it. A dummy 6 studs in plain sight stays shown.
     - Training (`Zone` training): a thin thing in front of the camera faded (`cam_training_thin_fade_04dec.jpg`).
-    - Not tested: an arena wall (arenas are in ArenaStore until a match loads them), the zombies school (a teleport
-      there was sent back to the hub), the bed bounce, under the bed, phones and consoles (`JankCamClamp`).
+    - Not tested then: an arena wall, the zombies school, the bed bounce, under the bed, phones and consoles.
+  - **Tested again (4 Dec 2026, place v1838):**
+    - Arena (a solo match: `JankMatchTest:Invoke("ghost", "1v1", "Crate", 300, player)`, Crate's copy). With your
+      back to a crate and a dummy behind it, the camera pulls in to 1 stud from the head; the dummy is hidden and off
+      screen (`cam_nowallhack_arena_back_to_crate_04dec.jpg`).
+    - The corner peek: found by search at a crate's corner, a spot where the camera sees the dummy's head and chest
+      and the head doesn't. The first rule (shown if any bit is in sight) showed it, because the head saw one hand.
+      Now it's shown only when the head sees its head, chest or root, or two limbs; the same spot reads hidden
+      (`cam_nowallhack_arena_corner_peek_hidden_04dec.jpg`).
+    - Zombies (`JankZombies:Invoke("start", { player }, "JankfieldHighV2B")`). Back to the West Hall's restroom
+      wall: the camera comes in to the head; the dummy in the restroom is hidden
+      (`cam_nowallhack_zombies_school_wall_04dec.jpg`).
+    - The house wall again, with `wallGap` 1.6. The black sawtooth is gone. A few dark ticks stayed down the right
+      edge, where a side wall was 0.9 off. `sideGap` 1.4 now keeps the camera off walls to its sides, above and below
+      too (the nudge is kept only if the head still reaches it). Re-shot clean
+      (`cam_nowallhack_house_wall_reshoot_04dec.jpg`).
 - **Thin things fade instead** (4 Dec 2026, the owner: "sometimes the walls block the camera view"), in the hub,
   training and the playground only: never a match, the zombies or a HOUSE HUNT round, where they stop the camera like
   any wall. A pillar, a rail, a lamp or a prop between you and the camera doesn't pull it in there; it fades to 0.75
