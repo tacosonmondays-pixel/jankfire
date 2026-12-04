@@ -19,6 +19,7 @@ local remote = game:GetService("ReplicatedStorage"):WaitForChild("PoseRemote")
 local lp = Players.LocalPlayer
 local Binds = require(script.Parent:WaitForChild("Jankfire"):WaitForChild("Binds")) :: any -- (the crouch, held or toggled: Settings)
 local Keys = require(script.Parent:WaitForChild("Jankfire"):WaitForChild("Keys")) -- (C held: a keyboard, or the phone's SLIDE)
+local Body = require(script.Parent:WaitForChild("Jankfire"):WaitForChild("Body")) :: any -- (Body.sink: HOUSE HUNT's lying down)
 -- the third-person weapon pose (Jankfire.ThirdPerson) has the last word on the upper body: it runs right after these
 -- bends every frame, so the gun, the chest and the hands are placed on top of the crouch and the slide
 local TPose: any = nil
@@ -172,6 +173,9 @@ end
 local hipBase, sent = nil, "stand"
 local function myPose(ch, hum)
 	if hum.PlatformStand or hum.Health <= 0 then return "stand" end
+	-- (4 Dec) HOUSE HUNT's prone lowers HipHeight too (Body.sink): it read as a slide, and the slide's lean (28 degrees,
+	-- outright on the whole body) bent the lying body up off the floor with its legs in it
+	if (Body.sink or 0) > 0 then return "stand" end
 	hipBase = math.max(hipBase or hum.HipHeight, hum.HipHeight)
 	if hum.HipHeight < hipBase - 0.5 then return "slide" end
 	if not UIS:GetFocusedTextBox() and Binds.on("crouch") then return "crouch" end -- (held or toggled, any key bound to it: Jankfire.Binds)

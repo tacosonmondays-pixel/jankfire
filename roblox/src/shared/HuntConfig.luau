@@ -74,7 +74,9 @@ H.MOVES = {
 	-- (4 Dec, the owner: "the proning looks really bad": speed 0.2 skated at 6 studs/s under a clip moving its limbs
 	-- about 0.8 studs/s; now 0.05 = 1.5 studs/s with the clip at about 2x; lift = studs the prone body sits higher, R15's
 	-- deep torso went under the floor; HuntProneLift / HuntCrawlSpeed / HuntCrawlRef attributes override for tuning)
-	lie = { sink = 1.7, speed = 0.05, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 0.8, lift = 0.3, headroom = 4.2 },
+	-- (4 Dec, the Play test: the run's friction held the crawl at 0.3 studs/s, under the clip's 0.6 start; grip = the
+	-- ground friction's share while you crawl, HuntCrawlGrip; lift 0.3 left the lying body 0.2 off the floor: 0.15)
+	lie = { sink = 1.7, speed = 0.05, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 0.8, lift = 0.15, headroom = 4.2, grip = 0.25 },
 	-- the server's slack on reach (a moving body, lag)
 	slack = 2.5,
 	-- a knock on the ball (the driveway's basketball): x this

@@ -343,6 +343,7 @@ end)
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 local wasAir, lastBounce, airMinVy = false, 0, 0
+local gripOld: number? = nil -- (the crawl's grip: Body.grip before it)
 RunService.Heartbeat:Connect(function()
 	local ch, hum, root = body()
 	-- the sink eases (Move.client lowers HipHeight by Body.sink)
@@ -352,6 +353,16 @@ RunService.Heartbeat:Connect(function()
 	local e = math.clamp((os.clock() - eyeT0) / eyeDur, 0, 1)
 	e = e * e * (3 - 2 * e)
 	Body.eyeDrop = eyeFrom + (eyeTo - eyeFrom) * e
+	-- (4 Dec, the Play test) the crawl's grip: the run's friction works from 9 studs/s down (Config.stop), so a crawl at
+	-- 1.5 studs/s crept at 0.3 and its clip (from 0.6) never started; while you crawl the ground friction is MV.lie.grip
+	-- of itself, still it's whole again (a shove on a lying body slides no further)
+	local crawling = lying and hum ~= nil and hum.MoveDirection.Magnitude > 0.1
+	if crawling and gripOld == nil then
+		gripOld = Body.grip
+		Body.grip = (gripOld :: number) * lieNum("HuntCrawlGrip", MV.lie.grip or 0.25)
+	elseif not crawling and gripOld ~= nil then
+		Body.grip = gripOld; gripOld = nil
+	end
 	if not (ch and hum and root) then
 		if lying then lying = false; downT = 0; Body.mini = 1; Body.sink = 0; sinkTo = 0; eyeTo = 0; Body.eyeDrop = 0 end
 		return
