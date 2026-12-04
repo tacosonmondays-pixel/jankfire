@@ -86,17 +86,19 @@ end
 -- body hit, red for a crit; every image 152 tall, the digit's font size 112 in it. a digit with no picture yet is drawn
 -- with the font, the same look
 HP.DIGITS = {
-	white = { ["1"] = 106485850398056, ["2"] = 109040975313028, ["3"] = 137220068500319, ["4"] = 114916846723416,
-		["5"] = 74886531967381, ["6"] = 116130159836838, ["7"] = 95365426090020, ["9"] = 78163438708828 },
-	red = { ["0"] = 130500441179613 },
-} :: { [string]: { [string]: number } }
+	white = { ["0"] = 88625072963321, ["1"] = 106485850398056, ["2"] = 109040975313028, ["3"] = 137220068500319,
+		["4"] = 114916846723416, ["5"] = 74886531967381, ["6"] = 116130159836838, ["7"] = 95365426090020,
+		["8"] = 122015743367530, ["9"] = 78163438708828 },
+	red = { ["0"] = 130500441179613, ["1"] = 83057796196864, ["2"] = 121974588378703, ["3"] = 92620580710265,
+		["4"] = 119397724624780, ["5"] = 97743164454377, ["6"] = 122809003381062, ["7"] = 71181376725440,
+		["8"] = 92029700418359, ["9"] = 127778478306891 },
+} :: { [string]: { [string]: number } } -- (all 20 uploaded and approved, 4 Dec 2026 10:34 UTC: the owner's "I okay the damage fonts thingies")
 HP.ASPECT = { ["0"] = 0.743, ["1"] = 0.572, ["2"] = 0.651, ["3"] = 0.664, ["4"] = 0.671, ["5"] = 0.664, ["6"] = 0.697,
 	["7"] = 0.651, ["8"] = 0.697, ["9"] = 0.684 } :: { [string]: number }
 HP.IMG_K = 152 / 112 -- (a digit picture's height for its font size)
--- (4 Dec 2026, publish prep: only 9 of the 20 digit pictures are uploaded; a number mixing pictures and font digits
--- looked uneven, so every digit draws with the font (B's look, the same edge and shadow) until all 20 are approved.
--- set true once HP.DIGITS has every digit of both colours)
-HP.IMAGES_ON = false
+-- (4 Dec 2026, publish prep: while only 9 of the 20 digit pictures were up, every digit drew with the font, since a
+-- number mixing pictures and font digits looked uneven. all 20 are approved now: pictures on. false = the font again)
+HP.IMAGES_ON = true
 HP.MIN_PX = 30 -- (a 1-2 digit hit never draws its digits smaller than this many pixels, a crit 34: a phone's floor)
 
 local function draw(p: Pop)
