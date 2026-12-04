@@ -58,6 +58,10 @@ local C = {
 	-- spot would be inside it. a real wall (both sides big, or thick) still pulls it in. your hats fade fully once the
 	-- camera is within hatNear of your head
 	thinWall = 10, thinDeep = 4, thinFade = 0.75, thinRate = 12, hatNear = 4.2,
+	-- (4 Dec 2026, main on the first wall photo: a jagged black fringe down the edge with the camera a stud from a wall,
+	-- the near clip cutting a kit wall's thickness in front of its Solid) the camera keeps wallGap studs off whatever
+	-- stops it, past its own radius
+	wallGap = 1.6,
 }
 local function merge(dst: any, src: any)
 	for k, v in src do
@@ -143,7 +147,7 @@ local function thin(p: BasePart, hitAt: Vector3, dir: Vector3, at: Vector3): boo
 	onlyO.FilterDescendantsInstances = { p }
 	return #workspace:GetPartBoundsInRadius(at, C.radius + 0.2, onlyO) == 0 -- (the camera's own spot clear of it)
 end
--- the distance the camera can go out along dir (up to want), stopping 0.1 short of what blocks it. fades: given (and
+-- the distance the camera can go out along dir (up to want), stopping C.wallGap short of what blocks it. fades: given (and
 -- only where fadeZone), the thin things passed through go in it
 local function clear(from: Vector3, dir: Vector3, want: number, fades: { BasePart }?): number
 	if os.clock() - filterT > 0.5 then filterT = os.clock(); refilter() end -- (new bodies; forgets the see-through parts)
@@ -165,7 +169,7 @@ local function clear(from: Vector3, dir: Vector3, want: number, fades: { BasePar
 			use:AddToFilter(p)
 			table.insert(fades, p)
 		else
-			return math.max(0, hit.Distance - 0.1)
+			return math.max(0, hit.Distance - C.wallGap)
 		end
 	end
 	return want

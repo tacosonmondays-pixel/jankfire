@@ -86,7 +86,9 @@ body in the middle of the screen, the mouse free, and the right mouse button bot
     closed doors, ceilings and floors, in every mode. A body lying on a raised bed in THE HOUSE also put the camera's
     turning point in the floor above.
   - **What stops the camera now** (`blocks`): anything that collides, however see-through, and any anchored part
-    under 0.25 transparent, colliding or not. It stops 0.1 studs short of the hit.
+    under 0.25 transparent, colliding or not. It stops `C.wallGap` 1.6 studs short of the hit, past its own 0.4 radius.
+    The first version stopped 0.1 short, and main saw a jagged black fringe down the frame's edge: the near clip was
+    cutting into a kit wall that stands in front of its Solid.
   - **What never stops it:** bodies and what they carry, trusses, loose unanchored bits (effects, debris),
     see-through parts nobody bumps, and parts tagged `CamPass`.
   - **Ceilings:** the turning point is swept up from the root and kept under the ceiling (`underCeiling`).
