@@ -1,7 +1,9 @@
-# HOUSE HUNT thumbnail layouts for hunt_thumb.py (4 Dec 2026): each config is a crowd, the props, the hider, the camera,
-# the brackets and the beam. The rounds (A..C5) are kept: B5 = the main thumbnail and (B5_icon) its 512 icon, C5 = the
-# alternate. The kit: blender -b --factory-startup -P tools/roblox/hunt_propgun.py -- <dir> (writes hunt_propgun.glb)
-#   py tools/roblox/hunt_thumb_layouts.py <name> <out.json> [w h]      (HUNT_KIT = the glb's path)
+# HOUSE HUNT thumbnail layouts for hunt_thumb.py (4 Dec 2026): each config is the scene's pieces, the camera, the
+# brackets and the beam. The rounds are kept: B5/B5_icon + C5 = the box version; H1..H6 = R15 avatars (H6 + H6_icon the
+# latest). Inputs (none in git): HUNT_KIT = hunt_propgun.glb (blender -b --factory-startup -P tools/roblox/hunt_propgun.py
+# -- <dir>), HUNT_MOCAP = a folder of h_<clip>.json from hunt_thumb_mocap.py (vault Mixamo clips), HUNT_FURN = a folder of
+# furn_<kind>.glb from hunt_thumb_furn.py.
+#   py tools/roblox/hunt_thumb_layouts.py <name> <out.json> [w h]
 #   blender -b --factory-startup -P tools/roblox/hunt_thumb.py -- <out.json> <out.png>
 import json, random, sys, math, os
 name, out = sys.argv[1], sys.argv[2]
@@ -218,20 +220,175 @@ cfgs['C5']['items'] = [dict(it, at=[it['at'][0] + rnd5.uniform(-1.2, 1.2), it['a
 cfgs['C5']['beam'] = {'target': 'hider', 'from': [1.02, 0.26], 'off': [0.02, -0.2], 'w0': 60, 'w1': 330, 'alpha': 0.24, 'col': 'e6ebff'}
 
 
+# H (4 Dec, the owner picked A: "High level, but I want this to be a Roblox character not a box thing.."): R15 avatars
+# posed from vault mocap; the hero crouched behind a box, glancing sideways; the searchlight on the WRONG box
+MOCAP = os.environ.get('HUNT_MOCAP', 'mocap')
+IDLES = ['h_05_dune_breathing_idle', 'h_06_dune_weight_shift', 'h_07_frisk_look_around', 'h_10_shopkeeper_happy_idle_1',
+         'h_12_victory_look_over_shoulder']
+
+
+def avatars(items, seed):
+    rnd = random.Random(seed)
+    out = []
+    for it in items:
+        if it['kind'] == 'body':
+            out.append({'kind': 'avatar', 'clip': rnd.choice(IDLES), 'frame': rnd.randrange(0, 280), 'at': it['at'], 'yaw': it['yaw']})
+        else:
+            out.append(it)
+    return out
+
+
+COLH = dict(COL4, face='93a3ff')
+H1items = avatars(crowd3(5, (-26, 32), (-12, 28), 5.9, 5.0,
+                         {(3, 4): {'kind': 'hpg_floorlamp', 'yaw': 90}, (2, 2): {'kind': 'hpg_stool'}, (7, 4): {'kind': 'hpg_bin'},
+                          (3, 3): {'kind': 'hpg_box', 'yaw': -15, 'name': 'wrongbox', 'dx': 0.8}, (7, 2): {'kind': 'hpg_box', 'yaw': 25},
+                          (8, 3): {'kind': 'hpg_stool'}},
+                         (5, 3), {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 21, 'yaw': 0, 'hero': True, 'name': 'hero'},
+                         clear={(5, 2), (5, 4), (4, 3), (6, 3), (4, 2)}, jit=0.6, empty=0.3), 7)
+for it in H1items:
+    if it.get('name') == 'hero': hpH = it['at']
+H1items.append({'kind': 'hpg_box', 'at': [hpH[0] + 0.2, hpH[1] - 2.9], 'yaw': -8, 'name': 'hidebox'})
+for it in H1items:
+    if it.get('name') == 'wrongbox': wbH = it['at']
+H1items.append({'kind': 'pool', 'at': [wbH[0], wbH[1] - 1.2], 'r': (4.0, 3.0), 'soft': True, 'dot': 0.46, 'core': 0.35})
+cfgs['H1'] = dict(seed=3, res=res, kit=KIT, mocap_dir=MOCAP, col=COLH, trim=TRIM, lens=70, elev=40, azim=0, dist=44,
+    look=[hpH[0] - 1.5, hpH[1] - 0.5, 2.6], cells=80, line_px=3.0, outline_k=1.6, crease_k=0.7, crease=140, light=LIGHT3,
+    shadow_light=LIGHT3, shadow_r=0.26, single_rmax=0.3, single_thr=-0.15, depth=(34, 64), far_k=0.4, items=H1items,
+    brackets=[{'target': ['hero', 'hidebox'], 'pad': 0.06, 'arm': 80, 'th': 16}], marks=[],
+    beam={'target': 'wrongbox', 'from': [-0.02, 1.02], 'off': [0.0, 0.0], 'w0': 60, 'w1': 300, 'alpha': 0.3, 'col': 'e6ebff'})
+
+
+# H2: the box at the hero's left, between it and the searchlight; the hero crouched beside it, seen whole from above
+H2items = [dict(i) for i in H1items if i.get('name') != 'hidebox']
+for it in H2items:
+    if it.get('name') == 'hero': it['yaw'] = float(os.environ.get('HERO_YAW', -30))
+H2items.append({'kind': 'hpg_box', 'at': [hpH[0] - 3.1, hpH[1] - 0.2], 'yaw': -12, 'name': 'hidebox'})
+cfgs['H2'] = dict(cfgs['H1'], items=H2items, dist=40, look=[hpH[0] - 2.0, hpH[1] - 0.3, 2.0])
+
+
+# H3: a little lower (still high), closer, bigger faces, the crowd mostly facing the lens
+H3items = avatars(crowd3(5, (-26, 32), (-12, 28), 5.9, 5.0,
+                         {(3, 4): {'kind': 'hpg_floorlamp', 'yaw': 90}, (2, 2): {'kind': 'hpg_stool'}, (7, 4): {'kind': 'hpg_bin'},
+                          (3, 3): {'kind': 'hpg_box', 'yaw': -15, 'name': 'wrongbox', 'dx': 0.8}, (7, 2): {'kind': 'hpg_box', 'yaw': 25},
+                          (8, 3): {'kind': 'hpg_stool'}},
+                         (5, 3), {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 21, 'yaw': 10, 'hero': True, 'name': 'hero'},
+                         clear={(5, 2), (5, 4), (4, 3), (6, 3), (4, 2)}, jit=0.6, yawspread=30, empty=0.3), 7)
+for it in H3items:
+    if it.get('name') == 'hero': hp3 = it['at']
+H3items.append({'kind': 'hpg_box', 'at': [hp3[0] - 3.1, hp3[1] - 0.2], 'yaw': -12, 'name': 'hidebox'})
+for it in H3items:
+    if it.get('name') == 'wrongbox': wb3 = it['at']
+H3items.append({'kind': 'pool', 'at': [wb3[0], wb3[1] - 1.2], 'r': (4.0, 3.0), 'soft': True, 'dot': 0.46, 'core': 0.35})
+cfgs['H3'] = dict(cfgs['H1'], items=H3items, dist=36, elev=30, face_k=1.8, look=[hp3[0] - 2.2, hp3[1] - 0.3, 2.2])
+
+
+# H4 (critics, avatar round 1: a house, not boxes on a floor; the hero really hiding; the others hiding too; a stronger
+# beam on the wrong spot; classic faces, hair, blockier R15): THE HOUSE's living room from above
+FURN = os.environ.get('HUNT_FURN', 'furn')
+FY = float(os.environ.get('FURN_FACE_YAW', 0))  # (the turn that puts a seat's front toward the lens)
+H4items = [
+    {'kind': 'furn_armchair', 'at': [6.0, 3.6], 'yaw': FY + 8, 'name': 'herochair'},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 21, 'at': [10.2, 3.0], 'yaw': float(os.environ.get('HERO_YAW', 20)), 'hero': True, 'name': 'hero'},
+    {'kind': 'furn_sofa3', 'at': [-10.0, 10.5], 'yaw': FY - 4, 'name': 'sofa'},
+    {'kind': 'furn_coffee', 'at': [-9.5, 3.5], 'yaw': -4},
+    {'kind': 'furn_beanbag', 'at': [21.0, 9.0], 'yaw': 30},
+    {'kind': 'furn_sideboard', 'at': [17.0, 17.5], 'yaw': FY + 180},
+    {'kind': 'hpg_plant', 'at': [-22.0, 15.0], 'yaw': 20},
+    {'kind': 'hpg_floorlamp', 'at': [-1.5, 15.5], 'yaw': 90},
+    {'kind': 'hpg_bin', 'at': [22.0, -3.0], 'yaw': -30},
+    {'kind': 'hpg_box', 'at': [-21.0, 2.0], 'yaw': 15},
+    # the others, hiding too (crouched, behind things)
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 5, 'at': [-1.8, 14.2], 'yaw': 150},
+    {'kind': 'avatar', 'clip': 'h_08_hunt_crouched_walking', 'frame': 8, 'at': [22.5, 12.4], 'yaw': 200},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 33, 'at': [18.5, 21.0], 'yaw': 170},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 12, 'at': [-23.5, 18.2], 'yaw': 120},
+    {'kind': 'pool', 'at': [-15.5, 6.5], 'r': (5.0, 3.6), 'soft': True, 'dot': 0.46, 'core': 0.4},
+]
+cfgs['H4'] = dict(seed=3, res=res, kit=KIT, mocap_dir=MOCAP, furn={k: os.path.join(FURN, 'furn_%s.glb' % k) for k in ('armchair', 'sofa3', 'coffee', 'beanbag', 'sideboard')},
+    col=dict(COLH, face='1626c8', lineb='0d1680', hero_dark='0d1680'), trim=TRIM, lens=50, elev=32, azim=0, dist=52, look=[1.0, 7.0, 1.5], cells=80,
+    line_px=3.0, line_px_single=3.6, outline_k=1.6, crease_k=0.7, crease=140, light=LIGHT3, shadow_light=LIGHT3, shadow_r=0.24,
+    single_rmax=0.3, single_thr=-0.15, depth=(40, 80), far_k=0.5, face_k=1.6, r15_bevel=0.08, items=H4items,
+    brackets=[{'target': ['hero', 'herochair'], 'pad': 0.05, 'arm': 80, 'th': 16}], marks=[],
+    beam={'target': 'sofa', 'from': [-0.02, 1.02], 'off': [-0.06, -0.12], 'w0': 70, 'w1': 330, 'alpha': 0.38, 'col': 'e6ebff'})
+
+
+# H5: tighter; the seats' fronts to the lens (they read as a sofa and an armchair, not crates); the hero big at the
+# armchair's side, a bald classic-face avatar (the box-hair read as a hat); a rug; the others' heads over the furniture
+HF = float(os.environ.get('HERO_FRAME', 7)); HY5 = float(os.environ.get('HERO_YAW', 20))
+H5items = [
+    {'kind': 'rug', 'at': [-2.0, 7.0], 'size': [20.0, 11.0], 'yaw': -3},
+    {'kind': 'furn_armchair', 'at': [6.8, 4.6], 'yaw': 180 + float(os.environ.get('CHAIR_YAW', -18)), 'name': 'herochair'},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': int(HF), 'at': [10.9, 3.4], 'yaw': HY5, 'hero': True, 'name': 'hero'},
+    {'kind': 'furn_sofa3', 'at': [-6.0, 12.0], 'yaw': 180 + 6, 'name': 'sofa'},
+    {'kind': 'furn_beanbag', 'at': [-8.0, 3.2], 'yaw': 25},
+    {'kind': 'furn_sideboard', 'at': [9.0, 19.5], 'yaw': 180},
+    {'kind': 'hpg_plant', 'at': [-2.2, 19.8], 'yaw': 20},
+    {'kind': 'hpg_floorlamp', 'at': [-16.0, 16.5], 'yaw': 90},
+    {'kind': 'hpg_bin', 'at': [16.5, 8.0], 'yaw': -30},
+    # the others, hiding too: behind the sofa's back, the plant and the sideboard (their heads over the top)
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 0, 'at': [1.8, 18.6], 'yaw': 15},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 14, 'at': [17.6, 18.4], 'yaw': -25},
+    {'kind': 'pool', 'at': [-8.0, 8.4], 'r': (6.4, 3.4), 'soft': True, 'dot': 0.5, 'core': 0.5},
+]
+cfgs['H5'] = dict(cfgs['H4'], items=H5items, hair=False, elev=float(os.environ.get('ELEV', 36)), dist=float(os.environ.get('DIST', 42)),
+    look=[3.0, 8.5, 1.5], depth=(32, 70),
+    brackets=[{'target': ['hero', 'herochair'], 'pad': 0.05, 'arm': 80, 'th': 16}],
+    beam={'target': 'sofa', 'from': [-0.02, 1.02], 'off': [0.0, -0.03], 'w0': 60, 'w1': 320, 'alpha': 0.42, 'col': 'e6ebff'})
+
+
+# H6 (avatar round 2, both critics NO GO at 6/6/5): the threat in the frame - a seeker (vault pointing clip) with a
+# flashlight, its light on the floor at the armchair's OTHER side, one hero-height off; the hero colour-blocked like a
+# Roblox body (skin, shirt, trousers) with a cylinder head; the others the same in the room's blues; 20% closer
+E = os.environ.get
+H6items = [
+    {'kind': 'rug', 'at': [1.0, 6.0], 'size': [19.0, 10.0], 'yaw': -3},
+    {'kind': 'furn_armchair', 'at': [4.0, 5.0], 'yaw': 180 + float(E('CHAIR_YAW', -14)), 'name': 'herochair'},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': int(E('HERO_FRAME', 7)), 'at': [8.0, 3.9], 'yaw': float(E('HERO_YAW', 20)), 'hero': True, 'name': 'hero'},
+    {'kind': 'pool', 'at': [-0.4, 4.0], 'r': (2.8, 1.9), 'soft': True, 'dot': 0.36, 'core': 0.25, 'name': 'spot'},
+    {'kind': 'avatar', 'clip': 'h_19_victory_pointing_forward', 'frame': int(E('SEEK_FRAME', 70)), 'at': [-7.6, 8.6], 'yaw': float(E('SEEK_YAW', -60)), 'torch': True, 'torch_name': 'torch', 'name': 'seeker', 'face': False},
+    {'kind': 'furn_sofa3', 'at': [-3.0, 15.5], 'yaw': 180 + 4},
+    {'kind': 'hpg_plant', 'at': [-14.5, 15.0], 'yaw': 20},
+    {'kind': 'hpg_floorlamp', 'at': [6.2, 16.2], 'yaw': 90},
+    {'kind': 'furn_sideboard', 'at': [15.0, 17.5], 'yaw': 180},
+    {'kind': 'avatar', 'clip': 'h_07_hunt_crouch_idle', 'frame': 0, 'at': [8.9, 18.0], 'yaw': 10},
+    {'kind': 'hpg_bin', 'at': [15.5, 8.5], 'yaw': -30},
+]
+cfgs['H6'] = dict(cfgs['H5'], items=H6items, hair=False, head_bevel=float(E('HEAD_BEVEL', 0.14)), avatar_skip=['HA'],
+    col=dict(cfgs['H5']['col']), elev=float(E('ELEV', 36)), dist=float(E('DIST', 34)), look=[1.6, 7.6, 1.5], depth=(26, 56),
+    hero_tones={'skin': 'eef1ff', 'shirt': E('SHIRT', 'b3c0ff'), 'pants': E('PANTS', '7d90ff')},
+    crowd_tones={'skin': E('CSKIN', '5b6df8'), 'shirt': E('CSHIRT', '3a4cf4'), 'pants': E('CPANTS', '2a3cf3')},
+    brackets=[{'target': ['hero', 'herochair'], 'pad': 0.13, 'arm': 80, 'th': 16}],
+    beam={'target': 'spot', 'from_obj': 'torch', 'off': [0.0, 0.0], 'w0': 22, 'w1': float(E('BEAM_W1', 300)), 'alpha': float(E('BEAM_A', 0.26)), 'col': 'e6ebff'})
+
+
 def icon_of(base, lens, dist, elev, yoff=0.0, cells=46, line_px=2.6, arm=40, th=7, plusz=22, look_dz=1.8):
     c = json.loads(json.dumps(base))
-    h = next(i for i in c['items'] if i['kind'] == 'hider')
+    h = next(i for i in c['items'] if i['kind'] == 'hider' or i.get('hero'))
     c.update(res=[512, 512], lens=lens, dist=dist, elev=elev, look=[h['at'][0], h['at'][1] + yoff, look_dz], cells=cells,
              line_px=line_px, line_px_single=line_px)
-    c['brackets'] = [{'target': 'hider', 'pad': 0.1, 'arm': arm, 'th': th}]
+    c['brackets'] = [dict(base['brackets'][0], arm=arm, th=th, pad=0.08)] if h['kind'] != 'hider' else [{'target': 'hider', 'pad': 0.1, 'arm': arm, 'th': th}]
     c['marks'] = []
     return c
 
 
 if name.endswith('_icon'):
-    if name in ('B3_icon', 'B4_icon', 'B5_icon'):
+    if name in ('B3_icon', 'B4_icon', 'B5_icon', 'H3_icon'):
         c = icon_of(cfgs[name[:-5]], lens=120, dist=30, elev=38, cells=40, line_px=2.4, arm=46, th=10, look_dz=2.6)
         c['depth'] = (24, 44); c.pop('beam', None)
+        if name == 'H3_icon': c['look'][0] -= 1.6; c['dist'] = 34
+    elif name == 'H6_icon':
+        # the chair, the hero and the light's spot; the seeker's light comes in from the frame's edge
+        c = icon_of(cfgs['H6'], lens=float(E('ICON_LENS', 108)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, arm=40, th=9, look_dz=1.5)
+        c['look'][0] -= float(E('ICON_DX', 4.2)); c['look'][1] += float(E('ICON_DY', 2.2))
+        c['depth'] = (28, 60)
+        c['brackets'] = [dict(cfgs['H6']['brackets'][0], arm=50, th=12, pad=float(E('ICON_PAD', 0.1)))]
+        c['beam'] = dict(cfgs['H6']['beam'], w0=14, w1=float(E('ICON_W1', 170)))
+    elif name == 'H5_icon':
+        # (critics: the beam in the icon too) - the armchair and the hero on the right, the sofa's end in the light at left
+        c = icon_of(cfgs['H5'], lens=float(os.environ.get('ICON_LENS', 100)), dist=float(os.environ.get('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, arm=40, th=9, look_dz=1.5)
+        c['look'][0] -= float(os.environ.get('ICON_DX', 3.6)); c['look'][1] += float(os.environ.get('ICON_DY', 4.0))
+        c['depth'] = (28, 60)
+        c['beam'] = dict(cfgs['H5']['beam'], w0=30, w1=float(os.environ.get('ICON_W1', 190)), end=[float(v) for v in os.environ.get('ICON_END', '0.12,0.66').split(',')])
     else:
         c = icon_of(cfgs[name[:-5]], lens=90, dist=48, elev=38)
     json.dump(c, open(out, 'w'), indent=1)
@@ -239,6 +396,8 @@ if name.endswith('_icon'):
     sys.exit(0)
 c = cfgs[name]
 c['res'] = res
-if res[0] < 1920: c['line_px'] = c['line_px'] * res[0] / 1920
+if res[0] < 1920:
+    c['line_px'] = c['line_px'] * res[0] / 1920
+    if 'line_px_single' in c: c['line_px_single'] = c['line_px_single'] * res[0] / 1920
 json.dump(c, open(out, 'w'), indent=1)
 print('wrote', out, len(c['items']), 'items')

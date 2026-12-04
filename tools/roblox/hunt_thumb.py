@@ -1,12 +1,16 @@
-# HOUSE HUNT thumbnail (4 Dec 2026): a crowd of blank R6 block bodies with the prop gun's disguises mixed in, one box
-# that's a hider (feet under it), seen from above like a security camera; white line art on royal blue, light-blue
+# HOUSE HUNT thumbnail (4 Dec 2026): seen from above like a security camera; white line art on royal blue, light-blue
 # halftone on the shaded faces, yellow viewfinder brackets. Everything is a render: emission toon shader (Cycles, the
 # shading worked out from a fixed light in the shader, the halftone a screen-space dot grid), Freestyle lines, brackets
-# as flat meshes on a plane in front of the camera.
+# as flat meshes on a plane in front of the camera. Round 1 (B5/C5): R6 block bodies and a box hider. Since the owner's
+# pick ("I want this to be a Roblox character not a box thing"): R15 avatars posed from vault mocap (joints sampled to
+# JSON by hunt_thumb_mocap.py), colour-blocked like a Roblox body, THE HOUSE's furniture (hunt_thumb_furn.py), a seeker
+# with a flashlight whose beam starts at the torch.
 #   blender -b --factory-startup -P tools/roblox/hunt_thumb.py -- <config.json> <out.png>   (configs: hunt_thumb_layouts.py)
-# Traps (4 Dec): a glTF import's custom split normals override flat shading (cleared on the box copies); the fused kit
+# Traps (4 Dec): a glTF import's custom split normals override flat shading (cleared on every prop copy); the fused kit
 # box has an inner face Freestyle draws as a crease (the hider is its convex hull); a big flat overlay hides Freestyle
-# lines behind it, so the beam and the brackets are a second transparent pass laid over in the sequencer
+# lines behind it, so the beam and the brackets are a second transparent pass laid over in the sequencer; shared part
+# meshes take the last material set (materials go on the objects); a hero outline in the floor's blue eats the figure
+# (the hero's lines are navy)
 import bpy, sys, os, math, random, json
 from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
@@ -113,6 +117,16 @@ M_SINGLE = toon('single', PALE, DOT, CELLS, thr=cfg.get('single_thr', 0.2), rmax
 M_LEG = flatmat('leg', PALE)
 M_SLOT = flatmat('slot', BLUE)
 M_YEL = flatmat('yellow', YEL)
+M_FACE = flatmat('face', lin(cfg['col'].get('face', cfg['col']['line'])))
+M_HAIR = flatmat('hair', lin(cfg['col'].get('hair', '1626c8')))
+M_HDARK = flatmat('herodark', lin(cfg['col'].get('hero_dark', cfg['col']['blue'])))  # (the hero's face and hair: dark on pale)
+M_HHAIR = flatmat('herohair', lin(cfg['col'].get('hero_hair', cfg['col'].get('hero_dark', cfg['col']['blue']))))
+# (round 2 critics: the all-white hero read as a marshmallow, limbs stacked into one blob - Roblox bodies are colour-
+# blocked: skin on head and arms, a shirt, trousers)
+HERO_T = {k: toon('hero_' + k, lin(v), DOT, CELLS, thr=cfg.get('single_thr', 0.2), rmax=cfg.get('single_rmax', 0.44)) for k, v in cfg.get('hero_tones', {}).items()}
+CROWD_T = {k: toon('crowd_' + k, lin(v), DOT, CELLS) for k, v in cfg.get('crowd_tones', {}).items()}
+if HERO_T: HERO_T['torchhead'] = M_LEG
+if CROWD_T: CROWD_T['torchhead'] = M_LEG
 
 
 def setmat(o, m):
@@ -171,6 +185,187 @@ def body(x, y, yaw, coll=None, mat=None, pose=None):
     return obs
 
 
+# ---------------------------------------------------------------- R15 avatars posed from mocap (4 Dec, the owner: "I want
+# this to be a Roblox character not a box thing"). A clip's joints (vault mocap, sampled to JSON with the head's turn)
+# give each bone's direction; the R15 parts (rounded blocks at R15 sizes) hang from R15 shoulder and hip points along
+# those directions, the head turns as the clip's head does, the feet go to the floor. Never hand-posed: the pose is the
+# clip's frame; only where the body stands and which way it faces are set here
+_C = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))  # Roblox (x, y, z) -> Blender (-x, z, y)
+_MOCAP = {}
+
+
+def _clip(name):
+    if name not in _MOCAP:
+        _MOCAP[name] = json.load(open(os.path.join(cfg['mocap_dir'], name + '.json')))['frames']
+    return _MOCAP[name]
+
+
+def rbox_mesh(name, w, h, d, r):
+    """a rounded block (local x right, y up, z back), r the corner radius"""
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    o = bpy.context.active_object
+    o.scale = (w, d, h)  # (built in Blender axes: x, y = back, z = up; mapped below)
+    bpy.ops.object.transform_apply(scale=True)
+    bev = o.modifiers.new('bev', 'BEVEL'); bev.width = r; bev.segments = 4; bev.limit_method = 'NONE'
+    bpy.ops.object.modifier_apply(modifier='bev')
+    bpy.ops.object.shade_smooth()
+    me = o.data; me.name = name
+    # the mesh's (x, y, z) Blender = (x, back, up): rewrite as (x, up, back) so the part's frame maps straight across
+    for v in me.vertices: v.co = Vector((v.co.x, v.co.z, v.co.y))
+    me.update()
+    for p in me.polygons: p.flip()
+    bpy.data.objects.remove(o, do_unlink=True)
+    return me
+
+
+def rhead_mesh():
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.62, depth=1.2, location=(0, 0, 0))
+    o = bpy.context.active_object
+    bev = o.modifiers.new('bev', 'BEVEL'); bev.width = cfg.get('head_bevel', 0.28); bev.segments = 6; bev.limit_method = 'ANGLE'
+    bpy.ops.object.modifier_apply(modifier='bev')
+    bpy.ops.object.shade_smooth()
+    me = o.data
+    for v in me.vertices: v.co = Vector((v.co.x, v.co.z, v.co.y))
+    me.update()
+    for p in me.polygons: p.flip()
+    bpy.data.objects.remove(o, do_unlink=True)
+    return me
+
+
+R15 = None
+
+
+def r15_parts():
+    global R15
+    if R15 is None:
+        rb = cfg.get('r15_bevel', 0.08)  # (round 1 avatars: heavier rounding merged the limbs into pillows)
+        R15 = {'LT': rbox_mesh('LT', 2.0, 0.5, 1.0, rb), 'UT': rbox_mesh('UT', 2.0, 1.6, 1.0, rb),
+               'UA': rbox_mesh('UA', 0.95, 1.2, 0.95, rb), 'LA': rbox_mesh('LA', 0.9, 1.1, 0.9, rb),
+               'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', 0.98, 1.25, 0.98, rb),
+               'LL': rbox_mesh('LL', 0.95, 1.2, 0.95, rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
+               'HD': rhead_mesh(), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
+               'TB': rbox_mesh('TB', 0.34, 1.1, 0.34, 0.08), 'TH': rbox_mesh('TH', 0.58, 0.38, 0.58, 0.1)}
+    return R15
+
+
+def _n(v):
+    v = Vector(v); return v.normalized() if v.length > 1e-6 else Vector((0, 1, 0))
+
+
+def _frame(up, back):
+    up = _n(up); back = _n(back - up * back.dot(up)); rt = up.cross(back)
+    return Matrix((rt, up, back)).transposed()  # columns: right, up, back
+
+
+TONE = {'HD': 'skin', 'UA': 'skin', 'LA': 'skin', 'HA': 'skin', 'UT': 'shirt', 'LT': 'shirt', 'UL': 'pants', 'LL': 'pants', 'FT': 'pants',
+        'HR': 'hair', 'TB': 'torch', 'TH': 'torchhead'}
+
+
+def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat=None, torch=False, tag=None, skip_parts=()):
+    fr = _clip(clip)
+    f = fr[frame % len(fr)] if isinstance(frame, int) else fr[len(fr) // 2]
+    P = {k: Vector(v) for k, v in f['pos'].items()}
+    parts = r15_parts()
+    up_u = _n(P['Neck'] - P['Spine1']); up_l = _n(P['Spine'] - P['Hips'])
+    rt = P['RightArm'] - P['LeftArm']
+    fwd = _n(up_u.cross(_n(rt - up_u * rt.dot(up_u))))
+    back = -fwd
+    rtl = P['RightUpLeg'] - P['LeftUpLeg']
+    back_l = _n(_n(rtl - up_l * rtl.dot(up_l)).cross(up_l))
+    placed = []  # (mesh, rotation 3x3, centre) in Roblox axes, the hips at the origin
+    Fl = _frame(up_l, back_l); Fu = _frame(up_u, back)
+    cl = Vector((0, 0, 0)); placed.append(('LT', Fl, cl))
+    cu = cl + up_l * 0.25 + up_u * 0.8; placed.append(('UT', Fu, cu))
+    neck = cl + up_l * 0.25 + up_u * 1.6
+    # the head: up from the clip's head bone to its top, facing the way its head bone faces
+    hd = _n(P['HeadTop_End'] - P['Head'])
+    hr = f['rot'].get('Head')
+    hf = _n([hr[i][1] for i in range(3)]) if hr else fwd
+    Fh = _frame(hd, -hf)
+    placed.append(('HD', Fh, neck + hd * 0.66))
+    rt_u = Fu.col[0]; rt_l = Fl.col[0]
+
+    def limb(names, pivot, segs, sideback):
+        p = pivot
+        for (key, a, b, h, top) in segs:
+            d = _n(P[b] - P[a])
+            F = _frame(-d, sideback)
+            placed.append((key, F, p + d * (h / 2 - top)))
+            p = p + d * (h - top - 0.12)
+        return p
+    hands = {}
+    for s, side in ((1, 'Right'), (-1, 'Left')):
+        sh = cu + rt_u * (1.48 * s) + up_u * 0.55
+        wrist = limb([], sh, [('UA', side + 'Arm', side + 'ForeArm', 1.2, 0.42), ('LA', side + 'ForeArm', side + 'Hand', 1.1, 0.12)], back)
+        dh = _n(P[side + 'HandMiddle1'] - P[side + 'Hand'])
+        placed.append(('HA', _frame(-dh, back), wrist + dh * 0.16))
+        hands[side] = (wrist, _n(P[side + 'Hand'] - P[side + 'ForeArm']))
+        hip = cl + rt_l * (0.5 * s) - up_l * 0.18
+        ankle = limb([], hip, [('UL', side + 'UpLeg', side + 'Leg', 1.25, 0.12), ('LL', side + 'Leg', side + 'Foot', 1.2, 0.1)], back_l)
+        toe = P[side + 'ToeBase'] - P[side + 'Foot']; toe = _n(Vector((toe.x, 0, toe.z)))
+        placed.append(('FT', _frame(Vector((0, 1, 0)), -toe), ankle + toe * 0.28 + Vector((0, -0.12, 0))))
+    if torch:
+        # a flashlight in the hand that reaches furthest forward, along its forearm (a light, not a weapon: the mode's rule)
+        side = max(hands, key=lambda k: hands[k][0].dot(fwd))
+        wr, da = hands[side]
+        placed.append(('TB', _frame(-da, back), wr + da * 0.5))
+        placed.append(('TH', _frame(-da, back), wr + da * 1.12))
+    # the floor: the lowest corner of any part on y = 0
+    low = 1e9
+    for key, F, c in placed:
+        for v in parts[key].vertices:
+            low = min(low, (F @ v.co + c).y)
+    turn = Matrix.Rotation(-yaw, 3, 'Y')  # (Roblox yaw about +y; Blender's Z turn of `yaw` is this after the axis swap)
+    obs = []
+    for key, F, c in placed:
+        if key in skip_parts: continue
+        Rb = _C @ (turn @ F)
+        cb = _C @ (turn @ (c - Vector((0, low, 0))))
+        o = bpy.data.objects.new('r15_' + key, parts[key])
+        M4 = Rb.to_4x4(); M4.translation = cb + Vector((x, y, 0))
+        o.matrix_world = M4
+        coll.objects.link(o)
+        # (the part meshes are shared by every avatar: the material goes on the object, or the last one set wins)
+        if not parts[key].materials: parts[key].materials.append(M_CROWD)
+        o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = mat.get(TONE.get(key), mat['skin']) if isinstance(mat, dict) else mat
+        obs.append(o)
+        if key == 'TH' and tag: targets[tag] = [o]
+        if key == 'HD' and cfg.get('hair', True):
+            # hair: a block over the top and the back of the head (a Roblox avatar reads by its hair as much as its face)
+            ho = bpy.data.objects.new('r15_HR', parts['HR'])
+            Mhair = M4 @ Matrix.Translation((0, 0.52, 0.08))
+            ho.matrix_world = Mhair; coll.objects.link(ho)
+            if not parts['HR'].materials: parts['HR'].materials.append(M_CROWD)
+            ho.material_slots[0].link = 'OBJECT'; ho.material_slots[0].material = hair_mat or mat
+            obs.append(ho)
+        if key == 'HD' and face:
+            # the face: two eyes and a smile, flat on the head's front (no lines)
+            fm = face_mat or M_SLOT
+            Mh = M4.copy()
+            def facebox(nm, x0, y0, x1, y1):
+                me = boxmesh(nm, x0, y0, -0.67, x1, y1, -0.5)
+                # (boxmesh builds in Blender axes x, y, z: here x, y = up, z = back - remapped)
+                for v in me.vertices: v.co = Vector((v.co.x, v.co.y, v.co.z))
+                fo = bpy.data.objects.new(nm, me); fo.matrix_world = Mh; decal.objects.link(fo); setmat(fo, fm)
+                return fo
+            fk = cfg.get('face_k', 1.0)  # (bigger features read from above and at a small size)
+            for ex in (-0.2, 0.2):
+                # (classic eyes: small upright ovals - round 1's big squares read as a skull, and as "U U")
+                n_ = 12; rx_, ry_ = 0.065 * fk, 0.12 * fk; cy_ = 0.17
+                vs_ = [(ex + rx_ * math.cos(2 * math.pi * q / n_), cy_ + ry_ * math.sin(2 * math.pi * q / n_), zz) for zz in (-0.67, -0.5) for q in range(n_)]
+                fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(q, (q + 1) % n_, n_ + (q + 1) % n_, n_ + q) for q in range(n_)]
+                me_ = bpy.data.meshes.new('eye'); me_.from_pydata(vs_, [], fs_); me_.update()
+                fo_ = bpy.data.objects.new('eye', me_); fo_.matrix_world = Mh; decal.objects.link(fo_); setmat(fo_, fm)
+            for k in range(7):
+                a0 = math.radians(205 + k * 18.5); a1 = math.radians(205 + (k + 1) * 18.5)
+                rr = 0.27 * min(fk, 1.15)
+                ax, ay = rr * math.cos(a0), 0.02 + rr * math.sin(a0)
+                bx, by = rr * math.cos(a1), 0.02 + rr * math.sin(a1)
+                w_ = 0.035 * fk
+                facebox('smile', min(ax, bx) - w_, min(ay, by) - w_, max(ax, bx) + w_, max(ay, by) + w_)
+    return obs
+
+
 # ---------------------------------------------------------------- the kit's disguises (tools/roblox/hunt_propgun.py)
 bpy.ops.import_scene.gltf(filepath=cfg['kit'])
 KIT = {}
@@ -178,6 +373,11 @@ for o in list(bpy.context.scene.objects):
     if o.type != 'MESH' or '__' not in o.name: continue
     key = o.name.split('__')[0].rstrip('0123456789')
     KIT.setdefault(key, []).append(o)
+for kind, path in cfg.get('furn', {}).items():
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    for o in bpy.data.objects:
+        if o not in before and o.type == 'MESH': KIT.setdefault('furn_' + kind, []).append(o)
 for obs in KIT.values():
     for o in obs:
         for c in o.users_collection: c.objects.unlink(o)
@@ -210,13 +410,13 @@ def prop(key, x, y, yaw, z=0.0, coll=None, mat=None, tilt=0.0, skip=(), hull=Fal
             # (and one triangle of the kit box's front faces inward: its edge drew as a silhouette, its side took dots)
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             bm.to_mesh(me); bm.free()
-            # (the real cause, 4 Dec: the glTF import's custom split normals override flat shading - the box's faces
-            # shaded smooth, a gradient across the front that the halftone threshold cut diagonally)
-            if getattr(me, 'has_custom_normals', False):
-                tmp = bpy.data.objects.new('tmpn', me); sc.collection.objects.link(tmp)
-                with bpy.context.temp_override(object=tmp, active_object=tmp, selected_objects=[tmp], selected_editable_objects=[tmp]):
-                    bpy.ops.mesh.customdata_custom_splitnormals_clear()
-                bpy.data.objects.remove(tmp, do_unlink=True)
+        # (the real cause, 4 Dec: the glTF import's custom split normals override flat shading - the box's faces shaded
+        # smooth, a gradient across the front that the halftone threshold cut diagonally; cleared on every copy)
+        if getattr(me, 'has_custom_normals', False):
+            tmp = bpy.data.objects.new('tmpn', me); sc.collection.objects.link(tmp)
+            with bpy.context.temp_override(object=tmp, active_object=tmp, selected_objects=[tmp], selected_editable_objects=[tmp]):
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            bpy.data.objects.remove(tmp, do_unlink=True)
         if hull:
             # (4 Dec: the fused kit box has a face inside it meeting the front at a sharp angle - Freestyle drew it as a
             # crease across the hider's face. The hider's copy is the convex hull of the same vertices: same size and
@@ -232,7 +432,7 @@ def prop(key, x, y, yaw, z=0.0, coll=None, mat=None, tilt=0.0, skip=(), hull=Fal
         o.matrix_world = M @ src.matrix_world
         coll.objects.link(o)
         setmat(o, mat)
-        for p in o.data.polygons: p.use_smooth = key not in cfg.get('flat_props', ['hpg_box'])
+        for p in o.data.polygons: p.use_smooth = key in cfg.get('smooth_props', ['hpg_bin', 'hpg_stool', 'hpg_floorlamp', 'hpg_plant', 'furn_beanbag'])
         out.append(o)
     return out
 
@@ -333,6 +533,7 @@ for it in cfg['items']:
         vs = [(rx * math.cos(2 * math.pi * k / n), ry * math.sin(2 * math.pi * k / n), 0.01) for k in range(n)]
         me = bpy.data.meshes.new('pool'); me.from_pydata(vs, [], [tuple(range(n))]); me.update()
         po = bpy.data.objects.new('pool', me); flat.objects.link(po); po.location = (x, y, 0)
+        if it.get('name'): targets[it['name']] = [po]
         if it.get('soft'):
             m = toon('poolsoft', BLUE, lin(cfg['col'].get('pool', 'dde3ff')), CELLS, thr=9.0, rmin=0.0, rmax=it.get('dot', 0.45))
             nt = m.node_tree
@@ -351,6 +552,20 @@ for it in cfg['items']:
             setmat(po, m)
         else:
             setmat(po, flatmat('pool', lin(it['flat'])) if it.get('flat') else toon('pool', BLUE, lin(cfg['col'].get('pool', 'b9c5ff')), CELLS, thr=9.0, rmin=it.get('dot', 0.36), rmax=it.get('dot', 0.36)))
+        continue
+    elif kind == 'avatar':
+        hero = it.get('hero', False)
+        obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if hero else crowd, (HERO_T or M_SINGLE) if hero else (CROWD_T or M_CROWD),
+                     face_mat=M_HDARK if hero else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
+                     torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])))
+        if it.get('name'): targets[it['name']] = obs
+        groups.append(obs)
+        continue
+    elif kind == 'rug':
+        # a flat rug under the seats (a room, not a floor): a thin slab, the crowd's lines round it
+        rw, rd = it.get('size', (16.0, 10.0))
+        M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(yaw, 4, 'Z')
+        place(boxmesh('rug', -rw / 2, -rd / 2, 0.0, rw / 2, rd / 2, 0.005), crowd, M_CROWD, M, 'rug')  # (under the pool and the shadows' heights)
         continue
     elif kind == 'decoy':
         obs = prop(it['prop'], x, y, yaw, coll=single, mat=M_SINGLE)
@@ -459,7 +674,8 @@ def bracket(r, arm_px, th_px, plus):
 
 
 for b in cfg.get('brackets', []):
-    r = rect_of(targets[b['target']], b.get('pad', 0.12))
+    tg = b['target']
+    r = rect_of(sum((targets[n] for n in tg), []) if isinstance(tg, list) else targets[tg], b.get('pad', 0.12))
     if b.get('square'):
         cu, cv = (r[0] + r[1]) / 2, (r[2] + r[3]) / 2
         hw = max((r[1] - r[0]) * W, (r[3] - r[2]) * H) / 2
@@ -535,8 +751,11 @@ beam = None
 BR = globals().get('BRACKETS')
 if cfg.get('beam'):
     bm_ = cfg['beam']
-    tr = rect_of(targets[bm_['target']], 0.0)
+    tr = rect_of(sum((targets[n] for n in bm_['target']), []) if isinstance(bm_['target'], list) else targets[bm_['target']], 0.0)
     u1 = (tr[0] + tr[1]) / 2 + bm_.get('off', (0, 0))[0]; v1 = (tr[2] + tr[3]) / 2 + bm_.get('off', (0, 0))[1]
+    if bm_.get('end'): u1, v1 = bm_['end']  # (the icon: the beam's far end placed in the frame, on the sofa's arm)
+    if bm_.get('from_obj'):
+        fr_ = rect_of(targets[bm_['from_obj']], 0.0); bm_['from'] = [(fr_[0] + fr_[1]) / 2, (fr_[2] + fr_[3]) / 2]
     p0 = Vector((bm_['from'][0] * W, bm_['from'][1] * H)); p1 = Vector((u1 * W, v1 * H))
     dvec = (p1 - p0).normalized(); nrm = Vector((-dvec.y, dvec.x))
     w0, w1 = bm_.get('w0', 30) / 2, bm_.get('w1', 300) / 2
@@ -555,7 +774,7 @@ if cfg.get('beam'):
     nt.links.new(tp.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o_.inputs['Surface'])
     setmat(beam, m)
     beam.parent = co; beam.matrix_parent_inverse = Matrix.Identity(4); beam.matrix_basis = Matrix.Identity(4)
-    beam.scale = (0.97, 0.97, 0.97)
+    beam.scale = (0.99, 0.99, 0.99)  # (behind the brackets: they are the lens's marks, the light is in the room)
     beam.hide_render = True
 if BR is not None and beam is not None: BR.hide_render = True
 base = OUT if beam is None else OUT[:-4] + '_base.png'
