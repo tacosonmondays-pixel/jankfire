@@ -343,7 +343,6 @@ end)
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 local wasAir, lastBounce, airMinVy = false, 0, 0
-local gripOld: number? = nil -- (the crawl's grip: Body.grip before it)
 RunService.Heartbeat:Connect(function()
 	local ch, hum, root = body()
 	-- the sink eases (Move.client lowers HipHeight by Body.sink)
@@ -365,12 +364,7 @@ RunService.Heartbeat:Connect(function()
 	end
 	-- (the Humanoid brakes anything under Body.steerMin to a stop: lying, a crawl starts from nothing)
 	Body.steerMin = if lying then 0.02 else 0.5
-	if crawling and gripOld == nil then
-		gripOld = Body.grip
-		Body.grip = (gripOld :: number) * lieNum("HuntCrawlGrip", MV.lie.grip or 0.25)
-	elseif not crawling and gripOld ~= nil then
-		Body.grip = gripOld; gripOld = nil
-	end
+	Body.crawlGrip = if crawling then lieNum("HuntCrawlGrip", MV.lie.grip or 0.25) else 1
 	if not (ch and hum and root) then
 		if lying then lying = false; downT = 0; Body.mini = 1; Body.sink = 0; sinkTo = 0; eyeTo = 0; Body.eyeDrop = 0 end
 		return
