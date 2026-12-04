@@ -16,6 +16,10 @@ local KS: any = nil
 pcall(function() KS = require(script.Parent:WaitForChild("KitStyle", 5)) end)
 local KeysMod: any = nil
 pcall(function() KeysMod = require(script.Parent:WaitForChild("Keys", 5)) end)
+-- (4 Dec, the verify Play: seated, first person kept the arrow hidden, so the button (and the piano's keys) couldn't be
+-- clicked: while it shows, the cursor is free, cursor only, as Toggle Cursor frees it)
+local MC: any = nil
+pcall(function() MC = require(script.Parent:WaitForChild("MenuCursor", 5)) end)
 
 local FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
 local TEXT = Color3.fromRGB(240, 240, 246)
@@ -40,6 +44,7 @@ function HuntLeave.hide(kind: string?)
 	if kind and shownKind ~= kind then return end
 	if gui then gui:Destroy() end
 	gui = nil; shownKind = nil
+	if MC then pcall(MC.set, "huntleave", false) end
 end
 
 function HuntLeave.show(kind: string, onLeave: () -> (), pos: UDim2?)
@@ -78,6 +83,7 @@ function HuntLeave.show(kind: string, onLeave: () -> (), pos: UDim2?)
 	b.MouseButton1Click:Connect(function() onLeave() end)
 	sg.Parent = pg
 	gui = sg
+	if MC then pcall(MC.set, "huntleave", true, function() return gui ~= nil and gui.Parent ~= nil end, true) end
 	-- (the first time this session: a 2 s pulse so it's seen)
 	if not pulsed[kind] then
 		pulsed[kind] = true

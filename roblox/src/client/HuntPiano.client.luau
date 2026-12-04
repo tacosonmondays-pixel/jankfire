@@ -128,7 +128,13 @@ end
 local function standUp()
 	if holder then holder:ReleaseFocus() end
 	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
-	if hum then hum.Jump = true end
+	if hum then
+		-- (4 Dec, the verify Play: Jump alone did nothing, Move.client writes the Humanoid's jump itself every frame, so the
+		-- LEAVE button left you seated; off the seat outright, as the server's SeatOff does)
+		hum.Sit = false
+		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		hum.Jump = true
+	end
 end
 local function close()
 	at = nil
