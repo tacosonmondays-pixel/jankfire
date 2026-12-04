@@ -765,10 +765,12 @@ def sofa(m, seat, back, facing):
     x0, y0, z0, x1, y1, z1 = seat
     bx0, by0, bz0, bx1, by1, bz1 = back
     lo_z, hi_z = min(z0, bz0), max(z1, bz1)
-    fr = [fb(x0 + 0.03, y0 + 0.25, lo_z + 0.03, x1 - 0.03, y0 + 0.75, hi_z - 0.03), fb(bx0 + 0.06, y0 + 0.31, bz0, bx1 - 0.06, by1, bz1 + 0.02)]
-    for ex in (x0, x1 - 0.9):                     # (critic r4: no faces shared with the base: the union broke into slivers)
-        fr.append(fb(ex, y0 + 0.28, lo_z, ex + 0.9, y1 + 0.5, hi_z))
-    fz(m, FAB, fr, bevel=0.35, segs=3)
+    # (critic r4: the union of base, arms and back broke into slivers; r5: tiny offsets then choked the bevel to hard
+    # boxes) each part its own rounded block, overlapping the next by a clear margin, no face shared
+    fz(m, FAB, [fb(x0 + 0.15, y0 + 0.25, lo_z + 0.15, x1 - 0.15, y0 + 0.75, hi_z - 0.2)], bevel=0.2, segs=2)          # the base
+    fz(m, FAB, [fb(bx0 + 0.3, y0 + 0.35, bz0 - 0.05, bx1 - 0.3, by1, bz1)], bevel=0.35, segs=3)                        # the back
+    for ex in (x0, x1 - 0.9):
+        fz(m, FAB, [fb(ex, y0 + 0.28, lo_z, ex + 0.9, y1 + 0.5, hi_z - 0.15)], bevel=0.32, segs=3)                   # a rolled arm
     fz(m, SLATE, [fb(x0 + 0.25, y0, lo_z + 0.25, x1 - 0.25, y0 + 0.3, hi_z - 0.25)], bevel=0.08, segs=2)
     fz(m, CUSH, [fb(x0 + 0.95, y0 + 0.7, z0 - 0.08, x1 - 0.95, y1, z1 + 0.1)], bevel=0.3, segs=3)   # (critic r4: proud of the frame's front, no shared face)
 
