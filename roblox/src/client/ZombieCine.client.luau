@@ -176,36 +176,69 @@ local function hold(r: any)
 end
 -- THE HOLD (4 Dec 2026; main, from the owner's approved mock: "Make ZombieCine's last shot a held shot with the
 -- helicopter in frame ... start the reveal over that shot ... the helicopter stays visible until BACK TO LOBBY"): after
--- the extraction film, the camera stays on the roof and holds the helicopter lifting away, on the right third of the
--- frame (the reveal's cards are on the left), drifting up a little. Its way out runs slow meanwhile (ZmHeliHold,
--- XC.holdSlow, ZombieExtract.client). It lets go when the reveal closes, when you're home, or after 40 s
+-- the extraction film, the camera stays on the roof and holds the helicopter hovering low over the roof edge, big on
+-- the right third of the frame (the reveal's cards are on the left). It tops out, creeps and stops (ZmHeliHold,
+-- XC.holdAt / holdSlow / holdMax, ZombieExtract.client). It lets go when the reveal closes, when you're home, or after 40 s
 local holding: RBXScriptConnection? = nil
-local function holdHeli(heliPos: () -> Vector3, base: Vector3)
+local function holdHeli(heliPos: () -> Vector3, pad: CFrame, was: any?)
 	if holding then holding:Disconnect(); holding = nil end
 	local cam = workspace.CurrentCamera
 	local fov0 = cam.FieldOfView
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 32
 	local hh = me:GetAttribute("ZmHeliHold") -- (the film set it: the slow-down from the top of the lift)
 	if type(hh) ~= "number" or hh < workspace:GetServerTimeNow() - 60 then me:SetAttribute("ZmHeliHold", workspace:GetServerTimeNow()) end
-	-- a light on it (the film's own key light goes with the film; the night would have it a black shape)
-	local lp = Instance.new("Part")
-	lp.Name = "ZmHoldLight"
-	lp.Anchored, lp.CanCollide, lp.CanQuery, lp.CanTouch = true, false, false, false
-	lp.Transparency = 1
-	lp.Size = Vector3.new(0.2, 0.2, 0.2)
-	local pl = Instance.new("PointLight")
-	pl.Range = 40; pl.Brightness = 4; pl.Color = Color3.fromRGB(206, 216, 236); pl.Shadows = false
-	pl.Parent = lp
-	lp.Parent = workspace
+	-- (4 Dec 2026, main: "Bigger ... Lit ... a soft rim or key light on the fuselage so the silhouette separates from the
+	-- sky ... a dark-blue night sky with a few moonlit clouds ... so it isn't a black void"): a key from our side, a cool
+	-- rim from behind it; the night lifted to a dark blue with clouds (its running lights, beam and blur:
+	-- ZombieExtract.client)
+	local function lamp(name: string, col: Color3, range: number, bright: number): BasePart
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		local l = Instance.new("PointLight")
+		l.Range = range; l.Brightness = bright; l.Color = col; l.Shadows = false
+		l.Parent = p
+		p.Parent = workspace
+		return p
+	end
+	local key = lamp("ZmHoldKey", Color3.fromRGB(226, 230, 240), 34, 2.4)
+	local rim = lamp("ZmHoldRim", Color3.fromRGB(150, 178, 255), 30, 3.4)
+	local H = XC.holdLook
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+	local base = was or { amb = Lighting.Ambient, out = Lighting.OutdoorAmbient, exp = Lighting.ExposureCompensation,
+		dens = if atm then atm.Density else nil }
+	local atmWas = if atm then { Color = atm.Color, Decay = atm.Decay, Density = base.dens or atm.Density, Haze = atm.Haze, Glare = atm.Glare } else nil
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	local cloudsWas = if clouds then { Cover = clouds.Cover, Density = clouds.Density, Color = clouds.Color, Enabled = clouds.Enabled } else nil
+	local made = clouds == nil
+	if not clouds then
+		clouds = Instance.new("Clouds")
+		clouds.Cover = 0
+		clouds.Parent = workspace.Terrain
+	end
+	local cl = clouds :: Clouds
+	local ti = TweenInfo.new(1.2, Enum.EasingStyle.Sine)
+	TweenService:Create(Lighting, ti, { Ambient = H.amb, OutdoorAmbient = H.out, ExposureCompensation = base.exp + H.exp }):Play()
+	if atm and atmWas then TweenService:Create(atm, ti, { Color = H.atmColor, Decay = H.atmDecay, Density = math.min(atmWas.Density, H.atmDensity), Haze = H.atmHaze, Glare = 0 }):Play() end
+	cl.Enabled = true
+	cl.Color = H.cloudColor
+	TweenService:Create(cl, ti, { Cover = H.cloudCover, Density = H.cloudDensity }):Play()
 	local t0 = os.clock()
 	local seen = false
 	local function stop()
 		if holding then holding:Disconnect(); holding = nil end
-		lp:Destroy()
+		key:Destroy(); rim:Destroy()
 		me:SetAttribute("ZmHeliHold", nil)
 		cam.FieldOfView = fov0
 		cam.CameraType = Enum.CameraType.Custom
+		local back = TweenInfo.new(0.6, Enum.EasingStyle.Sine)
+		TweenService:Create(Lighting, back, { Ambient = base.amb, OutdoorAmbient = base.out, ExposureCompensation = base.exp }):Play()
+		if atm and atmWas then TweenService:Create(atm, back, atmWas):Play() end
+		if made then cl:Destroy() elseif cloudsWas then
+			cl.Cover, cl.Density, cl.Color, cl.Enabled = cloudsWas.Cover, cloudsWas.Density, cloudsWas.Color, cloudsWas.Enabled
+		end
 	end
 	holding = RunService.RenderStepped:Connect(function()
 		local u = os.clock() - t0
@@ -213,14 +246,22 @@ local function holdHeli(heliPos: () -> Vector3, base: Vector3)
 		local rv = g and g:FindFirstChild("ZmReveal", true)
 		if rv then seen = true end
 		if (seen and not rv) or (u > 5 and not seen) or u > 40 or not me:GetAttribute("ZmArena") then stop(); return end
+		local C = XC.holdCam
+		local at, fa, sa = me:GetAttribute("ZmHoldCam"), me:GetAttribute("ZmHoldFov"), me:GetAttribute("ZmHoldSide")
+		local fov = if type(fa) == "number" then fa else C.fov
+		local side = if type(sa) == "number" then sa else C.side
+		local p0 = pad:PointToWorldSpace(if typeof(at) == "Vector3" then at else C.at)
+		local hp = heliPos()
+		local away = (hp - p0).Unit
+		local k = math.min(u, 30)
+		local pos = p0 + away * 0.05 * k + Vector3.new(0, 0.02 * k, 0) -- (a slow push in: it breathes, nothing to chase)
 		local vs = cam.ViewportSize
 		local aspect = if vs.Y > 1 then vs.X / vs.Y else 1.78
-		local off = math.atan(math.tan(math.rad(16)) * aspect * 0.42) -- (the helicopter on the right third)
-		local pos = base + Vector3.new(0, 0.1 * u, 0)
-		local hp = heliPos()
-		lp.Position = hp:Lerp(pos, 0.25) + Vector3.new(0, 4, 0)
+		local off = math.atan(math.tan(math.rad(fov / 2)) * aspect * side) -- (it sits on the right third)
+		key.Position = hp - away * 9 + Vector3.new(0, 5, 0)
+		rim.Position = hp + away * 9 + Vector3.new(0, 7, 0)
 		cam.CameraType = Enum.CameraType.Scriptable -- (both held every frame: the default camera and the film's close put theirs back)
-		cam.FieldOfView = 32
+		cam.FieldOfView = fov
 		cam.CFrame = CFrame.lookAt(pos, hp) * CFrame.Angles(0, off, 0)
 	end)
 end
@@ -1091,7 +1132,7 @@ local function outro(a: Model)
 	local function heliCF(): CFrame
 		local tt = srv() - t0
 		local hh = me:GetAttribute("ZmHeliHold") -- (the hold under the reveal: its way out slowed, as ZombieExtract draws it)
-		if type(hh) == "number" and hh >= t0 and tt > hh - t0 then tt = (hh - t0) + (tt - (hh - t0)) * (XC.holdSlow or 0.1) end
+		if type(hh) == "number" and hh >= t0 and tt > hh - t0 then tt = (hh - t0) + math.min((tt - (hh - t0)) * (XC.holdSlow or 0.1), XC.holdMax or math.huge) end
 		return ZM.heliAt(pad, z, tt, liftT) or CFrame.lookAt(pad.Position + Vector3.new(0, 0.6, 0), pad.Position + Vector3.new(0, 0.6, 0) + pad.LookVector)
 	end
 	local function heliPos(): Vector3 return heliCF().Position + Vector3.new(0, 5, 0) end
@@ -1120,7 +1161,8 @@ local function outro(a: Model)
 	-- 27 Nov, the finishers' rule, docs/PERFORMANCE.md)
 	black.BackgroundTransparency = 0
 	local openFrames = 0
-	local function clk(): number return srv() - start end
+	local heldShift = 0 -- (the warm's cover, given back to the film's clock: below)
+	local function clk(): number return srv() - start - heldShift end
 	local function doorW(): Vector3 return heliCF():PointToWorldSpace(doorAt) end
 	-- the first-person camera: outside the door, eye level, facing in; a settle, then still, then the step with a bob
 	local function eye(t: number): CFrame
@@ -1152,14 +1194,26 @@ local function outro(a: Model)
 				cam = function(u: number): CFrame return CFrame.lookAt(P(2, 16 + 2 * u, 38), heliPos()) end, fov = 32 },
 		}
 	end
-	Cine.bars(true, 0.3)
-	r.cine = Cine.play(shots, { clock = clk })
-	-- (the prewarm started at the call, 90 s before: the film owns it now)
-	if type(xWarm) == "table" then
-		r.warm = xWarm
-		r.cast = xWarm.cast
+	-- (4 Dec 2026, the finishers' CineKit fix for the owner's "the helicopter renders after the guy spawned"): the warm
+	-- started at the call (xwarm) holds a black cover until the helicopter is on this client and every view has been
+	-- drawn once (at most 2.5 s; nothing when it's all in), then play lifts it after its first 3 frames. The film's clock
+	-- gives back at most 0.5 s of that hold: the helicopter keeps the server's time, and a longer shift would part the
+	-- film from it. A flag, so nothing else takes the camera or the cursor while it plays
+	local w: any = if type(xWarm) == "table" then xWarm else nil
+	if w then
 		xWarm = nil
+		r.cast = w.cast
+		w.await({ hold = true, draw = true, timeout = 2.5 })
+		heldShift = math.min(w.held or 0, 0.5)
+		if RunService:IsStudio() then
+			print(("[ZombieCine] extraction warm: all in %s, held %.2f s, %d assets, missing %d"):format(tostring(w.allIn), w.held or 0, w.assets or 0, #(w.missing or {})))
+		end
+		if film ~= r then w.release(); return end
+		-- (play releases the keep at stop; what's left of the cast goes at finish)
+		r.warm = { release = function() if w.cast then w.cast.drop() end end }
 	end
+	Cine.bars(true, 0.3)
+	r.cine = Cine.play(shots, { clock = clk, pre = w, flag = "zmextract" })
 	local wind = bed("zm_wind")
 	if wind then table.insert(r.beds, wind); fade(wind, 0.7, 0.8) end
 	-- the crew member, and your own hand
@@ -1300,17 +1354,19 @@ local function outro(a: Model)
 		-- (4 Dec 2026: no fade to black at the end: the film hands over to the held shot the reveal sits on)
 		if t >= XC.outro and not faded then
 			faded = true
+			local was = r.moonWas -- (the night as it was before the film's moon: what the hold gives back)
 			finish(true)
-			holdHeli(heliPos, P(2, 18, 38))
+			holdHeli(heliPos, pad, was)
 		end
 	end)
 	-- Space: straight to the card
 	skipL.Text = if Keys.isTouch() or not aboard then "" else "SPACE  SKIP"
 	skipB.Visible = aboard and Keys.isTouch()
 	r.onSkip = function()
+		local was = r.moonWas
 		finish(true)
 		black.BackgroundTransparency = 1
-		holdHeli(heliPos, P(2, 18, 38))
+		holdHeli(heliPos, pad, was)
 		me:SetAttribute("ZmCardNow", true)
 	end
 end
@@ -1323,10 +1379,19 @@ local function xwarm(m: Model)
 	if xWarm or m:GetAttribute("XSt") ~= "hold" then return end
 	local z = XC.zones[m.Name]
 	if not z then return end
-	xWarm = true -- (claimed while it loads)
+	xWarm = true -- (claimed while it's set up)
 	task.spawn(function()
 		local pad = ZM.padOf(m:GetPivot(), z)
-		local pts = { pad.Position + Vector3.new(0, 6, 0), pad:PointToWorldSpace(Vector3.new(2, 16, 38)), pad:PointToWorldSpace(z.leave) }
+		local pts = { pad.Position + Vector3.new(0, 6, 0), pad:PointToWorldSpace(Vector3.new(2, 16, 38)), pad:PointToWorldSpace(z.leave),
+			pad:PointToWorldSpace(XC.holdCam.at) }
+		-- the views the draw pass visits under the cover: the door (either side), the away shot, the held shot
+		local top = pad.Position + Vector3.new(0, 19, 0)
+		local views = {
+			{ cf = CFrame.lookAt(pad:PointToWorldSpace(Vector3.new(7.6, 6.5, 1)), pad:PointToWorldSpace(Vector3.new(0, 6.5, 1))), fov = 62 },
+			{ cf = CFrame.lookAt(pad:PointToWorldSpace(Vector3.new(-7.6, 6.5, 1)), pad:PointToWorldSpace(Vector3.new(0, 6.5, 1))), fov = 62 },
+			{ cf = CFrame.lookAt(pad:PointToWorldSpace(Vector3.new(2, 17, 38)), top), fov = 32 },
+			{ cf = CFrame.lookAt(pad:PointToWorldSpace(XC.holdCam.at), top), fov = XC.holdCam.fov },
+		}
 		local sets: { Instance } = { m }
 		for _, nm in { "JankfireZmKit", "JankfireZmCine" } do
 			local f = ReplicatedStorage:FindFirstChild(nm)
@@ -1337,8 +1402,15 @@ local function xwarm(m: Model)
 			local snd = lib0 and lib0:FindFirstChild(nm)
 			if snd then table.insert(sets, snd) end
 		end
-		local w = Cine.prewarm(nil, { key = "zmextract", points = pts, sets = sets, anims = { XC.reach, SIT }, timeout = 30, keepFor = 300 })
-		if RunService:IsStudio() then print(("[ZombieCine] extraction prewarm: ok %s, %.2f s, %d assets"):format(tostring(w.ok), w.waited, w.assets)) end
+		-- (4 Dec 2026: CineKit's spec form, in the background from the call. need: the helicopter itself, which this
+		-- client draws (ZombieExtract.client's ZmLocal) from its arrival 55 s in: waited for until it's here and whole,
+		-- then drawn with the rest; the film's await holds for it)
+		local w = Cine.prewarmStart({ key = "zmextract", points = pts, views = views, sets = sets, anims = { XC.reach, SIT },
+			keepFor = 300, budget = XC.hold + 10,
+			need = { function(): Instance?
+				local f = workspace:FindFirstChild("ZmLocal")
+				return f and f:FindFirstChildOfClass("Model")
+			end } })
 		if watched == m and xWarm == true then
 			local cast = parkCast(m)
 			local rel = w.release

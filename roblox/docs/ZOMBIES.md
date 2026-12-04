@@ -1060,3 +1060,40 @@ The owner's 3 Dec list via main, part B as planned, plus the extraction schedule
   frame 28 s in; no cut to the hub. At night it reads as a dark shape once it's away from the roof lights. Checked
   earlier the same day: the phone (844x390) fits, and a tap skips without eating BACK TO LOBBY's press.
   Not yet working: in a staged gym test the specials didn't attack (the wind-up never started; under investigation).
+
+### 4.27 The specials attack; the held helicopter shot big and lit; the extraction film on CineKit's spec prewarm (4 Dec; place version 1819)
+- **Why the specials "didn't attack"** (main: "a bug until proven otherwise"). Two things, found with the new test op:
+  - The gym staging moved a special that hadn't climbed in yet. It stayed in phase `wait` with no target, so it could
+    never attack (JankZombies "sp2" showed `ph wait target none`). Moved that way it also dies within seconds. Stage a
+    special only once "sp2" shows `ph hunt`; "sp2hunt" forces it for a test.
+  - A real bug: the specials' line of sight used the nav's rays, which skip only the bodies that were there when the
+    game began. A body made since (in the test, the start's rescale) blocked the ray to its own middle: "sp2" showed
+    `nav ray clear false` with a clear line. ZombieSpecial2's `sees()` now ignores the target's own body (attack and
+    hang-back checks).
+  - "sp2" now reports per special: phase, target, distance, height gap, sight (and the raw nav ray), wind-up, rush,
+    stun, time to the next attack.
+  - Filmed in the gym (squad bots parked, they shoot specials): the Spitter's green wind-up, the glob and a slowing
+    puddle that downed the player; the Bomber's orange wind-up, the red ring, the hit (100 -> 55, twice). The Charger
+    walked in and clawed instead: it was inside its 15-stud minimum by the time the height gap settled (the gym's
+    bleacher block at x 98 is 6 up). Its rush isn't filmed yet.
+- **The held shot** (main on the first hold: "a small dark speck in a black frame"):
+  - It tops out over the roof at XLift + holdAt (2.4 s), creeps at holdSlow (0.05) for at most holdMax (0.4 s) of its
+    own time, then hovers with a slow bob and sway (ZombieExtract.client, ZombieCine's heliCF on the same clock).
+  - The camera: XC.holdCam, pad-local (27, 18, -34), FOV 34, side 0.4 (right third). It fills about 40% of the frame's
+    height. A test tunes it live with the player attributes ZmHoldCam / ZmHoldFov / ZmHoldSide.
+  - Its lights (ZombieExtract.client, always, film too): red and green running lights on the body's sides, a white
+    double-flash strobe under it, a warm light under the belly, a Beam from the searchlight straight down to whatever's
+    under it, faint blur discs where the rotors turn. In the hold, a key light from our side and a cool rim from behind.
+  - The night under the reveal: XC.holdLook (ambient lifted, the atmosphere dark blue, Clouds at 0.52 cover). It goes
+    back to the night as it was before the film's moon when the hold ends. In the clip the clouds read only faintly;
+    the sky is still close to black.
+- **The extraction film on CineKit.prewarmStart** (the finishers' fix for the owner's "the helicopter renders after
+  the guy spawned"): xwarm starts it at the call, with need = the helicopter this client draws (ZmLocal) and views =
+  the door both sides, the away shot, the held shot. The film awaits it (black cover, at most 2.5 s, a draw pass),
+  then plays with pre and flag "zmextract"; the film's clock gives back at most 0.5 s of the cover (the helicopter
+  keeps the server's time). Measured: all in, held 0.69-0.85 s, 573 assets, nothing missing. The intro film is left on
+  its own warm (its clock already waits for it).
+- Found, not fixed yet: MenuCursor takes LoadoutOpen down 0.5 s after anything sets it unless a registered screen or a
+  Finishing flag holds it. The reveal registers neither, so during it the camera watchdog resets the held camera every
+  2 s ("Scriptable camera nobody drives") and on PC the mouse may lock again. Next turn: the reveal holds MenuCursor,
+  the held shot sets Finishing.

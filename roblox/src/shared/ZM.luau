@@ -374,8 +374,19 @@ ZM.X = {
 	outro = 9.0, -- the extraction film, then the stats card
 	-- (4 Dec 2026, main: the reveal sits over the helicopter) under the reveal the film holds a shot of it, and its way
 	-- out runs at this fraction of its speed (ZmHeliHold: ZombieCine's hold, ZombieExtract.client's drawing)
-	holdSlow = 0.15,
-	holdAt = 2.6, -- (s after the lift: the slow-down starts as it tops out over the roof, still in the roof's light)
+	-- (4 Dec 2026, main on the first hold: "the helicopter fills most of the right third ... slow the climb and stop it")
+	-- it tops out over the roof at holdAt (s after the lift), then creeps at holdSlow for at most holdMax of its own time
+	-- and hovers there, low over the roof edge, lit, till BACK TO LOBBY
+	holdSlow = 0.05,
+	holdAt = 2.4,
+	holdMax = 0.4,
+	-- the held camera: pad-local, eye level with it, front three-quarter; side = where it sits across the frame (0.42 of
+	-- the half width right of centre: the right third). A test tunes these live: ZmHoldCam / ZmHoldFov / ZmHoldSide
+	holdCam = { at = Vector3.new(27, 18, -34), fov = 34, side = 0.4 }, -- (tuned 4 Dec in Play: about 40% of the frame's height)
+	-- the night under the reveal: a dark-blue sky with a few moonlit clouds, not a black void (ZombieCine's holdHeli)
+	holdLook = { amb = Color3.fromRGB(74, 86, 122), out = Color3.fromRGB(96, 112, 156), exp = 0.45,
+		atmColor = Color3.fromRGB(46, 62, 108), atmDecay = Color3.fromRGB(22, 30, 62), atmDensity = 0.3, atmHaze = 1.4,
+		cloudCover = 0.52, cloudDensity = 0.42, cloudColor = Color3.fromRGB(150, 164, 198) },
 	-- (27 Nov, the owner: "first person, helicopter door opens and there's a guy, he reaches out his hand, you take a
 	-- step forward then shot its an away shot of the helicopter flying off then boom displays your round"). s into the
 	-- film: the door slides back, the crew member reaches, your hand comes up, the step, the cut on contact

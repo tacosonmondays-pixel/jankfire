@@ -134,6 +134,10 @@ local parts: { rotors: { Spinner }, tails: { Spinner }, doors: { Spinner }, beac
 local folder = Instance.new("Folder")
 folder.Name = "ZmLocal"
 local spin, spinT, rate = 0, 0, 0
+-- (4 Dec 2026) its running lights, the strobe, the blur discs, the searchlight's beam: built with it in build()
+local extra: any = { strobe = nil, beamTo = nil, beamFrom = nil, discMain = nil, discTail = nil, lamp = nil }
+local beamRay = RaycastParams.new()
+beamRay.FilterType = Enum.RaycastFilterType.Exclude
 local function build(): Model?
 	if heli then return heli end
 	local kit = ReplicatedStorage:FindFirstChild("JankfireZmKit")
@@ -159,6 +163,7 @@ local function build(): Model?
 					cl.Parent = d
 				end
 			elseif string.find(nm, "zh_lamp", 1, true) or string.find(nm, "zh_search", 1, true) then
+				extra.lamp = extra.lamp or d
 				if not d:FindFirstChildOfClass("SpotLight") then
 					local sl = Instance.new("SpotLight")
 					sl.Face = Enum.NormalId.Bottom; sl.Angle = 50; sl.Range = 70; sl.Brightness = 3.5
@@ -186,6 +191,77 @@ local function build(): Model?
 		pl.Color = Color3.fromRGB(220, 50, 40); pl.Range = 10; pl.Brightness = 2; pl.Name = "Blink"
 		pl.Parent = parts.beacon
 	end
+	-- (4 Dec 2026, main: "nav lights (red and green, plus a white strobe) ... an underside floodlight on the roof and the
+	-- helicopter's belly ... a searchlight cone down to the roof ... rotor blur visible")
+	local function bulb(name: string, at: Vector3, col: Color3, range: number, bright: number): BasePart
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Shape = Enum.PartType.Ball
+		p.Size = Vector3.new(0.34, 0.34, 0.34)
+		p.Material = Enum.Material.Neon
+		p.Color = col
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.CFrame = piv * CFrame.new(at)
+		local l = Instance.new("PointLight")
+		l.Color = col; l.Range = range; l.Brightness = bright; l.Shadows = false
+		l.Parent = p
+		p.Parent = m
+		return p
+	end
+	local body = parts.body
+	if body then
+		-- the body's box in the model's own frame (-Z is the nose, +X its right)
+		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+		local bcf, bs = piv:ToObjectSpace(body.CFrame), body.Size / 2
+		for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+			local c = bcf:PointToWorldSpace(Vector3.new(bs.X * sx, bs.Y * sy, bs.Z * sz))
+			lo, hi = lo:Min(c), hi:Max(c)
+		end end end
+		local midX, midY, midZ, len = (lo.X + hi.X) / 2, (lo.Y + hi.Y) / 2, (lo.Z + hi.Z) / 2, hi.Z - lo.Z
+		bulb("ZhNavRed", Vector3.new(lo.X - 0.12, midY, midZ - len * 0.15), Color3.fromRGB(255, 42, 34), 7, 2.2) -- (left)
+		bulb("ZhNavGreen", Vector3.new(hi.X + 0.12, midY, midZ - len * 0.15), Color3.fromRGB(46, 255, 104), 7, 2.2) -- (right)
+		extra.strobe = bulb("ZhStrobe", Vector3.new(midX, lo.Y - 0.14, midZ + len * 0.22), Color3.new(1, 1, 1), 18, 3)
+		local belly = bulb("ZhBelly", Vector3.new(midX, lo.Y - 1.6, midZ), Color3.fromRGB(255, 228, 192), 20, 2.4)
+		belly.Transparency = 1
+		-- the searchlight's beam: from the lamp (or the belly) straight down to whatever's under it
+		local from = extra.lamp or body
+		local a0 = Instance.new("Attachment")
+		a0.Name = "ZhBeamFrom"
+		a0.Parent = from
+		if from == body then a0.WorldPosition = (piv * CFrame.new(midX, lo.Y, midZ - len * 0.2)).Position end
+		local a1 = Instance.new("Attachment")
+		a1.Name = "ZmHeliBeamTo"
+		a1.Parent = workspace.Terrain
+		local bm = Instance.new("Beam")
+		bm.Attachment0, bm.Attachment1 = a0, a1
+		bm.FaceCamera = true
+		bm.Segments = 1
+		bm.Width0, bm.Width1 = 1.1, 12
+		bm.LightEmission, bm.LightInfluence = 1, 0
+		bm.Color = ColorSequence.new(Color3.fromRGB(240, 236, 220))
+		bm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.95) })
+		bm.Parent = from
+		extra.beamFrom, extra.beamTo = a0, a1
+	end
+	-- the blur discs: a faint disc where each rotor turns, seen at speed
+	local function disc(name: string, list: { Spinner }, at: CFrame): BasePart?
+		if #list == 0 then return nil end
+		local r = 0
+		for _, s in list do r = math.max(r, s.fromHub.Position.Magnitude + math.max(s.p.Size.X, s.p.Size.Y, s.p.Size.Z) / 2) end
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(0.05, r * 2, r * 2)
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = Color3.fromRGB(78, 82, 92)
+		p.Transparency = 1
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.CFrame = piv * at
+		p.Parent = m
+		return p
+	end
+	extra.discMain = disc("ZhBlurMain", parts.rotors, parts.hubMain * CFrame.Angles(0, 0, math.pi / 2)) -- (its axis up)
+	extra.discTail = disc("ZhBlurTail", parts.tails, parts.hubTail) -- (its axis across)
 	local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
 	local hs = lib and lib:FindFirstChild("zm_heli")
 	if hs and hs:IsA("Sound") and parts.body then
@@ -202,6 +278,8 @@ end
 local function drop()
 	if heli then heli:Destroy() end
 	heli = nil
+	if extra.beamTo then extra.beamTo:Destroy() end
+	extra.strobe, extra.beamTo, extra.beamFrom, extra.discMain, extra.discTail, extra.lamp = nil, nil, nil, nil, nil, nil
 	parts.rotors, parts.tails, parts.doors, parts.beacon, parts.body = {}, {}, {}, nil, nil
 	rate, spin, spinT = 0, 0, 0
 end
@@ -372,12 +450,17 @@ RunService.RenderStepped:Connect(function(dt: number)
 	-- the helicopter (4 Dec 2026: under the extraction reveal, ZombieCine's held shot (ZmHeliHold) slows its way out to
 	-- XC.holdSlow, so it drifts up and away in view the whole time)
 	local hh = me:GetAttribute("ZmHeliHold")
+	local held = false
 	if type(hh) == "number" and hh >= t0 then -- (this extraction's: an older one's left over is earlier than its start)
 		local h0 = hh - t0
-		if t > h0 then t = h0 + (t - h0) * (XC.holdSlow or 0.1) end
+		if t > h0 then t = h0 + math.min((t - h0) * (XC.holdSlow or 0.1), XC.holdMax or math.huge); held = true end
 	end
 	local cf = ZM.heliAt(pad, z, t, lift)
 	if lift and t > lift + 13 then cf = nil end -- (gone into the fog)
+	if cf and held then -- (hovering: a slow bob and sway, so it's alive while it waits)
+		local c = os.clock()
+		cf = cf * CFrame.new(0, 0.3 * math.sin(c * 1.3), 0) * CFrame.Angles(0.025 * math.sin(c * 0.8), 0, 0.03 * math.sin(c * 1.05))
+	end
 	local m = if cf then build() else nil
 	if not m or not cf then
 		if heli and heli.Parent then heli.Parent = nil end
@@ -401,6 +484,21 @@ RunService.RenderStepped:Connect(function(dt: number)
 		r.p.Transparency = blur
 	end
 	for _, r in parts.tails do r.p.CFrame = cf * parts.hubTail * CFrame.Angles(spinT, 0, 0) * r.fromHub end
+	if extra.discMain then extra.discMain.Transparency = 1 - blur * 0.32 end
+	if extra.discTail then extra.discTail.Transparency = 1 - blur * 0.3 end
+	if extra.strobe then -- (a double flash)
+		local ph = os.clock() % 1.4
+		local on = ph < 0.05 or (ph > 0.17 and ph < 0.22)
+		extra.strobe.Transparency = if on then 0 else 0.85
+		local sl = extra.strobe:FindFirstChildOfClass("PointLight")
+		if sl then sl.Enabled = on end
+	end
+	if extra.beamFrom and extra.beamTo then
+		beamRay.FilterDescendantsInstances = { folder }
+		local o = extra.beamFrom.WorldPosition
+		local hit = workspace:Raycast(o, Vector3.new(0, -90, 0), beamRay)
+		extra.beamTo.WorldPosition = if hit then hit.Position else o - Vector3.new(0, 60, 0)
+	end
 	-- the door: out of the hull a hair, then back along the boom, as the film says (ZM.X.film.door; from the lift-off)
 	if #parts.doors > 0 then
 		local open = Vector3.zero

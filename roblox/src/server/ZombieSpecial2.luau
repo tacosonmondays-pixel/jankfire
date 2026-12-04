@@ -268,6 +268,15 @@ local function bomb(g: any, z: any, at: Vector3)
 	end)
 end
 
+-- in sight (4 Dec 2026): the nav's rays skip the bodies that were there when the game began. A body you came back in
+-- since isn't on that list, and a ray to your middle would stop on your own chest: your own body never blocks
+local function sees(g: any, from: Vector3, tr: BasePart): boolean
+	local h = Workspace:Raycast(from, tr.Position - from, g.nav.params)
+	if not h then return true end
+	local ch = tr.Parent
+	return ch ~= nil and h.Instance:IsDescendantOf(ch)
+end
+
 local function tick(g: any, dt: number)
 	local n = now()
 	local Fight = X.fight()
@@ -346,7 +355,7 @@ local function tick(g: any, dt: number)
 		local dv = tr.Position - z.root.Position
 		local d, dy = flat(dv).Magnitude, math.abs(dv.Y)
 		local from = z.root.Position + Vector3.new(0, 1.5, 0)
-		local clear = not Workspace:Raycast(from, tr.Position - from, g.nav.params)
+		local clear = sees(g, from, tr)
 		if s.ty == "spitter" then
 			local D = def.spit
 			if n >= s.t and d >= D.min * 0.6 and d <= D.max and dy < 10 and clear then
@@ -483,7 +492,7 @@ function ZombieSpecial2.install(zombies: any)
 			if hold and tr then
 				local d = flat(z.root.Position - tr.Position).Magnitude
 				local from = z.root.Position + Vector3.new(0, 1.5, 0)
-				if d > (if s.ty == "spitter" then def.spit.min else def.bomb.min) and d < hold and not Workspace:Raycast(from, tr.Position - from, g.nav.params) then b = 0.15 end -- (in range and in sight: it hangs back)
+				if d > (if s.ty == "spitter" then def.spit.min else def.bomb.min) and d < hold and sees(g, from, tr) then b = 0.15 end -- (in range and in sight: it hangs back)
 			end
 		end
 		if type(a) ~= "number" then return b end
@@ -497,12 +506,30 @@ function ZombieSpecial2.install(zombies: any)
 		return nil
 	end)
 	-- Studio test op (JankZombies): "sp2" -> each of these specials' state (spawn one with ZombieSpecial's "type" <kind>)
+	-- "sp2hunt": one moved in from outside (a test's staging) still thinks it's at its window; this lets it hunt
 	chain("test", function(_r: any, op: string)
-		if op ~= "sp2" then return nil end
+		if op ~= "sp2" and op ~= "sp2hunt" then return nil end
 		local out = {}
 		local n = now()
+		local g = Z.game()
 		for z, s in ST do
-			table.insert(out, string.format("%s hp %.0f wind %s rush %s stun %s next %.1f", s.ty, z.f.hp, tostring(s.wind ~= nil),
+			if op == "sp2hunt" and z.f.alive and z.ph ~= "hunt" then
+				z.ph = "hunt"
+				z.root.Anchored = false
+				pcall(function() z.root:SetNetworkOwner(nil) end)
+				z.chk, z.chkPos, z.seen = n, z.root.Position, n
+			end
+			local t = z.target
+			local tr = t and t.f.alive and X.fight().root(t.f)
+			local d, dy, sight = -1, -1, "-"
+			if tr and g then
+				local dv = tr.Position - z.root.Position
+				d, dy = flat(dv).Magnitude, math.abs(dv.Y)
+				local from = z.root.Position + Vector3.new(0, 1.5, 0)
+				sight = string.format("%s (nav ray clear %s)", tostring(sees(g, from, tr)), tostring(Workspace:Raycast(from, tr.Position - from, g.nav.params) == nil))
+			end
+			table.insert(out, string.format("%s ph %s target %s d %.1f dy %.1f sees %s hp %.0f wind %s rush %s stun %s next %.1f",
+				s.ty, tostring(z.ph), if t then tostring(t.name) else "none", d, dy, sight, z.f.hp, tostring(s.wind ~= nil),
 				tostring(s.rush ~= nil), tostring(n < s.stunT), s.t - n))
 		end
 		table.insert(out, "puddles " .. #PUD)
