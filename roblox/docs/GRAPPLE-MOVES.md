@@ -19,9 +19,13 @@ the training area only.
 - **Server-checked** (`Main.server` kick):
   - Its own record of who is on your rope.
   - Alive, where weapons work, after GO, not held (bubble, cage, quiz, the loadout window).
-  - Within `kickReach` 5 m + 30 studs of where the server saw them in the last half second. The server sees the
-    kicker a beat behind (a reel comes in at about 120 studs/s), and the rope is already the server's own, as for the
-    yank.
+  - **On contact only** (main, after the first clips): the client kicks only with your body within `kickContact`
+    1.6 m of theirs. With a kick ready, the rope's arrival keeps pulling you in, and a reel carries you to contact. If
+    you stall short for `kickWait` 0.7 s, the rope lets go as before, with no kick.
+  - The server's view of you is within `kickReach` 5 m + `reelSpeed` x the lag (ping + 0.12 s, at most 0.3 s) of where
+    it saw them in the last half second.
+  - The gap from where the rope went on (or the last reel began), less the contact, must fit in the time since at
+    1.25 x `reelSpeed`. A kick can't come sooner than you could have got there ("too soon").
   - The anti-cheat is told about your bounce (ACGrace 0.8 s).
 - **What everyone sees:** the recorded melee thud where it lands (GrappleYank.client).
 - **The animation:** mocap from main's Mixamo batch (the clips stay in the vault), retargeted with
@@ -67,6 +71,11 @@ the training area only.
 - Clips and photo (notes folder): `grapple_dropkick_thirdperson_03dec.mp4`, `grapple_wallkick_03dec.mp4`,
   `grapple_hook_marker_03dec.jpg`.
 - Not checked: the rope roll's tilt, and the kick on an R6 body.
+
+## The shoulder cam against a wall (3 Dec 2026)
+- After a wall kick, a wall boxing in the right shoulder squeezed the camera into your body. ShoulderCam now eases to
+  the left shoulder when that side is clearly freer, and back when the right clears.
+- The close fade starts a little further out (`fadeNear` 1.4, `fadeFar` 2.8).
 
 ## Training
 - DROP KICK and WALL KICK are `train` callouts (Hud KINDS): their names show in the training area only.
