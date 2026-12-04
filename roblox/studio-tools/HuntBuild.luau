@@ -381,7 +381,7 @@ end
 -- this, which paints them the same way (a piece's name: <model><n>__<kind>_<hex>) and adds them to the same kit
 -- WITHOUT clearing it (W.import clears the kit first)
 B.ARCH = 75722893226019 -- (hunt_arch22, 4 Dec: the dining room's one light centred in its tray, critic round 2; hunt_arch21 = 107232575306856, 3 Dec: the front cross gable in strips from its valley, so its low edge no longer shows through the main and guest bedrooms' ceilings as a slate band; hunt_arch20 = 109510387832515, 3 Dec: the kitchen-to-garage door 0.6 south, the room critic; hunt_arch19, 3 Dec: the under-stair closet's wall and the flush balustrade, the ensuite window moved, the main bed's picture and the dining mirror under the cornice; hunt_arch18, 29 Nov: the owner's second walk-through: the stair's back end closed, the stairwell pendant gone, the garage wall to the lawn line, the sliding door's old fixed glass gone; hunt_arch17, 29 Nov: the hall's board 7.4 wide, clear of the arch's casing; hunt_arch16, 29 Nov: each room's glowing discs and coves in its own hh_glow_<room> model, for its switch; hunt_arch14, 29 Nov: the finish pass, the stair at z 30, the dining arch by the door)
-B.FURN = 83786848788900 -- (hunt_furn32, 4 Dec, room critic round 2: the main bed's nightstands in, a bench at its foot, a lamp by the armchair; the kids' room's play table, beanbags, dresser and shelves; the guest desk off the window (a dresser), a bench; the study's bookcase off the window, a coffee table and rug; washer and dryer apart, a tall cupboard; the coat board by the door a bench; the ensuite tub clear of the vanity. hunt_furn31 = 106873670103091, 3 Dec: the room critic's fixes: the freezer on the garage's back wall, the guest room furnished, a second coat board; hunt_furn30, 3 Dec: props3's templates renamed so no name ends in a digit (the merged back doors and swings); hunt_furn29: the coat racks' wall boards at floor height, no squash anywhere; hunt_furn28: the vehicles session's fuller beds on shorter legs (51986963); hunt_furn27: the vehicles session's crisp beds, simpler couches, the R15 toilet, the narrower vanity, the lounger's legs; thin swing ropes; the landing and closet furnished; hunt_furn26, 29 Nov: the swings as hx_swing on hinges, the frame without them; hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
+B.FURN = 100281314566359 -- (hunt_furn33, 4 Dec: the trees just trunks and no hedges: they are leaf cards now, B.importFoliage; hunt_furn32 = 83786848788900, 4 Dec, room critic round 2: the main bed's nightstands in, a bench at its foot, a lamp by the armchair; the kids' room's play table, beanbags, dresser and shelves; the guest desk off the window (a dresser), a bench; the study's bookcase off the window, a coffee table and rug; washer and dryer apart, a tall cupboard; the coat board by the door a bench; the ensuite tub clear of the vanity. hunt_furn31 = 106873670103091, 3 Dec: the room critic's fixes: the freezer on the garage's back wall, the guest room furnished, a second coat board; hunt_furn30, 3 Dec: props3's templates renamed so no name ends in a digit (the merged back doors and swings); hunt_furn29: the coat racks' wall boards at floor height, no squash anywhere; hunt_furn28: the vehicles session's fuller beds on shorter legs (51986963); hunt_furn27: the vehicles session's crisp beds, simpler couches, the R15 toilet, the narrower vanity, the lounger's legs; thin swing ropes; the landing and closet furnished; hunt_furn26, 29 Nov: the swings as hx_swing on hinges, the frame without them; hunt_furn25, 29 Nov: props3 (the vehicles session's toaster, oven, sinks, fridge, sliding door, piano, bathroom, dryer, garage, sofas) and its templates; the 9.6 TVs, the lowered mantel, the console on its unit, the shed's wall; hunt_furn24, 29 Nov: the soft beds, the patio's two seating groups, the facing and wall-mount fixes; hunt_furn21, 29 Nov: the washer turned, the rug lifted; hunt_furn20: the patio store tables' crown, coins and case back; the vehicles session's remodel at the avatar's scale, the barrel grill's lid and
 -- coals, the mug, the coffee maker and toaster; the garage car is the web hatchback, vehicle_port.hunt_car)
 B.ITEMS = 93214590909526 -- (hunt_items3, 29 Nov: the vehicles session's items again, the prop gun's grip no longer inside out; hunt_items2, 29 Nov: the vehicles session's items, hiT_ table / hiH_ held / hiP_ floor pieces)
 B.PROPGUN = 82725845404500 -- (3 Dec, the vehicles session's hunt_propgun e58c831: hpg_box, hpg_plant, hpg_bin, hpg_stool, hpg_basket, hpg_floorlamp: the prop gun's random props, HuntConfig house props; B.importIntroExtra(B.PROPGUN))
@@ -435,6 +435,59 @@ end
 -- the gunman's intro kit (tools/roblox/hunt_intro_models.py; HUNT.md section 11): its rooms and the mask go to
 -- ReplicatedStorage[HuntConfig.INTRO.kit] for the clients (HuntIntro) and the server (HuntMask), each model at its file
 -- frame (room A round the origin, B at +40 x, the mask round a head at -40 x: HuntIntroData.origin)
+-- (4 Dec 2026, the owner's foliage rule: leaf cards, as zombies-fix's school hedges B) the yard's tree crowns and hedges:
+-- tools/roblox/hunt_foliage.py's upload, cores painted from their names, the leaves the school's atlas (Image
+-- 112495419517618) as a SurfaceAppearance (a .glb upload's own copy of a picture loses its alpha), in the house's Shell
+-- as hf_foliage so a round's copy has them too; look only (the hit boxes are the layout's)
+--   print(B.importFoliage())          -- after the furniture kit (its trees are just trunks now, LEAF_CROWNS)
+B.FOLIAGE = 93793127238122 -- (hunt_foliage1, 4 Dec: 15 hedges, 7 tree crowns, about 7,000 leaf cards)
+B.LEAF_IMAGE = 112495419517618
+function B.importFoliage(id: number?, leafImage: number?): string
+	id = id or B.FOLIAGE
+	leafImage = leafImage or B.LEAF_IMAGE
+	local map = workspace:FindFirstChild("Map")
+	local house = map and map:FindFirstChild(B.NAME)
+	local shell = house and house:FindFirstChild("Shell")
+	if not shell then return "no Map." .. B.NAME .. ".Shell" end
+	local ref: Model? = nil
+	for _, m in shell:GetChildren() do
+		if m:IsA("Model") and string.sub(m.Name, 1, 3) == "hh_" then ref = m; break end
+	end
+	if not ref then return "no hh_ kit model to line up with" end
+	local box = game:GetService("InsertService"):LoadAsset(id :: number)
+	local m = Instance.new("Model")
+	m.Name = "hf_foliage"
+	local nc, nl = 0, 0
+	for _, d in box:GetDescendants() do
+		if not d:IsA("MeshPart") then continue end
+		local hx = string.match(d.Name, "^hf_core%d+__(%x%x%x%x%x%x)")
+		if hx then
+			d.Color = Color3.fromHex(hx); d.Material = Enum.Material.SmoothPlastic; d.TextureID = ""
+			nc += 1
+		elseif string.match(d.Name, "^hf_leaf") then
+			d.Color = Color3.new(1, 1, 1); d.Material = Enum.Material.SmoothPlastic; d.TextureID = ""
+			d.DoubleSided = true; d.CastShadow = false
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = "rbxassetid://" .. tostring(leafImage)
+			sa.AlphaMode = Enum.AlphaMode.Transparency
+			sa.Parent = d
+			nl += 1
+		else
+			continue
+		end
+		d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+		d.Parent = m
+	end
+	box:Destroy()
+	m.WorldPivot = CFrame.identity -- (the file's own frame: the kit's, as WebArena places its models)
+	m:PivotTo((ref :: Model):GetPivot())
+	local old = shell:FindFirstChild("hf_foliage")
+	if old then old:Destroy() end
+	m:SetAttribute("AssetId", id)
+	m.Parent = shell
+	return string.format("hf_foliage: %d core pieces, %d leaf pieces, on %s", nc, nl, B.NAME)
+end
+
 B.INTRO = 132268489251156 -- (hunt_intro6, 27 Nov: + the item tables' hiT_ pieces, a red medkit; hunt_intro4 = 70825613805108)
 -- ------------------------------------------------------------------------------- the dust in the light (owner, 27 Nov)
 -- "Can you add ambiance stuff like dust particles under light?": motes in the sun's columns through the sunny windows

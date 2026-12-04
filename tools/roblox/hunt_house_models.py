@@ -18,6 +18,7 @@ import arenakit as K
 from arenakit import Tr, Ry, Rx
 import hunt_house_layout as L
 import hunt_house_props as PR
+PR.LEAF_CROWNS = True   # (4 Dec: the yard's tree crowns and hedges are leaf cards, hunt_foliage.py, their own upload)
 from maplayout import subtract
 
 OUT_DIR = K.ARGS[0] if K.ARGS else os.path.join(K.HERE, 'out_hunthouse')

@@ -569,10 +569,15 @@ def trampoline(M):
     ring_('dad5cb', r - 0.4, r + 0.3, 0.0, 1.9)                                         # (round 6: a solid skirt, no thin legs)
 
 
+# (4 Dec 2026, the owner's foliage rule, leaf cards: hunt_foliage.py builds THE HOUSE's tree crowns and hedges as cores
+# wrapped in leaf cards, its own upload; with LEAF_CROWNS on (hunt_house_models.py sets it) the kit keeps just the trunks)
+LEAF_CROWNS = False
+
 def tree(M):
     C(BARK, 0, 0, 0, 2.2, 15, M, segs=12, r2=1.5, bev=0.3)
     for (x, y, z, r, sy) in ((0, 13.0, 0, 3.2, 0.8),):
         C(BARK, 0, 12, 0, 1.5, 4, M, segs=10, r2=1.0, bev=0.2)
+    if LEAF_CROWNS: return
     for (x, y, z, r, c) in ((0, 21, 0, 11, GREEN), (6.5, 18, 3.5, 7.5, GREEN2), (-6.5, 18.5, -2.5, 8, GREEN2), (2.5, 26.5, -2.0, 7.5, GREEN),
                             (-3, 17, 6, 6.5, GREEN), (4, 17.5, -6.5, 6.5, GREEN)):
         blob(c, x, y, z, r, M, sy=0.78)
@@ -675,10 +680,12 @@ def flowerbed(M):
         if i % 2 == 0: blob('c7b9a6', x + 0.8, 3.6, 0.3, 0.5, M, sy=0.9)
 
 def hedge(M):
+    if LEAF_CROWNS: return     # (4 Dec: leaf cards, hunt_foliage.py)
     B('5a7444', -10, 0, -2, 10, 4.4, 2, M, bev=0.9)
     B('5e7948', -9.7, 3.6, -1.7, 9.7, 4.9, 1.7, M, bev=0.6)
 
 def hedgetall(M):
+    if LEAF_CROWNS: return     # (4 Dec: leaf cards, hunt_foliage.py)
     # (judge round 3) the side fences' screen: a tall rounded box hedge, the front hedges' family
     B('56703f', -10, 0, -2.2, 10, 7.4, 2.2, M, bev=1.1)
     B('5c7745', -9.6, 6.2, -1.8, 9.6, 8.2, 1.8, M, bev=0.8)
@@ -718,6 +725,7 @@ def playfort(M):
     B(POST, 12.2, 0, 0.6, 13.6, 0.6, 3.4, M, bev=0.15)                                  # its foot
 
 def hedge42(M):
+    if LEAF_CROWNS: return     # (4 Dec: leaf cards, hunt_foliage.py)
     # (judge round 4) one piece each side of the front walk: no seam
     B('5a7444', -21, 0, -2, 21, 4.4, 2, M, bev=0.9)
     B('5e7948', -20.7, 3.6, -1.7, 20.7, 4.9, 1.7, M, bev=0.6)
