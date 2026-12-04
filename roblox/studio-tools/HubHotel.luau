@@ -644,8 +644,8 @@ end
 
 -- (3 Dec 2026) THE GRAND ROTUNDA's spawn lobby, its side walls in the classic Rotunda's spawn-lounge look. The owner: "can
 -- we bring back the old rotunda hotel spawn thingy I liked it wayy more, well I like the elevator part of the current one,
--- but I liked the left and right wall more of the old and how it was decorated can you mix the two?"; asked which old, he
--- picked "The classic Rotunda" (Map.Hub.Classic's spawn lounge, HubRotundaRooms' "lounge" wing, place v810): under the
+-- but I liked the left and right wall more of the old and how it was decorated can you mix the two?"; asked which old, the
+-- owner picked "The classic Rotunda" (Map.Hub.Classic's spawn lounge, HubRotundaRooms' "lounge" wing, place v810): under the
 -- galleries, the lounge's warm grey wall, its wood dado to hand height with a pale ledge on it, a cream cornice; the
 -- showroom down the W wall (each bundle on a plinth in front of a dark board in a cream frame with a lit cove, the name
 -- on the board); a seat group on the E wall (a long sofa on the wall, two armchairs over a low table on a round rug, a
@@ -797,6 +797,13 @@ HH.WATER = {
 	-- (round 2, 3 Dec) the sheets' broken strands and the foam (lip, landing), drawn for it (draw_water2.py)
 	strands = "rbxassetid://108159443817150", foam = "rbxassetid://121811685858598",
 	flow = 1.3, -- (the sheets' TextureSpeed: its sign makes the water run down from the rim; see the round-2 note)
+	-- (4 Dec, the owner: "make the fountain look a little more fountainy") the VFX Designer library's painted water, white
+	-- with the painting as its alpha (tools/roblox/fountain_fx_textures.py): the torrent for the falls, the spouts and the
+	-- jet; the drops (4x4 random), the splash and the ripples (4x4 flipbooks, one life each), foam (2x2 random), mist
+	-- puffs (4x4 flipbook), glints (2x2 random); the pool's depth ramp
+	torrent = "rbxassetid://131869768983115", droplets = "rbxassetid://91285236587154", splash = "rbxassetid://82581846820230",
+	ripples = "rbxassetid://127332557433414", foam2 = "rbxassetid://107100587344240", mist2 = "rbxassetid://94658680050526",
+	glints = "rbxassetid://74182874563120", depth = "rbxassetid://120546302221528",
 }
 function HH.fountainWater(K, Ff, fnt)
 	local W, MAT = HH.WATER, K.MAT
@@ -873,7 +880,7 @@ function HH.fountainWater(K, Ff, fnt)
 	-- strands texture scrolling down (W.flow), white and nearly solid at the lip, thinning to broken strands, a little
 	-- denser again where it lands; foam puffing off every other lip; foam, splash and ripples where those land
 	local rng = Random.new(29)
-	local SHEET_T = seq({ { 0, 0.04 }, { 0.06, 0.08 }, { 0.2, 0.38 }, { 0.55, 0.5 }, { 0.85, 0.42 }, { 1, 0.85 } })
+	local SHEET_T = seq({ { 0, 0.0 }, { 0.08, 0.04 }, { 0.3, 0.2 }, { 0.62, 0.4 }, { 0.88, 0.5 }, { 1, 0.85 } }) -- (4 Dec: denser at the lip)
 	local SHEET_C = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(232, 245, 252)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(205, 232, 245)) })
 	local WHITE = ColorSequence.new(Color3.fromRGB(255, 255, 255))
@@ -888,12 +895,23 @@ function HH.fountainWater(K, Ff, fnt)
 			local foot = out * r[5] * rng:NextNumber(0.96, 1.05) + Vector3.new(0, r[6], 0)
 			local b = beam(r[1] .. "Sheet", att(r[1] .. "Top" .. i, out * r[3] + Vector3.new(0, r[4], 0), out, tan), att(r[1] .. "Foot" .. i, foot, -Vector3.yAxis, tan),
 				2 * r[3] * math.sin(math.pi / n) * wf, 2 * r[5] * math.sin(math.pi / n) * wf, r[7] * rng:NextNumber(0.85, 1.15), r[8] * rng:NextNumber(0.9, 1.1),
-				W.strands, 2.2 * rng:NextNumber(0.85, 1.15), W.flow * rng:NextNumber(0.9, 1.12), false, SHEET_T, 12)
-			b.Color = SHEET_C; b.LightEmission = 0.45; b.LightInfluence = 0.3 -- (Play photo: the lip went dark in the shade under the dishes)
+				W.torrent, 4.2 * rng:NextNumber(0.85, 1.15), W.flow * rng:NextNumber(0.9, 1.12), false, SHEET_T, 12)
+			b.Color = SHEET_C; b.LightEmission = 0.55; b.LightInfluence = 0.3 -- (Play photo: the lip went dark in the shade under the dishes)
+			if i % 2 == 1 then -- (4 Dec: drops breaking off the lower half of every other sheet)
+				local mid = out * (r[3] + (r[5] - r[3]) * 0.55) + Vector3.new(0, r[4] + (r[6] - r[4]) * 0.55, 0)
+				local bd = Instance.new("ParticleEmitter"); bd.Name = "FallDrops"
+				bd.Texture = W.droplets; bd.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; bd.FlipbookMode = Enum.ParticleFlipbookMode.Random
+				bd.Rate = 3; bd.Lifetime = NumberRange.new(0.3, 0.45); bd.Speed = NumberRange.new(0.6, 1.4)
+				bd.SpreadAngle = Vector2.new(30, 15); bd.Acceleration = Vector3.new(0, -22, 0); bd.EmissionDirection = Enum.NormalId.Top
+				bd.Size = seq({ { 0, 0.16 }, { 1, 0.1 } }); bd.Transparency = seq({ { 0, 0.15 }, { 0.8, 0.4 }, { 1, 1 } })
+				bd.Rotation = NumberRange.new(-20, 20); bd.Color = WHITE; bd.LightEmission = 0.45; bd.LightInfluence = 0.6
+				bd.Parent = att(r[1] .. "Drops" .. i, mid, tan, (out * 0.5 - Vector3.yAxis * 0.2).Unit)
+			end
 			if i % 2 == 0 then
 				local dir = (out * 0.6 - Vector3.yAxis * 0.8).Unit -- (the lip's foam leaves outward and down)
 				local lip = Instance.new("ParticleEmitter"); lip.Name = "LipFoam"
-				lip.Texture = W.foam; lip.Rate = 3; lip.Lifetime = NumberRange.new(0.3, 0.5); lip.Speed = NumberRange.new(0.5, 1.0)
+				lip.Texture = W.foam2; lip.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2; lip.FlipbookMode = Enum.ParticleFlipbookMode.Random
+				lip.Rate = 3; lip.Lifetime = NumberRange.new(0.3, 0.5); lip.Speed = NumberRange.new(0.5, 1.0)
 				lip.SpreadAngle = Vector2.new(25, 10); lip.Acceleration = Vector3.new(0, -6, 0); lip.EmissionDirection = Enum.NormalId.Top
 				lip.Size = seq({ { 0, 0.32 }, { 1, 0.6 } }); lip.Transparency = seq({ { 0, 0.25 }, { 1, 1 } })
 				lip.Rotation = NumberRange.new(0, 360); lip.Color = WHITE; lip.LightEmission = 0.4; lip.LightInfluence = 0.7
@@ -902,13 +920,34 @@ function HH.fountainWater(K, Ff, fnt)
 			end
 		end
 	end
-	-- the crown jet: six thin streams up off the finial's top and over into the upper dish
+	-- (4 Dec) the jet: a column rising 2.4 off the finial (the torrent running up it), breaking at its top into a crown: six
+	-- arcs out and over into the upper dish, and a spray of painted drops falling into both dishes; a little mist up there
+	local JT = 10.05 + 2.4
+	local col = beam("JetColumn", att("JetBase", Vector3.new(0, 10.0, 0), Vector3.yAxis, Vector3.xAxis), att("JetHead", Vector3.new(0, JT, 0), Vector3.yAxis, Vector3.xAxis),
+		0.42, 0.24, 0, 0, W.torrent, 2.6, 2.4, true, seq({ { 0, 0.05 }, { 0.75, 0.15 }, { 1, 0.7 } }), 6)
+	col.Color = WHITE; col.LightEmission = 0.55; col.LightInfluence = 0.4
 	for i = 0, 5 do
 		local th = i * math.pi / 3 + 0.3
 		local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
-		beam("JetStream", att("JetTop" .. i, Vector3.new(0, 10.05, 0), Vector3.yAxis, tan), att("JetFoot" .. i, out * 1.3 + Vector3.new(0, GEO.jet, 0), -Vector3.yAxis, tan),
-			0.1, 0.16, 1.4, 0.9, W.strands, 1.2, W.flow * 1.25, true, seq({ { 0, 0.3 }, { 0.8, 0.35 }, { 1, 0.8 } }), 10).Color = WHITE
+		local up = (out * 0.55 + Vector3.yAxis * 0.85).Unit
+		local arc = beam("JetStream", att("JetTop" .. i, Vector3.new(0, JT - 0.15, 0), up, tan), att("JetFoot" .. i, out * 1.45 + Vector3.new(0, GEO.jet, 0), -Vector3.yAxis, tan),
+			0.16, 0.2, 1.3, 1.1, W.torrent, 1.8, W.flow * 1.4, true, seq({ { 0, 0.15 }, { 0.75, 0.3 }, { 1, 0.75 } }), 12)
+		arc.Color = WHITE; arc.LightEmission = 0.5; arc.LightInfluence = 0.4
 	end
+	local crown = Instance.new("ParticleEmitter"); crown.Name = "JetCrown"
+	crown.Texture = W.droplets; crown.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; crown.FlipbookMode = Enum.ParticleFlipbookMode.Random
+	crown.Rate = 22; crown.Lifetime = NumberRange.new(0.7, 0.9); crown.Speed = NumberRange.new(3.2, 4.6)
+	crown.SpreadAngle = Vector2.new(58, 58); crown.Acceleration = Vector3.new(0, -20, 0); crown.EmissionDirection = Enum.NormalId.Top
+	crown.Size = seq({ { 0, 0.2 }, { 1, 0.12 } }); crown.Transparency = seq({ { 0, 0.1 }, { 0.75, 0.3 }, { 1, 1 } })
+	crown.Rotation = NumberRange.new(-30, 30); crown.Color = WHITE; crown.LightEmission = 0.5; crown.LightInfluence = 0.5
+	crown.Parent = att("JetCrownAt", Vector3.new(0, JT - 0.1, 0))
+	local jm = Instance.new("ParticleEmitter"); jm.Name = "JetMist"
+	jm.Texture = W.mist2; jm.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; jm.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	jm.Rate = 1.5; jm.Lifetime = NumberRange.new(1.2, 1.6); jm.Speed = NumberRange.new(0.4, 0.8); jm.Drag = 1.5
+	jm.EmissionDirection = Enum.NormalId.Top; jm.SpreadAngle = Vector2.new(60, 60)
+	jm.Size = seq({ { 0, 0.6 }, { 1, 1.4 } }); jm.Transparency = seq({ { 0, 0.82 }, { 1, 1 } })
+	jm.Color = PALE; jm.LightEmission = 0.2; jm.LightInfluence = 0.8
+	jm.Parent = att("JetMistAt", Vector3.new(0, JT, 0))
 	-- light moving on the still water: two flat Beams crossing each surface, drifting slowly (their corners under the stone)
 	for _, sf in GEO.surfaces do -- (Terrain water moves by itself: no light beams over the basin then)
 		for k, ax in { Vector3.xAxis, Vector3.zAxis } do
@@ -924,28 +963,38 @@ function HH.fountainWater(K, Ff, fnt)
 		for k, p in list do
 			local a = att(tag .. "Splash" .. k, p)
 			local sp = Instance.new("ParticleEmitter"); sp.Name = "Splash"
-			sp.Texture = W.drop; sp.Rate = 8; sp.Lifetime = NumberRange.new(0.35, 0.6); sp.Speed = NumberRange.new(2.5, 4.5)
+			sp.Texture = W.droplets; sp.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; sp.FlipbookMode = Enum.ParticleFlipbookMode.Random
+			sp.Rate = 6; sp.Lifetime = NumberRange.new(0.35, 0.6); sp.Speed = NumberRange.new(2.5, 4.5)
 			sp.SpreadAngle = Vector2.new(35, 35); sp.Acceleration = Vector3.new(0, -22, 0); sp.EmissionDirection = Enum.NormalId.Top
-			sp.Size = seq({ { 0, 0.2 }, { 1, 0.08 } }); sp.Transparency = seq({ { 0, 0.1 }, { 0.7, 0.35 }, { 1, 1 } })
-			sp.Color = WHITE; sp.LightEmission = 0.35; sp.LightInfluence = 0.7
+			sp.Size = seq({ { 0, 0.18 }, { 1, 0.1 } }); sp.Transparency = seq({ { 0, 0.1 }, { 0.7, 0.35 }, { 1, 1 } })
+			sp.Rotation = NumberRange.new(-25, 25); sp.Color = WHITE; sp.LightEmission = 0.35; sp.LightInfluence = 0.7
 			sp.Parent = a
+			local cr = Instance.new("ParticleEmitter"); cr.Name = "SplashCrown" -- (4 Dec: the painted crown splash, one life)
+			cr.Texture = W.splash; cr.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; cr.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			cr.Rate = 2.2; cr.Lifetime = NumberRange.new(0.55, 0.75); cr.Speed = NumberRange.new(0, 0)
+			cr.Size = NumberSequence.new(0.75); cr.Transparency = seq({ { 0, 0.1 }, { 1, 0.3 } })
+			cr.Color = WHITE; cr.LightEmission = 0.4; cr.LightInfluence = 0.6
+			cr.Parent = att(tag .. "Crown" .. k, p + Vector3.new(0, 0.55, 0))
 			local fm = Instance.new("ParticleEmitter"); fm.Name = "Foam"
-			fm.Texture = W.foam; fm.Rate = 3; fm.Lifetime = NumberRange.new(0.7, 1.0); fm.Speed = NumberRange.new(0.05, 0.05)
+			fm.Texture = W.foam2; fm.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2; fm.FlipbookMode = Enum.ParticleFlipbookMode.Random
+			fm.Rate = 3; fm.Lifetime = NumberRange.new(0.7, 1.0); fm.Speed = NumberRange.new(0.05, 0.05)
 			fm.Orientation = Enum.ParticleOrientation.VelocityPerpendicular; fm.EmissionDirection = Enum.NormalId.Top
 			fm.Size = seq({ { 0, 0.7 }, { 1, 1.5 } }); fm.Transparency = seq({ { 0, 0.35 }, { 0.6, 0.6 }, { 1, 1 } })
 			fm.Rotation = NumberRange.new(0, 360); fm.RotSpeed = NumberRange.new(-30, 30)
 			fm.Color = WHITE; fm.LightEmission = 0.3; fm.LightInfluence = 0.8
 			fm.Parent = a
 			local rp = Instance.new("ParticleEmitter"); rp.Name = "Ripple"
-			rp.Texture = W.ring; rp.Rate = 1.3; rp.Lifetime = NumberRange.new(1.2, 1.6); rp.Speed = NumberRange.new(0.02, 0.02)
+			rp.Texture = W.ripples; rp.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; rp.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			rp.Rate = 1.3; rp.Lifetime = NumberRange.new(1.4, 1.8); rp.Speed = NumberRange.new(0.02, 0.02)
 			rp.Orientation = Enum.ParticleOrientation.VelocityPerpendicular; rp.EmissionDirection = Enum.NormalId.Top
-			rp.Size = seq({ { 0, 0.3 }, { 1, 2.0 } }); rp.Transparency = seq({ { 0, 0.5 }, { 1, 1 } })
+			rp.Size = seq({ { 0, 1.1 }, { 1, 1.9 } }); rp.Transparency = seq({ { 0, 0.3 }, { 1, 0.9 } }) -- (its rings spread inside the sheet)
 			rp.Color = PALE; rp.LightEmission = 0.15; rp.LightInfluence = 0.8
 			rp.Parent = a
 		end
 		local mp = K.part("Scenery", "FountainMist", Ff * CFrame.new(0, y + 0.25, 0), Vector3.new(2 * r, 0.2, 2 * r), "ffffff", nil, { ghost = true, tr = 1, noshadow = true })
 		local m = Instance.new("ParticleEmitter"); m.Name = "Mist"
-		m.Texture = W.mist; m.Rate = mistRate; m.Lifetime = NumberRange.new(1.6, 2.4); m.Speed = NumberRange.new(0.3, 0.7)
+		m.Texture = W.mist2; m.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; m.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		m.Rate = mistRate; m.Lifetime = NumberRange.new(1.6, 2.4); m.Speed = NumberRange.new(0.3, 0.7)
 		m.EmissionDirection = Enum.NormalId.Top; m.Acceleration = Vector3.new(0, 0.4, 0); m.Drag = 1
 		m.Size = seq({ { 0, 1.0 }, { 1, 2.6 } }); m.Transparency = seq({ { 0, 1 }, { 0.25, 0.84 }, { 1, 1 } })
 		m.Rotation = NumberRange.new(0, 360); m.RotSpeed = NumberRange.new(-20, 20)
@@ -954,13 +1003,62 @@ function HH.fountainWater(K, Ff, fnt)
 	end
 	landing("High", feet.High, GEO.land.High[1], GEO.land.High[2], 2)
 	landing("Low", feet.Low, GEO.land.Low[1], GEO.land.Low[2], 4)
-	-- the jet's spray at the finial's top
-	local js = Instance.new("ParticleEmitter"); js.Name = "Spray"
-	js.Texture = W.drop; js.Rate = 14; js.Lifetime = NumberRange.new(0.45, 0.6); js.Speed = NumberRange.new(3.5, 5)
-	js.SpreadAngle = Vector2.new(12, 12); js.Acceleration = Vector3.new(0, -26, 0); js.EmissionDirection = Enum.NormalId.Top
-	js.Size = seq({ { 0, 0.12 }, { 1, 0.05 } }); js.Transparency = seq({ { 0, 0.2 }, { 1, 1 } })
-	js.Color = PALE; js.LightEmission = 0.3; js.LightInfluence = 0.7
-	js.Parent = att("JetSpray", Vector3.new(0, 10.1, 0))
+	if HOLLOW then
+		-- (4 Dec) four spouts on the basin's rim, small bronze pipes, each arcing a stream up and in to the pool just outside
+		-- the falls' ring, a crown splash and ripples where it lands
+		for i = 0, 3 do
+			local th = i * math.pi / 2 + math.pi / 4
+			local out, tan = Vector3.new(math.cos(th), 0, math.sin(th)), Vector3.new(-math.sin(th), 0, math.cos(th))
+			local mouth = out * 7.05 + Vector3.new(0, 2.32, 0)
+			K.part("Scenery", "SpoutPipe", Ff * CFrame.lookAt(out * 7.55 + Vector3.new(0, 2.32, 0), mouth) * CFrame.Angles(0, math.pi / 2, 0),
+				Vector3.new(1.1, 0.34, 0.34), "8a6e4a", MAT.SmoothPlastic, { shape = Enum.PartType.Cylinder, ghost = true })
+			K.part("Scenery", "SpoutFlange", Ff * CFrame.lookAt(out * 8.05 + Vector3.new(0, 2.32, 0), mouth) * CFrame.Angles(0, math.pi / 2, 0),
+				Vector3.new(0.12, 0.62, 0.62), "6e5636", MAT.SmoothPlastic, { shape = Enum.PartType.Cylinder, ghost = true })
+			local land = out * 5.55 + Vector3.new(0, GEO.top, 0)
+			local sb = beam("SpoutStream", att("SpoutMouth" .. i, mouth, (-out * 0.55 + Vector3.yAxis * 0.85).Unit, tan), att("SpoutLand" .. i, land, -Vector3.yAxis, tan),
+				0.16, 0.22, 2.6, 1.0, W.torrent, 1.6, W.flow * 1.3, true, seq({ { 0, 0.1 }, { 0.8, 0.25 }, { 1, 0.7 } }), 14) -- (it rises about 1.2 over its mouth)
+			sb.Color = WHITE; sb.LightEmission = 0.5; sb.LightInfluence = 0.4
+			local la = att("SpoutSplash" .. i, land)
+			local sc = Instance.new("ParticleEmitter"); sc.Name = "SplashCrown"
+			sc.Texture = W.splash; sc.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; sc.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			sc.Rate = 2; sc.Lifetime = NumberRange.new(0.5, 0.7); sc.Speed = NumberRange.new(0, 0)
+			sc.Size = NumberSequence.new(0.6); sc.Transparency = seq({ { 0, 0.15 }, { 1, 0.35 } })
+			sc.Color = WHITE; sc.LightEmission = 0.4; sc.LightInfluence = 0.6
+			sc.Parent = att("SpoutCrown" .. i, land + Vector3.new(0, 0.45, 0))
+			local sr = Instance.new("ParticleEmitter"); sr.Name = "Ripple"
+			sr.Texture = W.ripples; sr.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4; sr.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			sr.Rate = 1; sr.Lifetime = NumberRange.new(1.4, 1.8); sr.Speed = NumberRange.new(0.02, 0.02)
+			sr.Orientation = Enum.ParticleOrientation.VelocityPerpendicular; sr.EmissionDirection = Enum.NormalId.Top
+			sr.Size = seq({ { 0, 1.0 }, { 1, 1.6 } }); sr.Transparency = seq({ { 0, 0.3 }, { 1, 0.9 } })
+			sr.Color = PALE; sr.LightEmission = 0.15; sr.LightInfluence = 0.8
+			sr.Parent = la
+		end
+		-- the pool: its depth (darker at the rim and the column's foot, lighter where the falls land) a Decal on the disc's
+		-- top; glints winking on the water (two flat boxes of emission, square and turned, inside the bowl); coins on its floor
+		for _, d in K.S.root:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Water" and (d.Position - (K.S.site * Ff).Position).Magnitude < 3 then
+				for _, face in { Enum.NormalId.Right, Enum.NormalId.Left } do
+					local dc = Instance.new("Decal"); dc.Name = "Depth"; dc.Texture = W.depth; dc.Face = face; dc.Parent = d
+				end
+			end
+		end
+		for k, yaw in { 0, 45 } do
+			local gp = K.part("Scenery", "PoolGlints", Ff * CFrame.new(0, GEO.top + 0.06, 0) * CFrame.Angles(0, math.rad(yaw), 0), Vector3.new(9.6, 0.05, 9.6), "ffffff", nil, { ghost = true, tr = 1, noshadow = true })
+			local gl = Instance.new("ParticleEmitter"); gl.Name = "Glints"
+			gl.Texture = W.glints; gl.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2; gl.FlipbookMode = Enum.ParticleFlipbookMode.Random
+			gl.Shape = Enum.ParticleEmitterShape.Box; gl.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+			gl.Rate = 3; gl.Lifetime = NumberRange.new(0.35, 0.7); gl.Speed = NumberRange.new(0, 0)
+			gl.Size = seq({ { 0, 0 }, { 0.4, 0.16 }, { 1, 0 } }); gl.Rotation = NumberRange.new(0, 90)
+			gl.Color = WHITE; gl.LightEmission = 1; gl.LightInfluence = 0.2
+			gl.Parent = gp
+		end
+		local crng = Random.new(1418)
+		for c = 1, 9 do
+			local a, rr = crng:NextNumber(0, 2 * math.pi), crng:NextNumber(2.8, 6.6)
+			K.part("Scenery", "Coin", Ff * CFrame.new(math.cos(a) * rr, 0.13, math.sin(a) * rr) * CFrame.Angles(crng:NextNumber(-0.15, 0.15), crng:NextNumber(0, 6.28), math.pi / 2),
+				Vector3.new(0.07, 0.42, 0.42), if c % 3 == 0 then "a8a8a0" else "c9a45a", MAT.SmoothPlastic, { shape = Enum.PartType.Cylinder, ghost = true, noshadow = true })
+		end
+	end
 	-- its sound: the recording, quiet, from the fountain
 	local snd = Instance.new("Sound"); snd.Name = "FountainLoop"
 	snd.SoundId = W.sound; snd.Looped = true; snd.Volume = 0.4
