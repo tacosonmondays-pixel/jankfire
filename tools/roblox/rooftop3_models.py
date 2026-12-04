@@ -257,41 +257,79 @@ FONT = {
     'T': [(1, 0, 1, 4), (0, 4, 2, 4)], 'U': [(0, 0, 0, 4), (2, 0, 2, 4), (0, 0, 2, 0)],
 }
 def sign_text(m, col, text, x0, y0, z, sc, face=1, depth=0.3, kind='neon', t=0.55, adv=3.0):
-    """letters in the plane z (facing +z when face 1: read along +x), lower-left corner at (x0, y0), sc studs per unit"""
+    """letters in the plane z (facing +z when face 1: read along +x), lower-left corner at (x0, y0), sc studs per unit.
+    (critic r3: "the ends of the diagonal strokes are square boxes poking past the letter line; a nub at the R's leg join")
+    a diagonal runs only to the middle of the stroke it joins (no overrun there); a free end overruns and is cut flat on
+    the letter's cap or base line"""
+    def on_stroke(p, strokes, skip):
+        for (a0, b0, a1, b1) in strokes:
+            if (a0, b0, a1, b1) == skip: continue
+            dx, dy = a1 - a0, b1 - b0
+            ll = dx * dx + dy * dy
+            f = 0.0 if ll < 1e-9 else max(0.0, min(1.0, ((p[0] - a0) * dx + (p[1] - b0) * dy) / ll))
+            if math.hypot(a0 + dx * f - p[0], b0 + dy * f - p[1]) < 0.05: return True
+        return False
     for k, ch in enumerate(text):
         if ch == ' ': continue
         ox = x0 + k * adv * sc if face > 0 else x0 - k * adv * sc
-        for (u0, v0, u1, v1) in FONT[ch]:
-            L = math.hypot(u1 - u0, v1 - v0) * sc + t * sc
+        strokes = FONT[ch]
+        vt = y0 + max(max(s_[1], s_[3]) for s_ in strokes) * sc + t * sc / 2
+        vb = y0 + min(min(s_[1], s_[3]) for s_ in strokes) * sc - t * sc / 2
+        for st in strokes:
+            (u0, v0, u1, v1) = st
+            diag = abs(u1 - u0) > 1e-6 and abs(v1 - v0) > 1e-6
+            ln = math.hypot(u1 - u0, v1 - v0) * sc
+            if diag:
+                o0 = 0.0 if on_stroke((u0, v0), strokes, st) else t * sc / 2
+                o1 = 0.0 if on_stroke((u1, v1), strokes, st) else t * sc / 2
+            else:
+                o0 = o1 = t * sc / 2
             a = math.atan2(v1 - v0, (u1 - u0) * face)
-            cxl = ox + face * (u0 + u1) / 2 * sc
-            cyl_ = y0 + (v0 + v1) / 2 * sc
+            cxl = ox + face * (u0 + u1) / 2 * sc + math.cos(a) * (o1 - o0) / 2
+            cyl_ = y0 + (v0 + v1) / 2 * sc + math.sin(a) * (o1 - o0) / 2
             bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.scale(bm, vec=(L, t * sc, depth), verts=bm.verts)
+            bmesh.ops.scale(bm, vec=(ln + o0 + o1, t * sc, depth), verts=bm.verts)
             bevel(bm, min(0.06, t * sc * 0.3), 1)
-            put(m, kind, col, bm, Tr(cxl, cyl_, z + face * depth / 2) @ Rz(a))
+            Mx = Tr(cxl, cyl_, z + face * depth / 2) @ Rz(a)
+            if not diag:
+                put(m, kind, col, bm, Mx); continue
+            bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts)
+            for (co, no) in (((0.0, vt, 0.0), (0.0, 1.0, 0.0)), ((0.0, vb, 0.0), (0.0, -1.0, 0.0))):
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_outer=True)
+                bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            put(m, kind, col, bm)
 
 def louvre_z(m, x0, x1, y0, y1, z, face, n=5):
-    """a louvre panel on a face at z looking toward +z (face 1) or -z (face -1)"""
-    B(m, DARK, x0, y0, z - 0.12, x1, y1, z + 0.12, bev=0.06)
+    """a louvred grille set in a slate frame on a face at z (looking +z when face 1): the frame stands 0.14 proud, the
+    blades sit inside it on a dark back (batch 4: not bars stuck across the face)"""
+    zi, zo = z - face * 0.1, z + face * 0.14
+    fz(m, SLATE, [fb(x0, y0, zi, x1, y1, zo)], cuts=[fb(x0 + 0.22, y0 + 0.22, zi + face * 0.04, x1 - 0.22, y1 - 0.22, zo + face * 0.5)], bevel=0.05, segs=2, angle=40)
+    fall(m, DARK, [fb(x0 + 0.2, y0 + 0.2, zi, x1 - 0.2, y1 - 0.2, zi + face * 0.06)])
+    bl = []
     for k in range(n):
-        yy = y0 + (y1 - y0) * (k + 0.5) / n
-        B(m, MID, x0 + 0.15, yy - 0.18, z + face * 0.1 - 0.22, x1 - 0.15, yy + 0.18, z + face * 0.1 + 0.22, bev=0.07)
+        yy = y0 + 0.22 + (y1 - y0 - 0.44) * (k + 0.5) / n
+        bl.append(fb(-(x1 - x0) / 2 + 0.24, -0.16, -0.03, (x1 - x0) / 2 - 0.24, 0.16, 0.03, M=Tr((x0 + x1) / 2, yy, z + face * 0.04) @ Rx(face * -0.6)))
+    fall(m, MID, bl)
 
 def louvre_x(m, z0, z1, y0, y1, x, face, n=5):
-    B(m, DARK, x - 0.12, y0, z0, x + 0.12, y1, z1, bev=0.06)
+    xi, xo = x - face * 0.1, x + face * 0.14
+    fz(m, SLATE, [fb(xi, y0, z0, xo, y1, z1)], cuts=[fb(xi + face * 0.04, y0 + 0.22, z0 + 0.22, xo + face * 0.5, y1 - 0.22, z1 - 0.22)], bevel=0.05, segs=2, angle=40)
+    fall(m, DARK, [fb(xi, y0 + 0.2, z0 + 0.2, xi + face * 0.06, y1 - 0.2, z1 - 0.2)])
+    bl = []
     for k in range(n):
-        yy = y0 + (y1 - y0) * (k + 0.5) / n
-        B(m, MID, x + face * 0.1 - 0.22, yy - 0.18, z0 + 0.15, x + face * 0.1 + 0.22, yy + 0.18, z1 - 0.15, bev=0.07)
+        yy = y0 + 0.22 + (y1 - y0 - 0.44) * (k + 0.5) / n
+        bl.append(fb(-0.03, -0.16, -(z1 - z0) / 2 + 0.24, 0.03, 0.16, (z1 - z0) / 2 - 0.24, M=Tr(x + face * 0.04, yy, (z0 + z1) / 2) @ Rz(face * 0.6)))
+    fall(m, MID, bl)
 
 def fan_top(m, x, y0, z, r):
-    cyl(m, STONE2, x, y0, z, r, 0.7, bev=0.2)
-    cyl(m, DARK, x, y0 + 0.2, z, r - 0.4, 0.62, bev=0.04)
-    cyl(m, MID, x, y0 + 0.3, z, 0.6, 0.6, segs=12, bev=0.12)
+    """a fan unit on a roof: ONE turned housing with its throat, a dark well, the hub and two blades down in it"""
+    fz(m, STONE2, [flathe([(0.0, 0.0), (r, 0.0), (r, 0.5), (r - 0.12, 0.7), (r - 0.4, 0.7), (r - 0.4, 0.2), (0.0, 0.2)], x, y0, z, segs=32)], bevel=0.05, segs=2, angle=40)
+    fall(m, DARK, [fc(x, y0 + 0.18, z, r - 0.42, 0.06, segs=32)])
+    hub = [flathe([(0.0, 0.0), (0.55, 0.0), (0.55, 0.25), (0.3, 0.45), (0.0, 0.48)], x, y0 + 0.22, z, segs=16)]
     for a in (math.pi / 4, 3 * math.pi / 4):
-        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=(2 * r - 0.9, 0.16, 0.36), verts=bm.verts)
-        put(m, 'plastic', MID, bm, Tr(x, y0 + 0.62, z) @ Ry(a))
+        hub.append(fb(-(r - 0.55), -0.05, -0.3, r - 0.55, 0.05, 0.3, M=Tr(x, y0 + 0.4, z) @ Ry(a) @ Rx(0.35)))
+    fz(m, MID, hub, bevel=0.03, segs=1, angle=40)
 
 def wall_lamp(m, x, y, z, face, warm=True, b=1.0, rng=14):
     """a chunky slate housing with a white panel facing (dx, dz), a real light in front"""
@@ -317,6 +355,43 @@ def low_wall(m, x0, y0, z0, x1, y1, z1, col=STONE, cop=SLATE, grow=0.2):
     else: z0 -= grow; z1 += grow
     B(m, col, x0, y0, z0, x1, y1 - 0.42, z1, bev=0.18)
     B(m, cop, x0 - 0.12, y1 - 0.48, z0 - 0.12, x1 + 0.12, y1 + 0.04, z1 + 0.12, bev=0.14)
+
+# ---------------------------------------------------------------- one-piece bodies (3 Dec 2026, the prop audit batch 4; the
+# owner: "it looks ugly when you can tell they're like 3 different pieces"): fusekit's closed bodies, handed to put()
+import fusekit as F
+from hotel_props import _tube, _frond
+UP = Matrix.Rotation(-math.pi / 2, 4, 'X')                 # (fusekit's lathes turn round z; up here is y)
+def fz(m, col, solids, cuts=(), bevel=0.15, segs=3, mode='after', angle=30, kind='plastic'):
+    put(m, kind, col, F.fuse(kind, col, solids, cuts=cuts, bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False))
+def fcarve(m, col, solids, cuts, bevel=0.2, segs=3, cut_bevel=0.04, cuts1=(), kind='plastic'):
+    bm = F.fuse(kind, col, solids, cuts=cuts1, bevel=bevel, segs=segs, emit=False)
+    put(m, kind, col, F.fuse(kind, col, [F.bm_solid(bm)], cuts=cuts, bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False))
+def fall(m, col, solids, kind='plastic'):
+    for o in solids:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if d.users == 0: bpy.data.meshes.remove(d)
+        put(m, kind, col, bm)
+def fb(x0, y0, z0, x1, y1, z1, bev=0.0, M=None):
+    return F.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), M=M if M is not None else I4, bevel=bev, segs=2)
+def fc(x, y0, z, r, h, segs=24, r2=None):
+    return F.cyl(r, y0, y0 + h, segs=segs, axis='y', r2=r2, M=Tr(x, 0, z))
+def flathe(prof, x, y, z, segs=28):
+    return F.lathe_solid(prof, segs=segs, M=Tr(x, y, z) @ UP)
+def fsq(prof, x, y, z):
+    """a square-section turned body: prof [(half width, height)] bottom to top, faces square to x and z"""
+    return F.sq_lathe(prof, M=Tr(x, y, z) @ UP)
+def xform(o, M):
+    o.data.transform(M); return o
+def lantern(m, cx, y0, cz, hw, h, glass=None):
+    """a lantern head: ONE slate frame (a base, four corner posts, a hipped cap) with the warm glass inside it"""
+    parts = [fsq([(0.0, 0.0), (hw + 0.12, 0.0), (hw + 0.12, 0.22), (hw, 0.3), (0.0, 0.3)], cx, y0, cz),
+             fsq([(0.0, 0.0), (hw + 0.14, 0.0), (hw + 0.14, 0.16), (hw * 0.45, 0.55), (0.0, 0.6)], cx, y0 + h - 0.3, cz)]
+    for (sx, sz) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        parts.append(fb(cx + sx * hw - 0.1, y0 + 0.2, cz + sz * hw - 0.1, cx + sx * hw + 0.1, y0 + h - 0.2, cz + sz * hw + 0.1))
+    fz(m, SLATE, parts, bevel=0.05, segs=2, angle=40)
+    fall(m, glass or WARM, [fb(cx - hw + 0.08, y0 + 0.28, cz - hw + 0.08, cx + hw - 0.08, y0 + h - 0.28, cz + hw - 0.08, bev=0.04)], kind='neon')
 
 # ================================================================ the towers under it all (look only)
 def facade(m, x0, x1, z0, z1, top, bottom=-470.0, pier_top=None, step=13.5, faces='nsew', skip=(), skipfaces='ew', solid=24.0):
@@ -388,7 +463,10 @@ def floors():
         # team stripe or chevron on the floor any more: no colour on any walkable floor, only the floor's own greys.
         # The team colour stays on the spawn house (the lintel panel, the beacon), not underfoot
         for zz in (-17.8, 17.8):                         # light strips set flush into the apron's long border
-            B(m, LAMP, a0 + 2.0, -0.05, zz - 0.15, a1 - 2.0, 0.04, zz + 0.15, bev=0.0, kind='neon', flat=True)
+            xx = a0 + 3.0                             # (critic r2: "lane lines") short inset deck lights, warm-white
+            while xx + 1.4 <= a1 - 2.0:
+                B(m, WARM, xx, -0.05, zz - 0.18, xx + 1.4, 0.03, zz + 0.18, bev=0.02, kind='neon', flat=True)
+                xx += 6.0
     # the middle roof (the pool deck, the penthouse's sides, the service roof to the north)
     for i in (43, 62, 66, 114): bb(i)
     def mid(x, z):
@@ -487,36 +565,38 @@ def bridge():
     nl = 0
     for i in BRIDGE_RAIL:
         bx0, by0, bz0, bx1, by1, bz1 = bb(i)
+        bx0, bx1 = max(bx0, -87.6), min(bx1, 87.6)    # (critic r3: the wall and its coping end inside the gate pillar)
         low_wall(m, bx0, by0, bz0, bx1, by1, bz1, grow=0.25)
         n = max(1, round((bx1 - bx0) / 12.0))
         for k in range(n + 1):                        # pier-caps along each run (round 2: "no piers, no lights")
             ex = min(max(bx0 + (bx1 - bx0) * k / n, bx0 + 0.6), bx1 - 0.6)
-            B(m, STONE2, ex - 0.6, by0, bz0 - 0.5, ex + 0.6, by1 + 0.25, bz1 + 0.5, bev=0.2)
+            cz_ = (bz0 + bz1) / 2
+            if abs(ex) > 85.0: continue                   # (no pier pressed against a gate pillar)
+            fz(m, STONE2, [fsq([(0.0, 0.0), (0.62, 0.0), (0.62, by1 - by0 + 0.04), (0.5, by1 - by0 + 0.2), (0.0, by1 - by0 + 0.24)], ex, by0, cz_)], bevel=0.08, segs=2, angle=35)   # (batch 4: one pier, its top just over the coping)
             if k % 2 == 0 and abs(ex) < 86.0:
-                B(m, SLATE, ex - 0.55, by1 + 0.25, bz0 - 0.45, ex + 0.55, by1 + 0.45, bz1 + 0.45, bev=0.08)
-                B(m, WARM, ex - 0.4, by1 + 0.45, bz0 - 0.3, ex + 0.4, by1 + 1.15, bz1 + 0.3, bev=0.12, kind='neon')
-                B(m, SLATE, ex - 0.55, by1 + 1.15, bz0 - 0.45, ex + 0.55, by1 + 1.4, bz1 + 0.45, bev=0.08)
+                lantern(m, ex, by1 + 0.18, cz_, 0.42, 1.25)
                 if nl < 8 and k % 4 == 0:
                     light('point', ex, by1 + 1.0, (bz0 + bz1) / 2 + (2.0 if bz0 > -42 else -2.0), (0, 0, 0), 0.7, 12, 0, WARM); nl += 1
     # a gateway at each end of the bridge, on axis with the lane (look only; its lintel is above a jump)
-    for ex in (-87.6, 87.6):
+    for ex in (-87.6, 87.6):                          # (critic r2: "a rail stub over the cap, bumpers glued to the feet")
+        gate, cuts = [fb(ex - 1.0, 11.5, -49.0, ex + 1.0, 13.4, -35.0)], []
         for zc in (-47.9, -36.1):
-            chamfer(m, STONE, ex - 0.9, 0.0, zc - 0.9, ex + 0.9, 11.6, zc + 0.9, ch=0.3)
-            B(m, SLATE, ex - 1.1, 0.0, zc - 1.1, ex + 1.1, 0.7, zc + 1.1, bev=0.12)
-            B(m, SLATE, ex - 1.05, 6.2, zc - 1.05, ex + 1.05, 6.8, zc + 1.05, bev=0.12)
-            for fx in (-1, 1):
-                B(m, STONE2, ex + fx * 0.9 - 0.08, 1.6, zc - 0.5, ex + fx * 0.9 + 0.08, 5.4, zc + 0.5, bev=0.04)
-                B(m, STONE2, ex + fx * 0.9 - 0.08, 7.6, zc - 0.5, ex + fx * 0.9 + 0.08, 10.8, zc + 0.5, bev=0.04)
-        B(m, STONE, ex - 1.0, 11.6, -49.0, ex + 1.0, 13.4, -35.0, bev=0.3)
-        B(m, SLATE, ex - 1.2, 13.4, -49.2, ex + 1.2, 13.9, -34.8, bev=0.15)
+            gate.append(fsq([(0.0, 0.0), (1.2, 0.0), (1.2, 0.4), (0.95, 0.75), (0.9, 1.0), (0.9, 11.6), (0.0, 11.6)], ex, 0.0, zc))
+            cuts.append(_rect_cut(ex, zc, 0.9, 0.12, 6.25, 6.75))                                   # the band's groove
+            for fx in (-1, 1):                                                                          # sunk panels, not fins
+                cuts.append(fb(ex + fx * 0.78, 1.6, zc - 0.5, ex + fx * 1.3, 5.4, zc + 0.5))
+                cuts.append(fb(ex + fx * 0.78, 7.6, zc - 0.5, ex + fx * 1.3, 10.8, zc + 0.5))
+        fcarve(m, STONE, gate, cuts, bevel=0.22, segs=3, cut_bevel=0.04)
+        for zc in (-47.9, -36.1):
+            fall(m, SLATE, [_rect_cut(ex, zc, 0.9, 0.1, 6.28, 6.72, out=-0.02)])
+        fz(m, SLATE, [fb(ex - 1.2, 13.35, -49.2, ex + 1.2, 13.9, -34.8)], bevel=0.15, segs=2)
         B(m, WARM, ex - 0.5, 11.35, -46.6, ex + 0.5, 11.6, -37.4, bev=0.08, kind='neon')
         light('spot', ex, 11.0, -42.0, (0, -1, 0), 1.0, 16, 70, WARM)
     for i in (253, 243, 246):                         # the posts: chunky piers with a capital
         px0, py0, pz0, px1, py1, pz1 = bb(i)
         cxp, czp = (px0 + px1) / 2, (pz0 + pz1) / 2
-        B(m, SLATE, cxp - 1.6, -12.0, czp - 1.6, cxp + 1.6, -11.3, czp + 1.6, bev=0.15)
-        chamfer(m, STONE, cxp - 1.2, -11.3, czp - 1.2, cxp + 1.2, -3.0, czp + 1.2, ch=0.4)
-        B(m, TRIM, cxp - 1.6, -3.0, czp - 2.6, cxp + 1.6, -1.5, czp + 2.6, bev=0.25)
+        fz(m, STONE, [fsq([(0.0, 0.0), (1.7, 0.0), (1.7, 0.4), (1.3, 0.85), (1.2, 1.1), (1.2, 8.6), (1.35, 8.8), (0.0, 8.8)], cxp, -12.0, czp),
+                      fb(cxp - 1.6, -3.3, czp - 2.6, cxp + 1.6, -1.5, czp + 2.6)], bevel=0.14, segs=2, angle=35)   # (batch 4: one pier with its capital)
         wall_lamp(m, cxp, -4.6, czp + 1.2, (0, 1), b=0.9, rng=16)
     # the spur to the penthouse's upper door
     x0, y0, z0, x1, y1, z1 = bb(255)
@@ -669,7 +749,7 @@ def penthouse():
     x0, y0, z0, x1, y1, z1 = bb(303)
     c = 4.0
     poly(m, SLATE, [(x0 + c, z0), (x1 - c, z0), (x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c)], y0 - 0.1, y1, bev=0.12)
-    ring(m, TRIM, 0.0, y1 - 0.05, y1 + 0.06, -6.0, 7.9, 9.2)
+    ring(m, PAVE2, 0.0, y1 - 0.05, y1 + 0.06, -6.0, 7.9, 9.2)                          # (main, 3 Dec: the helipad ring a deck grey, no colour)
     x0, y0, z0, x1, y1, z1 = bb(327)
     cxm, czm = (x0 + x1) / 2, (z0 + z1) / 2
     B(m, SLATE, cxm - 0.9, y0, czm - 0.9, cxm + 0.9, y0 + 0.8, czm + 0.9, bev=0.15)
@@ -680,29 +760,45 @@ def penthouse():
     furniture()
 
 def sofa(m, seat, back, facing):
-    """v1's seat box and back box: a chunky sofa with arms"""
+    """v1's seat box and back box: ONE upholstered frame (the base, the arms and the back run together, a recessed kick),
+    the seat cushion seated in it"""
     x0, y0, z0, x1, y1, z1 = seat
-    B(m, SLATE, x0 + 0.2, y0, z0 + 0.2, x1 - 0.2, y0 + 0.35, z1 - 0.2, bev=0.1)
-    B(m, CUSH, x0, y0 + 0.3, z0, x1, y1, z1, bev=0.35)
     bx0, by0, bz0, bx1, by1, bz1 = back
-    B(m, FAB, bx0, y0 + 0.3, bz0, bx1, by1, bz1, bev=0.4)
-    for ex in (x0, x1 - 0.9):
-        B(m, FAB, ex, y0 + 0.3, min(z0, bz0), ex + 0.9, y1 + 0.5, max(z1, bz1), bev=0.35)
+    lo_z, hi_z = min(z0, bz0), max(z1, bz1)
+    fr = [fb(x0 + 0.03, y0 + 0.25, lo_z + 0.03, x1 - 0.03, y0 + 0.75, hi_z - 0.03), fb(bx0 + 0.06, y0 + 0.31, bz0, bx1 - 0.06, by1, bz1 + 0.02)]
+    for ex in (x0, x1 - 0.9):                     # (critic r4: no faces shared with the base: the union broke into slivers)
+        fr.append(fb(ex, y0 + 0.28, lo_z, ex + 0.9, y1 + 0.5, hi_z))
+    fz(m, FAB, fr, bevel=0.35, segs=3)
+    fz(m, SLATE, [fb(x0 + 0.25, y0, lo_z + 0.25, x1 - 0.25, y0 + 0.3, hi_z - 0.25)], bevel=0.08, segs=2)
+    fz(m, CUSH, [fb(x0 + 0.95, y0 + 0.7, z0 - 0.08, x1 - 0.95, y1, z1 + 0.1)], bevel=0.3, segs=3)   # (critic r4: proud of the frame's front, no shared face)
 
 def round_table(m, top, base):
+    """ONE turned stone pedestal (a broad foot, a waisted stem, a collar), the round top seated on it"""
     x0, y0, z0, x1, y1, z1 = top
     bx0, by0, bz0, bx1, by1, bz1 = base
     cxt, czt = (x0 + x1) / 2, (z0 + z1) / 2
-    cyl(m, SLATE, cxt, by0, czt, 1.4, 0.3, bev=0.1)
-    cyl(m, STONE2, cxt, by0 + 0.3, czt, 0.5, y0 - by0 - 0.3, segs=12, bev=0.1)
-    cyl(m, TRIM, cxt, y0, czt, (x1 - x0) / 2, y1 - y0 + 0.1, segs=28, bev=0.12)
+    h = y0 - by0
+    fall(m, STONE2, [flathe([(0.0, 0.0), (1.4, 0.0), (1.4, 0.15), (1.25, 0.25), (0.92, 0.38), (0.64, 0.5), (0.64, 0.64), (0.46, 0.68), (0.4, 0.9), (0.38, h - 0.45), (0.6, h - 0.15), (0.6, h + 0.02), (0.0, h + 0.02)], cxt, by0, czt, segs=48)])   # (critic r4: a collar; the lathe as is: a fuse merged its flat rings into star-shaped slivers)
+    R, tt = (x1 - x0) / 2, y1 - y0 + 0.1                            # (critic r3: "plain discs") a moulded top, a slate ring let in
+    fcarve(m, TRIM, [flathe([(0.0, -0.05), (R - 0.4, -0.05), (R - 0.05, tt * 0.45), (R, tt * 0.7), (R, tt), (0.0, tt)], cxt, y0, czt, segs=40)],
+           [_ring_cut(cxt, czt, R - 0.75, R - 0.5, y0 + tt - 0.06, y0 + tt + 1.0)], bevel=0.04, segs=2, cut_bevel=0.02)
+    fall(m, SLATE, [_ring_body(cxt, czt, R - 0.74, R - 0.51, y0 + tt - 0.07, y0 + tt - 0.02)])
 
-def tub_chair(m, d):
+def tub_chair(m, d, face=(0.0, 1.0)):
+    """ONE upholstered tub chair (critic r3: "drums"; the chairs read as buckets): a round body whose back sweeps down to
+    the arms, the front open down to the seat, the seat cushion in it; turned to face its table (or its partner)"""
     x0, y0, z0, x1, y1, z1 = dbb(d)
     cxc, czc = (x0 + x1) / 2, (z0 + z1) / 2
-    r = (x1 - x0) / 2
-    cyl(m, FAB, cxc, y0, czc, r, y1 - y0, segs=20, bev=0.4)
-    cyl(m, CUSH, cxc, y0 + 0.6, czc, r - 0.45, y1 - y0 - 0.45, segs=20, bev=0.2)
+    r, h = (x1 - x0) / 2, y1 - y0
+    Mc = Tr(cxc, y0, czc) @ Ry(math.atan2(face[0], face[1]))
+    ya = 0.6 * h                                                   # the arms' height at the front
+    th = math.atan((h + 0.05 - ya) / (2 * r))
+    cut = F.fuse('plastic', FAB, [F.cyl(r - 0.42, 0.75, h + 2.0, segs=32, axis='y', M=Mc),
+                                  fb(-2 * r, 0.0, -3 * r, 2 * r, 3 * h, 3 * r, M=Mc @ Tr(0, (ya + h + 0.05) / 2, 0) @ Rx(-th)),
+                                  fb(-(r - 0.42) * 0.82, 0.75, 0.1 * r, (r - 0.42) * 0.82, 3 * h, 2 * r, M=Mc)], bevel=0.0, emit=False)
+    fcarve(m, FAB, [flathe([(0.0, 0.0), (r - 0.15, 0.0), (r, 0.25), (r, h - 0.2), (r - 0.15, h), (0.0, h)], cxc, y0, czc, segs=48)],
+           [F.bm_solid(cut)], bevel=0.0, segs=2, cut_bevel=0.2)   # (critic r4: the cut edges were sharp)
+    fz(m, CUSH, [fc(cxc, y0 + 0.7, czc, r - 0.46, 0.4, segs=32)], bevel=0.12, segs=3)
 
 def furniture():
     m = 'r3_lounge'
@@ -719,7 +815,14 @@ def furniture():
         cyl(m, CUSH, cxs, sy1 - 0.5, czs, 0.8, 0.5, segs=16, bev=0.2)
     for (t, b) in ((64, 85), (76, 88), (113, 115)): round_table(m, bb(t), bb(b))
     for d in DATA['dress']:
-        if d['n'] == 'Lounge' and abs(d['s'][0] - 2.8) < 0.01: tub_chair(m, d)
+        if d['n'] == 'Lounge' and abs(d['s'][0] - 2.8) < 0.01:
+            # (each chair turns to its table; the upper floor's pairs to each other)
+            tabs = [bb(i) for i in (64, 76, 113)]
+            tgt = [((tb[0] + tb[3]) / 2, (tb[2] + tb[5]) / 2) for tb in tabs if abs(tb[1] - d['c'][1]) < 3.0]
+            tgt += [(e['c'][0], e['c'][2]) for e in DATA['dress'] if e['n'] == 'Lounge' and abs(e['s'][0] - 2.8) < 0.01 and e is not d and abs(e['c'][1] - d['c'][1]) < 0.5] if not tgt or min(math.hypot(a_ - d['c'][0], b_ - d['c'][2]) for (a_, b_) in tgt) > 6.0 else []
+            tx, tz = min(tgt, key=lambda q: math.hypot(q[0] - d['c'][0], q[1] - d['c'][2]))
+            dl = math.hypot(tx - d['c'][0], tz - d['c'][2]) or 1.0
+            tub_chair(m, d, ((tx - d['c'][0]) / dl, (tz - d['c'][2]) / dl))
     sofa(m, bb(72), bb(74), -1); sofa(m, bb(116), bb(111), -1)
     x0, y0, z0, x1, y1, z1 = bb(105)
     B(m, SLATE, x0, y0, z0, x1, y1, z1, bev=0.3)
@@ -738,7 +841,8 @@ def furniture():
         if abs(sx - 2.8) < 0.01 and y0 > -1: continue  # (tub chairs: done above)
         if abs(sx - 7.0) < 0.01:                       # low table
             B(m, STONE2, x0 + 0.5, y0, z0 + 0.5, x1 - 0.5, y1 - 0.35, z1 - 0.5, bev=0.2)
-            B(m, TRIM, x0, y1 - 0.4, z0, x1, y1, z1, bev=0.18)
+            fcarve(m, TRIM, [fb(x0, y1 - 0.45, z0, x1, y1, z1)], [fb(x0 + 0.6, y1 - 0.08, z0 + 0.6, x1 - 0.6, y1 + 1.0, z1 - 0.6)], bevel=0.16, segs=3, cut_bevel=0.03)   # (critic r4: a table, not a pad)
+            fall(m, SLATE, [fb(x0 + 0.62, y1 - 0.1, z0 + 0.62, x1 - 0.62, y1 - 0.04, z1 - 0.62)])
         elif abs(sx - 9.0) < 0.01:                     # pool table
             B(m, FRAME, x0 + 0.9, y0, z0 + 0.9, x1 - 0.9, y1 - 0.9, z1 - 0.9, bev=0.25)
             B(m, STONE2, x0, y1 - 0.95, z0, x1, y1, z1, bev=0.25)
@@ -756,48 +860,90 @@ def furniture():
         blob(m, SAGE, cxp, y1 + 0.7, czp, 1.25, sy=0.9)
 
 # ================================================================ the pool deck
+def _frond_pt(base, yaw, length, width, droop, lift=0.5):
+    """hotel_props' leaf card with a toothed edge, but closing to a point (critic r2: "square-cut tips")"""
+    bm = bmesh.new()
+    n = 17
+    top, bot = [], []
+    for i in range(n + 1):
+        tt = i / n
+        x = length * tt
+        z = lift * length * tt - droop * length * tt * tt
+        w = max(0.012, width * math.sin(math.pi * min(0.97, 0.15 + tt * 0.95)) * (1 - 0.15 * tt) * (1.0 - tt ** 3))
+        if 0 < i < n: w *= 0.78 if i % 2 else 1.0
+        fold = 0.18 * w
+        top.append([Vector((x, s * w, z + fold * f)) for (s, f) in ((-1, 0.0), (0, 1.0), (1, 0.0))])
+        bot.append([Vector((x, s * w, z + fold * f - 0.08)) for (s, f) in ((-1, 0.0), (0, 1.0), (1, 0.0))])
+    M = Matrix.Translation(base) @ Matrix.Rotation(yaw, 4, 'Z')
+    T_ = [[bm.verts.new(M @ v) for v in r] for r in top]
+    B_ = [[bm.verts.new(M @ v) for v in r] for r in bot]
+    for i in range(n):
+        for k in range(2):
+            bm.faces.new((T_[i][k], T_[i + 1][k], T_[i + 1][k + 1], T_[i][k + 1]))
+            bm.faces.new((B_[i][k + 1], B_[i + 1][k + 1], B_[i + 1][k], B_[i][k]))
+        for k in (0, 2):
+            bm.faces.new((T_[i][k], B_[i][k], B_[i + 1][k], T_[i + 1][k]) if k == 0 else (T_[i][k], T_[i + 1][k], B_[i + 1][k], B_[i][k]))
+    bm.faces.new((T_[0][0], T_[0][1], T_[0][2], B_[0][2], B_[0][1], B_[0][0]))
+    bm.faces.new((T_[n][2], T_[n][1], T_[n][0], B_[n][0], B_[n][1], B_[n][2]))
+    return F.bm_solid(bm)
+
 def tree(cx, cz):
-    """v1's palm (a stone planter, four stacked trunk boxes, flat frond boxes): a chunky stylised tree on the same boxes"""
+    """v1's palm (a stone planter, stacked trunk boxes, frond boxes) as a PALM again (batch 4: "blob clusters"): a round
+    stone planter (one body) with its soil, a curved tapering trunk to the crown, leaf-card fronds arching out over v1's
+    frond boxes"""
     m = 'r3_trees'
     near = [b for b in DATA['boxes'] if math.hypot(b['c'][0] - cx, b['c'][2] - cz) < 13.5 and b['c'][1] > -12.5]
+    pl, trunk, leaves = None, [], []
     for b in near:
-        if b['n'] not in ('stone', 'wood', 'plywood', 'leaves', 'leaves2'): continue
-        if b['n'] in ('wood', 'plywood') and abs(b['s'][1] - 3.8) > 0.1: continue
-        x0, y0, z0, x1, y1, z1 = bb(b['i'])
-        bcx, bcz = (x0 + x1) / 2, (z0 + z1) / 2
-        if b['n'] == 'stone':
-            cyl(m, SLATE, bcx, y0, bcz, 3.4, 0.6, segs=28, bev=0.15)
-            cyl(m, STONE2, bcx, y0 + 0.4, bcz, 3.1, y1 - y0 - 0.4, segs=28, bev=0.3)
-            cyl(m, '6f675c', bcx, y1 - 0.25, bcz, 2.6, 0.3, segs=24, bev=0.05)
-        elif b['n'] in ('wood', 'plywood') and abs(b['s'][1] - 3.8) < 0.1:
-            cyl(m, BARK, bcx, y0 - 0.05, bcz, 0.85 if y0 < -4 else 0.72, y1 - y0 + 0.1, segs=14, bev=0.12, r2=0.78 if y0 < -4 else 0.66)
-            cyl(m, '766c5e', bcx, y1 - 0.2, bcz, 0.95 if y0 < -4 else 0.82, 0.4, segs=14, bev=0.12)
-        elif b['n'] in ('leaves', 'leaves2'):
-            sx, sy, sz = b['s']
-            if abs(sx - sz) < 0.1:                      # the crown's middle: a big soft dome, and four more round it
-                blob(m, SAGE, bcx, y1 - 0.2, bcz, 4.6, sy=0.5, sub=3)
-                for a in (0.785, 2.356, 3.927, 5.498):
-                    blob(m, SAGE2, bcx + 4.6 * math.cos(a), y0 + 0.2, bcz + 4.6 * math.sin(a), 3.0, sy=0.5)
-            elif b['n'] == 'leaves2':                   # an inner frond
-                blob(m, SAGE, (x0 + x1) / 2, y1 - 0.3, (z0 + z1) / 2, 3.6, sy=0.48)
-            else:                                       # a frond's tip, hanging a little lower
-                blob(m, SAGE2, (x0 + x1) / 2, y0 + 0.2, (z0 + z1) / 2, 2.5, sy=0.55)
+        if b['n'] == 'stone': pl = bb(b['i'])
+        elif b['n'] in ('wood', 'plywood') and abs(b['s'][1] - 3.8) < 0.1: trunk.append(bb(b['i']))
+        elif b['n'] in ('leaves', 'leaves2'): leaves.append(bb(b['i']))
+    if pl:
+        x0, y0, z0, x1, y1, z1 = pl
+        pcx, pcz = (x0 + x1) / 2, (z0 + z1) / 2
+        h = y1 - y0
+        fz(m, STONE2, [flathe([(0.0, 0.0), (3.4, 0.0), (3.4, 0.45), (3.1, 0.7), (3.1, h - 0.3), (3.3, h - 0.15), (3.3, h), (2.75, h), (2.75, h - 0.35), (0.0, h - 0.35)], pcx, y0, pcz, segs=40)], bevel=0.06, segs=2, angle=35)
+        fall(m, '6f675c', [fc(pcx, y1 - 0.4, pcz, 2.78, 0.3, segs=40)])
+        base = Vector((pcx, y1 - 0.3, pcz))
+    else:
+        base = Vector((cx, -12.0, cz))
+    top_y = max([b[4] for b in trunk] or [base.y + 9.0])
+    crown = Vector((cx + 0.35, top_y + 0.2, cz + 0.2))
+    pts = [base.lerp(crown, f) + Vector((0.25 * math.sin(f * math.pi), 0.0, 0.15 * math.sin(f * math.pi))) for f in (0.0, 0.25, 0.5, 0.75, 1.0)]
+    fz(m, BARK, [_tube([tuple(p) for p in pts], [1.25, 0.9, 0.78, 0.68, 0.6], segs=16)] +
+                [flathe([(0.0, -0.18), (r + 0.12, -0.12), (r + 0.12, 0.12), (0.0, 0.18)], p.x, p.y, p.z, segs=16) for (p, r) in ((pts[1], 0.9), (pts[2], 0.78), (pts[3], 0.68))],
+       bevel=0.0)                                                                        # (critic r2: a flared foot, growth rings)
+    reach = max([math.hypot((b[0] + b[3]) / 2 - cx, (b[2] + b[5]) / 2 - cz) for b in leaves] or [5.0])
+    fr = []
+    for k in range(14):                                                              # (a full crown: 14 broad cards)
+        yaw = k * 2 * math.pi / 14 + (0.11 if k % 2 else 0.0)
+        up = k % 3 == 0
+        ln = (reach * 0.8 if up else reach + 1.2) + (k % 2) * 0.6
+        o = _frond_pt((0.0, 0.0, 0.0), yaw, ln, 1.75 if up else 2.0, droop=(0.5 if up else 0.9), lift=(1.5 if up else 0.85))
+        fr.append((k, xform(o, Tr(*crown) @ UP)))
+    fall(m, SAGE, [o for k, o in fr if k % 2 == 0])
+    fall(m, SAGE2, [o for k, o in fr if k % 2 == 1])
+    fz(m, BARK, [flathe([(0.0, -1.4), (0.95, -1.35), (1.55, -0.7), (1.7, 0.1), (1.35, 0.75), (0.7, 1.1), (0.0, 1.15)], crown.x, crown.y, crown.z, segs=18)], bevel=0.0)   # (critic r2: the boss the fronds spring from)
 
 def cabana(xs, zs):
-    """v1's cabana: four thin posts, two cloth sides, a daybed. stone posts, a flat roof, padded screens"""
+    """v1's cabana (four thin posts, two cloth sides, a daybed): ONE stone frame (the four posts with their feet and the
+    roof beams), the roof slab, padded screens, ONE daybed (base and cushion) with a full-width back bolster"""
     m = 'r3_cabanas'
+    a0, a1, b0, b1 = xs[0] - 1.1, xs[1] + 1.1, zs[0] - 1.1, zs[1] + 1.1
+    CABANA_RECTS.append((a0, a1, b0, b1))
     posts = [b for b in DATA['boxes'] if b['n'] == 'wood' and abs(b['s'][1] - 8.4) < 0.1 and xs[0] - 1 <= b['c'][0] <= xs[1] + 1 and zs[0] - 1 <= b['c'][2] <= zs[1] + 1]
+    frame = []
     for b in posts:
         x0, y0, z0, x1, y1, z1 = bb(b['i'])
         cxp, czp = (x0 + x1) / 2, (z0 + z1) / 2
-        B(m, SLATE, cxp - 0.75, y0, czp - 0.75, cxp + 0.75, y0 + 0.5, czp + 0.75, bev=0.12)
-        chamfer(m, STONE, cxp - 0.5, y0 + 0.5, czp - 0.5, cxp + 0.5, y1, czp + 0.5, ch=0.18)
-    a0, a1, b0, b1 = xs[0] - 1.1, xs[1] + 1.1, zs[0] - 1.1, zs[1] + 1.1
-    B(m, SLATE, a0 + 0.3, -4.1, b0 + 0.3, a1 - 0.3, -3.55, b1 - 0.3, bev=0.12)
-    B(m, TRIM, a0, -3.6, b0, a1, -2.8, b1, bev=0.3)
-    B(m, FAB, a0 + 0.8, -2.8, b0 + 0.8, a1 - 0.8, -2.4, b1 - 0.8, bev=0.2)
+        frame.append(fsq([(0.0, 0.0), (0.75, 0.0), (0.75, 0.3), (0.55, 0.55), (0.5, 0.75), (0.5, -3.5 - y0), (0.0, -3.5 - y0)], cxp, y0, czp))
+    frame += [fb(a0 + 0.3, -4.15, b0 + 0.3, a1 - 0.3, -3.5, b0 + 0.9), fb(a0 + 0.3, -4.15, b1 - 0.9, a1 - 0.3, -3.5, b1 - 0.3),
+              fb(a0 + 0.3, -4.15, b0 + 0.3, a0 + 0.9, -3.5, b1 - 0.3), fb(a1 - 0.9, -4.15, b0 + 0.3, a1 - 0.3, -3.5, b1 - 0.3)]
+    fz(m, STONE, frame, bevel=0.12, segs=2, angle=35)
+    fz(m, TRIM, [fb(a0, -3.55, b0, a1, -2.8, b1)], bevel=0.25, segs=3)
+    fz(m, FAB, [fb(a0 + 0.8, -2.85, b0 + 0.8, a1 - 0.8, -2.4, b1 - 0.8)], bevel=0.18, segs=2)
     cxc, czc = (xs[0] + xs[1]) / 2, (zs[0] + zs[1]) / 2
-    B(m, WARM, cxc - 0.9, -4.45, czc - 0.9, cxc + 0.9, -4.05, czc + 0.9, bev=0.12, kind='neon')
+    fall(m, WARM, [fb(cxc - 0.9, -4.42, czc - 0.9, cxc + 0.9, -4.12, czc + 0.9, bev=0.1)], kind='neon')
     light('point', cxc, -5.2, czc, (0, -1, 0), 0.8, 12, 0, WARM)
     for b in DATA['boxes']:
         if b['n'] == 'cloth' and xs[0] - 1 <= b['c'][0] <= xs[1] + 1 and zs[0] - 1 <= b['c'][2] <= zs[1] + 1:
@@ -805,80 +951,150 @@ def cabana(xs, zs):
             low_wall(m, x0, y0, z0, x1, y1, z1, col=FAB, cop=STONE2, grow=0.25)
         if b['n'] == 'toyteal' and abs(b['s'][0] - 7.2) < 0.01 and xs[0] <= b['c'][0] <= xs[1] and zs[0] <= b['c'][2] <= zs[1]:
             x0, y0, z0, x1, y1, z1 = bb(b['i'])
-            B(m, SLATE, x0 + 0.2, y0, z0 + 0.2, x1 - 0.2, y0 + 0.5, z1 - 0.2, bev=0.12)
-            B(m, CUSH, x0, y0 + 0.45, z0, x1, y1, z1, bev=0.35)
-            for k in (-1, 1):
-                B(m, FAB, (x0 + x1) / 2 + k * 1.8 - 1.2, y1 - 0.1, z0 + 0.4, (x0 + x1) / 2 + k * 1.8 + 1.2, y1 + 0.6, z0 + 1.4, bev=0.3)
+            fz(m, SLATE, [fb(x0 + 0.2, y0, z0 + 0.2, x1 - 0.2, y0 + 0.55, z1 - 0.2)], bevel=0.1, segs=2)
+            fz(m, CUSH, [fb(x0, y0 + 0.45, z0, x1, y1, z1, bev=0.32),
+                         fb(x0 + 0.1, y1 - 0.25, z0 + 0.05, x1 - 0.1, y1 + 0.75, z0 + 1.15, bev=0.42)], mode='before')   # (one bolster, full width)
 
-def lounger(i, back_low_z):
-    m = 'r3_pooldeck'
+def lounger(i, back_low_z, m='r3_pooldeck', recline=0.62):
     x0, y0, z0, x1, y1, z1 = bb(i)
-    B(m, SLATE, x0 + 0.15, y0, z0 + 0.15, x1 - 0.15, y0 + 0.45, z1 - 0.15, bev=0.12)
-    B(m, CUSH, x0, y0 + 0.4, z0, x1, y1, z1, bev=0.3)
-    if back_low_z: B(m, FAB, x0 + 0.1, y1 - 0.2, z0, x1 - 0.1, y1 + 0.8, z0 + 1.3, bev=0.35)
-    else: B(m, FAB, x0 + 0.1, y1 - 0.2, z1 - 1.3, x1 - 0.1, y1 + 0.8, z1, bev=0.35)
+    lounger_at(m, x0, y0, z0, x1, y1, z1, 'z', -1 if back_low_z else 1, recline)
 
+def lounger_at(m, x0, y0, z0, x1, y1, z1, axis, head, recline=0.62):
+    """a sun lounger on v1's box (batch 4: "a mattress on the floor"): ONE slate frame (four legs, side rails, the slatted
+    bed), ONE cushion body with its backrest raised at the head"""
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    L, W = (z1 - z0, x1 - x0) if axis == 'z' else (x1 - x0, z1 - z0)
+    ang = (0.0 if axis == 'z' else math.pi / 2) + (0.0 if head > 0 else math.pi)
+    Mw = Tr(cx, y0, cz) @ Ry(ang)
+    top = y1 - y0
+    fr = []
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            fr.append(fb(sv * (W / 2 - 0.3) - 0.14, 0.0, su * (L / 2 - 0.35) - 0.14, sv * (W / 2 - 0.3) + 0.14, 0.62, su * (L / 2 - 0.35) + 0.14, M=Mw))
+        fr.append(fb(su * (W / 2 - 0.3) - 0.12, 0.38, -L / 2 + 0.15, su * (W / 2 - 0.3) + 0.12, 0.62, L / 2 - 0.15, M=Mw))
+    fr.append(fb(-W / 2 + 0.3, 0.48, -L / 2 + 0.2, W / 2 - 0.3, 0.6, L / 2 - 0.2, M=Mw))
+    fz(m, SLATE, fr, bevel=0.06, segs=2, angle=40)
+    seat = fb(-W / 2 + 0.12, 0.58, -L / 2 + 0.1, W / 2 - 0.12, max(0.95, top - 0.05), L / 2 - 1.75, bev=0.2, M=Mw)
+    back = fb(-W / 2 + 0.12, -0.42, 0.0, W / 2 - 0.12, 0.0, 1.95, bev=0.2, M=Mw @ Tr(0, max(0.95, top - 0.05), L / 2 - 1.95) @ Rx(-recline))
+    fz(m, CUSH, [seat, back], mode='before')
+
+CABANA_RECTS = []                                          # (filled by cabana(): a lamp post must not grow into a cabana roof)
 def lamp_post(m, x, y0, z, top, head=True):
-    B(m, SLATE, x - 0.7, y0, z - 0.7, x + 0.7, y0 + 0.5, z + 0.7, bev=0.12)
-    chamfer(m, STONE2, x - 0.35, y0 + 0.5, z - 0.35, x + 0.35, top - 1.2, z + 0.35, ch=0.12)
+    """ONE stone post (a flared foot, a stout shaft) with a lantern head; where v1's pole stands in a cabana's corner the
+    post stops under the cabana's roof and carries no head (batch 4: "jammed into the cabana")"""
+    for (a0, a1, b0, b1) in CABANA_RECTS:
+        if a0 - 1.2 <= x <= a1 + 1.2 and b0 - 1.2 <= z <= b1 + 1.2:
+            top, head = min(top, -4.2), False
+    hs = top - y0 - (1.75 if head else 0.0)
+    fz(m, STONE2, [fsq([(0.0, 0.0), (0.72, 0.0), (0.72, 0.22), (0.5, 0.48), (0.42, 0.75), (0.42, hs), (0.0, hs)], x, y0, z)], bevel=0.08, segs=2, angle=35)
     if head:
-        B(m, SLATE, x - 0.7, top - 1.3, z - 0.7, x + 0.7, top - 1.0, z + 0.7, bev=0.1)
-        B(m, WARM, x - 0.5, top - 1.0, z - 0.5, x + 0.5, top - 0.25, z + 0.5, bev=0.15, kind='neon')
-        B(m, SLATE, x - 0.75, top - 0.25, z - 0.75, x + 0.75, top + 0.1, z + 0.75, bev=0.12)
-        light('point', x, top - 0.6, z, (0, 0, 0), 0.7, 13, 0, WARM)
+        lantern(m, x, top - 1.8, z, 0.55, 1.9)
+        light('point', x, top - 0.8, z, (0, 0, 0), 0.7, 13, 0, WARM)
 
 def pooldeck():
     for (cx, cz) in ((-60.0, 22.5), (60.0, 22.0), (-60.0, 77.0), (60.5, 78.5)): tree(cx, cz)
     for xs in ((-54.0, -42.0), (42.0, 54.0)):
         for zs in ((21.0, 33.0), (67.5, 79.5)): cabana(xs, zs)
     for i in (176, 183, 405, 418): lounger(i, True)
-    for i in (403, 281, 177, 410): lounger(i, False)
+    for i in (403, 281, 177, 410): lounger(i, False, recline=0.3 if i in (281, 177) else 0.62)
     m = 'r3_pooldeck'
     # the bar counter (v1's DJ desk) between two lantern pillars (its speakers), lamp posts behind
     x0, y0, z0, x1, y1, z1 = bb(8); bb(417)
-    B(m, STONE2, x0, y0, z0, x1, y1 - 0.4, z1, bev=0.3)
-    B(m, SLATE, x0 - 0.15, y1 - 0.45, z0 - 0.15, x1 + 0.15, y1 + 0.3, z1 + 0.15, bev=0.15)
-    B(m, SLATE, x0 + 0.3, y0, z0 - 0.08, x1 - 0.3, y0 + 0.6, z0 + 0.1, bev=0.08)
+    # (batch 4: "a slab between two pedestals, cube stools") ONE stone counter with its panels sunk and a recessed kick,
+    # the slate top a thick moulded slab seated on it; the speakers are lantern pillars: a stone pier with a lantern head
+    cuts = [fb(x0 - 1, y0 - 1, z0 - 1, x1 + 1, y0 + 0.6, z0 + 0.22), fb(x0 - 1, y0 - 1, z1 - 0.22, x1 + 1, y0 + 0.6, z1 + 1)]
+    n = max(1, int((x1 - x0) / 3.2))
+    for k in range(n):
+        a = x0 + 0.5 + k * (x1 - x0 - 1.0) / n
+        b = a + (x1 - x0 - 1.0) / n - 0.4
+        cuts += [fb(a, y0 + 0.95, z0 - 1, b, y1 - 1.0, z0 + 0.1), fb(a, y0 + 0.95, z1 - 0.1, b, y1 - 1.0, z1 + 1)]
+    fcarve(m, STONE2, [fb(x0, y0, z0, x1, y1 - 0.4, z1)], cuts, bevel=0.25, segs=3, cut_bevel=0.04)
+    fz(m, SLATE, [fb(x0 - 0.18, y1 - 0.45, z0 - 0.18, x1 + 0.18, y1 + 0.3, z1 + 0.18)], bevel=0.14, segs=3)
     for i in (11, 18):
         x0, y0, z0, x1, y1, z1 = bb(i)
-        chamfer(m, STONE, x0, y0, z0, x1, y1 - 1.2, z1, ch=0.4)
-        B(m, SLATE, x0 - 0.15, y1 - 1.25, z0 - 0.15, x1 + 0.15, y1 - 1.0, z1 + 0.15, bev=0.1)
-        B(m, WARM, x0 + 0.25, y1 - 1.0, z0 + 0.25, x1 - 0.25, y1 - 0.2, z1 - 0.25, bev=0.2, kind='neon')
-        B(m, SLATE, x0 - 0.1, y1 - 0.2, z0 - 0.1, x1 + 0.1, y1 + 0.05, z1 + 0.1, bev=0.1)
-        light('point', (x0 + x1) / 2, y1 + 0.5, (z0 + z1) / 2, (0, 0, 0), 0.8, 14, 0, WARM)
+        cxp, czp, hw = (x0 + x1) / 2, (z0 + z1) / 2, min(x1 - x0, z1 - z0) / 2
+        fz(m, STONE, [fsq([(0.0, 0.0), (hw + 0.2, 0.0), (hw + 0.2, 0.35), (hw, 0.6), (hw - 0.1, 0.85), (hw - 0.1, y1 - y0 - 1.6), (hw + 0.05, y1 - y0 - 1.35), (0.0, y1 - y0 - 1.35)], cxp, y0, czp)], bevel=0.1, segs=2, angle=35)
+        lantern(m, cxp, y1 - 1.4, czp, hw - 0.2, 1.65)
+        light('point', cxp, y1 - 0.5, czp, (0, 0, 0), 0.8, 14, 0, WARM)
     for i in (190, 20, 155, 389, 148, 150):
         x0, y0, z0, x1, y1, z1 = bb(i)
         lamp_post(m, (x0 + x1) / 2, y0, (z0 + z1) / 2, y1)
 
 # ================================================================ the service roof north of the penthouse
 def ac_unit(m, i, grille):
+    """a condenser on v1's box: a slate pad, ONE housing with its louvred grilles set into both long faces and the fan
+    sunk into its top (batch 4: "slats stuck on, fans half hidden")"""
     x0, y0, z0, x1, y1, z1 = bb(i)
-    B(m, SLATE, x0 - 0.2, y0, z0 - 0.2, x1 + 0.2, y0 + 0.45, z1 + 0.2, bev=0.12)
-    B(m, MID, x0, y0 + 0.4, z0, x1, y1, z1, bev=0.45)
-    louvre_z(m, x0 + 0.6, x1 - 0.6, y0 + 1.0, y1 - 0.8, z1 + 0.02, 1, n=4)
-    louvre_z(m, x0 + 0.6, x1 - 0.6, y0 + 1.0, y1 - 0.8, z0 - 0.02, -1, n=4)
+    fz(m, SLATE, [fb(x0 - 0.2, y0, z0 - 0.2, x1 + 0.2, y0 + 0.45, z1 + 0.2)], bevel=0.1, segs=2)
+    cuts = [fb(x0 + 0.6, y0 + 1.0, z1 - 0.18, x1 - 0.6, y1 - 0.8, z1 + 1.0), fb(x0 + 0.6, y0 + 1.0, z0 - 1.0, x1 - 0.6, y1 - 0.8, z0 + 0.18)]
+    fan = None
     if grille:
         gx0, gy0, gz0, gx1, gy1, gz1 = bb(grille)
-        fan_top(m, (gx0 + gx1) / 2, y1 - 0.15, (gz0 + gz1) / 2, (gx1 - gx0) / 2)
+        fan = ((gx0 + gx1) / 2, (gz0 + gz1) / 2, min((gx1 - gx0) / 2, (z1 - z0) / 2 - 0.35))
+        cuts.append(fc(fan[0], y1 - 0.45, fan[1], fan[2], 2.0, segs=32))
+    fcarve(m, MID, [fb(x0, y0 + 0.35, z0, x1, y1, z1)], cuts, bevel=0.4, segs=3, cut_bevel=0.04)
+    for (zf, face) in ((z1, 1), (z0, -1)):
+        fall(m, DARK, [fb(x0 + 0.62, y0 + 1.02, zf - face * 0.17, x1 - 0.62, y1 - 0.82, zf - face * 0.12)])
+        bl = []
+        for k in range(4):
+            yy = y0 + 1.0 + (y1 - 1.8 - y0) * (k + 0.5) / 4
+            bl.append(fb(-(x1 - x0) / 2 + 0.66, -0.17, -0.03, (x1 - x0) / 2 - 0.66, 0.17, 0.03, M=Tr((x0 + x1) / 2, yy, zf - face * 0.08) @ Rx(face * -0.6)))
+        fall(m, STONE2, bl)
+    if fan:
+        fx, fzc, r = fan
+        fall(m, DARK, [fc(fx, y1 - 0.47, fzc, r - 0.02, 0.06, segs=32)])
+        hub = [flathe([(0.0, 0.0), (0.5, 0.0), (0.5, 0.2), (0.25, 0.36), (0.0, 0.38)], fx, y1 - 0.42, fzc, segs=16)]
+        for a in (math.pi / 4, 3 * math.pi / 4):
+            hub.append(fb(-(r - 0.3), -0.05, -0.28, r - 0.3, 0.05, 0.28, M=Tr(fx, y1 - 0.25, fzc) @ Ry(a) @ Rx(0.35)))
+        fz(m, STONE2, hub, bevel=0.03, segs=1, angle=40)
 
 def crate(m, i):
-    x0, y0, z0, x1, y1, z1 = bb(i)
-    B(m, CRATE, x0 + 0.1, y0, z0 + 0.1, x1 - 0.1, y1, z1 - 0.1, bev=0.2)
-    for (a, b) in ((x0, z0), (x1 - 0.5, z0), (x0, z1 - 0.5), (x1 - 0.5, z1 - 0.5)):
-        B(m, '857a66', a, y0, b, a + 0.5, y1, b + 0.5, bev=0.12)
-    B(m, '857a66', x0, (y0 + y1) / 2 - 0.25, z0, x1, (y0 + y1) / 2 + 0.25, z1, bev=0.1)
+    """a wooden crate on v1's box: ONE body with its edges framed and each side panel sunk, a diagonal brace across
+    each panel (batch 4: plain boxes)"""
+    crate_at(m, *bb(i))
+
+def crate_at(m, x0, y0, z0, x1, y1, z1):
+    a0, a1, c0, c1 = x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1
+    f = 0.42
+    cuts = [fb(a0 + f, y0 + f, c1 - 0.1, a1 - f, y1 - f, c1 + 1), fb(a0 + f, y0 + f, c0 - 1, a1 - f, y1 - f, c0 + 0.1),
+            fb(a0 - 1, y0 + f, c0 + f, a0 + 0.1, y1 - f, c1 - f), fb(a1 - 0.1, y0 + f, c0 + f, a1 + 1, y1 - f, c1 - f),
+            fb(a0 + f, y1 - 0.1, c0 + f, a1 - f, y1 + 1, c1 - f)]
+    fcarve(m, CRATE, [fb(a0, y0, c0, a1, y1, c1)], cuts, bevel=0.14, segs=2, cut_bevel=0.03)
+    br = []
+    w, h = a1 - a0 - 2 * f, y1 - y0 - 2 * f
+    ang = math.atan2(h, w)
+    for (zf, s) in ((c1, 1), (c0, -1)):
+        br.append(fb(-math.hypot(w, h) / 2 + 0.25, -0.17, -0.06, math.hypot(w, h) / 2 - 0.25, 0.17, 0.06, M=Tr((a0 + a1) / 2, (y0 + y1) / 2, zf - s * 0.06) @ Rz(s * ang)))
+    d = c1 - c0 - 2 * f
+    ang2 = math.atan2(h, d)
+    for (xf, s) in ((a1, 1), (a0, -1)):
+        br.append(fb(-0.06, -0.17, -math.hypot(d, h) / 2 + 0.25, 0.06, 0.17, math.hypot(d, h) / 2 - 0.25, M=Tr(xf - s * 0.06, (y0 + y1) / 2, (c0 + c1) / 2) @ Rx(-s * ang2)))
+    fall(m, '857a66', br)
 
 def service():
     m = 'r3_service'
     for (i, g) in ((106, 122), (324, 228), (299, 346), (292, 331)): ac_unit(m, i, g)
     for i in (164, 169, 173, 179): crate(m, i)
+    # (critic r2: v1's top crate (179) hangs a third past the one under it): a low crate under its overhang, on the stand
+    x0, y0, z0, x1, y1, z1 = bb(179)
+    k0 = bb(169)
+    if x1 > k0[3] + 0.5 and y0 > k0[1] + 0.5:
+        crate_at(m, k0[3] + 0.05, 0.0, z0 + 0.3, min(x1 - 0.2, 49.3), y0 - 0.02, z1 - 0.3)   # (critic r3: "a placeholder box")
     # v1's three crates at x 36..49 float 12 over the roof (nothing under them, measured in Studio): a raised plant deck
     # on four legs under them, look only, so they read as meant (their hit boxes stay v1's)
-    B(m, SLATE, 35.4, -0.7, -74.0, 49.6, 0.0, -69.2, bev=0.18)
-    B(m, STONE2, 35.0, -1.4, -74.4, 50.0, -0.7, -68.8, bev=0.2)
-    for (lx, lz) in ((35.9, -73.5), (49.1, -73.5), (35.9, -69.7), (49.1, -69.7)):
-        B(m, SLATE, lx - 0.8, -12.0, lz - 0.8, lx + 0.8, -11.5, lz + 0.8, bev=0.12)
-        chamfer(m, STONE2, lx - 0.5, -11.5, lz - 0.5, lx + 0.5, -1.4, lz + 0.5, ch=0.15)
+    # (batch 4: "crates balanced on a thin-legged stool") ONE braced platform: four stout legs with feet, a deep deck
+    # frame and X-braces on its long sides, the deck plate let in on top
+    st = [fb(35.0, -1.5, -74.4, 50.0, 0.0, -68.8)]
+    for (lx, lz) in ((36.0, -73.4), (49.0, -73.4), (36.0, -69.8), (49.0, -69.8), (42.5, -73.4), (42.5, -69.8)):
+        st.append(fsq([(0.0, 0.0), (1.0, 0.0), (1.0, 0.35), (0.75, 0.6), (0.7, 11.0), (0.0, 11.0)], lx, -12.0, lz))
+    for lz in (-73.4, -69.8):
+        for (xa, xb) in ((36.0, 42.5), (42.5, 49.0)):
+            span, hgt = xb - xa, 9.6
+            ang = math.atan2(hgt, span)
+            for s in (1, -1):
+                st.append(fb(-math.hypot(span, hgt) / 2, -0.2, -0.2, math.hypot(span, hgt) / 2, 0.2, 0.2, M=Tr((xa + xb) / 2, -6.7, lz) @ Rz(s * ang)))
+    fcarve(m, MID, st, [fb(35.6, -0.12, -73.8, 49.4, 1.0, -69.4)], bevel=0.12, segs=2, cut_bevel=0.03)   # (critic r2: a steel grey, not a dark box)
+    fall(m, STONE2, [fb(35.65, -0.14, -73.75, 49.35, -0.04, -69.45)])
     # the plant house west of the penthouse
     x0, y0, z0, x1, y1, z1 = bb(165)
     B(m, SLATE, x0 - 0.3, y0, z0 - 0.3, x1 + 0.3, y0 + 0.7, z1 + 0.3, bev=0.15)
@@ -898,11 +1114,24 @@ def service():
         B(m, SLATE, xx - 0.8, y1 + 0.6, z1 - 0.2, xx + 0.8, y1 + 1.4, z1 + 2.2, bev=0.15)
         B(m, LAMP, xx - 0.6, y1 + 0.5, z1 + 0.6, xx + 0.6, y1 + 0.62, z1 + 2.0, bev=0.04, kind='neon')
         light('spot', xx, y1 + 0.3, z1 + 2.4, (0, -1, 0.35), 1.0, 20, 60, 'fff1df')
+    # (critic r2: "a flat featureless back, plain posts") the back framed as a grid (one carved plate), a rail along
+    # v1's walkway behind it (box 193), knee braces from the piers up under the board (fused into the piers below)
+    xs, ys = [-18.5, -9.25, 0.0, 9.25, 18.5], [3.02, 8.2, 13.35, 18.5]
+    win = [fb(xs[a] + (0.7 if a == 0 else 0.35), ys[b] + (0.7 if b == 0 else 0.35), z0 - 1.5, xs[a + 1] - (0.7 if a == 3 else 0.35), ys[b + 1] - (0.7 if b == 2 else 0.35), z0 + 0.2) for a in range(4) for b in range(3)]
+    fcarve(m, STONE2, [fb(-18.5, 3.02, z0 - 0.75, 18.5, 18.5, z0 - 0.26)], win, bevel=0.1, segs=2, cut_bevel=0.03)
+    w0 = bb(193)
+    fz(m, SLATE, [fb(xx - 0.12, w0[4] - 0.05, w0[2] + 0.13, xx + 0.12, 5.5, w0[2] + 0.37) for xx in range(-17, 18, 4)] +
+                 [fb(-17.3, 5.3, w0[2] + 0.1, 17.3, 5.6, w0[2] + 0.4), fb(-17.3, 4.1, w0[2] + 0.15, 17.3, 4.3, w0[2] + 0.35)], bevel=0.05, segs=1)
     for i in (313, 191):
         px0, py0, pz0, px1, py1, pz1 = bb(i)
         cxp, czp = (px0 + px1) / 2, (pz0 + pz1) / 2
-        B(m, SLATE, cxp - 1.1, py0, czp - 1.1, cxp + 1.1, py0 + 0.6, czp + 1.1, bev=0.12)
-        chamfer(m, STONE, cxp - 0.75, py0 + 0.6, czp - 0.75, cxp + 0.75, y0 - 0.6, czp + 0.75, ch=0.25)
+        braces = []
+        for s in (-1, 1):                                                               # (critic r2: knee braces)
+            ax_, ay_, bx_, by_ = cxp, y0 - 5.0, cxp + s * 6.0, y0 - 0.45
+            L = math.hypot(bx_ - ax_, by_ - ay_)
+            braces.append(fb(-L / 2, -0.42, -0.42, L / 2, 0.42, 0.42, M=Tr((ax_ + bx_) / 2, (ay_ + by_) / 2, czp) @ Rz(math.atan2(by_ - ay_, bx_ - ax_))))
+        cxp, czp = (px0 + px1) / 2, (pz0 + pz1) / 2
+        fz(m, STONE, [fsq([(0.0, 0.0), (1.45, 0.0), (1.45, 0.4), (1.15, 0.75), (1.05, 1.0), (1.05, y0 - 0.6 - py0), (0.0, y0 - 0.6 - py0)], cxp, py0, czp)] + braces, bevel=0.12, segs=2, angle=35)   # (critic r2: braced)
     x0, y0, z0, x1, y1, z1 = bb(193)
     B(m, SLATE, x0, y0, z0, x1, y1, z1, bev=0.12)
 
@@ -969,30 +1198,40 @@ def hut(s):
     x0, y0, z0, x1, y1, z1 = bb(192 if s < 0 else 98)
     cxm, czm = (x0 + x1) / 2, (z0 + z1) / 2
     # (round 2: "a thin chimney") a chunky pylon with a beacon housing: the team's colour on all four sides
-    B(m, SLATE, cxm - 2.4, y0, czm - 2.4, cxm + 2.4, y0 + 1.2, czm + 2.4, bev=0.25)
-    chamfer(m, STONE2, cxm - 1.7, y0 + 1.2, czm - 1.7, cxm + 1.7, y1 - 3.0, czm + 1.7, ch=0.45)
-    for yy in (y0 + 5.0, y0 + 10.0):
-        B(m, SLATE, cxm - 1.9, yy, czm - 1.9, cxm + 1.9, yy + 0.7, czm + 1.9, bev=0.15)
-    B(m, TEAM[s], cxm - 2.2, y1 - 3.1, czm - 2.2, cxm + 2.2, y1 + 0.3, czm + 2.2, bev=0.35)
+    hh = y1 - 3.0 - y0
+    fz(m, STONE2, [fsq([(0.0, 0.0), (2.4, 0.0), (2.4, 0.5), (1.95, 1.0), (1.75, 1.3), (1.75, 5.0), (1.95, 5.2), (1.95, 5.6), (1.75, 5.8),
+                        (1.75, 10.0), (1.95, 10.2), (1.95, 10.6), (1.75, 10.8), (1.75, hh), (0.0, hh)], cxm, y0, czm)], bevel=0.1, segs=2, angle=35)
+    bc, pan = [], []
     for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        if dx: B(m, LAMP, cxm + dx * 2.2 - 0.12, y1 - 2.4, czm - 1.2, cxm + dx * 2.2 + 0.12, y1 - 0.4, czm + 1.2, bev=0.06, kind='neon')
-        else: B(m, LAMP, cxm - 1.2, y1 - 2.4, czm + dz * 2.2 - 0.12, cxm + 1.2, y1 - 0.4, czm + dz * 2.2 + 0.12, bev=0.06, kind='neon')
-    B(m, SLATE, cxm - 2.5, y1 + 0.3, czm - 2.5, cxm + 2.5, y1 + 0.9, czm + 2.5, bev=0.2)
+        if dx:
+            bc.append(fb(cxm + dx * 2.04, y1 - 2.45, czm - 1.25, cxm + dx * 3.2, y1 - 0.35, czm + 1.25))
+            pan.append(fb(cxm + dx * 2.05, y1 - 2.42, czm - 1.22, cxm + dx * 2.11, y1 - 0.38, czm + 1.22))
+        else:
+            bc.append(fb(cxm - 1.25, y1 - 2.45, czm + dz * 2.04, cxm + 1.25, y1 - 0.35, czm + dz * 3.2))
+            pan.append(fb(cxm - 1.22, y1 - 2.42, czm + dz * 2.05, cxm + 1.22, y1 - 0.38, czm + dz * 2.11))
+    fcarve(m, TEAM[s], [fb(cxm - 2.2, y1 - 3.1, czm - 2.2, cxm + 2.2, y1 + 0.3, czm + 2.2)], bc, bevel=0.3, segs=3, cut_bevel=0.04)
+    fall(m, LAMP, pan, kind='neon')
+    fz(m, SLATE, [fsq([(0.0, 0.0), (2.5, 0.0), (2.5, 0.35), (2.1, 0.6), (0.0, 0.7)], cxm, y1 + 0.28, czm)], bevel=0.08, segs=2, angle=35)
 
 def light_mast(m, i, s):
+    """a floodlight mast: ONE stone pylon (a flared foot, a chamfered shaft), its slate head with the lamp let in"""
     x0, y0, z0, x1, y1, z1 = bb(i)
     cxm, czm = (x0 + x1) / 2, (z0 + z1) / 2
-    B(m, SLATE, cxm - 1.2, y0, czm - 1.2, cxm + 1.2, y0 + 0.8, czm + 1.2, bev=0.15)
-    chamfer(m, STONE2, cxm - 0.8, y0 + 0.8, czm - 0.8, cxm + 0.8, y1 - 1.6, czm + 0.8, ch=0.25)
-    B(m, SLATE, cxm - 1.6, y1 - 1.8, czm - 1.0, cxm + 1.6, y1 + 0.4, czm + 1.9, bev=0.25)   # the head, facing the deck
-    B(m, LAMP, cxm - 1.3, y1 - 1.9, czm - 0.6, cxm + 1.3, y1 - 1.75, czm + 1.6, bev=0.04, kind='neon')
+    fz(m, STONE2, [fsq([(0.0, 0.0), (1.65, 0.0), (1.65, 0.45), (1.3, 0.9), (1.15, 1.3), (1.15, y1 - y0 - 1.6), (0.0, y1 - y0 - 1.6)], cxm, y0, czm)], bevel=0.12, segs=2, angle=35)   # (critic r2: stouter)
+    fcarve(m, SLATE, [fb(cxm - 1.6, y1 - 1.8, czm - 1.0, cxm + 1.6, y1 + 0.4, czm + 1.9)], [fb(cxm - 1.32, y1 - 2.5, czm - 0.62, cxm + 1.32, y1 - 1.66, czm + 1.62)], bevel=0.25, segs=3, cut_bevel=0.04)
+    fall(m, LAMP, [fb(cxm - 1.3, y1 - 1.72, czm - 0.6, cxm + 1.3, y1 - 1.66, czm + 1.6)], kind='neon')
     light('spot', cxm, y1 - 2.2, czm + 1.0, (0, -1, 0.55), 1.4, 34, 60, 'fff1df')
 
 def vent_box(m, i):
+    """a roof vent on v1's cube (critic r2: "plain cubes"): ONE stone body: a square curb flaring up into a round neck,
+    the mushroom cowl over it, a dark gap under the cowl's lip with a slatted band"""
     x0, y0, z0, x1, y1, z1 = bb(i)
-    B(m, STONE2, x0, y0, z0, x1, y1 - 0.4, z1, bev=0.3)
-    B(m, SLATE, x0 - 0.15, y1 - 0.45, z0 - 0.15, x1 + 0.15, y1, z1 + 0.15, bev=0.12)
-    louvre_z(m, x0 + 0.4, x1 - 0.4, y0 + 0.5, y1 - 0.8, z1 + 0.02, 1, n=3)
+    cx, cz, hw, h = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, y1 - y0
+    fz(m, STONE2, [fsq([(0.0, 0.0), (hw, 0.0), (hw, 0.5), (hw - 0.15, 0.7), (0.0, 0.7)], cx, y0, cz),
+                   flathe([(0.0, 0.6), (hw * 0.55, 0.6), (hw * 0.55, h - 1.05), (0.0, h - 1.05)], cx, y0, cz, segs=28),
+                   flathe([(0.0, h - 0.85), (hw * 0.62, h - 0.85), (hw * 0.95, h - 0.6), (hw * 0.95, h - 0.45), (hw * 0.7, h - 0.1), (0.0, h)], cx, y0, cz, segs=32)],
+       bevel=0.06, segs=2, angle=35)
+    fall(m, DARK, [flathe([(0.0, h - 1.08), (hw * 0.6, h - 1.08), (hw * 0.6, h - 0.84), (0.0, h - 0.84)], cx, y0, cz, segs=28)])
 
 def spawn_roof(s):
     m = 'r3_roof' + ('W' if s < 0 else 'E')
@@ -1067,17 +1306,47 @@ def spawn_roof(s):
             B(m, SLATE, x0 - 0.15, 0, z0 - 0.15, x1 + 0.15, 0.6, z1 + 0.15, bev=0.12)
             B(m, STONE2, x0, 0.5, z0, x1, y1 - 0.2, z1, bev=0.3)
             B(m, '6f675c', x0 + 0.35, y1 - 0.25, z0 + 0.35, x1 - 0.35, y1 + 0.02, z1 - 0.35, bev=0.05)
-            L = max(x1 - x0, z1 - z0); n = max(1, int(L / 2.6))
+            L = max(x1 - x0, z1 - z0); n = max(1, int(L / 2.0))
+            sh = []                                                                     # (critic r2: "flattened discs")
             for k in range(n):
                 f = (k + 0.5) / n
                 bx_, bz_ = (x0 + (x1 - x0) * f, cz) if (x1 - x0) > (z1 - z0) else (cx, z0 + (z1 - z0) * f)
-                blob(m, SAGE if k % 2 == 0 else SAGE2, bx_, y1 + 0.25, bz_, 1.15, sy=0.5)
+                o = F.lathe_solid([(0.0, -1.0), (0.8, -0.85), (1.2, -0.3), (1.25, 0.2), (0.95, 0.75), (0.45, 1.05), (0.0, 1.1)], segs=16, M=Tr(bx_, y1 + 0.75 + 0.15 * (k % 2), bz_) @ UP)
+                sh.append(o)
+            fz(m, SAGE, sh, bevel=0.0)
         elif abs(ax - 122.0) < 0.1:                   # the vent cluster's base
             B(m, SLATE, x0, y0, z0, x1, y1, z1, bev=0.2)
+            # (critic r3: "a thin pipe against the hut's wall beside a plain box with an overhanging cap") the cluster as
+            # ONE plant unit: a stone plinth tying the tall cabinet, the low cabinet and a stout flue together (a bracket
+            # from the flue into the tall one), a slate lid just proud of the tall one, framed grilles on its faces
+            parts = [dbb(e) for e in DATA['dress'] if e['n'] == 'Solids' and (e['c'][0] < 0) == (s < 0) and 119.0 < abs(e['c'][0]) < 125.5
+                     and abs(e['c'][0]) != ax and z0 - 0.5 < e['c'][2] < z1 + 0.5]
+            stk = [p for p in parts if (p[3] - p[0]) < 2.0]
+            tall = [p for p in parts if (p[3] - p[0]) >= 2.0 and (p[4] - p[1]) > 5.0]
+            low = [p for p in parts if (p[3] - p[0]) >= 2.0 and 2.0 <= (p[4] - p[1]) <= 5.0]
+            body = [fb(x0 + 0.3, 0.7, z0 + 0.3, x1 - 0.3, 1.4, z1 - 0.3)]
+            for p in tall: body.append(fb(p[0], 1.0, p[2], p[3], 6.65, p[5]))
+            for p in low: body.append(fb(p[0], 1.02, p[2], p[3], p[4] - 0.35, p[5]))
+            for p in stk:
+                scx, scz, sh = (p[0] + p[3]) / 2, (p[2] + p[5]) / 2 + 0.4, p[4]
+                body.append(flathe([(0.0, 0.0), (1.2, 0.0), (1.2, 0.3), (1.0, 0.6), (0.95, 0.9), (0.95, sh - 1.4), (1.1, sh - 1.25), (1.1, sh - 0.9), (0.0, sh - 0.9)], scx, 0.0, scz, segs=24))
+                if tall:
+                    tz = tall[0][2] if tall[0][2] > scz else tall[0][5]
+                    body.append(fb(scx - 0.3, 5.3, scz, scx + 0.3, 5.9, tz + (0.3 if tz > scz else -0.3)))
+                fz(m, SLATE, [flathe([(0.0, sh - 0.95), (1.15, sh - 0.95), (1.3, sh - 0.7), (1.3, sh - 0.55), (0.85, sh - 0.2), (0.0, sh)], scx, 0.0, scz, segs=24)], bevel=0.04, segs=2, angle=35)
+            fz(m, STONE2, body, bevel=0.2, segs=2, angle=35)
+            for p in tall:
+                fz(m, SLATE, [fb(p[0] - 0.2, 6.55, p[2] - 0.2, p[3] + 0.2, 7.15, p[5] + 0.2)], bevel=0.12, segs=2)
+                for zf, out in ((p[2], -1), (p[5], 1)): louvre_z(m, p[0] + 0.5, p[3] - 0.5, 1.8, 5.8, zf + out * 0.02, out, n=5)
+            for p in low:
+                fz(m, SLATE, [fb(p[0] - 0.12, p[4] - 0.4, p[2] - 0.12, p[3] + 0.12, p[4], p[5] + 0.12)], bevel=0.1, segs=2)
+                fan_top(m, (p[0] + p[3]) / 2, p[4], (p[2] + p[5]) / 2, 1.2)
+        elif 119.0 < ax < 125.5 and any(abs(abs(e['c'][0]) - 122.0) < 0.1 and abs(e['c'][2] - az) < 5.0 for e in DATA['dress'] if e['n'] == 'Solids'):
+            pass                                       # (drawn with the cluster's base, above)
         elif 119.0 < ax < 125.0:                      # its stacks
-            if sx < 2.0:
-                cyl(m, STONE2, cx, 0.8, cz, 0.8, y1 - 0.8 - 0.5, segs=16, bev=0.15)
-                cyl(m, SLATE, cx, y1 - 0.5, cz, 0.95, 0.5, segs=16, bev=0.12)
+            if sx < 2.0:                              # (critic r2: thin) a stout stack: a flared foot, two bands, a cowled top
+                fz(m, STONE2, [flathe([(0.0, 0.0), (1.35, 0.0), (1.35, 0.3), (1.1, 0.6), (1.05, 0.9), (1.05, y1 - 1.4), (1.2, y1 - 1.25), (1.2, y1 - 0.9), (0.0, y1 - 0.9)], cx, 0.8 - 0.8, cz, segs=24)], bevel=0.05, segs=2, angle=35)
+                fz(m, SLATE, [flathe([(0.0, y1 - 0.95), (1.25, y1 - 0.95), (1.4, y1 - 0.7), (1.4, y1 - 0.55), (0.9, y1 - 0.2), (0.0, y1)], cx, 0.0, cz, segs=24)], bevel=0.04, segs=2, angle=35)
             elif sy < 2.0:
                 B(m, SLATE, x0, y0, z0, x1, y1, z1, bev=0.25)
             else:
@@ -1086,60 +1355,130 @@ def spawn_roof(s):
         elif abs(ax - 102.0) < 0.1:                   # the roof fan over v1's hidden box
             B(m, MID, x0, 0, z0, x1, y1 - 0.7, z1, bev=0.4)
             fan_top(m, cx, y1 - 0.75, cz, 2.6)
-        elif abs(ax - 114.0) < 0.1:                   # the ridge rooflight
-            B(m, GLASS, x0 + 0.4, y0, z0 + 0.4, x1 - 0.4, y1 - 0.1, z1 - 0.4, bev=0.25, kind='glass')
-            for k in range(5):
-                zz = z0 + 0.3 + k * (z1 - z0 - 0.6) / 4
-                B(m, SLATE, x0, y0 - 0.05, zz - 0.3, x1, y1, zz + 0.3, bev=0.12)
+        elif abs(ax - 114.0) < 0.1:                   # the ridge rooflight (critic r2: "loose slats on a box"): ONE stone curb,
+            fcarve(m, STONE2, [fb(x0, y0, z0, x1, y1 - 0.2, z1)], [fb(x0 + 0.55, y1 - 0.65, z0 + 0.55, x1 - 0.55, y1 + 1, z1 - 0.55)], bevel=0.2, segs=2, cut_bevel=0.03)   # the glazing set in it,
+            fall(m, GLASS, [fb(x0 + 0.57, y1 - 0.62, z0 + 0.57, x1 - 0.57, y1 - 0.5, z1 - 0.57)], kind='glass')                                                          # its bars running
+            fz(m, SLATE, [fb(x0 + 0.4, y1 - 0.52, zz - 0.16, x1 - 0.4, y1 - 0.3, zz + 0.16) for zz in [z0 + 0.55 + k * (z1 - z0 - 1.1) / 4 for k in range(1, 4)]] +   # into the curb
+                         [fb(cx - 0.16, y1 - 0.52, z0 + 0.4, cx + 0.16, y1 - 0.3, z1 - 0.4)], bevel=0.05, segs=1)
         else:
-            B(m, MID, x0, y0, z0, x1, y1, z1, bev=0.3)
-            print('DRESS (plain)', d)
+            cabinet(m, x0, y0, z0, x1, y1, z1)
+            print('DRESS (cabinet)', d)
     for i in ((58, 357) if s < 0 else (119,)):        # v1's hidden boxes under the rooflight and the fan
         x0, y0, z0, x1, y1, z1 = bb(i)
         B(m, STONE2, x0, y0, z0, x1, y1, z1, bev=0.25)
     if s < 0: water_tower(m)
     else: east_extras(m)
 
+def cabinet(m, x0, y0, z0, x1, y1, z1):
+    """a service cabinet on a plain box (batch 4: "bare cubes as clutter"): ONE body with a sunk door on its long faces
+    (a handle in each), a drip cap; a low box becomes a roof hatch: a curb with its lid let in"""
+    if y1 - y0 < 1.2:
+        fcarve(m, MID, [fb(x0, y0, z0, x1, y1, z1)], [fb(x0 + 0.35, y1 - 0.12, z0 + 0.35, x1 - 0.35, y1 + 1, z1 - 0.35)], bevel=0.15, segs=2, cut_bevel=0.03)
+        fall(m, STONE2, [fb(x0 + 0.38, y1 - 0.13, z0 + 0.38, x1 - 0.38, y1 - 0.06, z1 - 0.38)])
+        return
+    along_x = (x1 - x0) >= (z1 - z0)
+    cuts, doors = [], []
+    for s in (-1, 1):
+        if along_x:
+            zf = z1 if s > 0 else z0
+            cuts.append(fb(x0 + 0.35, y0 + 0.45, zf - s * 0.1, x1 - 0.35, y1 - 0.6, zf + s * 1.0))
+            doors.append((s, zf))
+        else:
+            xf = x1 if s > 0 else x0
+            cuts.append(fb(xf - s * 0.1, y0 + 0.45, z0 + 0.35, xf + s * 1.0, y1 - 0.6, z1 - 0.35))
+            doors.append((s, xf))
+    fcarve(m, MID, [fb(x0, y0, z0, x1, y1 - 0.25, z1), fb(x0 - 0.12, y1 - 0.3, z0 - 0.12, x1 + 0.12, y1, z1 + 0.12)], cuts, bevel=0.15, segs=2, cut_bevel=0.03)
+    for (s, f) in doors:
+        if along_x:
+            fall(m, STONE2, [fb(x0 + 0.38, y0 + 0.48, f - s * 0.09, x1 - 0.38, y1 - 0.63, f - s * 0.05)])
+            fall(m, DARK, [fb(x1 - 0.75, (y0 + y1) / 2 - 0.3, f - s * 0.06, x1 - 0.62, (y0 + y1) / 2 + 0.3, f + s * 0.06, bev=0.03)])
+        else:
+            fall(m, STONE2, [fb(f - s * 0.09, y0 + 0.48, z0 + 0.38, f - s * 0.05, y1 - 0.63, z1 - 0.38)])
+            fall(m, DARK, [fb(f - s * 0.06, (y0 + y1) / 2 - 0.3, z1 - 0.75, f + s * 0.06, (y0 + y1) / 2 + 0.3, z1 - 0.62, bev=0.03)])
+
+def _rect_cut(cx, cz, hw, inset, y0, y1, out=1.0):
+    """a square frame round a pier of half width hw: from hw - inset out to hw + out (a groove cutter, or with a negative
+    out a let-in band)"""
+    bm = bmesh.new()
+    a, b = hw - inset, hw + out
+    po = [(-b, -b), (b, -b), (b, b), (-b, b)]; pi = [(-a, -a), (a, -a), (a, a), (-a, a)]
+    o0 = [bm.verts.new((cx + x, y0, cz + z)) for (x, z) in po]; o1 = [bm.verts.new((cx + x, y1, cz + z)) for (x, z) in po]
+    i0 = [bm.verts.new((cx + x, y0, cz + z)) for (x, z) in pi]; i1 = [bm.verts.new((cx + x, y1, cz + z)) for (x, z) in pi]
+    for k in range(4):
+        j = (k + 1) % 4
+        bm.faces.new((o0[k], o0[j], o1[j], o1[k])); bm.faces.new((i0[j], i0[k], i1[k], i1[j]))
+        bm.faces.new((o1[k], o1[j], i1[j], i1[k])); bm.faces.new((o0[j], o0[k], i0[k], i0[j]))
+    return F.bm_solid(bm)
+
 def water_tower(m):
+    """the water tower: ONE stone stand (four legs with feet, the ring beam, X-braces seated in the legs), the tank with
+    its banding and roof"""
+    legs = []
+    stand = []
     for i in (335, 360, 367, 390):
         x0, y0, z0, x1, y1, z1 = bb(i)
         cxl, czl = (x0 + x1) / 2, (z0 + z1) / 2
-        B(m, SLATE, cxl - 0.9, y0, czl - 0.9, cxl + 0.9, y0 + 0.6, czl + 0.9, bev=0.12)
-        chamfer(m, STONE2, cxl - 0.6, y0 + 0.6, czl - 0.6, cxl + 0.6, y1, czl + 0.6, ch=0.18)
-    B(m, STONE2, -160.5, 12.4, 31.5, -151.5, 13.2, 32.7, bev=0.15)      # a ring beam (look only, above heads)
-    B(m, STONE2, -160.5, 12.4, 39.3, -151.5, 13.2, 40.5, bev=0.15)
-    B(m, STONE2, -160.5, 12.4, 32.7, -159.3, 13.2, 39.3, bev=0.15)
-    B(m, STONE2, -152.7, 12.4, 32.7, -151.5, 13.2, 39.3, bev=0.15)
+        legs.append((cxl, czl, y0, y1))
+        stand.append(fsq([(0.0, 0.0), (1.0, 0.0), (1.0, 0.35), (0.85, 0.6), (0.82, y1 - y0), (0.0, y1 - y0)], cxl, y0, czl))
+    stand += [fb(-160.6, 12.3, 31.4, -151.4, 13.3, 32.8), fb(-160.6, 12.3, 39.2, -151.4, 13.3, 40.6),   # (the ring beam: the short
+              fb(-160.5, 12.34, 32.7, -159.3, 13.26, 39.3), fb(-152.7, 12.34, 32.7, -151.5, 13.26, 39.3)]   #  sides a hair inside: no coplanar faces)
+    mx, mz = sum(l[0] for l in legs) / 4, sum(l[1] for l in legs) / 4
+    legs.sort(key=lambda l: math.atan2(l[1] - mz, l[0] - mx))                        # (round the square, so braces span its sides)
+    ly0 = min(l[2] for l in legs)
+    for (a, b) in ((0, 1), (1, 2), (2, 3), (3, 0)):
+        (xa, za, _, _), (xb, zb, _, _) = legs[a], legs[b]
+        span = math.hypot(xb - xa, zb - za)
+        if span < 1.0: continue
+        yaw = math.atan2(zb - za, xb - xa)
+        hgt = 12.3 - (ly0 + 1.0)
+        dia = math.hypot(span, hgt)
+        tilt = math.atan2(hgt, span)
+        for s in (1, -1):
+            stand.append(fb(-dia / 2, -0.22, -0.22, dia / 2, 0.22, 0.22, M=Tr((xa + xb) / 2, (ly0 + 1.0 + 12.3) / 2, (za + zb) / 2) @ Ry(-yaw) @ Rz(s * tilt)))
+    fz(m, STONE2, stand, bevel=0.1, segs=2, angle=35)
     x0, y0, z0, x1, y1, z1 = bb(9)
-    B(m, TRIM, x0, y0, z0, x1, y1, z1, bev=0.2)
+    fz(m, TRIM, [fb(x0, y0, z0, x1, y1, z1)], bevel=0.2, segs=2)
     x0, y0, z0, x1, y1, z1 = bb(23)
     cxt, czt = (x0 + x1) / 2, (z0 + z1) / 2
-    cyl(m, MID, cxt, y0, czt, 4.9, y1 - y0, segs=32, bev=0.35)
+    fcarve(m, MID, [fc(cxt, y0, czt, 4.9, y1 - y0, segs=40)], [_ring_cut(cxt, czt, 4.75, 6.0, yy, yy + 0.7) for yy in (y0 + 2.5, y0 + 6.5)],
+           bevel=0.35, segs=3, cut_bevel=0.03)
     for yy in (y0 + 2.5, y0 + 6.5):
-        cyl(m, SLATE, cxt, yy, czt, 5.05, 0.6, segs=32, bev=0.15)
+        fall(m, SLATE, [_ring_body(cxt, czt, 4.78, 4.95, yy + 0.03, yy + 0.67)])
     bb(333)
-    lathe(m, SLATE, [(5.2, y1), (5.2, y1 + 0.4), (3.0, y1 + 1.9), (0.9, y1 + 2.6), (0.0, y1 + 2.7)], cxt, 0.0, czt, segs=32)
+    fz(m, SLATE, [flathe([(0.0, 0.0), (5.2, 0.0), (5.2, 0.4), (3.0, 1.9), (0.9, 2.6), (0.0, 2.7)], cxt, y1, czt, segs=40)], bevel=0.06, segs=2, angle=35)
+
+def _ring_body(cx, cz, r0, r1, y0, y1, segs=40):
+    """a closed annulus r0..r1 from y0 to y1 (a cutter or a let-in band)"""
+    bm = bmesh.new()
+    prof = [(r0, y0), (r1, y0), (r1, y1), (r0, y1)]
+    rings = [[bm.verts.new((cx + r * math.cos(2 * math.pi * k / segs), y, cz + r * math.sin(2 * math.pi * k / segs))) for (r, y) in prof] for k in range(segs)]
+    for k in range(segs):
+        a_, b_ = rings[k], rings[(k + 1) % segs]
+        for j in range(4): bm.faces.new((a_[j], b_[j], b_[(j + 1) % 4], a_[(j + 1) % 4]))
+    return F.bm_solid(bm)
+
+def _ring_cut(cx, cz, r0, r1, y0, y1): return _ring_body(cx, cz, r0, r1, y0, y1)
 
 def east_extras(m):
     # the hot tub: stone walls round it, a coping, water
-    for i in (82, 120, 121, 409):
-        x0, y0, z0, x1, y1, z1 = bb(i)
-        B(m, STONE, x0 - 0.15, y0, z0 - 0.15, x1 + 0.15, y1 - 0.35, z1 + 0.15, bev=0.2)
-        B(m, TRIM, x0 - 0.35, y1 - 0.4, z0 - 0.35, x1 + 0.35, y1 + 0.02, z1 + 0.35, bev=0.15)
+    walls = [bb(i) for i in (82, 120, 121, 409)]
+    lo = [min(w[k] for w in walls) for k in range(3)]; hi = [max(w[k + 3] for w in walls) for k in range(3)]
+    fz(m, STONE, [fb(w[0] - 0.15, w[1], w[2] - 0.15, w[3] + 0.15, w[4] - 0.35, w[5] + 0.15) for w in walls], bevel=0.2, segs=2)   # (critic r2: one tub)
+    fcarve(m, TRIM, [fb(lo[0] - 0.4, hi[1] - 0.4, lo[2] - 0.4, hi[0] + 0.4, hi[1] + 0.04, hi[2] + 0.4)],
+           [], bevel=0.15, segs=2, cuts1=[fb(lo[0] + 1.15, hi[1] - 2.0, lo[2] + 1.15, hi[0] - 1.15, hi[1] + 1.0, hi[2] - 1.15)])     # ONE coping
+    fz(m, STONE2, [fb(145.02, 0.0, 28.02, 146.4, 0.95, 37.98)], bevel=0.1, segs=2); fz(m, STONE2, [fb(153.6, 0.0, 28.02, 154.98, 0.95, 37.98)], bevel=0.1, segs=2)     # the seat ledges inside
+    fz(m, STONE2, [fb(147.0, 0.0, hi[2] + 0.05, 153.0, 0.9, hi[2] + 2.0), fb(147.5, 0.3, hi[2] + 0.1, 152.5, 1.8, hi[2] + 1.0)], bevel=0.12, segs=2)   # two steps outside
     B(m, POOL, 145.0, 0.0, 28.0, 155.0, 0.4, 38.0, bev=0.05)
     light('point', 150, 2.6, 33, (0, 1, 0), 0.6, 10, 0, 'dff4f2')
     # loungers under parasols by the east parapet
     for i in (50, 103, 53):
         x0, y0, z0, x1, y1, z1 = bb(i)
-        B(m, SLATE, x0 + 0.15, y0, z0 + 0.15, x1 - 0.15, y0 + 0.45, z1 - 0.15, bev=0.12)
-        B(m, CUSH, x0, y0 + 0.4, z0, x1, y1, z1, bev=0.3)
-        B(m, FAB, x1 - 1.3, y1 - 0.2, z0 + 0.1, x1, y1 + 0.8, z1 - 0.1, bev=0.35)
+        lounger_at(m, x0, y0, z0, x1, y1, z1, 'x', 1)
     for i in (143, 384, 385):
         x0, y0, z0, x1, y1, z1 = bb(i)
         cxp, czp = (x0 + x1) / 2, (z0 + z1) / 2
-        B(m, SLATE, cxp - 0.7, y0, czp - 0.7, cxp + 0.7, y0 + 0.4, czp + 0.7, bev=0.12)
-        B(m, STONE2, cxp - 0.22, y0 + 0.4, czp - 0.22, cxp + 0.22, y1 - 0.5, czp + 0.22, bev=0.06)
-        lathe(m, FAB, [(2.9, y1 - 0.75), (2.9, y1 - 0.5), (1.6, y1 - 0.05), (0.3, y1 + 0.15), (0.0, y1 + 0.18)], cxp, 0.0, czp, segs=24)
+        fz(m, SLATE, [flathe([(0.0, 0.0), (0.85, 0.0), (0.85, 0.2), (0.4, 0.45), (0.3, 0.55), (0.3, y1 - y0 - 0.45), (0.0, y1 - y0 - 0.45)], cxp, y0, czp, segs=20)], bevel=0.04, segs=2, angle=35)   # (a stouter pole on a weighted base)
+        fz(m, FAB, [flathe([(0.0, y1 - 0.8), (2.95, y1 - 0.8), (2.95, y1 - 0.55), (1.7, y1 - 0.08), (0.45, y1 + 0.14), (0.0, y1 + 0.2)], cxp, 0.0, czp, segs=32)], bevel=0.0)
     # the plant room (v1's shed)
     x0, y0, z0, x1, y1, z1 = bb(96)
     B(m, SLATE, x0 - 0.3, y0, z0 - 0.3, x1 + 0.3, y0 + 0.7, z1 + 0.3, bev=0.15)

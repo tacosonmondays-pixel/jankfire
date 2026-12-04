@@ -243,66 +243,160 @@ TOYTRAIN_COLS = dict(body='b8473f', trim='d8a43c', rim='ece5d6', dark='2c2f33')
 # (28 Nov 2026, both critics against Rivals: "too many colours ... soft, clay-like bevels": one base colour, the dark, one
 # accent and the rims' cream; every block chamfered with ONE crisp facet and flat-shaded)
 
+def _zplate(pts, z0, z1, M=None):
+    """an outline [(x, y)] pushed along z from z0 to z1 (a closed solid for fusekit)"""
+    import fusekit as FK
+    bm = bmesh.new()
+    a = [bm.verts.new((x, y, z0)) for (x, y) in pts]
+    b = [bm.verts.new((x, y, z1)) for (x, y) in pts]
+    bm.faces.new(a); bm.faces.new(b)
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    return FK.bm_solid(bm, M=M if M is not None else Matrix.Identity(4))
+
+def _rrect(hx, hz, r, n=6):
+    """a rounded rectangle [(x, z)] of half sizes hx, hz, corner radius r, counter-clockwise"""
+    pts = []
+    for (cx, cz, a0) in ((hx - r, hz - r, 0.0), (-hx + r, hz - r, 90.0), (-hx + r, -hz + r, 180.0), (hx - r, -hz + r, 270.0)):
+        for k in range(n + 1):
+            a = math.radians(a0 + 90.0 * k / n)
+            pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
+    return pts
+
+def _rring_y(hx, hz, r, out, inn, y0, y1, cz=0.0):
+    """a band round a rounded box (half sizes hx, hz, corner radius r): from inn inside its faces to out outside, y0..y1"""
+    import fusekit as FK
+    bm = bmesh.new()
+    po = _rrect(hx + out, hz + out, r + out); pi = _rrect(hx - inn, hz - inn, max(0.05, r - inn))
+    o0 = [bm.verts.new((x, y0, cz + z)) for (x, z) in po]; o1 = [bm.verts.new((x, y1, cz + z)) for (x, z) in po]
+    i0 = [bm.verts.new((x, y0, cz + z)) for (x, z) in pi]; i1 = [bm.verts.new((x, y1, cz + z)) for (x, z) in pi]
+    n = len(po)
+    for k in range(n):
+        j = (k + 1) % n
+        bm.faces.new((o0[k], o0[j], o1[j], o1[k])); bm.faces.new((i0[j], i0[k], i1[k], i1[j]))
+        bm.faces.new((o1[k], o1[j], i1[j], i1[k])); bm.faces.new((o0[j], o0[k], i0[k], i0[j]))
+    return FK.bm_solid(bm)
+
+def _zring(r0, r1, z0, z1, cy, segs=24):
+    """a band round the boiler (axis z at height cy): radii r0..r1, z0..z1"""
+    import fusekit as FK
+    bm = bmesh.new()
+    prof = [(r0, z0), (r1, z0), (r1, z1), (r0, z1)]
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * k / segs), cy + r * math.sin(2 * math.pi * k / segs), z)) for (r, z) in prof] for k in range(segs)]
+    for k in range(segs):
+        a_, b_ = rings[k], rings[(k + 1) % segs]
+        for j in range(4): bm.faces.new((a_[j], b_[j], b_[(j + 1) % 4], a_[(j + 1) % 4]))
+    return FK.bm_solid(bm)
+
 def toytrain(model, M, L, W, H, cols=None):
-    """an engine (front +z) coupled to an open wagon of blocks, end to end along z, the whole thing L long"""
+    """an engine (front +z) coupled to an open wagon of toy blocks, end to end along z, the whole thing L long.
+    (3 Dec 2026, the batch 4 prop audit, the owner: "can they be one piece? it looks ugly when you can tell they're like 3
+    different pieces"; a critic: "the smokebox disc stuck on its front, a cowcatcher lump hanging onto the track, a flat
+    black slab of a cab roof, a loose stack of blocks on the tender, a thin black bar for a coupling") the engine is ONE
+    body (footplate, round boiler with its smokebox collar, dome, cab with an arched top, the windows and the smokebox
+    door set INTO it), the funnel and the arched cab roof sit in it, the cowcatcher is one V plough with the buffer beam,
+    the wagon is one open box with a band let round it and four blocks packed square in it (one more on top), and the two
+    cars meet at a real coupling: two buffer beams, a drawbar, two round couplers touching"""
+    import fusekit as FK
     c = dict(TOYTRAIN_COLS, **(cols or {}))
-    c.update(boiler=c['body'], cab=c['body'], roof=c['dark'], wheel=c['dark'], wagon=c['body'], block1=c['trim'], block2=c['rim'], block3=c['trim'])
-    class _K:                                                    # (the kit's calls, crisp: one facet, flat shading)
-        @staticmethod
-        def B(*a, **k): k.setdefault('segs', 1); k.setdefault('flat', True); return K.B(*a, **k)
-        cyl = staticmethod(K.cyl)
+    UPY = Rx(D(-90))                                             # (fusekit's lathes turn round z; this stands one up on y)
+    def put(col, bm): K.put(model, 'plastic', col, bm, M)
+    def _carve(col, solids, cuts, bevel, segs=3, cut_bevel=0.05, cuts1=()):
+        bm = FK.fuse('plastic', col, solids, cuts=list(cuts1), bevel=bevel, segs=segs, emit=False)
+        return FK.fuse('plastic', col, [FK.bm_solid(bm)], cuts=list(cuts), bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False)
+    def fb(x0, y0, z0, x1, y1, z1, Mx=None):
+        return FK.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), M=Mx if Mx is not None else Matrix.Identity(4))
     hw = W / 2
     s = H / 10.0                                                 # (proportions on a 10-tall train)
     Le = L * 0.58                                                # the engine's length; the wagon takes the rest
     ez0, ez1 = L / 2 - Le, L / 2
-    wz0, wz1 = -L / 2, ez0 - 0.6 * s
-    R_ = 1.6 * s                                                 # the wheels
-    # the engine: a chassis, a faceted boiler along z, the smokebox front, a flared funnel, a dome, the cab, a cowcatcher
-    _K.B(model, c['body'], -hw, R_ * 0.9, ez0, hw, R_ * 0.9 + 1.0 * s, ez1 - 0.4 * s, bev=0.35 * s, M=M)
-    by = R_ * 0.9 + 1.0 * s + 1.9 * s                            # the boiler's axis height
+    wz0, wz1 = -L / 2, ez0 - 1.3 * s
+    R_ = 1.6 * s                                                 # the drive wheels
+    ch0, ch1 = R_ * 0.9, R_ * 0.9 + 1.0 * s                      # the footplate
     br = 1.9 * s
-    oct_ = [(br * math.cos(D(22.5 + 45 * k)), by + br * math.sin(D(22.5 + 45 * k))) for k in range(8)]
-    # (the boiler as an octagon in the x-y plane pushed along z: built through extrude_zy's frame by turning 90 degrees)
-    Mb = M @ Ry(D(90))                                           # (extrude_zy pushes along local x: here that is world z)
-    extrude_zy(model, c['boiler'], [(x, y) for (x, y) in oct_], -(ez1 - 0.3 * s) , -(ez0 + Le * 0.36), Mb, bev=0.25 * s)
-    extrude_zy(model, c['dark'], [(x * 1.04, by + (y - by) * 1.04) for (x, y) in oct_], -(ez1 - 0.05 * s), -(ez1 - 0.45 * s), Mb, bev=0.2 * s)
-    for zb in (ez1 - Le * 0.22, ez1 - Le * 0.5):                 # two accent bands round the boiler
-        extrude_zy(model, c['trim'], [(x * 1.05, by + (y - by) * 1.05) for (x, y) in oct_], -(zb + 0.3 * s), -(zb - 0.3 * s), Mb, bev=0.08 * s)
-    for (zz, h_, r0, r1) in ((ez1 - 1.6 * s, 2.6 * s, 0.8 * s, 1.15 * s),):
-        K.cyl(model, c['dark'], 0, by + br * 0.85, zz, r0, h_, segs=8, bev=0.12 * s, r2=r1, M=M)            # the funnel
-        K.cyl(model, c['trim'], 0, by + br * 0.85 + h_, zz, r1 * 1.1, 0.45 * s, segs=8, bev=0.12 * s, M=M)  # its lip
-    K.cyl(model, c['cab'], 0, by + br * 0.85, ez1 - Le * 0.3, 0.75 * s, 0.9 * s, segs=8, bev=0.3 * s, M=M)  # the dome
-    cz0, cz1 = ez0 + 0.2 * s, ez0 + Le * 0.36
-    _K.B(model, c['cab'], -hw * 0.92, R_ * 0.9 + 1.0 * s, cz0, hw * 0.92, H * 0.88, cz1, bev=0.35 * s, M=M)  # the cab
-    _K.B(model, c['roof'], -hw * 1.02, H * 0.88, cz0 - 0.4 * s, hw * 1.02, H, cz1 + 0.4 * s, bev=0.3 * s, M=M)
-    for sx in (-1, 1):                                           # its windows
-        side_plate(model, c['trim'], [(cz0 + 0.3 * s, H * 0.55), (cz1 - 0.3 * s, H * 0.55), (cz1 - 0.3 * s, H * 0.83), (cz0 + 0.3 * s, H * 0.83)],
-                   sx * hw * 0.92, 0.08 * s, M, bev=0.04 * s)
-        side_plate(model, c['dark'], [(cz0 + 0.55 * s, H * 0.59), (cz1 - 0.55 * s, H * 0.59), (cz1 - 0.55 * s, H * 0.79), (cz0 + 0.55 * s, H * 0.79)],
-                   sx * (hw * 0.92 + 0.08 * s), 0.06 * s, M, bev=0.03 * s)
-    cow = [(ez1 - 0.4 * s, R_ * 0.9 + 1.0 * s), (ez1 - 0.4 * s, 0.4 * s), (ez1 + 1.6 * s, 0.4 * s)]
-    extrude_zy(model, c['dark'], cow, -hw * 0.8, hw * 0.8, M, bev=0.15 * s)
+    by = ch1 + br - 0.1 * s                                      # the boiler's axis (it sits 0.1 into the footplate)
+    cz0, cz1 = ez0 + 0.2 * s, ez0 + Le * 0.36                    # the cab
+    zf = ez1 - 0.7 * s                                           # the smokebox's front face
+    cw, ctop, crise = hw * 0.92, H * 0.84, 0.5 * s
+    # --- the engine: ONE body, the windows and the smokebox door set into it
+    arch = [(-cw, ch1 - 0.1 * s), (cw, ch1 - 0.1 * s)] + [(x, ctop + crise * (1 - (x / cw) ** 2)) for x in [cw * (1 - 2 * k / 16) for k in range(17)]]
+    body = [fb(-hw * 0.95, ch0, ez0, hw * 0.95, ch1, ez1 - 0.6 * s),
+            FK.lathe_solid([(0.0, cz1 - 0.5 * s), (br, cz1 - 0.5 * s), (br, zf - 1.6 * s), (br * 1.07, zf - 1.5 * s), (br * 1.07, zf), (0.0, zf)], segs=28, M=Tr(0, by, 0)),
+            FK.lathe_solid([(0.0, 0.0), (0.95 * s, 0.0), (0.95 * s, 0.55 * s), (0.7 * s, 1.05 * s), (0.0, 1.2 * s)], segs=20, M=Tr(0, by + br * 0.72, ez1 - Le * 0.42) @ UPY),
+            _zplate(arch, cz0, cz1)]
+    cuts = [FK.cyl(br * 0.8, zf - 0.25 * s, zf + 1.0 * s, segs=28, M=Tr(0, by, 0))]            # the smokebox door's recess
+    for sx in (-1, 1):                                           # the cab's side windows (blind: dark plates fill them)
+        cuts.append(fb(sx * (cw - 0.45 * s), H * 0.55, cz0 + 0.45 * s, sx * (cw + 1.0 * s), H * 0.78, cz1 - 0.45 * s))
+        cuts.append(FK.cyl(0.5 * s, cz1 - 0.45 * s, cz1 + 1.0 * s, x=sx * hw * 0.5, y=H * 0.72, segs=20))   # the spectacles
+    put(c['body'], _carve(c['body'], body, cuts, bevel=0.28 * s, segs=3, cut_bevel=0.05 * s))
+    dk = []
+    for sx in (-1, 1):
+        dk.append(fb(sx * (cw - 0.5 * s), H * 0.55 + 0.03 * s, cz0 + 0.48 * s, sx * (cw - 0.4 * s), H * 0.78 - 0.03 * s, cz1 - 0.48 * s))
+        dk.append(FK.cyl(0.47 * s, cz1 - 0.5 * s, cz1 - 0.4 * s, x=sx * hw * 0.5, y=H * 0.72, segs=20))
+    dk.append(FK.cyl(br * 0.78, zf - 0.3 * s, zf - 0.12 * s, segs=28, M=Tr(0, by, 0)))          # the smokebox door
+    for o in dk: put(c['dark'], FK.fuse('plastic', c['dark'], [o], bevel=0.02 * s, segs=1, emit=False))
+    put(c['trim'], FK.fuse('plastic', c['trim'], [FK.lathe_solid([(0.0, zf - 0.2 * s), (0.32 * s, zf - 0.2 * s), (0.32 * s, zf + 0.05 * s), (0.18 * s, zf + 0.2 * s), (0.0, zf + 0.22 * s)], segs=16, M=Tr(0, by, 0))], bevel=0.0, emit=False))   # the door's knob
+    for zb in (cz1 + 0.6 * s, zf - 2.0 * s):                     # two bands round the boiler (clear of the dome and the smokebox), just proud
+        put(c['trim'], FK.fuse('plastic', c['trim'], [_zring(br * 0.97, br * 1.035, zb - 0.25 * s, zb + 0.25 * s, by, segs=28)], bevel=0.04 * s, segs=1, emit=False))
+    # the funnel: flared at the foot (sunk in the boiler) and at the crown
+    put(c['dark'], FK.fuse('plastic', c['dark'], [FK.lathe_solid([(0.0, 0.0), (0.9 * s, 0.0), (0.72 * s, 0.7 * s), (0.68 * s, 1.9 * s), (0.98 * s, 2.5 * s), (1.12 * s, 2.85 * s), (0.0, 2.85 * s)], segs=20,
+                                                                    M=Tr(0, by + br * 0.6, ez1 - 1.75 * s) @ UPY)], bevel=0.08 * s, segs=2, emit=False))
+    # the cab roof: an arched shell sitting on the cab's arched top, its eaves over the sides and ends
+    outer = [(x, ctop + crise * (1 - (x / cw) ** 2) + 0.38 * s) for x in [hw * 1.02 * (1 - 2 * k / 16) for k in range(17)]]
+    inner = [(x, ctop + crise * (1 - (x / cw) ** 2) - 0.04 * s) for x in [-hw * 1.02 * (1 - 2 * k / 16) for k in range(17)]]
+    put(c['dark'], FK.fuse('plastic', c['dark'], [_zplate(outer + inner, cz0 - 0.45 * s, cz1 + 0.45 * s)], bevel=0.1 * s, segs=2, emit=False))
+    # the front: the buffer beam, two round buffers, the V plough under it (one dark piece, clear of the track)
+    zt, zb_ = ez1 - 0.2 * s, ez1 - 0.2 * s
+    bmv = bmesh.new()
+    lo = [bmv.verts.new(v) for v in ((-hw * 0.8, 0.45 * s, zb_), (hw * 0.8, 0.45 * s, zb_), (0.0, 0.45 * s, ez1 + 1.45 * s))]
+    hi = [bmv.verts.new(v) for v in ((-hw * 0.8, ch0 + 0.1 * s, zb_), (hw * 0.8, ch0 + 0.1 * s, zb_), (0.0, ch0 + 0.1 * s, ez1 + 0.45 * s))]
+    bmv.faces.new(lo[::-1]); bmv.faces.new(hi)
+    for k in range(3):
+        j = (k + 1) % 3
+        bmv.faces.new((lo[k], lo[j], hi[j], hi[k]))
+    front = [fb(-hw * 0.95, ch0 - 0.25 * s, ez1 - 0.7 * s, hw * 0.95, ch1 - 0.05 * s, ez1 + 0.1 * s), FK.bm_solid(bmv)]
+    for sx in (-1, 1):
+        front.append(FK.cyl(0.38 * s, ez1, ez1 + 0.5 * s, x=sx * hw * 0.68, y=(ch0 + ch1) / 2 - 0.1 * s, segs=16))
+        front.append(FK.cyl(0.58 * s, ez1 + 0.42 * s, ez1 + 0.68 * s, x=sx * hw * 0.68, y=(ch0 + ch1) / 2 - 0.1 * s, segs=20))
+    put(c['dark'], FK.fuse('plastic', c['dark'], front, bevel=0.1 * s, segs=2, emit=False))
     # big drive wheels with bright rims and a coupling rod
     for sx in (-1, 1):
         zs = [ez0 + Le * 0.22, ez0 + Le * 0.5, ez0 + Le * 0.78]
         for z in zs:
-            wheel_x = sx * (hw + 0.1 * s)
-            Mw = M @ Tr(wheel_x, R_, z) @ Rz(D(-90 if sx > 0 else 90))
-            K.cyl(model, c['wheel'], 0, -0.4 * s, 0, R_, 0.8 * s, segs=12, bev=0.25 * s, M=Mw)
+            Mw = M @ Tr(sx * (hw + 0.1 * s), R_, z) @ Rz(D(-90 if sx > 0 else 90))
+            K.cyl(model, c['dark'], 0, -0.4 * s, 0, R_, 0.8 * s, segs=16, bev=0.25 * s, M=Mw)
             _ring_x(model, c['rim'], R_ * 0.72, 0.16 * s, Mw @ Tr(0, 0.42 * s, 0), seg=16, rseg=6)
             K.cyl(model, c['rim'], 0, 0.4 * s, 0, 0.35 * s, 0.25 * s, segs=8, bev=0.08 * s, M=Mw)
-        _K.B(model, c['trim'], sx * (hw + 0.5 * s) - 0.15 * s, R_ - 0.2 * s, zs[0], sx * (hw + 0.5 * s) + 0.15 * s, R_ + 0.2 * s, zs[-1], bev=0.08 * s, M=M)
-    # the wagon: a chamfered open box on its wheels, toy blocks stacked in it
-    _K.B(model, c['dark'], -hw * 0.9, R_ * 0.9, wz0 + 0.3 * s, hw * 0.9, R_ * 0.9 + 0.6 * s, wz1 - 0.3 * s, bev=0.2 * s, M=M)
-    _K.B(model, c['wagon'], -hw, R_ * 0.9 + 0.6 * s, wz0, hw, H * 0.62, wz1, bev=0.4 * s, M=M)
-    _K.B(model, c['trim'], -hw - 0.12 * s, H * 0.62 - 0.9 * s, wz0 + 0.25 * s, hw + 0.12 * s, H * 0.62 - 0.35 * s, wz1 - 0.25 * s, bev=0.12 * s, M=M)
+        K.B(model, c['trim'], sx * (hw + 0.5 * s) - 0.15 * s, R_ - 0.2 * s, zs[0], sx * (hw + 0.5 * s) + 0.15 * s, R_ + 0.2 * s, zs[-1], bev=0.08 * s, segs=1, flat=True, M=M)
+    # the wagon: ONE open box (the hollow rounded with it) on a dark frame, a band let round it, the blocks packed in it
+    wt = H * 0.62
+    wcz, whz = (wz0 + wz1) / 2, (wz1 - wz0) / 2
+    put(c['dark'], FK.fuse('plastic', c['dark'], [fb(-hw * 0.9, R_ * 0.9, wz0 + 0.3 * s, hw * 0.9, R_ * 0.9 + 0.6 * s, wz1 - 0.3 * s)], bevel=0.15 * s, segs=2, emit=False))
+    put(c['body'], _carve(c['body'], [fb(-hw, R_ * 0.9 + 0.5 * s, wz0, hw, wt, wz1)], [],
+                          bevel=0.2 * s, segs=3, cuts1=[fb(-hw + 0.5 * s, wt - 1.4 * s, wz0 + 0.5 * s, hw - 0.5 * s, wt + 1.0 * s, wz1 - 0.5 * s)]))
+    put(c['trim'], FK.fuse('plastic', c['trim'], [_rring_y(hw, whz, 0.2 * s, 0.1 * s, 0.15 * s, wt - 0.95 * s, wt - 0.4 * s, cz=wcz)], bevel=0.05 * s, segs=1, emit=False))
     for sx in (-1, 1):
-        for z in (wz0 + (wz1 - wz0) * 0.25, wz0 + (wz1 - wz0) * 0.75):
+        for z in (wz0 + (wz1 - wz0) * 0.28, wz0 + (wz1 - wz0) * 0.7):
             Mw = M @ Tr(sx * (hw + 0.1 * s), R_ * 0.95, z) @ Rz(D(-90 if sx > 0 else 90))
-            K.cyl(model, c['wheel'], 0, -0.4 * s, 0, R_ * 0.95, 0.8 * s, segs=12, bev=0.25 * s, M=Mw)
+            K.cyl(model, c['dark'], 0, -0.4 * s, 0, R_ * 0.95, 0.8 * s, segs=16, bev=0.25 * s, M=Mw)
             _ring_x(model, c['rim'], R_ * 0.68, 0.16 * s, Mw @ Tr(0, 0.42 * s, 0), seg=16, rseg=6)
-    bs = 2.0 * s
-    for (dx, dz, k) in ((-0.55, -0.5, 1), (0.45, -0.35, 2), (-0.1, 0.45, 3), (0.5, 0.55, 1), (-0.5, 0.6, 2)):
-        x = dx * hw * 0.9; z = (wz0 + wz1) / 2 + dz * (wz1 - wz0) * 0.5 * 0.8
-        _K.B(model, c['block%d' % k], x - bs / 2, H * 0.62 - 0.5 * s, z - bs / 2, x + bs / 2, H * 0.62 - 0.5 * s + bs, z + bs / 2, bev=0.3 * s, M=M @ Tr(0, 0, 0))
-    _K.B(model, c['dark'], -0.4 * s, R_ * 0.9 + 0.2 * s, wz1 - 0.4 * s, 0.4 * s, R_ * 0.9 + 0.9 * s, ez0 + 0.4 * s, bev=0.1 * s, M=M)   # the coupling
+    bs, gap, fl = 2.0 * s, 0.2 * s, wt - 1.4 * s
+    bcol = [c['trim'], c['rim'], c['rim'], c['trim']]
+    for k, (dx, dz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        x, z = dx * (bs + gap) / 2, wcz + dz * (bs + gap) / 2
+        put(bcol[k], FK.fuse('plastic', bcol[k], [fb(x - bs / 2, fl + 0.02 * s, z - bs / 2, x + bs / 2, fl + bs, z + bs / 2)], bevel=0.22 * s, segs=2, emit=False))
+    tb = 1.8 * s
+    put(c.get('accent', c['trim']), FK.fuse('plastic', c.get('accent', c['trim']), [fb(-tb / 2, fl + bs + 0.02 * s, wcz - tb / 2, tb / 2, fl + bs + tb, wcz + tb / 2)], bevel=0.22 * s, segs=2, emit=False))
+    # the coupling: the engine's rear beam, the wagon's front beam, a drawbar, two round couplers just touching
+    mid = (ez0 + wz1) / 2
+    yc = (ch0 + ch1) / 2 - 0.1 * s
+    cp = [fb(-hw * 0.9, ch0 - 0.2 * s, ez0 - 0.35 * s, hw * 0.9, ch1 - 0.05 * s, ez0 + 0.3 * s),
+          fb(-hw * 0.9, R_ * 0.9 - 0.1 * s, wz1 - 0.3 * s, hw * 0.9, R_ * 0.9 + 1.0 * s, wz1 + 0.35 * s),
+          FK.cyl(0.3 * s, wz1 + 0.2 * s, ez0 - 0.2 * s, y=yc, segs=16),
+          FK.cyl(0.6 * s, mid + 0.03 * s, mid + 0.27 * s, y=yc, segs=20),
+          FK.cyl(0.6 * s, mid - 0.27 * s, mid - 0.03 * s, y=yc, segs=20)]
+    put(c['dark'], FK.fuse('plastic', c['dark'], cp, bevel=0.08 * s, segs=2, emit=False))

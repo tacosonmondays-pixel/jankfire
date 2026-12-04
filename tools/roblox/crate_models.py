@@ -38,7 +38,7 @@ GOLD, GOLD2 = 'c9a24e', 'a8843c'
 LAMP, WARM = 'f4efe6', 'f2dcc0'
 CYAN, CHEV = '37d6ff', '1f8fb0'
 # the room (look only)
-WALL, WALL2, SKIRT = 'd3c9bb', 'c4b9a9', '9b8670'
+WALL, WALL2, SKIRT = 'd3c9bb', 'c4b9a9', 'b0a38c'        # (critic r3: the trim painted, so it reads on every wall, not floor-brown)
 FLOOR, FLOOR2, FJOINT = '957a5f', '8b7158', '6b5644'
 CEIL, RUG, RUG2 = 'e2dbd0', '8796a3', 'c9bfae'
 FRAME, CURTAIN = 'e6e0d5', '9fab9a'
@@ -50,6 +50,49 @@ HIT = {
     'toyblue': ('SmoothPlastic', BLUE), 'toyface': ('Wood', CREAM), 'toyteal': ('Wood', LID),
     'toypink': ('SmoothPlastic', CREAM), 'gold': ('Metal', GOLD),
 }
+
+# ---------------------------------------------------------------- one-piece bodies (3 Dec 2026, the prop audit batch 4)
+import bmesh, bpy
+from mathutils import Matrix, Vector
+import fusekit as FK                                     # (F is the room's floor height here)
+I4 = Matrix.Identity(4)
+def fz(m, col, solids, cuts=(), bevel=0.15, segs=3, mode='after', angle=30, kind='plastic'):
+    K.put(m, kind, col, FK.fuse(kind, col, solids, cuts=cuts, bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False))
+def fcarve(m, col, solids, cuts, bevel=0.2, segs=3, cut_bevel=0.04, cuts1=(), kind='plastic'):
+    bm = FK.fuse(kind, col, solids, cuts=list(cuts1), bevel=bevel, segs=segs, emit=False)
+    K.put(m, kind, col, FK.fuse(kind, col, [FK.bm_solid(bm)], cuts=list(cuts), bevel=cut_bevel, segs=2, angle=60, clamp=True, emit=False))
+def fall(m, col, solids, kind='plastic'):
+    for o in solids:
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if d.users == 0: bpy.data.meshes.remove(d)
+        K.put(m, kind, col, bm)
+def fb(x0, y0, z0, x1, y1, z1, bev=0.0, M=None):
+    return FK.box(min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1), M=M if M is not None else I4, bevel=bev, segs=2)
+def fplate(pts, w0, w1, M, bev=0.0):
+    """an outline [(u, v), ...] from w0 to w1 (u -> x, v -> y, w -> z), placed by M: shapes on a face"""
+    bm = bmesh.new()
+    a = [bm.verts.new((u, v, w0)) for u, v in pts]
+    b = [bm.verts.new((u, v, w1)) for u, v in pts]
+    bm.faces.new(a); bm.faces.new(b)
+    n = len(a)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    return FK.bm_solid(bm, M=M, bevel=bev, segs=2)
+def fcylY(x, y0, z, r, h, segs=32):
+    return FK.cyl(r, y0, y0 + h, segs=segs, axis='y', M=Tr(x, 0, z))
+def fring(cx, cy, cz, r0, r1, y0, y1, segs=40):
+    bm = bmesh.new()
+    prof = [(r0, y0), (r1, y0), (r1, y1), (r0, y1)]
+    rings = [[bm.verts.new((cx + r * math.cos(2 * math.pi * k / segs), y, cz + r * math.sin(2 * math.pi * k / segs))) for (r, y) in prof] for k in range(segs)]
+    for k in range(segs):
+        a_, b_ = rings[k], rings[(k + 1) % segs]
+        for j in range(4): bm.faces.new((a_[j], b_[j], b_[(j + 1) % 4], a_[(j + 1) % 4]))
+    return FK.bm_solid(bm)
 
 # ================================================================ the arena
 def chest():
@@ -75,16 +118,15 @@ def chest():
     B(m, PANEL, -44.6, -8.6, -44.6, 44.6, -2.4, 44.6, bev=0.3)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            B(m, WOOD2, sx * 45.8 - 3.6, -9.4, sz * 45.8 - 3.6, sx * 45.8 + 3.6, -2.2, sz * 45.8 + 3.6, bev=0.9)
-            # the bracket: an L of dark iron round the post, with two round bolt heads per face
-            B(m, SLATE, sx * 46.0 - 3.0, -7.4, sz * 46.0 - 3.0, sx * 46.0 + 3.0, -4.2, sz * 46.0 + 3.0, bev=0.35)
+            B(m, WOOD2, sx * 43.7 - 2.3, -9.4, sz * 43.7 - 2.3, sx * 43.7 + 2.3, -2.2, sz * 43.7 + 2.3, bev=0.7)   # (critic r2: under the rail's corner, not past it)
+            B(m, SLATE, sx * 43.6 - 2.65, -7.4, sz * 43.6 - 2.65, sx * 43.6 + 2.65, -4.2, sz * 43.6 + 2.65, bev=0.3)
     for f in range(4):                                     # a raised frame and panel on each side, a handle in the middle
         M = Tr(0, 0, 0) @ Ry(f * math.pi / 2)
         B(m, WOOD2, -36, -7.8, 44.4, 36, -3.2, 45.4, bev=0.35, M=M)
         B(m, PANEL, -34, -7.0, 44.9, 34, -4.0, 45.6, bev=0.3, M=M)
-        B(m, SLATE, -6.0, -6.4, 45.4, -4.6, -4.6, 46.6, bev=0.3, M=M)    # the handle's two mounts and its bar
-        B(m, SLATE, 4.6, -6.4, 45.4, 6.0, -4.6, 46.6, bev=0.3, M=M)
-        B(m, DARK, -5.6, -6.0, 46.3, 5.6, -5.0, 47.3, bev=0.45, M=M)
+        # (critic r2: "a dark bar, unexplained") the handle ONE iron piece: a back plate, two stand-offs, the grip
+        fz(m, SLATE, [fb(-7.5, -7.0, 45.3, 7.5, -4.0, 45.85, M=M), fb(-6.0, -6.2, 45.6, -4.6, -4.8, 47.0, M=M), fb(4.6, -6.2, 45.6, 6.0, -4.8, 47.0, M=M),
+                      fb(-6.4, -6.0, 46.2, 6.4, -5.0, 47.2, M=M)], bevel=0.25, segs=2)
     # the plinth: a dark wood base on four bun feet (they stand on the giant block under it)
     B(m, WOOD2, -30.5, -12.0, -30.5, 30.5, -8.6, 30.5, bev=0.8)
     B(m, PANEL, -29.5, -18.2, -29.5, 29.5, -12.0, 29.5, bev=0.5)
@@ -177,22 +219,26 @@ def crates():
             toy_block('cr_blocks', x0, y0, z0, x1, y1, z1, CREAM, CLAY if b['mat'] == 'toyred' else BLUE, frame=False)
 
 def sorter():
-    """the shape sorter in the middle: a cream cube with a shape hole on each side and a thick lid that overhangs"""
+    """the shape sorter in the middle (batch 4: "a hut: a slab roof on a box, a flat dark door"): ONE cream body (a moulded
+    foot) with a raised rim round each side's shape and the shape a real hole into it, dark inside; ONE thick lid with a
+    rounded lip (the accent), its overhang kept"""
     m = 'cr_sorter'
-    x0, y0, z0, x1, y1, z1 = -7.5, 0.0, -7.5, 7.5, 9.0, 7.5
-    B(m, CREAM, x0, y0, z0, x1, y1, z1, bev=0.7)
-    B(m, CREAM2, x0 - 0.35, y0, z0 - 0.35, x1 + 0.35, y0 + 0.9, z1 + 0.35, bev=0.3)        # a plinth band at the foot
+    shp = {'star': (star_pts(2.9, 1.3), star_pts(3.65, 1.75)), 'circle': (circle_pts(2.6), circle_pts(3.35)),
+           'tri': (tri_pts(2.7), tri_pts(3.5)), 'square': (square_pts(2.2), square_pts(2.95))}   # (critic r2: the triangle crowded the lid)
+    HOLE = '26221f'                                       # (critic r2: "the hole reads as an almond / a glass pane": dark all the way in)
+    solids = [fb(-7.5, 0.0, -7.5, 7.5, 9.0, 7.5, bev=0.7), fb(-7.85, 0.0, -7.85, 7.85, 0.9, 7.85, bev=0.3)]
+    cuts, floors = [], []
     for k, shape in enumerate(('circle', 'star', 'tri', 'square')):
-        yaw = k * math.pi / 2
-        M = Tr(0, 4.6, 0) @ Ry(yaw) @ Tr(0, 0, 7.5)
-        # the hole: a dark shape a hair proud of the face, a lighter raised ring round it
-        pts = {'star': star_pts(2.9, 1.3), 'circle': circle_pts(2.6), 'tri': tri_pts(3.0), 'square': square_pts(2.2)}[shape]
-        big = {'star': star_pts(3.6, 1.75), 'circle': circle_pts(3.3), 'tri': tri_pts(3.8), 'square': square_pts(2.9)}[shape]
-        plate(m, CREAM2, big, 0.3, M, bev=0.1)
-        plate(m, DARK, pts, 0.36, M, bev=0.04)
-    # the lid (the web's 21 x 1.5 x 21 at 9..10.5): the accent colour, a softly rounded slab, a darker band under its lip
-    B(m, LID, -10.5, 9.0, -10.5, 10.5, 10.5, 10.5, bev=0.55)
-    B('cr_sorter', '4b7675', -9.6, 8.6, -9.6, 9.6, 9.05, 9.6, bev=0.2)
+        M = Tr(0, 4.25 if shape == 'tri' else 4.6, 0) @ Ry(k * math.pi / 2) @ Tr(0, 0, 7.5)
+        hole, rim = shp[shape]
+        solids.append(fplate(rim, -0.3, 0.3, M, bev=0.1))
+        cuts.append(fplate(hole, -1.4, 1.2, M))
+        floors.append(fplate(hole, -1.4, -1.3, M))
+        liner = FK.fuse('plastic', HOLE, [fplate([(u * 1.04, v * 1.04) for (u, v) in hole], -1.38, 0.18, M)], cuts=[fplate([(u * 0.95, v * 0.95) for (u, v) in hole], -2.0, 1.0, M)], bevel=0.0, emit=False)
+        K.put(m, 'plastic', HOLE, liner)
+    fz(m, CREAM, solids, cuts=cuts, mode='before')
+    fall(m, HOLE, floors)
+    fz(m, LID, [fb(-10.5, 9.0, -10.5, 10.5, 10.5, 10.5)], bevel=0.6, segs=4)
 
 def pads():
     m = 'cr_pads'
@@ -214,44 +260,69 @@ def pads():
         light('point', x, y + 2.0, z, (0, 1, 0), 0.9, 10, 0, '9fe8ff')
 
 def perches():
-    """the four perches 45 studs up and the gold plate over the middle: floating toy plates with a soft glow under"""
+    """the four perches 45 studs up and the gold plate over the middle (batch 4: "a box with a glowing ring floating under
+    it, a halo"; round 2: "the band reads as a gap, two stacked slabs; the dark underside still makes the ring a halo"): ONE
+    toy plate each, a painted stripe wrapped round its lower sides (proud, no groove), its whole underside a lit panel"""
     for b in D['boxes']:
-        if b['mat'] == 'toypink':
+        if b['mat'] in ('toypink', 'gold'):
             x0, y0, z0, x1, y1, z1 = K.sb(b)
             cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-            m = 'cr_perch'
-            B(m, CREAM, x0, y0 + 0.6, z0, x1, y1, z1, bev=0.6)
-            B(m, SAGE, x0 + 0.3, y0, z0 + 0.3, x1 - 0.3, y0 + 0.7, z1 - 0.3, bev=0.3)
-            ring(m, WARM, cx, y0 - 0.12, y0 + 0.05, cz, 1.6, 2.2, segs=28, kind='neon')
-            light('point', cx, y0 - 1.5, cz, (0, -1, 0), 0.6, 14, 0, WARM)
-        if b['mat'] == 'gold':
-            x0, y0, z0, x1, y1, z1 = K.sb(b)
-            m = 'cr_gold'
-            B(m, GOLD, x0, y0, z0, x1, y1, z1, bev=0.7)
-            for k in range(4):
-                M = Tr(0, (y0 + y1) / 2, 0) @ Ry(k * math.pi / 2) @ Tr(0, 0, (z1 - z0) / 2 - 0.02)
-                plate(m, GOLD2, star_pts(1.0, 0.45), 0.25, M, bev=0.06)
-            ring(m, WARM, 0, y0 - 0.12, y0 + 0.05, 0, 2.0, 2.7, segs=28, kind='neon')
-            light('point', 0, y0 - 1.5, 0, (0, -1, 0), 0.7, 16, 0, WARM)
+            gold = b['mat'] == 'gold'
+            m = 'cr_gold' if gold else 'cr_perch'
+            col = GOLD if gold else CREAM
+            parts = [fb(x0, y0, z0, x1, y1, z1)]
+            if gold:
+                for k in range(4):
+                    M = Tr(0, (y0 + y1) / 2, 0) @ Ry(k * math.pi / 2) @ Tr(0, 0, (z1 - z0) / 2 - 0.02)
+                    parts.append(fplate(star_pts(1.0, 0.45), -0.1, 0.25, M, bev=0.05))
+            fcarve(m, col, parts, [fb(x0 + 0.9, y0 - 1.0, z0 + 0.9, x1 - 0.9, y0 + 0.14, z1 - 0.9)], bevel=0.55, segs=3, cut_bevel=0.04)
+            fall(m, 'a5825a', [fb(x0 + 0.95, y0 + 0.05, z0 + 0.95, x1 - 0.95, y0 + 0.1, z1 - 0.95)], kind='neon')   # (critic r3: a soft amber glow, not a blown-out ceiling light)
+            if not gold:
+                hx, hz = (x1 - x0) / 2, (z1 - z0) / 2
+                K.put(m, 'plastic', SAGE, FK.fuse('plastic', SAGE, [_rring(cx, cz, hx, hz, 0.55, 0.04, 0.25, y0 + 0.62, y0 + 1.22)], bevel=0.03, segs=1, emit=False))
+            light('point', cx, y0 - 1.5, cz, (0, -1, 0), 0.7 if gold else 0.6, 16 if gold else 14, 0, WARM)
+
+def _rring(cx, cz, hx, hz, r, out, inn, y0, y1, n=6):
+    """a band round a rounded box (half sizes hx, hz, corner radius r): from inn inside its faces to out outside, y0..y1"""
+    def rr(ax, az, rad):
+        pts = []
+        for (ccx, ccz, a0) in ((ax - rad, az - rad, 0.0), (-ax + rad, az - rad, 90.0), (-ax + rad, -az + rad, 180.0), (ax - rad, -az + rad, 270.0)):
+            for k in range(n + 1):
+                a_ = math.radians(a0 + 90.0 * k / n)
+                pts.append((ccx + rad * math.cos(a_), ccz + rad * math.sin(a_)))
+        return pts
+    bm = bmesh.new()
+    po = rr(hx + out, hz + out, r + out); pi = rr(hx - inn, hz - inn, max(0.05, r - inn))
+    o0 = [bm.verts.new((cx + x, y0, cz + z)) for (x, z) in po]; o1 = [bm.verts.new((cx + x, y1, cz + z)) for (x, z) in po]
+    i0 = [bm.verts.new((cx + x, y0, cz + z)) for (x, z) in pi]; i1 = [bm.verts.new((cx + x, y1, cz + z)) for (x, z) in pi]
+    nn = len(po)
+    for k in range(nn):
+        j = (k + 1) % nn
+        bm.faces.new((o0[k], o0[j], o1[j], o1[k])); bm.faces.new((i0[j], i0[k], i1[k], i1[j]))
+        bm.faces.new((o1[k], o1[j], i1[j], i1[k])); bm.faces.new((o0[j], o0[k], i0[k], i0[j]))
+    return FK.bm_solid(bm)
 
 # ================================================================ the room round it (look only)
 F = -270.0            # the room's floor (web -90 m)
 RW, TOP = 990.0, 900.0     # (the web's room is 2,520 across; 1,980 keeps the kit under Roblox's 2,048 upload limit)
 
 def giant_block(m, cx, y0, cz, w, h, yaw, col, shape_col, shapes):
-    """one of the giant wooden blocks the chest stands on: body, raised frame, a big shape on each side"""
+    """one of the giant wooden blocks: the body, a raised frame on each side (ONE frame, mitred corners), a big shape in
+    it (batch 4: the frame's strips overlapped and stuck out at the corners)"""
     M0 = Tr(cx, 0, cz) @ Ry(yaw)
-    B(m, col, -w / 2, y0, -w / 2, w / 2, y0 + h, w / 2, bev=3.5, M=M0)
+    fz(m, col, [fb(-w / 2, y0, -w / 2, w / 2, y0 + h, w / 2, M=M0)], bevel=3.5, segs=3)
     fr = w * 0.06
     d = 1.6
+    frames, shp = [], []
     for k in range(4):
         M = M0 @ Ry(k * math.pi / 2) @ Tr(0, y0 + h / 2, w / 2)
-        for (u0, v0, u1, v1) in ((-w / 2 + fr, h / 2 - 2 * fr, w / 2 - fr, h / 2 - fr), (-w / 2 + fr, -h / 2 + fr, w / 2 - fr, -h / 2 + 2 * fr),
-                                 (-w / 2 + fr, -h / 2 + 2 * fr, -w / 2 + 2 * fr, h / 2 - 2 * fr), (w / 2 - 2 * fr, -h / 2 + 2 * fr, w / 2 - fr, h / 2 - 2 * fr)):
-            plate(m, shape_col, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], d, M, bev=0.6)
+        frames.append(FK.bm_solid(FK.fuse('plastic', shape_col, [fplate([(-w / 2 + fr, -h / 2 + fr), (w / 2 - fr, -h / 2 + fr), (w / 2 - fr, h / 2 - fr), (-w / 2 + fr, h / 2 - fr)], -0.5, d, M)],
+                                        cuts=[fplate([(-w / 2 + 2 * fr, -h / 2 + 2 * fr), (w / 2 - 2 * fr, -h / 2 + 2 * fr), (w / 2 - 2 * fr, h / 2 - 2 * fr), (-w / 2 + 2 * fr, h / 2 - 2 * fr)], -1.0, d + 1.0, M)],
+                                        bevel=0.6, segs=2, emit=False)))
         r = min(w, h) * 0.28
         pts = {'star': star_pts(r, r * 0.45), 'circle': circle_pts(r, 40), 'tri': tri_pts(r * 1.1), 'square': square_pts(r * 0.8)}[shapes[k % len(shapes)]]
-        plate(m, shape_col, pts, d * 1.3, M, bev=0.7)
+        shp.append(fplate(pts, -0.5, d * 1.3, M, bev=0.7))
+    fall(m, shape_col, frames + shp)
 
 def tower():
     """the web's three giant blocks (deco toytower), x3"""
@@ -286,7 +357,8 @@ def room():
                 B(m, WALL, a0, b0, z0, a1, b1, -RW, bev=0.0, M=M)
         else:
             B(m, WALL, -RW, F, z0, RW, TOP, -RW, bev=0.0, M=M)
-        B(m, SKIRT, -RW, F, -RW, RW, F + 36, -RW + 4, bev=1.2, M=M)
+        fz(m, SKIRT, [fb(-RW - 0.5, F, -RW - 0.5, RW + 0.5, F + 30, -RW + 4, M=M), fb(-RW - 1.0, F + 29, -RW - 1.0, RW + 1.0, F + 34, -RW + 2.6, M=M),
+                      fb(-RW - 1.5, F + 33.5, -RW - 1.5, RW + 1.5, F + 36.5, -RW + 1.8, M=M)], bevel=0.6, segs=2)   # (critic r2: a moulded skirting)
         B(m, WALL2, -RW, F + 36, -RW, RW, F + 150, -RW + 1.5, bev=0.4, M=M)
         B(m, SKIRT, -RW, F + 150, -RW, RW, F + 158, -RW + 3, bev=1.0, M=M)
         B(m, CEIL, -RW, TOP - 30, -RW, RW, TOP, -RW + 6, bev=2.0, M=M)        # a cornice
@@ -307,7 +379,7 @@ def room():
         x0 = sx * 520
         for k in range(5):                                # folds: soft rounded verticals
             xx = x0 + sx * k * 26
-            B(m, CURTAIN, xx - 15, 60, zf + 14, xx + 15, 760, zf + 40 + (k % 2) * 8, bev=10.0)
+            B(m, CURTAIN, xx - 15, F + 8, zf + 14, xx + 15, 760, zf + 40 + (k % 2) * 8, bev=10.0)   # (batch 4: floor-length)
     B(m, SKIRT, -680, 760, zf + 8, 680, 774, zf + 26, bev=4.0)                 # the curtain rail
     # structure on the big walls: pilasters every 220 studs (not across the window), a picture rail, raised panels below
     for f in range(4):
@@ -337,22 +409,48 @@ def furniture():
     B(m, WOOD, x0, F, z1 - 50, x1, F + 360, z1, bev=10.0)                      # the headboard (web 0..90 studs)
     B(m, WOOD2, x0 + 40, F + 250, z1 - 56, x1 - 40, F + 336, z1 - 46, bev=6.0)
     # the big ball (web 180..300, 140..260 m)
-    sphere(m, CLAY, 560, F + 160, 480, 160, segs=48, rings_=24)
-    Ma = Tr(560, F + 160, 480) @ Rz(0.35)
-    ring('cr_ball', CREAM, 0, -22, 22, 0, 150, 161.5, segs=64)
-    K.PIECES[('cr_ball', 'plastic_' + CREAM)] = [(bm, Ma @ Mx) for (bm, Mx) in K.PIECES[('cr_ball', 'plastic_' + CREAM)]]
+    # (batch 4: "a plain sphere in a white collar") a beach ball: six gores in two toy colours, a cap at each pole, tilted
+    Ma = Tr(560, F + 160, 480) @ Rz(0.35) @ Rx(0.25)
+    for g in range(6):
+        bm = K.bmesh.new()
+        a0, a1 = g * math.pi / 3, (g + 1) * math.pi / 3
+        rows = []
+        for i in range(1, 24):
+            th = math.pi * i / 24
+            rows.append([bm.verts.new((160 * math.sin(th) * math.cos(a0 + (a1 - a0) * j / 8), 160 * math.cos(th), 160 * math.sin(th) * math.sin(a0 + (a1 - a0) * j / 8))) for j in range(9)])
+        top, bot = bm.verts.new((0, 160, 0)), bm.verts.new((0, -160, 0))
+        for i in range(len(rows) - 1):
+            for j in range(8): bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]))
+        for j in range(8):
+            bm.faces.new((top, rows[0][j + 1], rows[0][j])); bm.faces.new((bot, rows[-1][j], rows[-1][j + 1]))
+        for f in bm.faces:                                # (an open shell: no inner faces to drag the seams' normals in)
+            if f.calc_center_median().dot(f.normal) < 0: f.normal_flip()
+        K.put('cr_ball', 'plastic', CLAY if g % 2 == 0 else CREAM, bm, Ma)
+    for sy in (1, -1):
+        cap = K.bmesh.new()
+        K.bmesh.ops.create_cone(cap, cap_ends=True, segments=32, radius1=34, radius2=30, depth=8)
+        K.put('cr_ball', 'plastic', MUSTARD, cap, Ma @ Tr(0, sy * 157, 0) @ Rx(math.pi / 2))
     # three crayons lying along z (web x 140..218, z -160..0 m): a hexagonal body, a paper wrap, a cone tip
-    for (x, zc, col) in ((333, -220, BLUE), (393, -170, SAGE), (453, -250, MUSTARD)):
+    for (x, zc, col, yaw) in ((303, -220, BLUE, 0.0), (393, -110, SAGE, 0.07), (483, -250, MUSTARD, -0.06)):   # (critic r2: "three sleeves merge into one slab")
         xm = x + 27
-        bm_y = F + 27
-        cylz(m, col, zc - 210, zc + 180, xm, bm_y, 27, segs=6, bev=2.0)
-        cylz(m, CREAM, zc - 120, zc + 90, xm, bm_y, 28.2, segs=6, bev=1.0)
-        bm = K.bmesh.new()                                # the tip: a cone along -z (narrow end out)
-        K.bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=3.0, radius2=26.5, depth=60)
-        K.put(m, 'plastic', col, bm, Tr(xm, bm_y, zc - 240))
+        bm_y = F + 24.1                                   # (a flat on the floor)
+        hexp = [(27 * math.cos(math.pi / 3 * i), 27 * math.sin(math.pi / 3 * i)) for i in range(6)]
+        tip = [(4.0 * math.cos(math.pi / 3 * i), 4.0 * math.sin(math.pi / 3 * i)) for i in range(6)]
+        bmt = K.bmesh.new()                               # (batch 4: the tip and the body ONE crayon; the wrap a thin sleeve)
+        ra = [bmt.verts.new((u, v, zc + 180)) for (u, v) in hexp]; rb = [bmt.verts.new((u, v, zc - 212)) for (u, v) in hexp]
+        rc = [bmt.verts.new((u, v, zc - 268)) for (u, v) in tip]
+        bmt.faces.new(ra); bmt.faces.new(rc[::-1])
+        for i in range(6):
+            j = (i + 1) % 6
+            bmt.faces.new((ra[i], ra[j], rb[j], rb[i])); bmt.faces.new((rb[i], rb[j], rc[j], rc[i]))
+        bmesh.ops.recalc_face_normals(bmt, faces=bmt.faces)
+        Mc = Tr(xm, bm_y, zc) @ Ry(yaw) @ Tr(0, 0, -zc)
+        fz(m, col, [FK.bm_solid(bmt, M=Mc)], bevel=2.0, segs=2, angle=25)
+        wrap = [(27.7 * math.cos(math.pi / 3 * i), 27.7 * math.sin(math.pi / 3 * i)) for i in range(6)]
+        fz(m, CREAM, [fplate(wrap, zc - 120, zc + 90, Mc)], bevel=0.5, segs=2, angle=25)
     # the block pile (web -260..-200 x -220..-160 m, one on another)
-    giant_block('cr_pile', -690, F, -570, 180.0, 180.0, 0.0, CREAM2, MUSTARD, ('tri', 'circle', 'square', 'star'))
-    giant_block('cr_pile', -690, F + 180, -570, 120.0, 120.0, 0.35, CREAM, BLUE, ('star', 'square', 'circle', 'tri'))
+    giant_block('cr_pile', -690, F, -570, 180.0, 180.0, 0.0, CREAM2, '8a6c60', ('tri', 'circle', 'square', 'star'))
+    giant_block('cr_pile', -690, F + 180, -570, 120.0, 120.0, 0.2, CREAM, BLUE, ('star', 'square', 'circle', 'tri'))
     # the toy train on its track (web x 60..260, z -330..-240 m). Since 27 Nov 2026 (the vehicles pass: "Can the
     # vehicles on all maps be made a bit better?") it is the web game's own toy train (public/models/p_toytrain.glb,
     # 600 x 270 studs, exactly this track's footprint: every face one flat colour sampled from its atlas, in the room's
@@ -361,12 +459,20 @@ def furniture():
         # (28 Nov 2026, main: Rivals' language: the track as before, chamfered; toy_vehicles.toytrain on the old train's
         # spot, its engine toward -x)
         import toy_vehicles as TV
-        for zz in (-790, -550):
-            B(m, '7d8389', 180, F, zz, 780, F + 12, zz + 30, bev=4.0)
-        for x in range(198, 780, 42):
-            B(m, WOOD2, x, F, -790, x + 12, F + 8, -520, bev=2.5)
-        M_, L_, W_, H_ = TV.place_box((300, F, -715, 560, F + 165, -595), -math.pi / 2)
-        TV.toytrain(m, M_, L_, W_, H_, cols=dict(body=CLAY, trim=MUSTARD))
+        # (batch 4: "two rods crossing in an X") a wooden toy track: ONE plank with its two grooves, the ends rounded
+        # (critic r2: "one short plank, no peg-and-socket ends: a display board; faint grooves") four pieces, peg into socket
+        zc_, xs = -655.0, [30.0, 257.0, 484.0, 711.0, 938.0]
+        for k in range(4):
+            a0, a1 = xs[k], xs[k + 1] - 2.0
+            sol = [fb(a0, F, zc_ - 90, a1, F + 12, zc_ + 90)]
+            sol += [fb(a1 - 2, F + 0.5, zc_ - 6, a1 + 14, F + 11.5, zc_ + 6), fcylY(a1 + 22, F + 0.5, zc_, 13.0, 11.0)]
+            cuts = [fb(a0 - 10, F + 3, zz - 8, a1 + 40, F + 20, zz + 8) for zz in (zc_ - 62, zc_ + 62)]
+            sock = FK.fuse('plastic', WOOD, [fb(a0 - 1, F - 1, zc_ - 8, a0 + 15, F + 13, zc_ + 8), fcylY(a0 + 20, F - 1, zc_, 15.0, 14.0)], bevel=0.0, emit=False)
+            cuts.append(FK.bm_solid(sock))
+            fz(m, WOOD, sol, cuts=cuts, bevel=3.0, segs=3)
+            fall(m, GROOVE, [fb(a0 + 6, F + 2.9, zz - 7.0, a1 - 6, F + 3.25, zz + 7.0) for zz in (zc_ - 62, zc_ + 62)])
+        M_, L_, W_, H_ = TV.place_box((300, F + 6, -715, 560, F + 171, -595), -math.pi / 2)   # (the wheels down in the grooves)
+        TV.toytrain(m, M_, L_, W_, H_, cols=dict(body=CLAY, trim=MUSTARD, accent=BLUE))
         return
     if '--box-train' not in K.FLAGS:
         import vehicle_port as VP
