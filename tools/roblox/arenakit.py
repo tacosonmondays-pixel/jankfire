@@ -293,6 +293,13 @@ def write_layout(path, info, solid, pads, spawns, team, water=(), src='', rot=()
     with open(path, 'w', newline='\n') as f: f.write('\n'.join(L) + '\n')
     print('WROTE %s: %d hit boxes (+%d turned, %d cylinders, %d tilted), %d pads, %d spawns, team %s, %d lights' % (path, len(solid), len(rot), len(cyl), len(tilt), len(pads), len(spawns), {k: len(v) for k, v in team.items()}, len(LIGHTS)))
 
+def LEAF_ATLAS():
+    """the leaf atlas picture for previews (tools/roblox/leaf_atlas.py makes it: py tools/roblox/leaf_atlas.py
+    tools/roblox/out_leaf/leaf_atlas.png); None: leaf cards preview as their flat tint"""
+    for p_ in (os.environ.get('JF_LEAF_ATLAS', ''), os.path.join(HERE, 'out_leaf', 'leaf_atlas.png')):
+        if p_ and os.path.exists(p_): return p_
+    return None
+
 def flush(budget=15000):
     """every (model, look) pile into meshes of at most `budget` triangles: '<model><n>__<kind>_<hex>'"""
     count, objs, total = {}, [], 0
@@ -318,12 +325,30 @@ def flush(budget=15000):
             rgb = [rbxglb.lin(c) for c in rbxglb.hex_rgb(h)]
             bsdf = mt.node_tree.nodes['Principled BSDF']
             bsdf.inputs['Base Color'].default_value = (rgb[0], rgb[1], rgb[2], 1)
-            bsdf.inputs['Roughness'].default_value = 0.75 if kind == 'plastic' else 0.15
+            bsdf.inputs['Roughness'].default_value = 0.75 if kind == 'plastic' else 0.95 if kind == 'leaf' else 0.15   # (leaves matte: a glossy card caught the sun as a white blob)
             if kind == 'neon':
                 bsdf.inputs['Emission Color'].default_value = (rgb[0], rgb[1], rgb[2], 1)
                 bsdf.inputs['Emission Strength'].default_value = 3.0
             if kind in ('glass', 'water'):
                 bsdf.inputs['Alpha'].default_value = 0.55
+            if kind == 'leaf':
+                # (3 Dec 2026, the owner's foliage rule, 27 Nov: "leaf cards, not chunky lumps": see-through cards showing a
+                # cell of the leaf atlas (leaf_atlas.py), double-sided. Roblox: WebArena lays the atlas Image on these as a
+                # SurfaceAppearance (a .glb's own copy of a picture loses its alpha); here the preview shows it, tinted)
+                atlas = LEAF_ATLAS()
+                if atlas:
+                    nt = mt.node_tree
+                    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(atlas, check_existing=True)
+                    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+                    mix.inputs['Factor'].default_value = 1.0
+                    nt.links.new(tex.outputs['Color'], mix.inputs[6])
+                    mix.inputs[7].default_value = (min(1, rgb[0] * 2.2), min(1, rgb[1] * 2.2), min(1, rgb[2] * 2.2), 1)
+                    nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+                    nt.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+                    try: mt.surface_render_method = 'BLENDED'
+                    except Exception: pass
+                mt.use_backface_culling = False
+                for p in me.polygons: p.use_smooth = False
             me.materials.append(mt)
             objs.append(ob)
             ntri = sum(len(p.vertices) - 2 for p in me.polygons); total += ntri
@@ -363,7 +388,10 @@ def finish(kit, out_dir, preview_dir=None, views=(), prefix='kit', **pv):
     only = [f.split('=', 1)[1].split(',') for f in FLAGS if f.startswith('--only=')]
     # (the z-fight fix runs on the WHOLE kit first, so a patch's pieces move exactly as they do in a full build: 27 Nov
     # 2026, a Platform patch made after the cut lost its quarters floor's lift off the deck and flickered, 0.02 studs)
+    # (leaf cards cross each other by design and stand off their cores: the z-fight fix leaves them alone)
+    leaves = {k_: PIECES.pop(k_) for k_ in [k_ for k_ in PIECES if k_[1].startswith('leaf_')]}
     zfightfix.fix(PIECES, passes=ZFIX_PASSES)
+    PIECES.update(leaves)
     if only:
         for key in [k for k in PIECES if k[0] not in only[0]]: del PIECES[key]
         print('ONLY', sorted({k[0] for k in PIECES}))
@@ -388,6 +416,11 @@ def finish(kit, out_dir, preview_dir=None, views=(), prefix='kit', **pv):
         except Exception as e: print('PREVIEW FAILED', e)
         for o in [o for o in bpy.data.objects if o not in before and o.type == 'MESH']:
             bpy.data.objects.remove(o, do_unlink=True)
+    # (the leaf cards' preview picture never goes into the upload: Roblox would keep it as a TextureID without its alpha)
+    for mt in bpy.data.materials:
+        if not mt.use_nodes or '__leaf_' not in mt.name: continue
+        for nd in [nd for nd in mt.node_tree.nodes if nd.type in ('TEX_IMAGE', 'MIX')]:
+            mt.node_tree.nodes.remove(nd)
     if '--no-glb' not in FLAGS:
         rbxglb.turn_for_roblox()
         out = os.path.join(out_dir, kit + '.glb')
