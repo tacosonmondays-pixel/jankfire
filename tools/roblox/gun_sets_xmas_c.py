@@ -1122,7 +1122,7 @@ def ar_gingerbread():
     xface = STK[1] + STK[3]
     D.append(('stock_wzA__ginger', fman(MZ, MY, xface, proud=MAN_P)))
     g.man = (MZ, MY, xface)
-    mould(g, [(0, 0.004, D), (0.0022, 0.0, [('stock_wzA__ginger', BITEF)], 'carve')], h=0.0014, tris=3970, name='ar_dough')
+    mould(g, [(0, 0.004, D), (0.0022, 0.0, [('stock_wzA__ginger', BITEF)], 'carve')], h=0.0014, tris=3900, name='ar_dough')
     DOUGH = carve(U(*[fd for _, fd in D], k=0.004), BITEF, 0.0022)
     if os.environ.get('XMAS_DOUGH_ONLY'): return g    # (a debug hook: the dough skin alone, not finished)
 
