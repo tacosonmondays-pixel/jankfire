@@ -314,7 +314,7 @@ def leaf_crown(m, cx, cy, cz, r, seed=0, n=None, ry=0.85, core=CORE):
     leaf_cards(m, pts, seed=seed, size=sz, lift=(0.05, 0.35 + r * 0.04))
 
 
-def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core='243522', tint='f2f6ec', density=1.0, core_segs=10, kind='needle', core_k=0.2, card=1.45):
+def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core='1b271a', tint='f2f6ec', density=1.0, core_segs=10, kind='needle', core_k=0.14, card=1.45, fringe=0.3, tilt=30.0):
     """(4 Dec 2026, the Forest critic r1 4: "three or four solid faceted cones stacked into tiers, each with a hard rim")
     a conifer under the owner's foliage rule: a tapering trunk; per tier a dark cone core set inside a skin of leaf cards
     that stand out from its slope and hang over its rim, the tiers overlapping so no hard rim shows. (the Forest critic r2:
@@ -337,19 +337,28 @@ def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core=
             a = rr.uniform(0, 2 * math.pi)
             rad = r * 0.8 * (1 - t) + 0.15
             pts.append((Vector((x + math.cos(a) * rad, y0 + th * 0.12 + t * th * 0.8, z + math.sin(a) * rad)), Vector((math.cos(a), 0.55, math.sin(a))).normalized()))
-        for i in range(max(4, int(n * 0.3))):
+        for i in range(max(2, int(n * fringe))):
             a = rr.uniform(0, 2 * math.pi)
-            pts.append((Vector((x + math.cos(a) * r * 0.82, y0 + th * 0.06, z + math.sin(a) * r * 0.82)), Vector((math.cos(a) * 0.7, -0.8, math.sin(a) * 0.7)).normalized()))
+            pts.append((Vector((x + math.cos(a) * r * 0.78, y0 + th * 0.06, z + math.sin(a) * r * 0.78)), Vector((math.cos(a) * 0.45, -0.9, math.sin(a) * 0.45)).normalized()))
     fall(m, core, cores)
-    leaf_cards(m, pts, seed=seed, size=(max(1.4, r0 * 0.3) * card, max(2.2, r0 * 0.5) * card), lift=(0.05, 0.3), tilt=30.0, tint=tint, kind=kind)   # (r3: bigger cards, a thinner core: the cards make the tree)
+    leaf_cards(m, pts, seed=seed, size=(max(1.4, r0 * 0.3) * card, max(2.2, r0 * 0.5) * card), lift=(0.05, 0.3), tilt=tilt, tint=tint, kind=kind)   # (r3: bigger cards, a thinner core: the cards make the tree)
 
+
+def _shade(h, k):
+    return ''.join('%02x' % max(0, min(255, int(int(h[i:i + 2], 16) * k))) for i in (0, 2, 4))
 
 def leaf_bush_light(m, x, y, z, r, seed=0, n=26, core='3f5a35', ry=0.65, segs=8, tint=None):
     """a light bush for big counts (a forest's edge, undergrowth): ONE dark core puff and a few leaf cards over it (a full
-    leaf_crown is five lathed lobes: about 1,200 triangles a bush)"""
+    leaf_crown is five lathed lobes: about 1,200 triangles a bush). (4 Dec 2026, the foliage sweep's critics: "the
+    dark-green cores still show through the cards as smooth, shiny balls" / "cards only on the top, the lower half a bare
+    ball") the core well inside the card shell and a deep shade of its colour; cards all round, under it too, and a
+    fringe hanging from the rim"""
     rr = random.Random(seed)
-    fall(m, core, [FK.lathe_solid(puff(r * 0.82), segs=segs, M=Tr(x, y, z) @ UP @ Matrix.Diagonal((1.0, 1.0, ry, 1.0)))])
-    pts = ellipsoid_points((x, y, z), r * 0.95, r * 0.95 * ry, r * 0.95, n, rr, top_bias=0.3, floor=-0.5)
+    fall(m, _shade(core, 0.62), [FK.lathe_solid(puff(r * 0.6), segs=segs, M=Tr(x, y, z) @ UP @ Matrix.Diagonal((1.0, 1.0, ry, 1.0)))])
+    pts = ellipsoid_points((x, y, z), r * 0.92, r * 0.92 * ry, r * 0.92, n, rr, top_bias=0.12, floor=-0.95)
+    for k in range(max(3, n // 5)):
+        a = rr.uniform(0, 2 * math.pi); d_ = r * rr.uniform(0.45, 0.8)
+        pts.append((Vector((x + math.cos(a) * d_, y - r * ry * rr.uniform(0.45, 0.7), z + math.sin(a) * d_)), Vector((math.cos(a) * 0.6, -1.0, math.sin(a) * 0.6)).normalized()))
     leaf_cards(m, pts, seed=seed, size=(max(1.2, r * 0.42), max(1.8, r * 0.7)), lift=(0.05, 0.3), tilt=45.0, tint=tint)
 
 
