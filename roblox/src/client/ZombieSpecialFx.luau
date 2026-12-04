@@ -439,14 +439,14 @@ end
 --   the tell where it lands (4 Dec 2026, the owner: no red marker, "I'd rather a sound cue"): a rising fizz there as it's
 --     thrown, a falling whistle there before it drops (both heard ~45 studs off), and the flask's own soft shadow on
 --     the ground, darker and tighter as it falls (no colour, no ring); the same ~1 s of warning
---   the landing: the frag grenade's blast (Fx.explosion: the flash, the fireball, the shock ring, the debris, the smoke,
---     the scorch) without its feathers (the owner: "it shouldn't be feathers?"), an orange flash and light on top, the
---     flask's glass flying, the "boom", and a light camera shake near it (none with a11y.reduceMotion)
+--   the landing: the frag grenade's blast (Fx.explosion, vfx-pipeline's impact explosion: the flash, the fireball, the
+--     shock and dust rings, the rubble, the smoke, the soot; no feathers: the owner, "it shouldn't be feathers?"), tinted
+--     orange, a heat shimmer, the flask's glass flying, the "boom", and a light camera shake near it (none with
+--     a11y.reduceMotion)
 local okFxm, FxMod = pcall(function() return require(script.Parent:WaitForChild("Fx", 5) :: ModuleScript) end)
 local ORANGE = Color3.fromRGB(255, 132, 40)
 local HOT = Color3.fromRGB(255, 214, 140)
 local TEXB = { shards = "rbxassetid://133042550606211", spark = "rbxassetid://73042129135061" }
-local FEATHER = "rbxassetid://92745845385867" -- (Fx's TEX.feather: the frag blast's feathers)
 local function calm(): boolean
 	if not okSet or not SettingsMod then return false end
 	local ok, v = pcall((SettingsMod :: any).get, "a11y.reduceMotion")
@@ -691,22 +691,10 @@ function M.bombLand(at: Vector3, r: number)
 	r = math.clamp(tonumber(r) or 10, 2, 30)
 	local k = amount()
 	root()
-	-- the frag grenade's blast, without its feathers (the owner: "it shouldn't be feathers?"). vfx-pipeline's rework takes
-	-- a third argument (tint, shake, feathers: off by default) and the shake here stays ours (ZmBombShake); until that's
-	-- live the older Fx.explosion ignores it and throws its 25 feathers on the call, so they're cleared from that blast's
-	-- rig at once (Fx's own file untouched; the clear finds nothing once feathers are off)
+	-- the frag grenade's blast (vfx-pipeline's impact explosion, FxBlast via Fx.explosion: no feathers unless asked, the
+	-- owner: "it shouldn't be feathers?"), tinted the flask's orange; the shake stays ours (ZmBombShake)
 	if okFxm and FxMod then
 		pcall((FxMod :: any).explosion, at, r, { tint = Color3.fromRGB(255, 150, 70), shake = false })
-		local fxf = workspace:FindFirstChild("JankfireFx")
-		if fxf then
-			for _, part in fxf:GetChildren() do
-				if part.Name == "FxBlast" and part:IsA("BasePart") and (part.Position - at).Magnitude < r * 0.5 + 2 then
-					for _, e in part:GetDescendants() do
-						if e:IsA("ParticleEmitter") and e.Texture == FEATHER then e:Clear() end
-					end
-				end
-			end
-		end
 	end
 	-- the Bomber's orange on top: a flash and its light
 	local fl = Instance.new("Part")
