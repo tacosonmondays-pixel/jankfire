@@ -142,6 +142,11 @@ def beanbag(M):
             x, y, z = v.co
             v.co = Vector((x, z, -y))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        # (4 Dec 2026, the room critic: "the beanbag looks glassy and see-through": an open shell's recalc can turn it
+        # inside out; the bag's faces must point away from its middle)
+        ctr = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
+        out_ = sum(((f.calc_center_median() - ctr).dot(f.normal) * f.calc_area()) for f in bm.faces)
+        if out_ < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         K.put(M_, 'plastic', col, bm, M)
 
 # ---------------------------------------------------------------- kitchen and dining

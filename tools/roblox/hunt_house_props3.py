@@ -82,7 +82,10 @@ def loft(col, rings, M, bev=0.04, kind='plastic', closed=False, caps=True, model
         for j in range(n):
             bm.faces.new((A_[j], A_[(j + 1) % n], B_[(j + 1) % n], B_[j]))
     if not closed and caps:
-        bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
+        ca, cb = bm.faces.new(vs[0][::-1]), bm.faces.new(vs[-1])
+        # (4 Dec 2026, the room critic: "the duvet's skirt reads see-through": a concave U-shaped cap left to the exporter's
+        # fan triangulation came out with triangles outside its outline and holes inside it)
+        bmesh.ops.triangulate(bm, faces=[ca, cb], quad_method='BEAUTY', ngon_method='EAR_CLIP')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if bev: K.bevel(bm, bev, 1, sharp=sharp)
     for e in bm.edges: e.smooth = False
@@ -585,13 +588,15 @@ def toilet(M):
     c = TOILET_COLS
     zc = 0.55
     M = M @ _ts()
-    loft(c['china'], [ring_xz(1.3, 1.9, 0.55, 0.0, 0, 0.35), ring_xz(1.25, 1.85, 0.55, 0.35, 0, 0.35), ring_xz(1.5, 2.3, 0.7, 0.78, 0, 0.45)], M, bev=0.03)
+    # (4 Dec 2026, the room critic: "a loose white block at the toilet's foot beside the cistern": the box that joined the
+    # foot to the tank) the pedestal runs back to the wall under the tank, and a neck rises from it into the tank's base
+    loft(c['china'], [ring_xz(1.3, 3.25, 0.55, 0.0, 0, -0.3), ring_xz(1.25, 3.2, 0.55, 0.35, 0, -0.3), ring_xz(1.5, 3.4, 0.7, 0.78, 0, -0.25)], M, bev=0.03)
+    loft(c['china'], [ring_xz(1.42, 1.15, 0.45, 0.7, 0, -1.55), ring_xz(1.7, 1.1, 0.45, 1.05, 0, -1.72), ring_xz(2.3, 0.98, 0.32, 1.3, 0, -1.9)], M, bev=0.0)
     rings = [ring_xz(1.6, 2.4, 0.75, 0.7, 0, zc), ring_xz(2.35, 3.2, 1.05, 1.15, 0, zc), ring_xz(2.45, 3.3, 1.1, 1.29, 0, zc),
              ring_xz(2.32, 3.17, 1.05, 1.34, 0, zc), ring_xz(1.72, 2.5, 0.8, 1.34, 0, zc + 0.05), ring_xz(1.52, 2.22, 0.7, 1.2, 0, zc + 0.1),
              ring_xz(0.95, 1.4, 0.45, 0.85, 0, zc + 0.3), ring_xz(0.5, 0.7, 0.24, 0.62, 0, zc + 0.45)]
     loft(c['china'], rings, M, bev=0.0)
     loft(c['water'], [ring_xz(1.12, 1.62, 0.5, 0.91, 0, 0.8), ring_xz(1.12, 1.62, 0.5, 0.93, 0, 0.8)], M, bev=0.0, kind='glass')
-    B(c['china'], -0.78, 0.0, -1.95, 0.78, 1.25, -0.55, M, bev=0.3, soft=True)                       # the back, to the tank
     loft(c['china'], [ring_xz(2.45, 1.0, 0.3, 1.25, 0, -1.92), ring_xz(2.6, 1.12, 0.33, 1.45, 0, -1.92), ring_xz(2.6, 1.12, 0.33, 2.8, 0, -1.92)], M, bev=0.0)
     loft(c['china'], [ring_xz(2.76, 1.26, 0.38, 2.8, 0, -1.92), ring_xz(2.76, 1.26, 0.38, 2.92, 0, -1.92), ring_xz(2.62, 1.12, 0.32, 3.0, 0, -1.92)], M, bev=0.0)
     lx, ly, lz = TOILET['lever']
@@ -661,6 +666,18 @@ def bathtub(M):
     rings = [ring_xz(6.9, 14.9, 0.55, 0.0), ring_xz(7.0, 15.0, 0.62, 1.8), ring_xz(6.94, 14.94, 0.62, 1.96), ring_xz(6.62, 14.62, 0.8, 2.04),
              ring_xz(5.9, 13.9, 1.1, 2.0), ring_xz(5.62, 13.62, 1.1, 1.86), ring_xz(5.1, 12.6, 1.0, 1.2, 0, 0.15), ring_xz(4.5, 11.2, 0.8, 0.5, 0, -0.3)]
     loft(WHITE, rings, M, bev=0.0)
+    # (4 Dec 2026, the room critic: "a plain white box") a rolled rim lip proud all round, a recessed plinth at its foot,
+    # and the apron's panels picked out with a moulding on both long sides and the foot
+    loft(OFFWHITE, [ring_xz(7.16, 15.16, 0.7, 1.86), ring_xz(7.22, 15.22, 0.72, 1.96), ring_xz(7.16, 15.16, 0.7, 2.06), ring_xz(6.9, 14.9, 0.62, 2.08)], M, bev=0.0)
+    loft(OFFWHITE, [ring_xz(6.7, 14.7, 0.45, 0.0), ring_xz(6.7, 14.7, 0.45, 0.22)], M, bev=0.02)
+    for sx in (-1, 1):
+        for (za, zb) in ((-6.6, -0.25), (0.25, 6.6)):
+            x_ = sx * 3.5 + sx * 0.02
+            for (a0, a1, b0, b1) in ((za, zb, 0.45, 0.58), (za, zb, 1.5, 1.63), (za, za + 0.13, 0.58, 1.5), (zb - 0.13, zb, 0.58, 1.5)):
+                B(OFFWHITE, min(x_, x_ + sx * 0.06), b0, a0, max(x_, x_ + sx * 0.06), b1, a1, M, bev=0.02)
+    for (xa, xb) in ((-3.0, -0.25), (0.25, 3.0)):
+        for (a0, a1, b0, b1) in ((xa, xb, 0.45, 0.58), (xa, xb, 1.5, 1.63), (xa, xa + 0.13, 0.58, 1.5), (xb - 0.13, xb, 0.58, 1.5)):
+            B(OFFWHITE, a0, b0, 7.52, a1, b1, 7.58, M, bev=0.02)
     cyl(CHROME, 0, 0.5, BATH['drain'][2], 0.22, 0.03, M, segs=14, bev=0.0)
     tip = _gooseneck(CHROME, (0.0, 2.04, -7.15), 2.75, 0.75, M, r=0.075)
     for (x, y, z) in BATH['taps']:
@@ -1030,12 +1047,10 @@ def _bedding(M, hw, hl, y0, duvet, pillows=2, drape=0.75, fold=3.0, sheet=None, 
                  ring_xz(2 * hw - 0.2, 2 * hl - 0.2, 0.36, y0 + mt - 0.14), ring_xz(2 * hw - 0.5, 2 * hl - 0.5, 0.28, y0 + mt + 0.02)], M, bev=0.0, model=model)   # the mattress
     zh = -hl + fold
     yd = y0 + mt * 0.55 - drape
-    loft(duvet, [_u_ring(hw + 0.08, yd, yt, zh), _u_ring(hw + 0.08, yd, yt, hl + 0.06)], M, bev=0.03, model=model)
+    loft(duvet, [_u_ring(hw + 0.08, yd, yt, zh, t_side=0.34), _u_ring(hw + 0.08, yd, yt, hl + 0.06, t_side=0.34)], M, bev=0.03, model=model)   # (critic: a solid skirt)
     B(duvet, -hw - 0.08, yd, hl + 0.04, hw + 0.08, yt - 0.2, hl + 0.2, M, bev=0.06, model=model)                # the foot's drop
-    stitch = ''.join('%02x' % max(0, int(int(duvet[i:i + 2], 16) * 0.88)) for i in (0, 2, 4))
-    for k in range(1, 4):                                                                            # quilting lines across the top
-        z = zh + 1.0 + k * (hl - zh - 1.0) / 4
-        B(stitch, -hw + 0.25, yt - 0.01, z - 0.03, hw - 0.25, yt + 0.012, z + 0.03, M, bev=0.0, model=model)
+    # (4 Dec 2026, the room critic: "dark gap lines run across the duvet where its parts meet": the quilting lines read as
+    # seams; the duvet is one smooth piece now)
     # the sheet turned down over the duvet's head: a crisp band, a hair wider and higher
     loft(sheet, [_u_ring(hw + 0.12, yd + 0.25, yt + 0.06, zh - 0.06, 0.3, 0.17), _u_ring(hw + 0.12, yd + 0.25, yt + 0.06, zh + 0.95, 0.3, 0.17)], M, bev=0.03, model=model)
     # pillows: welted, leaning a little on the headboard
@@ -1048,7 +1063,31 @@ def _bedding(M, hw, hl, y0, duvet, pillows=2, drape=0.75, fold=3.0, sheet=None, 
         tz0, tz1 = hl - 3.2, hl - 1.5
         loft(c['throw'], [_u_ring(hw + 0.16, yd + 0.15, yt + 0.09, tz0, 0.1, 0.06, 0.18), _u_ring(hw + 0.16, yd + 0.15, yt + 0.09, tz1, 0.1, 0.06, 0.18)], M, bev=0.02, model=model)
 
+HEADBOARD = '7d8b96'                          # (the padded headboard: a soft blue-grey against the walnut and the white bedding)
 def bed(M, w, l, head=6.0, frame=WALNUT, duvet=None, name='bed'):
+    """(4 Dec 2026, the room critic: "no visible headboard, the bed reads as a slab": the headboard was drawn behind the
+    footprint's head, so against a wall it stood inside the wall) the headboard in its own hit box's slot (the first
+    hb of the footprint), padded in a soft blue-grey, rising over the pillows; the frame and the bedding fill the rest"""
+    hb = 0.95
+    _headboard(M, w / 2, l / 2, hb, head, frame)
+    _bed_body(M @ Tr(0, 0, hb / 2), w, l - hb, frame, duvet)
+
+def _headboard(M, hw, hl, hb, head, frame):
+    c = BED_COLS
+    B(frame, -hw - 0.3, 0, -hl, hw + 0.3, head, -hl + 0.5, M, bev=0.18)                          # the wooden back
+    B(frame, -hw - 0.4, head - 0.3, -hl - 0.0, hw + 0.4, head + 0.05, -hl + 0.62, M, bev=0.1)    # its cap
+    for x in (-hw - 0.3, hw - 0.25): B(frame, x, 0, -hl + 0.02, x + 0.55, head - 0.25, -hl + 0.7, M, bev=0.1)   # its posts
+    y0 = BED_CLEAR + 0.45
+    ya, yb = y0 + MATTRESS * 0.5, head - 0.55
+    nch = 6 if hw > 6 else 5
+    chw = (2 * hw - 0.5) / nch
+    for k in range(nch):                                                                          # padded channels
+        xc = -hw + 0.25 + chw * (k + 0.5)
+        loft(HEADBOARD, [ring_xy(chw - 0.06, yb - ya, 0.2, -hl + 0.48, xc, (ya + yb) / 2),
+                         ring_xy(chw - 0.1, yb - ya - 0.06, 0.26, -hl + 0.72, xc, (ya + yb) / 2),
+                         ring_xy(chw - 0.38, yb - ya - 0.4, 0.2, -hl + hb, xc, (ya + yb) / 2)], M, bev=0.0)
+
+def _bed_body(M, w, l, frame, duvet):
     c = BED_COLS
     duvet = duvet or c['duvet']
     hw, hl = w / 2, l / 2
@@ -1058,17 +1097,6 @@ def bed(M, w, l, head=6.0, frame=WALNUT, duvet=None, name='bed'):
     B(frame, -hw, BED_CLEAR, -hl, hw, y0, hl, M, bev=0.12)                            # the frame (BED_CLEAR clear under it)
     B(frame, -hw - 0.05, BED_CLEAR + 0.05, hl - 0.05, hw + 0.05, y0 - 0.05, hl + 0.15, M, bev=0.05)   # the footboard's lip
     _bedding(M, hw - 0.1, hl - 0.1, y0, duvet, pillows=2 if w > 9 else 1)
-    # the headboard: a framed panel with channel-tufted upholstery
-    B(frame, -hw - 0.3, 0, -hl - 0.6, hw + 0.3, head, -hl - 0.1, M, bev=0.18)
-    B(frame, -hw - 0.4, head - 0.3, -hl - 0.7, hw + 0.4, head, -hl - 0.05, M, bev=0.1)
-    nch = 6 if w > 12 else 5
-    chw = (w - 0.6) / nch
-    for k in range(nch):
-        xc = -hw + 0.3 + chw * (k + 0.5)
-        ya = y0 + MATTRESS * 0.6
-        loft(c['tuft'], [ring_xy(chw - 0.06, head - 0.8 - ya, 0.2, -hl - 0.1, xc, (head - 0.8 + ya) / 2),
-                         ring_xy(chw - 0.12, head - 0.86 - ya, 0.24, -hl + 0.12, xc, (head - 0.8 + ya) / 2),
-                         ring_xy(chw - 0.4, head - 1.2 - ya, 0.2, -hl + 0.2, xc, (head - 0.8 + ya) / 2)], M, bev=0.0)
 
 def bedking(M): bed(M, 14, 17, 6.0)
 def beddouble(M): bed(M, 11, 15, 5.6, OAK, 'cfc8b8')
@@ -1353,13 +1381,40 @@ def lamp(M):
 def coatrack(M):
     """the hall's wall coat rack at a real height: a board with hooks at 4.6 (over an R15's shoulders), two coats hung
     from it (6 wide, 1.5 out from the wall)"""
-    B(WALNUT, -3, 4.3, -0.45, 3, 4.95, 0.12, M, bev=0.1)
+    # (4 Dec 2026, the room critic: "the coats read as flat bevelled slabs, like jerry cans") the board, its hooks, a hat
+    # shelf over them on two brackets with a hat and a box on it; two long coats that HANG: a body that narrows at the
+    # shoulders and flares to its hem, soft folds down it, a collar (or a hood) at the hook, sleeves hanging at its sides
+    B(WALNUT, -3, 4.1, -0.45, 3, 4.62, 0.12, M, bev=0.1)
+    B(WALNUT, -3.1, 4.66, -0.45, 3.1, 4.84, 0.9, M, bev=0.06)                                       # the hat shelf
+    for x in (-2.6, 2.6): B(WALNUT, x - 0.12, 4.15, 0.1, x + 0.12, 4.68, 0.75, M, bev=0.04)        # its brackets
+    lathe('4f4a45', [(0.0, 0.0), (0.72, 0.0), (0.74, 0.07), (0.44, 0.1), (0.42, 0.45), (0.3, 0.52), (0.0, 0.53)], M @ Tr(1.6, 4.84, 0.3), segs=18)   # a hat
+    B('c2b49a', -1.9, 4.84, -0.3, -0.7, 5.25, 0.6, M, bev=0.08)                                      # a box
     for x in (-2.2, -0.75, 0.75, 2.2):
-        rod(STEEL, (x, 4.55, 0.12), (x, 4.62, 0.55), 0.06, M, segs=8)
-        ball(STEEL, x, 4.66, 0.58, 0.08, M, segs=8, rings=6)
-    for (x, c) in ((-2.2, '6f7a80'), (0.75, 'a08a6a')):
-        extrude_x(c, [(-0.05, 4.55), (0.4, 4.4), (0.85, 3.6), (1.0, 1.75), (0.2, 1.65), (-0.1, 1.75)], x - 0.95, x + 0.95, M, bev=0.12)
-        B(c, x - 0.22, 4.25, 0.25, x + 0.22, 4.62, 0.55, M, bev=0.06)                        # its collar on the hook
+        rod(STEEL, (x, 4.35, 0.12), (x, 4.42, 0.55), 0.06, M, segs=8)
+        ball(STEEL, x, 4.46, 0.58, 0.08, M, segs=8, rings=6)
+    for (x, c, hood) in ((-2.2, '6f7a80', True), (0.75, 'a08a6a', False)):
+        dk = ''.join('%02x' % max(0, int(int(c[i:i + 2], 16) * 0.82)) for i in (0, 2, 4))
+        zc = 0.72
+        # the body: rounded sections from the shoulders down to a flared hem, a slight fold wave in each
+        rings = []
+        for (y, w, d) in ((4.3, 1.1, 0.5), (4.05, 1.55, 0.62), (3.3, 1.5, 0.66), (2.3, 1.62, 0.7), (1.45, 1.8, 0.74), (1.3, 1.78, 0.7)):
+            rings.append(ring_xz(w, d, min(0.3, d * 0.48), y, x, zc))
+        loft(c, rings, M, bev=0.0)
+        for k in (-1, 0, 1):                                                                         # soft folds down its front
+            fx = x + k * 0.42
+            loft(dk, [ring_xz(0.16, 0.1, 0.05, 1.32, fx, zc + 0.33 + 0.02 * abs(k)), ring_xz(0.12, 0.08, 0.04, 2.6, fx, zc + 0.31 + 0.02 * abs(k)),
+                      ring_xz(0.04, 0.04, 0.02, 3.2, fx, zc + 0.31)], M, bev=0.0)
+        for sx in (-1, 1):                                                                           # sleeves hanging at its sides
+            loft(c, [ring_xz(0.42, 0.42, 0.18, 4.05, x + sx * 0.72, zc), ring_xz(0.4, 0.42, 0.18, 3.1, x + sx * 0.84, zc + 0.04),
+                     ring_xz(0.36, 0.38, 0.16, 2.25, x + sx * 0.86, zc + 0.1), ring_xz(0.34, 0.36, 0.15, 2.15, x + sx * 0.86, zc + 0.1)], M, bev=0.0)
+            loft(dk, [ring_xz(0.38, 0.38, 0.16, 2.25, x + sx * 0.86, zc + 0.1), ring_xz(0.38, 0.38, 0.16, 2.05, x + sx * 0.86, zc + 0.1)], M, bev=0.0)   # a cuff
+        if hood:                                                                                     # a hood hanging down its back
+            loft(c, [ring_xz(0.9, 0.5, 0.22, 3.75, x, zc - 0.12), ring_xz(1.05, 0.6, 0.26, 4.2, x, zc - 0.1), ring_xz(0.85, 0.55, 0.24, 4.55, x, zc - 0.08),
+                     ring_xz(0.4, 0.3, 0.12, 4.72, x, zc - 0.05)], M, bev=0.0)
+        else:                                                                                        # a turned-up collar
+            loft(dk, [ring_xz(1.15, 0.6, 0.25, 4.15, x, zc), ring_xz(1.2, 0.62, 0.27, 4.45, x, zc), ring_xz(1.05, 0.55, 0.24, 4.6, x, zc)], M, bev=0.0)
+            for yb in (3.6, 3.0, 2.4):                                                               # buttons
+                cyl_z('3a3632', zc + 0.33, zc + 0.39, x + 0.1, yb, 0.06, M, segs=8)
 
 def rail(M):
     """a clothes rail at a real height (12 x 7 x 2.5): two uprights on feet, the bar at 6.4, clothes on hangers"""
