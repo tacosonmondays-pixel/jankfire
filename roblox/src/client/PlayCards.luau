@@ -52,7 +52,7 @@ local CARDS = {
 -- (4 Dec 2026, main for the owner: staged shots, no HUD, one camera height: a zombie in the hall, two players
 -- mid-round, a 1v1 face-off, a busy arena, the house; RANKED keeps its emblem) uploaded Images, by card id; empty =
 -- the map card's render
-PlayCards.ART = { quick = "", duels = "", ranked = "", classic = "", hunt = "rbxassetid://121552508689708", zombies = "" } :: { [string]: string }
+PlayCards.ART = { quick = "rbxassetid://130547495261770", duels = "rbxassetid://111180423806306", ranked = "", classic = "rbxassetid://134849779531940", hunt = "rbxassetid://121552508689708", zombies = "rbxassetid://131768375371853" } :: { [string]: string }
 local root: Frame? = nil
 local playBtn: GuiObject? = nil
 local lastClassic: string? = nil
