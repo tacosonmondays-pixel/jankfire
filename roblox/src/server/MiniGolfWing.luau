@@ -370,7 +370,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 				ch:SetAttribute("Belt", #run.belts + 1)
 			end
 		end
-		table.insert(run.belts, { hole = i, part = belt, v = K.cf:VectorToWorldSpace(dir) * bl[7] })
+		table.insert(run.belts, { hole = i, part = belt, v = K.cf:VectorToWorldSpace(dir) * bl[7], r = r, y = y })
 	end
 	-- turning bars: a dark hub, a wooden bar with amber tips, turning on the server's clock
 	run.spinners = run.spinners or {}
@@ -651,11 +651,23 @@ function Wing.step(T: any, dt: number, live: boolean, hole: number?, parts: { Ba
 			addAll(parts, dv)
 		end
 	end
+	-- belts: while the dummy lies on one (low over it), its sideways speed is pulled toward the belt's, fast: a quick
+	-- shot across still drifts the way the belt runs (the belt's own surface velocity carries a dummy at rest)
+	for _, b in run.belts do
+		if b.hole == hole and inRect(b.r, l.X, l.Z, 0.3) and l.Y < b.y + 2.8 then
+			local v = torso.AssemblyLinearVelocity
+			local u = b.v.Unit
+			local along = v:Dot(u)
+			local want = b.v.Magnitude
+			local k = 1 - math.exp(-(GB.BELT_GRIP or 7) * dt)
+			addAll(parts, u * ((want - along) * k))
+		end
+	end
 	-- sand: a heavy drag along the ground
 	for _, s in run.sand do
 		if s.hole == hole and inRect(s.r, l.X, l.Z) and l.Y < s.y + 2.6 then
 			local v = torso.AssemblyLinearVelocity
-			local k = math.exp(-(GB.SAND_DRAG or 3.2) * dt)
+			local k = math.exp(-(GB.SAND_DRAG or 6) * dt)
 			local flat = Vector3.new(v.X, 0, v.Z)
 			addAll(parts, -flat * (1 - k))
 		end

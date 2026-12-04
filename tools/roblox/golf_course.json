@@ -240,7 +240,7 @@
    "n": 3,
    "idea": "SAND",
    "par": 3,
-   "line": "a cross bunker with a narrow lawn bridge, bunkers round the green",
+   "line": "a deep cross bunker where a medium shot lands, a narrow lawn bridge past it, bunkers round and behind the green",
    "tee": [
     -35,
     1,
@@ -265,8 +265,8 @@
     [
      -42,
      -31,
-     -7,
-     -2
+     -10,
+     0
     ],
     [
      -42,
@@ -279,6 +279,12 @@
      -28,
      2,
      6
+    ],
+    [
+     -38,
+     -30,
+     9.5,
+     12
     ]
    ],
    "shot": [
@@ -310,16 +316,16 @@
    "n": 4,
    "idea": "CONVEYOR",
    "par": 3,
-   "line": "two cross belts: one runs toward a drop, one away from it; aim off the line",
+   "line": "two wide belts that push sideways while you're on them: the first toward a drop, the second back; aim off the line",
    "tee": [
     -18,
     1,
     -17
    ],
    "cup": [
-    6,
+    7.5,
     1,
-    -17
+    -19
    ],
    "lawn": [
     [
@@ -341,22 +347,22 @@
    ],
    "belts": [
     [
-     -12,
-     -8,
+     -14,
+     -6,
      -25,
      -9,
      0,
      -1,
-     9
+     14
     ],
     [
-     -2,
-     2,
+     -1,
+     5,
      -25,
      -9,
      0,
      1,
-     9
+     12
     ]
    ],
    "shot": [
@@ -366,20 +372,20 @@
       -17
      ],
      [
-      -11,
-      -13.5
+      -14,
+      -13
      ],
      [
-      -4,
-      -17
+      -6,
+      -16
      ],
      [
-      1,
-      -15.5
+      -1,
+      -21
      ],
      [
       5,
-      -16.5
+      -19.5
      ]
     ]
    ]
@@ -505,7 +511,7 @@
    "cup": [
     46,
     13,
-    23
+    18.5
    ],
    "via": [
     [
@@ -544,7 +550,7 @@
      "lift": 170,
      "cap": 26,
      "push": [
-      40,
+      25,
       0
      ],
      "pushY": 14
@@ -562,11 +568,15 @@
      ],
      [
       33,
-      23.5
+      23
      ],
      [
-      45,
-      23.5
+      40,
+      22
+     ],
+     [
+      45.5,
+      19
      ]
     ]
    ]
