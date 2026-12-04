@@ -89,13 +89,27 @@ local function roomAbove(): boolean
 	end
 	return true
 end
+-- (4 Dec, the owner: "the proning looks really bad") the numbers, each overridable by a player attribute for Studio tuning
+-- (HuntProneLift, HuntCrawlSpeed, HuntCrawlRef): lift = studs the prone body sits higher than the root on the floor (R15's
+-- deep blocky torso went under the floor), speed = the crawl's share of a run (the run is 30 studs/s: 0.2 skated at 6
+-- studs/s under a clip that moves its limbs about 0.8 studs/s), crawlRef = the clip's own ground speed at 1x
+local function lieNum(attr: string, v: number): number
+	local a = me:GetAttribute(attr)
+	return if type(a) == "number" then a else v
+end
+local eyeTo, eyeFrom, eyeT0, eyeDur = 0, 0, 0, 0.01
+local function setEye(to: number, dur: number)
+	eyeFrom, eyeTo, eyeT0, eyeDur = (Body.eyeDrop or 0), to, os.clock(), math.max(0.01, dur)
+end
+local downT = 0
 local function standUp(force: boolean?)
 	if not lying then return end
 	if not force and not roomAbove() then me:SetAttribute("HuntLockedTap", os.clock()); return end -- (a bed over you)
 	lying = false
+	downT = 0
 	Remote:FireServer("lie", false)
 	Body.mini = 1
-	Body.eyeDrop = 0
+	setEye(0, 0.6)
 	setSink(0, 0.01) -- (at once: the get-up clip lifts the body off the floor itself)
 	local _, hum = body()
 	if hum then
@@ -109,14 +123,35 @@ local function lieDown()
 	if lying or not hum then return end
 	lying = true
 	Remote:FireServer("lie", true)
-	Body.mini = MV.lie.speed
-	Body.eyeDrop = MV.lie.eye or 1.25
-	-- the body sinks till the root's bottom is on the floor (R15: its HipHeight; R6 keeps its legs' height: its prone
-	-- clips drop the hips themselves)
-	local base = if hum.RigType == Enum.HumanoidRigType.R15 then math.max(0, hum.HipHeight - 0.05 + (Body.sink or 0)) else 0
-	setSink(base, 0.25)
-	local t = HuntAnims.track(hum, "prone")
-	if t then t.Looped = true; t:Play(0.3) end
+	Body.mini = 0.0001 -- (still while you go down)
+	-- (4 Dec) down onto the belly: the get-up from the stomach played backwards (a real body's way down, not a blend
+	-- that swung it through the floor), then the root sinks to the floor at the moment the clip lies flat, the prone idle
+	local rise = riseTrack(hum, "front")
+	local sp = (HC.RAGDOLL and HC.RAGDOLL.riseSpeedFront) or 2.6
+	local dur = 0.45
+	if rise and rise.Length > 0 then
+		rise:Play(0.06, 1, 0)
+		rise.TimePosition = math.max(0, rise.Length - 0.03)
+		rise:AdjustSpeed(-sp)
+		dur = rise.Length / sp
+	end
+	setEye(MV.lie.eye or 1.25, dur)
+	downT = os.clock()
+	local myT = downT
+	task.delay(math.max(0, dur - 0.04), function()
+		if not lying or downT ~= myT then return end
+		local _, h2 = body()
+		if not h2 then return end
+		-- the body sinks till the root's bottom is on the floor less the lift (R15: its HipHeight; R6 keeps its legs'
+		-- height: its prone clips drop the hips themselves)
+		local lift = lieNum("HuntProneLift", MV.lie.lift or 0.3)
+		local base = if h2.RigType == Enum.HumanoidRigType.R15 then math.max(0, h2.HipHeight - 0.05 - lift + (Body.sink or 0)) else 0
+		setSink(base, 0.01)
+		local t = HuntAnims.track(h2, "prone")
+		if t then t.Looped = true; t:Play(0.12) end
+		if rise and rise.IsPlaying then rise:Stop(0.12) end
+		Body.mini = lieNum("HuntCrawlSpeed", MV.lie.speed)
+	end)
 end
 -- ------------------------------------------------------------------ the ragdoll (owner, 27 Nov: "we need ragdoll mechanic
 -- and a button to unragdoll"): the server stands the joints down (HuntRagdoll); this client runs the body's physics
@@ -126,7 +161,7 @@ local function goLimp(v: Vector3)
 	local ch, hum, root = body()
 	if not (ch and hum and root) then return end
 	ragOn = true
-	if lying then lying = false; Body.mini = 1; Body.eyeDrop = 0; setSink(0, 0.01); proneOff(hum); Remote:FireServer("lie", false) end
+	if lying then lying = false; downT = 0; Body.mini = 1; setEye(0, 0.01); setSink(0, 0.01); proneOff(hum); Remote:FireServer("lie", false) end
 	hum:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
 	hum:ChangeState(Enum.HumanoidStateType.Physics)
 	for _, d in ch:GetDescendants() do
@@ -310,8 +345,11 @@ RunService.Heartbeat:Connect(function()
 	local a = math.clamp((os.clock() - sinkT0) / sinkDur, 0, 1)
 	a = a * a * (3 - 2 * a)
 	Body.sink = sinkFrom + (sinkTo - sinkFrom) * a
+	local e = math.clamp((os.clock() - eyeT0) / eyeDur, 0, 1)
+	e = e * e * (3 - 2 * e)
+	Body.eyeDrop = eyeFrom + (eyeTo - eyeFrom) * e
 	if not (ch and hum and root) then
-		if lying then lying = false; Body.mini = 1; Body.sink = 0; sinkTo = 0 end
+		if lying then lying = false; downT = 0; Body.mini = 1; Body.sink = 0; sinkTo = 0; eyeTo = 0; Body.eyeDrop = 0 end
 		return
 	end
 	if lying and not inMode() then standUp(true) end
@@ -323,7 +361,7 @@ RunService.Heartbeat:Connect(function()
 		if sp > 0.6 then
 			if cr then
 				if not cr.IsPlaying then cr.Looped = true; cr:Play(0.2) end
-				cr:AdjustSpeed(math.clamp(sp / (MV.lie.crawlRef or 1.6), 0.4, 2.5))
+				cr:AdjustSpeed(math.clamp(sp / lieNum("HuntCrawlRef", MV.lie.crawlRef or 0.8), 0.3, 3.0))
 			end
 			if pr and pr.IsPlaying then pr:Stop(0.2) end
 		else

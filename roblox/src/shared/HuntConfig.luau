@@ -71,7 +71,10 @@ H.MOVES = {
 	-- (3 Dec, the owner: "Lying down should make you go to your belly and crawl") prone: eye = how far the camera drops
 	-- (Body.eyeDrop), crawlRef = the ground speed (studs/s) the belly crawl clip plays at its own pace for, headroom =
 	-- the studs over the root that must be clear to stand up (under a bed: crawl out first)
-	lie = { sink = 1.7, speed = 0.2, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 1.6, headroom = 4.2 },
+	-- (4 Dec, the owner: "the proning looks really bad": speed 0.2 skated at 6 studs/s under a clip moving its limbs
+	-- about 0.8 studs/s; now 0.05 = 1.5 studs/s with the clip at about 2x; lift = studs the prone body sits higher, R15's
+	-- deep torso went under the floor; HuntProneLift / HuntCrawlSpeed / HuntCrawlRef attributes override for tuning)
+	lie = { sink = 1.7, speed = 0.05, launch = 1.4, getUp = 0.5, eye = 1.25, crawlRef = 0.8, lift = 0.3, headroom = 4.2 },
 	-- the server's slack on reach (a moving body, lag)
 	slack = 2.5,
 	-- a knock on the ball (the driveway's basketball): x this
