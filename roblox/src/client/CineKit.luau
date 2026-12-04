@@ -209,13 +209,21 @@ end
 
 -- the cover: one black screen over everything (bars, HUD, the finishers' overlay) while a film loads or draws ahead
 local coverG: ScreenGui? = nil
+local coverWant = false
 function K.cover(on: boolean)
+	coverWant = on
 	if not (coverG and coverG.Parent) then
 		local g = Instance.new("ScreenGui")
 		g.Name = "CineCover"; g.IgnoreGuiInset = true; g.ResetOnSpawn = false; g.DisplayOrder = 60; g.Enabled = false
 		local f = Instance.new("Frame")
 		f.Name = "Black"; f.BackgroundColor3 = Color3.new(0, 0, 0); f.BorderSizePixel = 0; f.Size = UDim2.fromScale(1, 1)
 		f.Parent = g
+		-- (4 Dec, hunt-mode: a film that turns every HUD screen off at its start and puts each one's Enabled back at its
+		-- end saved the cover while it was up, and its hand-back turned it on again: black for good. The cover is only
+		-- ever what CineKit wants, whoever sets it)
+		g:GetPropertyChangedSignal("Enabled"):Connect(function()
+			if g.Enabled ~= coverWant then g.Enabled = coverWant end
+		end)
 		g.Parent = me:WaitForChild("PlayerGui")
 		coverG = g
 	end
