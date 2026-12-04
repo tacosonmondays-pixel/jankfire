@@ -66,7 +66,10 @@ local function lib() return SS:WaitForChild("JankfireMeshes") end
 
 -- ---------------------------------------------------------------- the kit
 function L.import(id: number?): string
-	local MAT = { plastic = SP, neon = NEON }
+	local MAT = { plastic = SP, neon = NEON, leaf = SP, needle = SP }
+	-- (4 Dec 2026, the owner's foliage sweep) the trees' crowns: see-through cards showing a cell of the leaf / needle atlas
+	-- (tools/roblox/leaf_atlas.py, needle_atlas.py), the Image laid on as a SurfaceAppearance (WebArena.leafify's way)
+	local CARD = { leaf = 112495419517618, needle = 72135754139399 }
 	local kitId = id or L.KIT
 	local ok, container = pcall(function() return InsertService:LoadAsset(kitId) end)
 	if not ok or not container then return "LOAD FAILED " .. tostring(container) end
@@ -78,6 +81,14 @@ function L.import(id: number?): string
 		d.Material = MAT[kind]; d.Color = Color3.fromHex(h); d.TextureID = ""
 		d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
 		d.CastShadow = kind ~= "neon"
+		if CARD[kind] then
+			d.Color = Color3.new(1, 1, 1); d.DoubleSided = true; d.CastShadow = false
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = "rbxassetid://" .. tostring(CARD[kind])
+			sa.AlphaMode = Enum.AlphaMode.Transparency
+			pcall(function() (sa :: any).Color = Color3.fromHex(h) end)
+			sa.Parent = d
+		end
 		groups[model] = groups[model] or {}
 		table.insert(groups[model], d)
 	end

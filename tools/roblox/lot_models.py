@@ -57,15 +57,20 @@ bx('plastic', SLATE, 10.05, 2.0, 0.35, 0, 0, 0.17, 0.05)
 keep('tl_barrier')
 
 # ------------------------------------------------------------------ trees
+# (4 Dec 2026, the owner's foliage sweep: "replace all the hedges and shrubs with our new foliage plan") the crowns are the
+# owner's leaf-card build (27 Nov, "B!!! A looks gross"): a dark core with see-through cards over it, from
+# tools/roblox/onepiece.py (built Y-up, turned into this kit's Z-up by P); kinds 'leaf' and 'needle' get their atlas
+# Image as a SurfaceAppearance in TrainingLot.import. Same size as the old lumps; the hit boxes are TrainingLot's.
+import onepiece as OP
+P_ZUP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+OP.K.put = lambda model, kind, col, bm, M=Matrix.Identity(4): _emit(kind + '_' + col, bm, P_ZUP @ M)
 cy('plastic', BARK, 0.95, 8.0, 0, 0, 4.0, segs=12, bevel=0.2, r2=0.7)
-ball('plastic', GREEN, 5.4, 0, 0, 11.0, sc=(1, 1, 0.82), sub=2)
-ball('plastic', GREEN2, 4.0, 2.6, 1.2, 13.4, sc=(1, 1, 0.85), sub=2)
-ball('plastic', GREEN, 3.6, -2.6, -1.4, 13.0, sc=(1, 1, 0.85), sub=2)
+# (critic C: "the cards cover only the top; the lower half a bare smooth ball") the full crown build: five lobes, cards all
+# round and a fringe under the rim, the core a deep shade well inside the shell
+OP.leaf_crown('tl', 0.0, 12.0, 0.0, 5.6, seed=11, ry=0.82, core='35402f')
 keep('tl_treeRound')
 cy('plastic', BARK, 0.8, 6.0, 0, 0, 3.0, segs=12, bevel=0.2, r2=0.6)
-cy('plastic', GREEN2, 5.2, 7.5, 0, 0, 7.8, segs=14, bevel=0.5, r2=1.6)
-cy('plastic', GREEN, 4.2, 6.5, 0, 0, 12.0, segs=14, bevel=0.5, r2=1.0)
-cy('plastic', GREEN2, 3.0, 5.0, 0, 0, 16.2, segs=14, bevel=0.5, r2=0.3)
+OP.leaf_conifer('tl', 0.0, 0.0, 0.0, 19.0, 5.2, seed=7, tiers=3, density=0.8, core_segs=9, kind='needle', fringe=0.1, tilt=18.0, card=1.2)   # (critic C: gaps, a flat skirt, cards sticking out: fuller, a light fringe, cards kept to the cone)
 keep('tl_treeCone')
 
 # ------------------------------------------------------------------ small things

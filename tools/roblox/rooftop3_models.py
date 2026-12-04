@@ -360,6 +360,13 @@ def low_wall(m, x0, y0, z0, x1, y1, z1, col=STONE, cop=SLATE, grow=0.2):
 # owner: "it looks ugly when you can tell they're like 3 different pieces"): fusekit's closed bodies, handed to put()
 import fusekit as F
 from hotel_props import _tube, _frond
+# (4 Dec 2026, the owner's foliage sweep: "replace all the hedges and shrubs with our new foliage plan") leaf-card bushes
+# from tools/roblox/onepiece.py, their pieces put into THIS kit's PIECES; kind 'leaf' (RooftopV3.import lays the atlas on)
+import onepiece as OP
+OP.K.put = lambda model, kind, col, bm, M=I4: put(model, kind, col, bm, M)
+PLANT_TINT = 'dfe3d6'
+def leaf_bush(m, x, y, z, r, seed, n=12, ry=0.7):
+    OP.leaf_bush_light(m, x, y, z, r, seed=seed, n=n, core=SAGE2, ry=ry, segs=10, tint=PLANT_TINT)
 UP = Matrix.Rotation(-math.pi / 2, 4, 'X')                 # (fusekit's lathes turn round z; up here is y)
 def fz(m, col, solids, cuts=(), bevel=0.15, segs=3, mode='after', angle=30, kind='plastic'):
     put(m, kind, col, F.fuse(kind, col, solids, cuts=cuts, bevel=bevel, segs=segs, angle=angle, mode=mode, emit=False))
@@ -835,7 +842,7 @@ def furniture():
     B(m, STONE2, x0, y0, z0, x1, y1 - 0.2, z1, bev=0.3)
     B(m, SLATE, x0 + 0.4, y1 - 0.25, z0 + 0.4, x1 - 0.4, y1 + 0.02, z1 - 0.4, bev=0.05)
     for k in range(4):
-        blob(m, SAGE if k % 2 == 0 else SAGE2, x0 + 1.6 + k * 2.9, y1 + 0.35, (z0 + z1) / 2, 1.3, sy=0.55)
+        leaf_bush(m, x0 + 1.6 + k * 2.9, y1 + 0.35, (z0 + z1) / 2, 1.35, seed=311 + k, n=11, ry=0.55)
     for d in DATA['dress']:
         if d['n'] != 'Lounge': continue
         x0, y0, z0, x1, y1, z1 = dbb(d)
@@ -859,7 +866,7 @@ def furniture():
         x0, y0, z0, x1, y1, z1 = bb(i)
         cxp, czp = (x0 + x1) / 2, (z0 + z1) / 2
         cyl(m, STONE2, cxp, y0, czp, 1.2, y1 - y0, segs=20, bev=0.25, r2=1.0)
-        blob(m, SAGE, cxp, y1 + 0.7, czp, 1.25, sy=0.9)
+        leaf_bush(m, cxp, y1 + 0.65, czp, 1.35, seed=i, n=13, ry=0.85)
 
 # ================================================================ the pool deck
 def _frond_pt(base, yaw, length, width, droop, lift=0.5):
@@ -1309,13 +1316,10 @@ def spawn_roof(s):
             B(m, STONE2, x0, 0.5, z0, x1, y1 - 0.2, z1, bev=0.3)
             B(m, '6f675c', x0 + 0.35, y1 - 0.25, z0 + 0.35, x1 - 0.35, y1 + 0.02, z1 - 0.35, bev=0.05)
             L = max(x1 - x0, z1 - z0); n = max(1, int(L / 2.0))
-            sh = []                                                                     # (critic r2: "flattened discs")
-            for k in range(n):
+            for k in range(n):                                                          # (the foliage sweep: leaf-card shrubs)
                 f = (k + 0.5) / n
                 bx_, bz_ = (x0 + (x1 - x0) * f, cz) if (x1 - x0) > (z1 - z0) else (cx, z0 + (z1 - z0) * f)
-                o = F.lathe_solid([(0.0, -1.0), (0.8, -0.85), (1.2, -0.3), (1.25, 0.2), (0.95, 0.75), (0.45, 1.05), (0.0, 1.1)], segs=16, M=Tr(bx_, y1 + 0.75 + 0.15 * (k % 2), bz_) @ UP)
-                sh.append(o)
-            fz(m, SAGE, sh, bevel=0.0)
+                leaf_bush(m, bx_, y1 + 0.7 + 0.15 * (k % 2), bz_, 1.25, seed=int(abs(bx_ * 7 + bz_ * 3)), n=10, ry=0.75)
         elif abs(ax - 122.0) < 0.1:                   # the vent cluster's base
             B(m, SLATE, x0, y0, z0, x1, y1, z1, bev=0.2)
             # (critic r3: "a thin pipe against the hut's wall beside a plain box with an overhanging cap") the cluster as
@@ -1572,6 +1576,20 @@ def flush(budget=15000):
                 bsdf.inputs['Emission Strength'].default_value = 3.0
             if kind in ('glass', 'water'):
                 bsdf.inputs['Alpha'].default_value = 0.55
+            if kind == 'leaf':
+                bsdf.inputs['Roughness'].default_value = 0.95
+                atlas = OP.K.LEAF_ATLAS('leaf')
+                if atlas:
+                    nt = mt.node_tree
+                    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(atlas, check_existing=True)
+                    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+                    mix.inputs['Factor'].default_value = 1.0
+                    nt.links.new(tex.outputs['Color'], mix.inputs[6])
+                    mix.inputs[7].default_value = (min(1, rgb[0] * 2.2), min(1, rgb[1] * 2.2), min(1, rgb[2] * 2.2), 1)
+                    nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
+                    nt.links.new(tex.outputs['Alpha'], bsdf.inputs['Alpha'])
+                mt.use_backface_culling = False
+                for p_ in me.polygons: p_.use_smooth = False
             me.materials.append(mt)
             objs.append(ob)
             ntri = sum(len(p.vertices) - 2 for p in me.polygons); total += ntri
@@ -1618,11 +1636,16 @@ build_all()
 write_luau(LUAU_OUT)
 # no flicker: faces of different looks that share a plane are pushed apart (tools/roblox/zfightfix.py, 16 Nov)
 import zfightfix
+leaves = {k_: PIECES.pop(k_) for k_ in [k_ for k_ in PIECES if k_[1].startswith('leaf_')]}     # (cards cross by design)
 zfightfix.fix(PIECES)
+PIECES.update(leaves)
 flush()
 if PREVIEW:
     try: render_previews(PREVIEW)
     except Exception as e: print('PREVIEW FAILED', e)
+for mt in bpy.data.materials:              # (the leaf picture never goes into the upload)
+    if mt.use_nodes and '__leaf_' in mt.name:
+        for nd in [nd for nd in mt.node_tree.nodes if nd.type in ('TEX_IMAGE', 'MIX')]: mt.node_tree.nodes.remove(nd)
 if '--no-glb' not in FLAGS:
     rbxglb.turn_for_roblox()
     out = os.path.join(OUT_DIR, 'rooftop3.glb')
