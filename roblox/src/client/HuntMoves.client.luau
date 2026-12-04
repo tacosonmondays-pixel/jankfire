@@ -457,4 +457,21 @@ RunService.Heartbeat:Connect(function()
 	end
 	if not air then airMinVy = 0 end
 	wasAir = air
+	-- (4 Dec, the Play test: the jump held through a landing added its own lift on top of the capped bounce: the head
+	-- still reached 0.95 into the ceiling) for 2 s after a bounce, rising faster than the room over the head allows is
+	-- trimmed, so the head tops out BO.headroom under it
+	if os.clock() - lastBounce < 2 and vy > 0 then
+		local head = ch:FindFirstChild("Head") :: BasePart?
+		local from = if head then head.Position + Vector3.new(0, head.Size.Y / 2, 0) else root.Position + Vector3.new(0, 2.5, 0)
+		ray.FilterDescendantsInstances = { ch }
+		local over = workspace:Raycast(from, Vector3.new(0, 40, 0), ray)
+		if over then
+			local room = math.max(0, over.Position.Y - from.Y - (BO.headroom or 0.5))
+			local most = math.sqrt(2 * workspace.Gravity * room)
+			if vy > most then
+				local v = root.AssemblyLinearVelocity
+				root.AssemblyLinearVelocity = Vector3.new(v.X, most, v.Z)
+			end
+		end
+	end
 end)
