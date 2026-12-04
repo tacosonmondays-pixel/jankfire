@@ -89,12 +89,31 @@ local function focusOf(ch: Model): Vector3?
 	return if root then root.Position else nil
 end
 
--- walls: a ball the camera's size from the head out to where it wants to be. Bodies, see-through parts (glass,
--- invisible hit boxes), trusses and anything you can walk through don't stop it (Roblox's own camera's rules)
+-- walls: a ball the camera's size from the head out to where it wants to be.
+-- (4 Dec 2026, the owner: "make sure it can't be abused to have wall hacks"; hunt-mode found the leak) what stops it:
+-- anything a body can't pass (CanCollide, however see-through: our maps' walls collide only through invisible Solid hit
+-- boxes behind their non-colliding kit meshes, and the old rule here, Roblox's own, skipped both) and anything you can
+-- see (an anchored part under 0.25 transparent, colliding or not: the kit walls, doors, ceilings, floors). what never
+-- does: bodies and what they carry, a truss's lattice, loose bits (unanchored: effects, debris), see-through parts
+-- nobody bumps (glass panes, zones), and parts tagged CamPass
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
-params.RespectCanCollide = true
+params.RespectCanCollide = false
 params.IgnoreWater = true
+local function blocks(p: BasePart): boolean
+	if p:HasTag("CamPass") or p:IsA("TrussPart") then return false end
+	local m = p:FindFirstAncestorOfClass("Model")
+	if m and m:FindFirstChildOfClass("Humanoid") then return false end
+	if p.CanCollide then return true end
+	return p.Anchored and p.Transparency < 0.25
+end
+-- where a thin thing may fade (below): the hub, training, the playground (the server's Zone, as RoundLock and the
+-- anti-cheat read it), never a match, the zombies or a HOUSE HUNT round. there a thin wall stops the camera like any
+local function fadeZone(): boolean
+	if me:GetAttribute("Hunt") == "round" or me:GetAttribute("ZmOn") == true then return false end
+	local z = me:GetAttribute("Zone")
+	return z == "hub" or z == "training" or z == "playground"
+end
 local filterT = -1
 local function refilter()
 	local list: { Instance } = { workspace.CurrentCamera }
@@ -124,19 +143,18 @@ local function thin(p: BasePart, hitAt: Vector3, dir: Vector3, at: Vector3): boo
 	onlyO.FilterDescendantsInstances = { p }
 	return #workspace:GetPartBoundsInRadius(at, C.radius + 0.2, onlyO) == 0 -- (the camera's own spot clear of it)
 end
--- the distance the camera can go out along dir (up to want). fades: given, the thin things passed through go in it
+-- the distance the camera can go out along dir (up to want), stopping 0.1 short of what blocks it. fades: given (and
+-- only where fadeZone), the thin things passed through go in it
 local function clear(from: Vector3, dir: Vector3, want: number, fades: { BasePart }?): number
 	if os.clock() - filterT > 0.5 then filterT = os.clock(); refilter() end -- (new bodies; forgets the see-through parts)
 	local use = params
-	for _ = 1, 8 do
+	for _ = 1, 12 do
 		local hit = workspace:Spherecast(from, C.radius, dir * want, use)
 		if not hit then return want end
 		local p = hit.Instance
-		local m = p:FindFirstAncestorOfClass("Model")
-		local body = m ~= nil and m:FindFirstChildOfClass("Humanoid") ~= nil
-		if p:IsA("BasePart") and (p.Transparency >= 0.25 or p:IsA("TrussPart") or body) then
+		if p:IsA("BasePart") and not blocks(p) then
 			use:AddToFilter(p)
-		elseif fades and p:IsA("BasePart") and thin(p, hit.Position, dir, from + dir * want) then
+		elseif fades and p:IsA("BasePart") and p ~= workspace.Terrain and fadeZone() and thin(p, hit.Position, dir, from + dir * want) then
 			-- (a thin thing: passed through and faded, on this solve's own copy of the filter)
 			if use == params then
 				local cp = RaycastParams.new()
@@ -147,10 +165,21 @@ local function clear(from: Vector3, dir: Vector3, want: number, fades: { BasePar
 			use:AddToFilter(p)
 			table.insert(fades, p)
 		else
-			return math.max(0, hit.Distance)
+			return math.max(0, hit.Distance - 0.1)
 		end
 	end
 	return want
+end
+-- (4 Dec 2026) the point the camera turns about, kept under a ceiling: the owner, lying on a bed in THE HOUSE, "could
+-- see the floor above me" (the point 1.5 over the root sat in the floor above, where no sweep from it sees anything)
+local function underCeiling(ch: Model, focus: Vector3): Vector3
+	local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then return focus end
+	local up = focus - root.Position
+	local d = up.Magnitude
+	if d < 0.05 then return focus end
+	local free = clear(root.Position, up / d, d)
+	return if free < d then root.Position + up / d * free else focus
 end
 -- the thin things the camera looks through this frame fade to C.thinFade; the rest ease back to what they were
 local thinNow: { [BasePart]: { cur: number, was: number } } = {}
@@ -333,6 +362,7 @@ RunService:BindToRenderStep("JankShoulderCam", Enum.RenderPriority.Camera.Value 
 	local cam = workspace.CurrentCamera
 	local ch = me.Character
 	local focus = if ch then focusOf(ch) else nil
+	if ch and focus and me:GetAttribute("ThirdPerson") == true then focus = underCeiling(ch, focus) end
 	if not UIS.MouseEnabled or not ch or not focus then
 		release()
 		return
@@ -455,4 +485,122 @@ task.spawn(function()
 	if r and r:IsA("RemoteEvent") then
 		r.OnClientEvent:Connect(function(m: any) if type(m) == "table" and m.start then roundReset() end end)
 	end
+end)
+
+-- ------------------------------------------------------------------ no wall hacks (4 Dec 2026)
+-- the owner: "make sure it can't be abused to have wall hacks". third person on a phone or a console (no mouse) is
+-- Roblox's own camera, whose occlusion only stops at parts that both collide and are opaque: on our maps it went through
+-- walls. after it has moved, the same test as the shoulder camera's (clear, blocks) pulls it in to the near side, and its
+-- turning point stays under a ceiling
+RunService:BindToRenderStep("JankCamClamp", Enum.RenderPriority.Camera.Value + 2, function()
+	if S.on then return end
+	local cam = workspace.CurrentCamera
+	if cam.CameraType ~= Enum.CameraType.Custom then return end
+	local ch = me.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not ch or not hum or cam.CameraSubject ~= hum then return end
+	local focus = focusOf(ch)
+	if not focus then return end
+	local to = cam.CFrame.Position - focus
+	local d = to.Magnitude
+	if d < 1 then return end -- (first person)
+	focus = underCeiling(ch, focus)
+	to = cam.CFrame.Position - focus
+	d = to.Magnitude
+	if d < 0.05 then return end
+	local free = clear(focus, to / d, d)
+	if free < d - 0.05 then cam.CFrame = CFrame.new(focus + to / d * free) * cam.CFrame.Rotation end
+end)
+
+-- the corner peek: the shoulder sits wider than your head, so from behind a corner the camera could see what your head
+-- can't. in third person in a match, the zombies or a HOUSE HUNT round, any other body your head has no line to (none
+-- of its head, chest, hands or feet in sight past anything you can see: an opaque part, colliding or not) is hidden on
+-- your screen, ten times a second; shown again the moment a bit of it is in sight, or you're out of third person or the
+-- round. (only your screen: hits are the server's. glass and see-through parts don't hide anyone)
+local POINTS = { "Head", "UpperTorso", "Torso", "HumanoidRootPart", "LeftHand", "RightHand", "Left Arm", "Right Arm", "LeftFoot", "RightFoot", "Left Leg", "Right Leg" }
+local los = RaycastParams.new()
+los.FilterType = Enum.RaycastFilterType.Exclude
+los.RespectCanCollide = false
+los.IgnoreWater = true
+local function hidesView(p: BasePart): boolean
+	if p:HasTag("CamPass") or p:IsA("TrussPart") or p.Transparency >= 0.25 then return false end
+	local m = p:FindFirstAncestorOfClass("Model")
+	return not (m and m:FindFirstChildOfClass("Humanoid"))
+end
+local function inSight(eye: Vector3, m: Model): boolean
+	for _, n in POINTS do
+		local bp = m:FindFirstChild(n)
+		if bp and bp:IsA("BasePart") then
+			los.FilterDescendantsInstances = { me.Character :: Instance, m, workspace.CurrentCamera }
+			local clearLine = false
+			for _ = 1, 6 do
+				local hit = workspace:Raycast(eye, bp.Position - eye, los)
+				if not hit then clearLine = true; break end
+				local p = hit.Instance
+				if p:IsA("BasePart") and not hidesView(p) then los:AddToFilter(p) else break end
+			end
+			if clearLine then return true end
+		end
+	end
+	return false
+end
+local culled: { [Model]: { [Instance]: any } } = {}
+local function showBody(m: Model)
+	local saved = culled[m]
+	if not saved then return end
+	culled[m] = nil
+	for d, was in saved do
+		if d.Parent then
+			if d:IsA("BasePart") or d:IsA("Decal") then (d :: any).LocalTransparencyModifier = was
+			else (d :: any).Enabled = was end
+		end
+	end
+end
+local function hideBody(m: Model)
+	if culled[m] then return end
+	local saved: { [Instance]: any } = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			saved[d] = (d :: any).LocalTransparencyModifier; (d :: any).LocalTransparencyModifier = 1
+		elseif d:IsA("BillboardGui") or d:IsA("Highlight") or d:IsA("Beam") or d:IsA("Trail") then
+			saved[d] = (d :: any).Enabled; (d :: any).Enabled = false
+		end
+	end
+	culled[m] = saved
+end
+local function bodies(): { Model }
+	local out: { Model } = {}
+	for _, p in Players:GetPlayers() do
+		if p ~= me and p.Character then table.insert(out, p.Character) end
+	end
+	local d = workspace:FindFirstChild("Dummies")
+	if d then for _, m in d:GetChildren() do if m:IsA("Model") then table.insert(out, m) end end end
+	for _, m in workspace:GetChildren() do -- (bots and zombies made at the top level)
+		if m:IsA("Model") and m ~= me.Character and m:FindFirstChildOfClass("Humanoid") and not Players:GetPlayerFromCharacter(m) then table.insert(out, m) end
+	end
+	return out
+end
+local cullT = 0
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	if now - cullT < 0.1 then return end
+	cullT = now
+	local cam = workspace.CurrentCamera
+	local ch = me.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local focus = if ch then focusOf(ch) else nil
+	local third = focus ~= nil and hum ~= nil and (S.on or (cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == hum
+		and (cam.CFrame.Position - (focus :: Vector3)).Magnitude > 2.5))
+	local round = me:GetAttribute("Zone") == "match" or me:GetAttribute("Hunt") == "round" or me:GetAttribute("ZmOn") == true
+	if not (third and round) or not ch or not focus then
+		for m in culled do showBody(m) end
+		return
+	end
+	local eye = underCeiling(ch, focus :: Vector3)
+	local seen: { [Model]: boolean } = {}
+	for _, m in bodies() do
+		seen[m] = true
+		if inSight(eye, m) then showBody(m) else hideBody(m) end
+	end
+	for m in culled do if not seen[m] or not m.Parent then showBody(m) end end
 end)

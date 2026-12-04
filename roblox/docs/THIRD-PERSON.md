@@ -80,9 +80,28 @@ body in the middle of the screen, the mouse free, and the right mouse button bot
   than 2.6 studs to your head (a wall right behind you), your body fades out of the way, fully gone at 1 stud, as
   Roblox's own camera does; the gun keeps its own look. Looking up, the camera stops going down behind you at 25
   degrees, so it never swings under you into the floor.
-- **Thin things fade instead** (4 Dec 2026, the owner: "sometimes the walls block the camera view"). A pillar, a rail,
-  a lamp or a prop between you and the camera no longer pulls it in; it fades to 0.75 (`C.thinFade`), eased in and
-  out at rate 12, and goes back to what it was once it's out of the way.
+- **No wall hacks** (4 Dec 2026, the owner: "make sure it can't be abused to have wall hacks"; hunt-mode found it):
+  - **The leak.** The wall test used Roblox's own rule: it stopped only at parts that both collide and are opaque. Our
+    maps' walls are non-colliding kit meshes in front of invisible Solid hit boxes, so the camera went through walls,
+    closed doors, ceilings and floors, in every mode. A body lying on a raised bed in THE HOUSE also put the camera's
+    turning point in the floor above.
+  - **What stops the camera now** (`blocks`): anything that collides, however see-through, and any anchored part
+    under 0.25 transparent, colliding or not. It stops 0.1 studs short of the hit.
+  - **What never stops it:** bodies and what they carry, trusses, loose unanchored bits (effects, debris),
+    see-through parts nobody bumps, and parts tagged `CamPass`.
+  - **Ceilings:** the turning point is swept up from the root and kept under the ceiling (`underCeiling`).
+  - **Phones and consoles:** third person there is Roblox's own camera. A clamp bound after it (`JankCamClamp`) pulls
+    it in by the same rules.
+  - **The corner peek:** the shoulder sits wider than your head. In third person in a match, the zombies or a HOUSE
+    HUNT round, any other body your head has no line to is hidden on your screen, checked ten times a second. "No line"
+    means none of its head, chest, hands or feet is in sight past an opaque part; glass doesn't count. It shows again
+    the moment a bit of it is in sight.
+  - These read the server's own state (`Zone`, `Hunt`, `ZmOn`), as RoundLock and the anti-cheat do. A modified client
+    can still move its own camera: this keeps the game from handing out the view.
+- **Thin things fade instead** (4 Dec 2026, the owner: "sometimes the walls block the camera view"), in the hub,
+  training and the playground only: never a match, the zombies or a HOUSE HUNT round, where they stop the camera like
+  any wall. A pillar, a rail, a lamp or a prop between you and the camera doesn't pull it in there; it fades to 0.75
+  (`C.thinFade`), eased in and out at rate 12, and goes back to what it was once it's out of the way.
   - "Thin": its two biggest sides aren't both over 10 studs (`C.thinWall`), and the line passes through it in under 4
     studs (`C.thinDeep`).
   - It never applies when the camera's own spot would be inside the thing. A real wall (big both ways, or thick) still
