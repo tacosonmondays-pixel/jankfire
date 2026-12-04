@@ -778,7 +778,13 @@ function M.open(api: any, model: Model, side: string)
 		local at = if tee then tee.Position else base.Position
 		local aim = tee and tee:GetAttribute("Aim")
 		local look = if typeof(aim) == "Vector3" and aim.Magnitude > 0.1 then aim.Unit else base.LookVector
-		return CFrame.lookAt(at + look * -16 + Vector3.new(0, 18, 0), at + look * 14)
+		local pos = at + look * -16 + Vector3.new(0, 18, 0)
+		-- (4 Dec: in a low room, THE GRAND's 18-high golf room, that put the camera above its roof: in under the room's
+		-- roof and in front of its walls)
+		local from = at + Vector3.new(0, 3, 0)
+		local _, hit = along(from, pos, skipList(model), 6)
+		if hit then pos = hit.Position + (from - pos).Unit * 1.2 end
+		return CFrame.lookAt(pos, at + look * 14)
 	end
 	api.fov = c.fov
 	-- every frame: the top line, whose shot, aiming with keys and stick, the meter
