@@ -189,6 +189,7 @@ The hold was the cap: the 22 cold meshes took 2.7 s to download (timed apart: fo
   asset ids shared between the two batches. Zombies' extraction had held 0.69-0.85 s, its 573 assets queued behind a
   helicopter that comes 55 s after the call. Test: the zombies heli kit in `sets`, the server cloning it 2 s after the
   signal, lag 0.3 s. Kit listed at 0.04 s, heli found at 2.07 s, done at 2.08 s, await held 0.07 s (just the draw pass).
+  A real extraction in Studio after K (zombies-fix): all in, held 0.20 s, 584 assets, 0 missing.
 - **The cover stays CineKit's** (hunt-mode, 4 Dec): a film that saves and restores every HUD screen's `Enabled` saved
   the cover while it was up and turned it back on: black for good. CineKit now puts the cover's `Enabled` back to what
   it wants, whoever sets it.
