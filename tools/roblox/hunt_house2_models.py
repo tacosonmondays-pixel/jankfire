@@ -130,7 +130,7 @@ def ceilings():
         if (c - a) * (d - b) > 40: B(model_for('U', 'ceil'), CEIL, a, L.U0 + L.CLEAR - 0.25, b, c, L.U0 + L.CLEAR, d, flat=True)
     # the garage's ceiling, the sunroom's glass roof
     g = L.GARAGE
-    B('hh2_garage', CONC, g[0] + 2, 14.7, g[1] + 2, g[2] - 2, 15.0, g[3] - 2, flat=True)
+    B('hh2_garage', 'e9e7e2', g[0] + 0.5, 14.7, g[1] + 0.5, g[2] - 0.5, 15.0, g[3] - 0.5, flat=True)   # (4 Dec, critic round 1: inset 2 left sky between it and the walls, and it wore the floor's cracked concrete)
     s = L.SUN
     B('hh2_sun', GLASS, s[0] + 0.5, 12.5, s[1] + 0.5, s[2] - 0.5, 13.0, s[3] - 0.5, kind='glass')
     for i in range(7):
@@ -143,13 +143,32 @@ def footprint_of(box):
         if f[0] - 0.01 <= box[0] and box[3] <= f[2] + 0.01 and f[1] - 0.01 <= box[2] and box[5] <= f[3] + 0.01: return f
     return (L.OX0, L.OZ0, L.OX1, L.OZ1)
 
+def covered_above(x0, z0, x1, z1, y):
+    """(4 Dec, critic round 1: the tops of the walls below showed through the floors as strips) is this wall top under
+    something at level y: a room's floor over its middle, or a wall standing on it"""
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    for r in L.ROOMS:
+        if abs(LVY[r['lv']] - y) > 0.01: continue
+        a, b, c, d = r['r']
+        if a - 0.01 <= cx <= c + 0.01 and b - 0.01 <= cz <= d + 0.01: return True
+    for w in L.SOLID:
+        if w[6] in ('brick', 'plaster', 'block', 'boards') and abs(w[1] - y) < 0.01 and w[0] <= cx <= w[3] and w[2] <= cz <= w[5]:
+            return True
+    return False
+
 def walls():
+    levels = sorted(LVY.values())
     for b in L.SOLID:
         x0, y0, z0, x1, y1, z1, m = b
         if m not in ('brick', 'plaster', 'block', 'boards'): continue
         lv = 'B' if y1 <= L.G0 + 0.01 and y0 < L.G0 - 1 else ('A' if y0 >= L.A0 - 0.01 else ('U' if y0 >= L.U0 - 0.01 else 'G'))
         if m != 'brick':
-            B(model_for(lv, 'wall'), WALLCOL[m], x0, y0, z0, x1, y1, z1, bev=0.04)
+            # (4 Dec, critic round 1) a wall whose top is a floor's top (0, 13, 26) z-fought with that floor: under a floor
+            # or a wall it stops 0.42 down, under the floor's slab; no bevel, so its joins with the next wall leave no
+            # groove (the dashed seams along the walls)
+            top = y1
+            if any(abs(y1 - lvy) < 0.01 for lvy in levels) and covered_above(x0, z0, x1, z1, y1): top = y1 - 0.42
+            B(model_for(lv, 'wall'), WALLCOL[m], x0, y0, z0, x1, top, z1, bev=0.0)
             continue
         f = footprint_of(b)
         inside_col = BLOCK if lv == 'B' or f == L.GARAGE else PLASTER
@@ -172,14 +191,16 @@ def walls():
         if y1 > 3.0 or lv == 'U':
             yb = max(y0, 3.0) if lv == 'G' else y0
             B(model_for(lv, 'ext'), out_col_high if lv == 'U' else BRICK, x0, yb, z0, x1, y1, z1, bev=0.05)
-        # the liner on the inside face (toward the outline's middle)
+        # the liner on the inside face (toward the outline's middle); (4 Dec) under the next floor it stops 0.42 down, as
+        # the inside walls do, so its top doesn't z-fight with that floor along the walls
+        ly1 = y1 - 0.42 if (any(abs(y1 - lvy) < 0.01 for lvy in levels) and lv in ('B', 'G')) else y1
         cx, cz = (f[0] + f[2]) / 2, (f[1] + f[3]) / 2
         if (x1 - x0) >= (z1 - z0):
             zi = z0 if abs(z0 - cz) < abs(z1 - cz) else z1
-            B(model_for(lv, 'wall'), inside_col, x0, max(y0, LVY[lv]), min(zi, zi + (0.12 if zi == z0 else -0.12)) - (0.01 if zi == z0 else -0.01), x1, y1, max(zi, zi + (0.12 if zi == z0 else -0.12)) - (0.01 if zi == z0 else -0.01), bev=0.02)
+            B(model_for(lv, 'wall'), inside_col, x0, max(y0, LVY[lv]), min(zi, zi + (0.12 if zi == z0 else -0.12)) - (0.01 if zi == z0 else -0.01), x1, ly1, max(zi, zi + (0.12 if zi == z0 else -0.12)) - (0.01 if zi == z0 else -0.01), bev=0.0)
         else:
             xi = x0 if abs(x0 - cx) < abs(x1 - cx) else x1
-            B(model_for(lv, 'wall'), inside_col, min(xi, xi + (0.12 if xi == x0 else -0.12)) - (0.01 if xi == x0 else -0.01), max(y0, LVY[lv]), z0, max(xi, xi + (0.12 if xi == x0 else -0.12)) - (0.01 if xi == x0 else -0.01), y1, z1, bev=0.02)
+            B(model_for(lv, 'wall'), inside_col, min(xi, xi + (0.12 if xi == x0 else -0.12)) - (0.01 if xi == x0 else -0.01), max(y0, LVY[lv]), z0, max(xi, xi + (0.12 if xi == x0 else -0.12)) - (0.01 if xi == x0 else -0.01), ly1, z1, bev=0.0)
     # the stone string course round the main block, at the upper floor (a band 0.8 tall, 0.35 proud)
     for (a, b, c, d) in ((L.OX0 - 0.35, L.OZ1, L.OX1 + 0.35, L.OZ1 + 0.35), (L.OX0 - 0.35, L.OZ0 - 0.35, L.OX1 + 0.35, L.OZ0),
                          (L.OX0 - 0.35, L.OZ0, L.OX0, L.OZ1), (L.OX1, L.OZ0, L.OX1 + 0.35, L.OZ1)):
