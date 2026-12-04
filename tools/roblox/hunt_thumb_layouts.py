@@ -451,10 +451,10 @@ if name.endswith('_icon'):
     elif name == 'H10_icon':
         c = json.loads(json.dumps(cfgs['H10']))
         for it in c['items']:
-            if it.get('name') == 'seeker': it['at'] = [float(E('ICON_SEEK_X', -0.5)), float(E('ICON_SEEK_Y', 3.0))]
+            if it.get('name') == 'seeker': it['at'] = [float(E('ICON_SEEK_X', -0.6)), float(E('ICON_SEEK_Y', 3.0))]
         c['items'] = [it for it in c['items'] if it['kind'] not in ('furn_sofa3', 'hpg_floorlamp', 'wall')]
-        c.update(res=[512, 512], lens=float(E('ICON_LENS', 150)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, line_px_single=2.6,
-                 look=[float(E('ICON_LX', 5.9)), float(E('ICON_LY', 3.2)), 1.6], depth=(30, 56))
+        c.update(res=[512, 512], lens=float(E('ICON_LENS', 132)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, line_px_single=2.6,
+                 look=[float(E('ICON_LX', 5.6)), float(E('ICON_LY', 3.9)), 1.6], depth=(30, 56))
         c['brackets'] = [dict(c['brackets'][0], arm=50, th=12, pad=float(E('ICON_PAD', 0.1)))]
         c['beam'] = dict(c['beam'], w0=16, w1=float(E('ICON_W1', 150)))
         c['marks'] = []
