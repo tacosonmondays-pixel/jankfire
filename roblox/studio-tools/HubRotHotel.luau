@@ -220,7 +220,7 @@ function HRH.build(which, parent, opts)
 	local lobbyZ = (A + T) * k + 34
 	local lift = V.lift
 	local ok2, lob = pcall(HH.build, K, root, opts.lobbyName or "Lobby", CFrame.new(site + Vector3.new(0, lift, lobbyZ)), LIVE,
-		{ lobbyOnly = true, northOpen = { -half, half, math.min(headY - lift, 16) }, withBar = FIX, northPortal = FIX, classicSides = FIX, lounge = opts.lounge, lookZ0 = -33,
+		{ lobbyOnly = true, northOpen = { -half, half, math.min(headY - lift, 16) }, withBar = FIX, northPortal = FIX, classicSides = FIX, lounge = opts.lounge, golfWing = opts.golfWing, lookZ0 = -33,
 			golfZ = { -21, 73 } }) -- (the golf room 29 further from the ring: its gym reaches 61 out toward the lobby)
 	if not ok2 then return table.concat(out, "\n") .. "\nLOBBY BUILD ERROR: " .. tostring(lob) end
 	table.insert(out, ("lobby: %d instances, at z +%.1f, %.1f up; its opening %.1f wide, %.1f high"):format(#lob:GetDescendants(), lobbyZ, lift, 2 * half, math.min(headY - lift, 16)))
@@ -258,6 +258,17 @@ function HRH.build(which, parent, opts)
 	-- 7. the judges' fixes in the ring (HRH.fixes): the teal glow quieted, the training gate, the passage's light, a spectate board
 	if FIX then table.insert(out, HRH.fixes(root, ring, R, K, site, k, { zIn = zIn, zOut = (A + T) * k, half = half, lift = lift, headY = headY })) end
 	-- 8. the arrival and the spawns are the lobby's (K.begin made them under Lobby); the ring's way out to training stays
+	-- 9. (4 Dec, hub-originals, the owner: the golf room "a lot larger with an actual course") opts.golfWing: their wing
+	-- (PB.HubGolfWing) built into this Grand behind the lounge's golf door, so a rebuild keeps it; HubHotel then leaves out
+	-- its small golf room. Off until the wing is Play-tested
+	if opts.golfWing then
+		if PB:FindFirstChild("HubGolfWing") then
+			local okW, msgW = pcall(function() return require(PB.HubGolfWing:Clone()).build(root) end)
+			table.insert(out, "golf wing: " .. (if okW then tostring(msgW) else "ERROR " .. tostring(msgW)))
+		else
+			table.insert(out, "golf wing: opts.golfWing but no PolishBackup.HubGolfWing")
+		end
+	end
 	table.insert(out, ("spawns %d (lobby), pads %d, parts %d"):format(#lob.HubSpawns:GetChildren(), #qp:GetChildren(), #root:GetDescendants()))
 	return table.concat(out, "\n"), root
 end

@@ -11,6 +11,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local me = Players.LocalPlayer
 local rf = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("HubTravel") :: RemoteFunction
+-- (4 Dec 2026: the other hubs removed, the owner keeps THE GRAND ROTUNDA and THE HOUSE) with one hub (the server's
+-- HubCount on JankfireRemotes) the HUBS button, its key and the terminals stay away; no count yet: as before
+local function oneHub(): boolean
+	local n = ReplicatedStorage:WaitForChild("JankfireRemotes"):GetAttribute("HubCount")
+	return type(n) == "number" and n <= 1
+end
 local MenuCursor = require(script.Parent:WaitForChild("MenuCursor")) :: any -- (the mouse free while the chooser is up: the hub is first person)
 local MenuGate = require(script.Parent:WaitForChild("MenuGate")) :: any
 
@@ -71,7 +77,7 @@ local function travel(id: string)
 end
 
 local function show()
-	if busy or not MenuGate.allowed("hubs") then return end
+	if busy or not MenuGate.allowed("hubs") or oneHub() then return end
 	local ok, hubs = pcall(function() return rf:InvokeServer("list") end)
 	if not ok or type(hubs) ~= "table" then return end
 	for _, c in panel:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
@@ -131,7 +137,7 @@ do
 	end)
 	RunService.Heartbeat:Connect(function()
 		local z = me:GetAttribute("Zone")
-		local vis = (z == nil or z == "hub") and not me:GetAttribute("LoadoutOpen") and me:GetAttribute("Lobby") == nil
+		local vis = (z == nil or z == "hub") and not me:GetAttribute("LoadoutOpen") and me:GetAttribute("Lobby") == nil and not oneHub()
 		if face.Visible ~= vis then face.Visible = vis end
 	end)
 end

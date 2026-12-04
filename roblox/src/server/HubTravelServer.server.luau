@@ -95,6 +95,27 @@ task.spawn(function()
 	end
 end)
 
+-- (4 Dec 2026, the owner: "Can we remove the other hubs? We just need main and house hunt!") with one hub there is
+-- nowhere to travel: the hub count goes on JankfireRemotes (attribute HubCount) for the HUBS button, and the hubs'
+-- travel terminals (prompts with HubTravel = true) are off while it is 1; a hub built again turns them back on
+task.spawn(function()
+	local last = -1
+	while true do
+		local n = #HubTravel.list()
+		if n ~= last then
+			last = n
+			Remotes:SetAttribute("HubCount", n)
+			local hub = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Hub")
+			if hub then
+				for _, d in hub:GetDescendants() do
+					if d:IsA("ProximityPrompt") and d:GetAttribute("HubTravel") == true then d.Enabled = n > 1 end
+				end
+			end
+		end
+		task.wait(15)
+	end
+end)
+
 local function why(p: Player): string?
 	if Matches.matchOf(p) then return "in a match" end
 	if p:GetAttribute("MiniGame") ~= nil then return "in a mini-game" end

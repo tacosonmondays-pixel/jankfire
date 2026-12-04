@@ -8,6 +8,8 @@
 -- (architecture: collides) and Scenery (things and markers: no collisions unless o.solid), QueuePads, HubSpawns,
 -- HubArrive; frames are CFrames in the site's space (x east, z south, y up; a frame's look is its -Z, as Roblox's).
 -- Every part a hub makes goes through K.box / K.cyl / ... so the counts and the flicker finder see it all.
+-- Seats on kit models (K.seatsOn) never trust physics collision: kit meshes carry box collision (JoinWeight), so the
+-- seat height comes from the model's SeatY attribute, else from its render mesh (EditableMesh), the ray last.
 local K = {}
 
 K.P = { -- the hubs' palette: the ring's greys and creams, one brown, quiet floors; colour only on pads, signs, one accent
@@ -1482,16 +1484,107 @@ function K.offFace(m, Fw, face, o)
 end
 
 -- (26 Nov) HubSeat markers on a kit seat model (a sofa, an armchair): n seats spread along its long side, each on its
--- cushion (a ray down onto the model), facing front (a world direction, the way a sitter looks)
+-- cushion, facing front (a world direction, the way a sitter looks). (4 Dec) Never from the physics collision alone:
+-- JoinWeight turns kit meshes' collision into boxes (rightly: the join's weight), and a ray onto a box lands on its top.
+-- In order: the model's own SeatY attribute (studs above its pivot at scale 1, set by the kit's builder; SeatDepth: the
+-- seats' line, studs in front of the pivot along the kit's front +Z), else a ray onto the render mesh itself
+-- (EditableMesh:RaycastLocal, the meshes cached while a build runs and freed 6 s after the last use), else the
+-- physics ray as before (blocks are their own boxes)
+local seatMeshes: { [string]: any } = {}
+local seatMeshUse, seatMeshTimer = 0, false
+local function seatMesh(mp: MeshPart)
+	seatMeshUse = os.clock()
+	if not seatMeshTimer then
+		seatMeshTimer = true
+		task.spawn(function()
+			while os.clock() - seatMeshUse < 6 do task.wait(1) end
+			for id, em in seatMeshes do if em then pcall(function() em:Destroy() end) end; seatMeshes[id] = nil end
+			seatMeshTimer = false
+		end)
+	end
+	local id = mp.MeshId
+	if seatMeshes[id] == nil then
+		local ok, em = pcall(function() return game:GetService("AssetService"):CreateEditableMeshAsync(Content.fromUri(id)) end)
+		seatMeshes[id] = if ok and em then em else false
+	end
+	return seatMeshes[id] or nil
+end
+-- the first surface of m straight down from o (world) within len: each MeshPart's render mesh, other parts' boxes;
+-- nil, false when a mesh can't be read (the caller falls back to the physics ray)
+local function seatCast(m, o: Vector3, len: number)
+	local best: Vector3? = nil
+	local blocks = {}
+	local dir = Vector3.new(0, -len, 0)
+	for _, p in m:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local em = seatMesh(p)
+			if not em then return nil, false end
+			local sc = p.Size / p.MeshSize
+			local ok, hit = pcall(function() return em:RaycastLocal(p.CFrame:PointToObjectSpace(o) / sc, p.CFrame:VectorToObjectSpace(dir) / sc) end)
+			if ok and typeof(hit) == "Vector3" then
+				local w = p.CFrame:PointToWorldSpace(hit * sc)
+				if not best or w.Y > (best :: Vector3).Y then best = w end
+			end
+		elseif p:IsA("BasePart") then
+			table.insert(blocks, p)
+		end
+	end
+	if #blocks > 0 then
+		local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = blocks
+		local cq = {}
+		for _, b in blocks do cq[b] = b.CanQuery; b.CanQuery = true end
+		local r = workspace:Raycast(o, dir, rp)
+		for b, v in cq do b.CanQuery = v end
+		if r and (not best or r.Position.Y > (best :: Vector3).Y) then best = r.Position end
+	end
+	return best, true
+end
 function K.seatsOn(m, front, n)
 	if not m then return 0 end
 	local cf, sz = m:GetBoundingBox()
+	local pv = m:GetPivot()
 	local function half(axis) return math.abs(cf.RightVector:Dot(axis)) * sz.X / 2 + math.abs(cf.UpVector:Dot(axis)) * sz.Y / 2 + math.abs(cf.LookVector:Dot(axis)) * sz.Z / 2 end
 	local hy = half(Vector3.yAxis)
+	local function place(hits, fr)
+		local yaw = math.deg(math.atan2(-fr.X, -fr.Z))
+		for _, at in hits do
+			local mk = K.marker(CFrame.new(), "Scenery", "HubSeat", 0, 0, 0, 0, nil, { "HubSeat" }, { size = Vector3.new(1.8, 0.2, 1.8) })
+			mk.CFrame = CFrame.new(at + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
+		end
+		return #hits
+	end
+	-- the builder's own seat height
+	local sy = m:GetAttribute("SeatY")
+	if type(sy) == "number" then
+		local k = m:GetScale()
+		local fr = front or pv:VectorToWorldSpace(Vector3.zAxis)
+		fr = Vector3.new(fr.X, 0, fr.Z).Unit
+		local side = Vector3.yAxis:Cross(fr).Unit
+		local hl = half(side)
+		local dep = m:GetAttribute("SeatDepth")
+		local base = cf.Position + fr * (if type(dep) == "number" then (pv.Position - cf.Position):Dot(fr) + dep * k else half(fr) * 0.3)
+		local y = pv.Position.Y + sy * k
+		local hits = {}
+		for i = 1, n do
+			local at = base + side * (-hl + (2 * hl) * (i - 0.5) / n)
+			table.insert(hits, Vector3.new(at.X, y, at.Z))
+		end
+		return place(hits, fr)
+	end
+	-- the cushions seen from a front: n points along the long side, a little toward the front; nil if any misses
 	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { m }
 	local cq = {}
-	for _, d in m:GetDescendants() do if d:IsA("BasePart") then cq[d] = d.CanQuery; d.CanQuery = true end end
-	-- the cushions seen from a front: n points along the long side, a little toward the front; nil if any misses
+	local useMesh = true
+	local function down(o: Vector3, len: number): Vector3?
+		if useMesh then
+			local hit, ok = seatCast(m, o, len)
+			if ok then return hit end
+			useMesh = false -- (a mesh that can't be read: the physics ray for this model)
+		end
+		if next(cq) == nil then for _, d in m:GetDescendants() do if d:IsA("BasePart") then cq[d] = d.CanQuery; d.CanQuery = true end end end
+		local r = workspace:Raycast(o, Vector3.new(0, -len, 0), rp)
+		return r and r.Position
+	end
 	local function try(fr)
 		fr = Vector3.new(fr.X, 0, fr.Z); if fr.Magnitude < 0.1 then return nil end; fr = fr.Unit
 		local side = Vector3.yAxis:Cross(fr).Unit
@@ -1499,13 +1592,12 @@ function K.seatsOn(m, front, n)
 		local hits = {}
 		for i = 1, n do
 			local o = cf.Position + side * (-hl + (2 * hl) * (i - 0.5) / n) + fr * (hd * 0.3) + Vector3.yAxis * (hy + 1)
-			local r = workspace:Raycast(o, Vector3.new(0, -(2 * hy + 2), 0), rp)
-			if not r or r.Position.Y > cf.Position.Y + hy * 0.4 or r.Position.Y < cf.Position.Y - hy + 0.6 then return nil end
-			table.insert(hits, r.Position)
+			local at = down(o, 2 * hy + 2)
+			if not at or at.Y > cf.Position.Y + hy * 0.4 or at.Y < cf.Position.Y - hy + 0.6 then return nil end
+			table.insert(hits, at)
 		end
 		return hits, fr
 	end
-	local pv = m:GetPivot()
 	local hits, fr
 	for _, c in (if front then { front } else { -pv.LookVector, pv.LookVector, -pv.RightVector, pv.RightVector }) do
 		hits, fr = try(c)
@@ -1513,12 +1605,7 @@ function K.seatsOn(m, front, n)
 	end
 	for d, v in cq do d.CanQuery = v end
 	if not hits then return 0 end
-	local yaw = math.deg(math.atan2(-fr.X, -fr.Z))
-	for _, at in hits do
-		local mk = K.marker(CFrame.new(), "Scenery", "HubSeat", 0, 0, 0, 0, nil, { "HubSeat" }, { size = Vector3.new(1.8, 0.2, 1.8) })
-		mk.CFrame = CFrame.new(at + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
-	end
-	return #hits
+	return place(hits, fr)
 end
 
 -- ------------------------------------------------------------------------------------------------ holograms

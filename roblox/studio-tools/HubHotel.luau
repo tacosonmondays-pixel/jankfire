@@ -308,7 +308,16 @@ function HH.build(K, parent, name, site, live, opts)
 	-- the lifts (HUBS travel) on the S wall, a pair either side of the stair
 	put("ht_lift", at(12, 0, 32, 180))
 	put("ht_lift", at(-10.4, 0, 32, 180))
-	K.travelTerminal(K.at(F0, 18.85, 30.5, 0)) -- (29 Nov, the owner: "move the hubs panel its in front of the elevator doors": beside the lift's frame, against the wall; the zombies guide a step nearer his door)
+	-- (4 Dec 2026, the owner: "Can we remove the other hubs? We just need main and house hunt!") no HUBS terminal: there is
+	-- nowhere to travel (it stood beside the lift: K.travelTerminal(K.at(F0, 18.85, 30.5, 0))). The ranked boards every
+	-- other hub had (play-party's BoardSpots, duels and party) moved here: the E wall's middle bay over the sofas, either
+	-- side of its pendant
+	if LOBBY then
+		local ex = if CLASSIC then 27.93 else 27.98 -- (0.02 off the side wall's face, the classic skin 0.05 on it: no shared faces for the flicker finder)
+		for _, bd in { { -4.1, "duels" }, { 4.1, "party" } } do K.boardSpot(K.facing(ex, bd[1], -1, 0, 7.4), bd[2], 5.8, 4.4) end
+	else
+		K.travelTerminal(K.at(F0, 18.85, 30.5, 0))
+	end
 	K.wordSign(K.facing(12, 29.6, 0, -1), "Scenery", "LiftSign", 7.5, 1.6, 0, 10.9, 0, "HUBS", { accent = PAL.accent, bg = NAVY })
 
 	if not LOBBY then
@@ -547,12 +556,16 @@ function HH.build(K, parent, name, site, live, opts)
 	local GDM = if LGV then MAT.Wood else nil
 	for _, zz in { { 19.2, 20.0 }, { 28.0, 28.8 } } do box(F0, "Scenery", "GolfDoorJamb", 64.5, 66, 0, 10.8, zz[1], zz[2], GOLFDOOR, GDM) end -- (27 Nov, ZFight: 0.1 proud of the bar's shelf wall, not flush)
 	box(F0, "Scenery", "GolfDoorHead", 64.6, 66, 10.0, 10.8, 19.2, 28.8, GOLFDOOR, GDM)
-	K.golfRoom(F0, { x0 = 70, x1 = 124, z0 = GZ0, z1 = GZ1, h = 18, door = { 68, 20, 28 }, doorSide = "w", doorEnd = "s" })
-	for _, x in { 78, 94, 110 } do -- (round 5: no black void through the golf room's door)
-		K.light(box(F0, "Scenery", "GolfLight", x - 0.3, x + 0.3, 15.8, 16, 23.7, 24.3, PAL.lamp, nil, { ghost = true, tr = 1 }), 28, 0.9, PAL.lamp)
+	-- (4 Dec: opts.golfWing: hub-originals' golf wing (PB.HubGolfWing, built by HubRotHotel after this) takes the room
+	-- behind this door; the door, its frame and its sign stay)
+	if not opts.golfWing then
+		K.golfRoom(F0, { x0 = 70, x1 = 124, z0 = GZ0, z1 = GZ1, h = 18, door = { 68, 20, 28 }, doorSide = "w", doorEnd = "s" })
+		for _, x in { 78, 94, 110 } do -- (round 5: no black void through the golf room's door)
+			K.light(box(F0, "Scenery", "GolfLight", x - 0.3, x + 0.3, 15.8, 16, 23.7, 24.3, PAL.lamp, nil, { ghost = true, tr = 1 }), 28, 0.9, PAL.lamp)
+		end
 	end
 	K.wordSign(K.facing(65.95, 24, -1, 0), "Scenery", "WaySign", 8, 1.6, 0, 11.9, 0, "SLAP GOLF", { accent = PAL.accent, bg = NAVY })
-	K.light(box(F0, "Scenery", "DoorLight", 70.6, 71, 9, 9.2, 23.8, 24.2, PAL.lamp, nil, { ghost = true, tr = 1 }), 22, 0.8, PAL.warm) -- (no black void through the door)
+	if not opts.golfWing then K.light(box(F0, "Scenery", "DoorLight", 70.6, 71, 9, 9.2, 23.8, 24.2, PAL.lamp, nil, { ghost = true, tr = 1 }), 22, 0.8, PAL.warm) end -- (no black void through the door)
 
 	end -- (not LOBBY, or BAR: the bar and the golf room)
 	-- ============================================================== THE ARMORY (south-west) and THE SERVICE CORRIDOR (south-east)
