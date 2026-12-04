@@ -172,12 +172,12 @@ function LG.build(K, F0, v, c)
 		local pic = lining(face, "Picture", a + 0.3, b - 0.3, y0 + 0.3, y1 - 0.3, 0, 0.26 + out, pal[2])
 		scene(pic, pal, sunX, NORMAL[face], sunY)
 	end
-	-- a bottle (a body and a neck) standing on y
-	local function bottle(x, y, z, hex, tall)
+	-- (no bottles anywhere: the content rating; HubHotel's polish turns any part named Bottle into a brass urn) a
+	-- ceramic jar: a matte-glazed body, no neck (a necked one in a row read as a bottle)
+	local function vase(x, y, z, hex, tall)
 		tall = tall or 1.0
 		-- (round 3: see-through glass took the glow behind it and read as gold blocks: opaque, a little sheen)
-		cy("Scenery", "Bottle", x, y, y + tall, z, 0.42, hex, SMOOTH)
-		cy("Scenery", "BottleNeck", x, y + tall, y + tall + 0.38, z, 0.16, hex, SMOOTH)
+		cy("Scenery", "Vase", x, y, y + tall, z, 0.62, hex, SMOOTH)
 	end
 	-- the games' places
 	local function tableAt(x, z, game, yaw) return K.tableSpot(K.at(F0, x, z, yaw or 0), game) end
@@ -345,7 +345,7 @@ function LG.build(K, F0, v, c)
 		pt("Scenery", "BarFootRail", CFrame.new(58.2, 1.0, 8) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(14.8, 0.26, 0.26), BRASS, nil, { shape = Enum.PartType.Cylinder }) -- (bracket to bracket)
 		for _, z in { 0.6, 5.5, 10.5, 15.4 } do bx("Scenery", "BarRailBracket", 58.2, 58.45, 0.86, 1.14, z - 0.1, z + 0.1, BRASS) end
 		for _, z in { 1.6, 4.2, 6.8, 9.4, 12.0, 14.6 } do stool(56.7, z, -90, HX) end -- (round 2: the rail ran through the stools' rings)
-		-- the back-bar on the E wall: a cabinet, a stone worktop, a smoked mirror, two softly lit shelves of bottles and
+		-- the back-bar on the E wall: a cabinet, a stone worktop, a smoked mirror, two softly lit shelves of ceramic vases and
 		-- turned brass urns in three bays, a crown, an end pilaster to the golf door's jamb
 		bx("Shell", "BackBarBase", 64.4, X1, 0, 3.4, -1.4, 18.6, WOOD2, MAT.Wood)
 		for z = -1.2, 16.4, 2.2 do bx("Scenery", "BackBarDoor", 64.28, 64.4, 0.5, 3.0, z + 0.15, z + 2.05, WOOD, MAT.Wood) end
@@ -354,7 +354,7 @@ function LG.build(K, F0, v, c)
 		mir.Reflectance = 0.2
 		for _, z in { -1.4, 5.0, 11.8, 18.2 } do bx("Scenery", "BackBarUpright", 64.7, X1 - 0.02, 3.6, 10.2, z, z + 0.4, WOOD2, MAT.Wood) end
 		bx("Scenery", "BackBarPilaster", 64.4, X1, 0, 11.0, 18.6, DOOR_E[1], WOOD2, MAT.Wood) -- (round 1: a bare strip of wall by the golf door)
-		local BOT = { "6a4426", "34503d", "7d8a84", "4e3224" }
+		local BOT = { "c9bda6", "5c6b62", "8a7a68", "a2643f" } -- (the vases' glazes: cream, sage, clay, one terracotta)
 		for si, y in { 5.6, 7.8 } do
 			bx("Scenery", "BackBarShelf", 64.9, 65.75, y - 0.2, y, -1.0, 18.2, WOOD, MAT.Wood)
 			local strip = bx("Scenery", "BackBarStrip", 65.0, 65.6, y - 0.26, y - 0.2, -0.9, 18.1, "e8c08a", MAT.Neon, { ghost = true, noshadow = true, tr = 0.55 })
@@ -369,7 +369,7 @@ function LG.build(K, F0, v, c)
 						cy("Scenery", "Urn", 65.3, y + 0.15, y + (if big then 1.05 else 0.8), z, if big then 0.85 else 0.7, BRASS)
 						cy("Scenery", "UrnLid", 65.3, y + (if big then 1.05 else 0.8), y + (if big then 1.2 else 0.93), z, 0.5, BRASS)
 					else
-						bottle(65.3, y, z, BOT[(k + bi) % 4 + 1], 0.85 + ((k + si) % 3) * 0.12)
+						vase(65.3, y, z, BOT[(k + bi) % 4 + 1], 0.85 + ((k + si) % 3) * 0.12)
 					end
 				end
 			end
@@ -417,12 +417,12 @@ function LG.build(K, F0, v, c)
 		-- the games: the board table under the W chandelier, the arm table out in the floor between the fireside and the bar
 		-- (round 2: it crowded the stools; the floor there was dead), the cabinets and the code panel on the S wall's east
 		-- half (round 1: the cabinets east, clear of the fireside chairs); under the E chandelier a pair of club chairs
-		-- round a low drinks table by the bar
+		-- round a low side table by the bar
 		-- (round 3: the club chairs pinned the bar's stools, the arm table's stools touched the sofa's back) the pair faces
 		-- N-S, clear of the stools; the arm table turned, its seats E-W, out of the fireside and the cabinets' room
 		tableAt(37.6, 11.8, "board"); tableAt(53.6, 20.4, "arm", 90) -- (round 4: its W stool by the fireside chair)
-		cy("Shell", "DrinksTable", 49.8, 0, 2.2, 11.2, 1.6, WOOD2, MAT.Wood)
-		cy("Scenery", "DrinksTableTop", 49.8, 2.2, 2.35, 11.2, 2.2, STONE, MB)
+		cy("Shell", "SideTable", 49.8, 0, 2.2, 11.2, 1.6, WOOD2, MAT.Wood)
+		cy("Scenery", "SideTableTop", 49.8, 2.2, 2.35, 11.2, 2.2, STONE, MB)
 		for _, p in { { 49.8, 8.4, 0 }, { 49.8, 14.0, 180 } } do
 			local ch = put({ "lg_wingchair", "ht_armchair" }, p[1], 0, p[2], p[3], { solid = true })
 			paint(ch, LEATHER, true)
@@ -728,7 +728,7 @@ function LG.build(K, F0, v, c)
 		-- the game tables S of the pit (round 1: the board table's chairs were at the cabinets)
 		tableAt(43.2, 24.2, "board"); tableAt(54.2, 24.2, "arm")
 		-- the bar on the E wall (z 2..12): fluted honed stone, a warm line under its top, an onyx wall glowing through its
-		-- veins behind, floating oak shelves of bottles and glasses
+		-- veins behind, floating oak shelves of ceramics and books
 		bx("Shell", "LoungeBarBody", 58.6, 60.6, 0.4, 3.6, 2, 12, STONE, SMOOTH)
 		for z = 2.25, 11.75, 0.5 do bx("Scenery", "BarFlute", 58.45, 58.6, 0.4, 3.45, z - 0.16, z + 0.16, STONE2, SMOOTH) end
 		bx("Scenery", "LoungeBarKick", 58.85, 60.6, 0, 0.4, 2.2, 11.8, DARK)
@@ -741,15 +741,15 @@ function LG.build(K, F0, v, c)
 		K.light(onyx, 14, 0.5, "ffcf8a", { kind = "SurfaceLight", face = Enum.NormalId.Left, angle = 150 })
 		for _, e in { { 0.6, 1.0, 2.0, 12.0 }, { 9.4, 9.8, 2.0, 12.0 } } do bx("Scenery", "OnyxFrame", 65.6, X1 - 0.01, e[1], e[2], e[3], e[4], OAK, MAT.Wood) end
 		for _, z in { 2.0, 11.6 } do bx("Scenery", "OnyxFrame", 65.6, X1 - 0.01, 1.0, 9.4, z, z + 0.4, OAK, MAT.Wood) end
-		local BOT = { "3b2a1e", "2f3a33", "3a3c40" } -- (round 2: they read as gold cans against the glow: dark smoked glass)
+		local BOT = { "d8cfbf", "5c6b62", "a2643f" } -- (ceramics: cream, sage, one terracotta)
 		for si, y in { 5.0, 7.2 } do
 			bx("Scenery", "FloatShelf", 64.6, 65.6, y - 0.2, y, 3.0, 11.0, OAK, MAT.Wood)
 			for k = 1, 5 do
 				local z = 3.0 + k * 8 / 6
-				if (k + si) % 3 == 0 then -- (a pair of tumblers)
-					for _, dz in { -0.3, 0.3 } do cy("Scenery", "Tumbler", 65.1, y, y + 0.45, z + dz, 0.4, "9aa39e", SMOOTH, { refl = 0.15 }) end
+				if (k + si) % 3 == 0 then -- (a pair of books)
+					for _, dz in { -0.32, 0.32 } do cy("Scenery", "Book", 65.1, y, y + 0.9, z + dz, 0.25, if dz < 0 then "8a7a68" else "4e5a52", SMOOTH) end -- (a pair of bound books, upright)
 				else
-					bottle(65.1, y, z, BOT[(k + si) % 3 + 1], 1.0 + (k % 2) * 0.25)
+					vase(65.1, y, z, BOT[(k + si) % 3 + 1], 0.9 + (k % 2) * 0.3)
 				end
 			end
 		end
