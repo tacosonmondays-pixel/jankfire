@@ -178,6 +178,21 @@ local function tryYank(): boolean
 	-- (the fast yank: where you are and how you're moving, your client's word: the server leads its aim with it)
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	-- (4 Dec 2026, main on the airborne take: the rope's leftover pull carried you on past them) the yank takes over from
+	-- the rope: your speed toward them mostly goes (yankKeep of it stays); across, up and down stay, as the server leads
+	local tr = bodyRoot(hookBody)
+	if root and tr and Config.hook.YANK_FAST then
+		local line = Vector3.new(tr.Position.X - root.Position.X, 0, tr.Position.Z - root.Position.Z)
+		if line.Magnitude > 0.1 then
+			line = line.Unit
+			local along = st.vx * line.X + st.vz * line.Z
+			if along > 0 then
+				local cut = along * (1 - (Config.hook.yankKeep or 0.15))
+				st.vx -= line.X * cut; st.vz -= line.Z * cut
+				Body.kick() -- (Move's fling guard: our own change)
+			end
+		end
+	end
 	GrappleRemote:FireServer("yank", if root then root.Position else nil, Vector3.new(st.vx, st.vy, st.vz))
 	releaseHook(false) -- (the server drops its rope with the yank)
 	return true

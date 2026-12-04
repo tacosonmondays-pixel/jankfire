@@ -68,6 +68,7 @@ local Config = {
 		-- the pull (their Move.client drives it; a training dummy the server's). the cooldown is yankCool (above), shown as
 		-- a ring on the hook marker's F cap and the phone's YANK. YANK_FAST off: the 18 Nov throw (yankSpeed .. yankMate)
 		YANK_FAST = true, yankT = 0.3, yankFront = 3.5, yankMax = 100 * S, yankHump = 0.12, yankHumpMax = 4,
+		yankKeep = 0.15, -- (of your speed toward them when you yank: the rope's pull stops, so you meet them in front)
 		-- the reel (19 Nov 2026, the owner: "the same way how you press F to push people in, I want a button that reels you
 		-- in"): with your rope on anything (a wall or a person), the REEL key pulls YOU along it to the hook point at
 		-- reelSpeed, the yank's mirror. it ends when you get there (reelArrive off a wall point, bodyLet off a person),
