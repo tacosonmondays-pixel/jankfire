@@ -83,7 +83,10 @@ H.MOVES = {
 		dip = { neck = 55, waist = 18, rate = 4, margin = 0.12, ahead = 0.9 },
 		-- (4 Dec, main for the owner: a hand, knee or foot dipped 0.26 into the floor in the crawl cycle) crawling, an R15
 		-- body rides this much higher, eased (the belly stays under 0.45)
-		crawlLift = 0.1 },
+		crawlLift = 0.1,
+		-- (4 Dec, main for the owner: "hiders need to drop fast") going down plays the stomach get-up backwards from this
+		-- many clip-seconds before its lying end: 1.2 at riseSpeedFront 2.6 = about 0.46 s (the whole clip took 0.8)
+		downFrom = 1.2 },
 	-- the server's slack on reach (a moving body, lag)
 	slack = 2.5,
 	-- a knock on the ball (the driveway's basketball): x this
