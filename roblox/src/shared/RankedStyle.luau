@@ -197,7 +197,10 @@ local FX: { [string]: any } = {
 	platinum = { shine = 3.6, glow = Color3.fromRGB(196, 255, 232) },
 	diamond = { shine = 3.4, glow = Color3.fromRGB(110, 160, 255), glints = { Vector2.new(0.5, 0.12), Vector2.new(0.3, 0.28), Vector2.new(0.72, 0.28) } },
 	master = { glow = Color3.fromRGB(170, 90, 255), pulse = 2.6, embers = Color3.fromRGB(230, 180, 255) },
-	apex = { shine = 3.0, glow = Color3.fromRGB(255, 70, 70), glow2 = Color3.fromRGB(255, 196, 90), pulse = 2.2, rays = Color3.fromRGB(255, 196, 110),
+	-- (main on the preview: Apex's burst read as an orange smudge small. the rays crisp and thin now (the library's single
+	-- painted ray, fanned), the warm glow softer and its pulse gentler: a halo, not an explosion)
+	apex = { shine = 3.0, glow = Color3.fromRGB(255, 70, 70), glow2 = Color3.fromRGB(255, 196, 90), pulse = 2.2, rays = Color3.fromRGB(255, 222, 170),
+		glowA = 0.64, glowPeak = 0.42, glow2A = 0.78, glow2Peak = 0.58, raysA = 0.25, raysSize = 1.9,
 		glints = { Vector2.new(0.5, 0.2), Vector2.new(0.16, 0.6), Vector2.new(0.84, 0.6) } },
 	glass = { shine = 4.2, glints = { Vector2.new(0.66, 0.3) } },
 	duck = { shine = 3.6, glow = Color3.fromRGB(255, 214, 90), glints = { Vector2.new(0.66, 0.1), Vector2.new(0.3, 0.5) } },
@@ -250,9 +253,9 @@ local function addFx(holder: Frame, s: number, artH: number, v: any)
 		return
 	end
 	if not fxAllowed() then return end
-	local rays = if fx.rays and T.rays ~= "" then img("FxRays", T.rays, s * 1.75, 0, fx.rays, 0.3) else nil
-	local glow = if glowC then img("FxGlow", T.glow, s * 1.45, 0, glowC :: Color3, 0.5) else nil
-	local glow2 = if fx.glow2 then img("FxGlow2", T.glow, s * 1.1, 0, fx.glow2, 0.65) else nil
+	local rays = if fx.rays and T.rays ~= "" then img("FxRays", T.rays, s * (fx.raysSize or 1.75), 0, fx.rays, fx.raysA or 0.3) else nil
+	local glow = if glowC then img("FxGlow", T.glow, s * 1.45, 0, glowC :: Color3, fx.glowA or 0.5) else nil
+	local glow2 = if fx.glow2 then img("FxGlow2", T.glow, s * 1.1, 0, fx.glow2, fx.glow2A or 0.65) else nil
 	local shineG: UIGradient? = nil
 	local mask = RankedStyle.SHINE[v.tier]
 	if fx.shine and type(mask) == "string" and mask ~= "" then
@@ -281,11 +284,11 @@ local function addFx(holder: Frame, s: number, artH: number, v: any)
 		if rays then table.insert(running, TweenService:Create(rays, TweenInfo.new(26, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 })) end
 		if glow and fx.pulse then
 			table.insert(running, TweenService:Create(glow, TweenInfo.new(fx.pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-				{ ImageTransparency = 0.18, Size = UDim2.fromOffset(s * 1.65, s * 1.65) }))
+				{ ImageTransparency = fx.glowPeak or 0.18, Size = UDim2.fromOffset(s * 1.65, s * 1.65) }))
 		end
 		if glow2 and fx.pulse then
 			table.insert(running, TweenService:Create(glow2, TweenInfo.new(fx.pulse * 1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-				{ ImageTransparency = 0.35 }))
+				{ ImageTransparency = fx.glow2Peak or 0.35 }))
 		end
 		for _, t in running do t:Play() end
 	end
