@@ -81,7 +81,9 @@ def parapet():
     """an 8-long run: ONE pale profile, its top a full round of the body's own width (no overhanging coping, critic r2),
     on a slate base band of the same width, flush; the ends flat and clean, so runs join"""
     # (tiny chamfers at the profile's corners keep the long faces' shading clean under the kit's smooth normals)
-    prof = [(-0.86, 0.62), (0.86, 0.62), (0.9, 0.66), (0.9, 2.55)] +            [(0.9 * math.cos(math.radians(a)), 2.55 + 0.5 * math.sin(math.radians(a))) for a in range(15, 166, 15)] + [(-0.9, 2.55), (-0.9, 0.66)]
+    # (4 Dec 2026, training-v2's flicker scan: the body started at 0.62 under the band's 0.64 top, so the end caps overlapped
+    # in a 0.02 strip, 22 visible pairs: the body now starts at the band's top, the caps meet along an edge)
+    prof = [(-0.86, 0.64), (0.86, 0.64), (0.9, 0.68), (0.9, 2.55)] +            [(0.9 * math.cos(math.radians(a)), 2.55 + 0.5 * math.sin(math.radians(a))) for a in range(15, 166, 15)] + [(-0.9, 2.55), (-0.9, 0.68)]
     F.emit_all('plastic', WALL2, [_extrude_x(prof, -4.0, 4.0)])
     F.emit_all('plastic', SLATE, [_extrude_x([(-0.86, 0.0), (0.86, 0.0), (0.9, 0.04), (0.9, 0.6), (0.86, 0.64), (-0.86, 0.64), (-0.9, 0.6), (-0.9, 0.04)], -4.0, 4.0)])
 
