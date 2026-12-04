@@ -34,6 +34,10 @@ local spare: { BasePart } = {}
 local SHADES: { Color3 } = SP.shades or { Color3.fromRGB(255, 176, 204), Color3.fromRGB(236, 140, 178),
 	Color3.fromRGB(212, 96, 150), Color3.fromRGB(170, 52, 108) }
 local GROW_R = SP.growRadius or 3.5
+-- (4 Dec, the Play test: on the 0.4 grid a full patch was 150 tiles, the whole cap: its middle was dropped for room
+-- and each new trail tile pushed out the one before) a patch steps on a coarser grid, growCell tiles a side
+local GCELL = TILE * (SP.growCell or 2)
+local newestStack = 0
 type Stack = { at: Vector3, cells: { [string]: { t: Tile, shade: number } }, ring: { { number } } }
 local stacks: { [number]: Stack } = {}
 
@@ -67,10 +71,13 @@ local function place(at: Vector3, size: number, col: Color3, life: number, jitte
 	local hit = workspace:Raycast(at + Vector3.new(0, 0.6, 0), Vector3.new(0, -1.4, 0), rp)
 	if not hit or hit.Normal.Y < 0.7 then return false end
 	if #live >= CAP then
-		-- the oldest that isn't part of a growing patch goes first
-		local k = 1
-		for i, t in live do if not t.stack then k = i; break end end
-		local old = table.remove(live, k)
+		-- the oldest hit or trail tile goes first (one at least a second old, so a fresh trail never eats itself), then
+		-- the oldest of a patch that isn't the newest, then the oldest of all
+		local now = os.clock()
+		local k: number? = nil
+		for i, t in live do if not t.stack and now - t.born > 1 then k = i; break end end
+		if not k then for i, t in live do if t.stack and t.stack ~= newestStack then k = i; break end end end
+		local old = table.remove(live, k or 1)
 		if old then free(old) end
 	end
 	local p = newPart()
@@ -89,12 +96,13 @@ local function grow(id: number, at: Vector3, step: number, seed: number)
 	refilter()
 	local st = stacks[id]
 	local rnd = Random.new(seed)
-	local snap = function(v: number) return math.floor(v / TILE + 0.5) * TILE end
+	local snap = function(v: number) return math.floor(v / GCELL + 0.5) * GCELL end
 	local cx, cz = snap(at.X), snap(at.Z)
 	if not st then
 		st = { at = at, cells = {}, ring = {} }
 		stacks[id] = st
 	end
+	newestStack = math.max(newestStack, id)
 	local now = os.clock()
 	for _, c in st.cells do
 		c.shade = math.min(#SHADES, c.shade + 1)
@@ -103,8 +111,8 @@ local function grow(id: number, at: Vector3, step: number, seed: number)
 	local function add(gx: number, gz: number)
 		local key = gx .. "," .. gz
 		if st.cells[key] then return end
-		if math.sqrt(gx * gx + gz * gz) * TILE > GROW_R then return end
-		if place(Vector3.new(cx + gx * TILE, at.Y, cz + gz * TILE), TILE, SHADES[1], LIFE, ((gx + gz) % 4) * 0.004) then
+		if math.sqrt(gx * gx + gz * gz) * GCELL > GROW_R then return end
+		if place(Vector3.new(cx + gx * GCELL, at.Y, cz + gz * GCELL), GCELL, SHADES[1], LIFE, ((gx + gz) % 4) * 0.004) then
 			local t = live[#live]
 			t.stack = id
 			st.cells[key] = { t = t, shade = 1 }

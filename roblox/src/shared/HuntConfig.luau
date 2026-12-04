@@ -52,7 +52,7 @@ H.SPLAT = { perTile = 6, min = 3, max = 14, trailBelow = 0.4, step = 3.5, stepCr
 	material = "SmoothPlastic",
 	-- (the owner: "If you're bleeding out and standing still it stacks! And gets darker") still under trailBelow, the patch
 	-- under them grows every growEvery s (up to growSteps), out to growRadius studs; its older tiles step down shades
-	growEvery = 1.5, growSteps = 10, growRadius = 3.5,
+	growEvery = 1.5, growSteps = 10, growRadius = 3.5, growCell = 2, -- (growCell: a patch's grid, in tiles a side)
 	shades = { Color3.fromRGB(255, 176, 204), Color3.fromRGB(236, 140, 178), Color3.fromRGB(212, 96, 150), Color3.fromRGB(170, 52, 108) } }
 -- (Studio v1760: the corners away from the lamps went near black at fill 0.45, range 20: 0.8, 26)
 H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.8, fillRange = 26, fade = 0.15, outside = { porch = true, patio = true } }
