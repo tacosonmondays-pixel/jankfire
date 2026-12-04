@@ -34,6 +34,17 @@ UserInputService.JumpRequest:Connect(function()
 	if me:GetAttribute("HuntFun") == "washer" then ask("funexit") end
 	if me:GetAttribute("HuntMug") then ask("fundrop") end
 end)
+-- (3 Dec, the owner: "I didn't know how to get off"; jumping stays the way out) in a washer: a LEAVE button with the
+-- jump's key on it (HuntLeave); a click or tap hops you out the same way
+local Leave: any = nil
+pcall(function() Leave = require(script.Parent:WaitForChild("HuntLeave", 5)) end)
+local function washer()
+	if not Leave then return end
+	if me:GetAttribute("HuntFun") == "washer" then pcall(Leave.show, "washer", function() ask("funexit") end, nil)
+	else pcall(Leave.hide, "washer") end
+end
+me:GetAttributeChangedSignal("HuntFun"):Connect(washer)
+washer()
 -- (any move: the punch, the push, the lie-down, an item: the mug goes down)
 local MOVES = { [Enum.UserInputType.MouseButton1] = true, [Enum.KeyCode.E] = true, [Enum.KeyCode.Q] = true,
 	[Enum.KeyCode.X] = true, [Enum.KeyCode.ButtonR2] = true, [Enum.KeyCode.ButtonL2] = true, [Enum.KeyCode.ButtonB] = true }

@@ -24,6 +24,10 @@ do
 	if m and m:IsA("ModuleScript") then local ok, r = pcall(require, m); if ok then Keys = r end end
 end
 local function touch(): boolean return Keys ~= nil and Keys.isTouch() end
+-- (3 Dec, the owner: "I got stuck on it because I didn't know how to get off"; jumping stays the way off) a LEAVE
+-- button with the jump's key on it, over the strip (HuntLeave)
+local Leave: any = nil
+pcall(function() Leave = require(script.Parent:WaitForChild("HuntLeave", 5)) end)
 
 -- the keyboard's two rows: the key's note
 local K = Enum.KeyCode
@@ -121,8 +125,14 @@ local function press(note: string, down: boolean)
 	if remote then remote:FireServer(k.index) end
 end
 
+local function standUp()
+	if holder then holder:ReleaseFocus() end
+	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+	if hum then hum.Jump = true end
+end
 local function close()
 	at = nil
+	if Leave then pcall(Leave.hide, "piano") end
 	if holder and holder:IsFocused() then holder:ReleaseFocus() end
 	if gui then gui:Destroy() end
 	gui = nil; holder = nil
@@ -190,6 +200,7 @@ local function open(piano: Instance)
 	sg.Parent = pg
 	gui = sg
 	if holder then holder:CaptureFocus() end
+	if Leave then pcall(Leave.show, "piano", standUp, UDim2.new(0.5, 0, 1, -128 - WH - 12)) end
 end
 
 UIS.InputBegan:Connect(function(io: InputObject)
@@ -197,10 +208,7 @@ UIS.InputBegan:Connect(function(io: InputObject)
 	local f = UIS:GetFocusedTextBox()
 	if f ~= nil and f ~= holder then return end -- (typing in the chat)
 	if io.KeyCode == Enum.KeyCode.Space then
-		-- stand up: the jump the text box held
-		if holder then holder:ReleaseFocus() end
-		local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
-		if hum then hum.Jump = true end
+		standUp() -- (stand up: the jump the text box held)
 		return
 	end
 	local note = MAP[io.KeyCode]
