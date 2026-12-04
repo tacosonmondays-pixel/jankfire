@@ -22,6 +22,11 @@
 --     HuntOutro turns CanQuery on for its lens) and the zombies kit (ReplicatedStorage.JankfireZmKit: ragdolls);
 --   * opts.skip: more names to leave (a full-name substring each).
 -- After a map rebuild or new skins, run box() again (JoinLoad.server warns in Studio Play when hulls come back).
+-- BUT (4 Dec, the hub session): a builder that raycasts its own pieces must not find its spots on their collision. Box
+-- turns a sofa's shape into its bounding box, so HubKit's K.seatsOn put the seats on the box tops and the rebuilt
+-- hubs lost their sofa seats. So: place seats (and anything found by a ray down onto a kit piece) BEFORE box(), or from
+-- the template's own attributes, never from the mesh's collision. Templates in ServerStorage.JankfireMeshes are boxed
+-- too (their clones join Workspace at run time); a builder that turns a clone's collision or query on gets a box.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

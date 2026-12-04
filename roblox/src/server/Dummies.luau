@@ -483,8 +483,27 @@ function Dummies.init(fight: any, apply: any)
 		if type(hpA) == "number" then f.maxHp = hpA end
 		table.insert(list, f)
 		table.insert(Fight.all, f)
-		Fight.spawn(f)
 	end
+	-- (4 Dec 2026, join-load. Each dummy's body is Players:CreateHumanoidModelFromDescription, a call to Roblox's avatar
+	-- service that a live server waits on. These were made one after another right here, and Combat.server only runs
+	-- Fight.init (every player's fighter and first body) after this returns: on a fresh live server a joining player
+	-- waited on the dummies' bodies before their own (the owner, 4 Dec: no body for 45 s, "in the void"). They are made in
+	-- the background now, and a player's first body, which asks the same service, goes first: each dummy waits while
+	-- one is on its way, 15 s at most in all)
+	task.spawn(function()
+		local t0 = os.clock()
+		for _, f in list do
+			while os.clock() - t0 < 15 do
+				local busy = false
+				for p, pf in Fight.byPlayer do
+					if p:GetAttribute("JoinCharT") == nil and Fight.spawning and Fight.spawning(pf) then busy = true; break end
+				end
+				if not busy then break end
+				task.wait(0.2)
+			end
+			if not f.alive then Fight.spawn(f) end
+		end
+	end)
 	-- Studio play tests only: ServerStorage.LiveTest answers "on", "off" (the live-fire end as if the console was
 	-- pressed by the first player) and "state"
 	if game:GetService("RunService"):IsStudio() then

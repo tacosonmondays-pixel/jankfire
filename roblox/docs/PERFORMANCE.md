@@ -295,6 +295,9 @@ it stands at (0, 0, 0), in empty space (there are no SpawnLocations in Workspace
   after respawned in 3.4 s. `concourse`, `lanes`, `lab`, `hublab` all resolve to nothing, so the Grand.
 - Same turn: `JoinWeight.box()` set 2,397 new decorative meshes (today's rebuilds) to Box; its skip list now covers
   every `JankfireMeshes.hh* / hp* / hx*` kit (HOUSE HUNT's `hh2_` included).
+- Box and builders (the hub session, 4 Dec): Box makes a mesh's collision its bounding box, so a builder that finds spots
+  by raycasting onto kit pieces (HubKit's `K.seatsOn`) lands on the box tops: the rebuilt hubs lost their sofa seats.
+  Place seats before `box()`, or from template attributes, never from a mesh's collision.
 
 **Still on the table (measure first):** travel hubs on demand (their Scenery holds the spots NPCs, mini-games and the
 armory are built from; audit in side-session-notes .../join-load-28nov.md), training behind the gate, the background preloads

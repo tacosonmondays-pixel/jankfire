@@ -528,6 +528,18 @@ function Fight.spawn(f: Fighter)
 		else warn(("[jankfire] spawn point for %s failed (%s): the arena's spawns instead"):format(p.Name, tostring(a))) end
 	end
 	stampJoin(p, "JoinLoadT")
+	-- (4 Dec, join-load: LoadCharacter makes the body (CharacterAdded) and then keeps waiting while the avatar's clothes
+	-- and accessories load: 2.3 s in Studio, longer on a live server. Meanwhile the body stood where Roblox puts a new one,
+	-- (0, 0, 0), with nothing under it: the void. It goes to its spawn the moment it exists; the steps below still run
+	-- once LoadCharacter is back)
+	local pos0 = at + Vector3.new(0, Hitbox.ROOT_UP + 0.2, 0)
+	local look0 = if face and Vector3.new(face.X, 0, face.Z).Magnitude > 1e-3 then Vector3.new(face.X, 0, face.Z).Unit else nil
+	local early = p.CharacterAdded:Connect(function(nc: Model)
+		if nc ~= old then
+			pcall(function() nc:PivotTo(if look0 then CFrame.lookAt(pos0, pos0 + look0) else CFrame.new(pos0)) end)
+			stampJoin(p, "JoinEarlyT")
+		end
+	end)
 	local ok, err = pcall(function()
 		-- (Studio test knob: this module's attribute TestFailLoads = n fails the next n loads, as a live avatar fetch can)
 		local fl = if STUDIO then script:GetAttribute("TestFailLoads") else nil
@@ -537,6 +549,7 @@ function Fight.spawn(f: Fighter)
 		end
 		p:LoadCharacter()
 	end)
+	early:Disconnect()
 	spawning[f] = nil
 	stampJoin(p, "JoinLoadedT")
 	local ch = p.Character
