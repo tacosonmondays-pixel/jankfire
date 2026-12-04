@@ -50,12 +50,16 @@ in the same folder.
 - **The action: THE WALK-UP** (the owner, 27 Nov: "a walk up into a dynamic pose with a perspective shot"). No emotes.
   All of it is Mixamo mocap, converted for R15 + R6 in one upload each (`V.POSES`), picked from stick-figure sheets
   with the gun drawn along the forearm.
-  - **The walk.** Each body starts behind its mark (`V.ARRIVE`: 8 studs for the one in front, 5.5 for teammates; on
-    THE RISER 5.5 and 1.8). Rays cut a walk short where a wall, a drop or a step is behind. They walk Roblox's own walk,
-    its clip following the distance walked, and slow onto the mark.
+  - **The walk.** Each body starts behind its mark (`V.ARRIVE`: 5.5 studs; on THE RISER 5.5 for the one in front and
+    1.8 for teammates). Rays cut a walk short where a wall, a drop or a step is behind. The one in front struts in
+    (the owner's Mixamo Swagger Walk, 3 Dec); teammates walk in with the weapon held (Rifle Walk). Each clip follows
+    the distance walked by its own stride (`heroStride`, `mateStride`: studs per clip-second, from the clip's
+    planted-foot slide), so the feet stay put, and they slow onto the mark.
   - **The landing.** On the mark, a "move into a pose" stretch plays once and holds its last frame. The one in front
-    gets the charge's arm thrust (the weapon comes at the lens) or the victory's arms flung up (`V.HERO_POSES`).
-    Teammates each get a different one (`V.MATE_POSES`): the rally's arm straight up, the fist pump, an aim, a cheer.
+    gets the charge's arm thrust (the weapon comes at the lens), the victory's arms flung up, or the Mixamo Victory's
+    celebrate (`V.HERO_POSES`). Teammates each get a different one (`V.MATE_POSES`): the rally's arm straight up, the
+    battlecry's swing into a wide stance, the fist pump, the point forward (left hand: the weapon stays down), an aim,
+    a cheer.
   - **The timing.** The one in front lands first, never sooner than 1.3 s (a short walk starts late, from an idle).
     Each teammate lands 0.2 s after the last.
   - **Everything is set from the scene's clock each frame**, the tracks paused and scrubbed, so a frozen photo is exactly
@@ -133,17 +137,21 @@ in the same folder.
 - **The spot.** A `Victory` model with the attribute `Kind` = "walk", `Len` (seconds, 7 on the Forest) and Parts
   `Path1`..`PathN` on the floor in order. `studio-tools/VictoryWalkPath.luau` makes one from the arena's pose spot, which
   it keeps as `VictoryPose` (rename them back to switch).
-- **The walk.** The winners walk the path. The one in front leads with the weapon up in a guard; teammates huddle behind
-  (`V.WALK.mates`), each glancing back at its own moment.
+- **The walk.** The winners sneak along the path. The one in front leads with the weapon up in a guard; teammates huddle
+  behind (`V.WALK.mates`), each looking over its shoulder at its own moment; the one at the back walks backwards,
+  watching behind them.
 - **The lens.** TRACK, a slow backward track in front of them; LOW, at their side looking up through the trees; BEHIND,
   over the last one's shoulder into the dark; then the STARTLE, a whip in on the one in front.
 - **The screen.** Over the walk: colour draining toward a cold green, a breathing FOV, a heartbeat-timed vignette and
-  blur, double-vision flickers, a rising shake. At the stinger: a flash, a kick, and everyone snaps into a guard.
+  blur, double-vision flickers, a rising shake. At the stinger: a flash, a kick, and everyone cowers.
 - **Sounds** (kit `WalkAmb`, `Heartbeat`, `Stinger`, all APM under MUSIC): "Haunted Forest a 30" (1841594571),
   "Heartbeat" (1840104783), "Horror Hits 9" (1840927250).
 - **Live on the Forest since Studio v1476** (two earlier tries parked: lenses crowding the bodies, a knockdown startle).
-- **Mocap.** Roblox's walk slowed, under upper-body layers from the vault, until the owner's Mixamo clips arrive
-  (side-session-notes `MIXAMO-CLIPS-NEEDED.md` items 10-14).
+- **Mocap** (3 Dec, the owner's Mixamo clips, vault `Assets\mixamo-03dec`, never git): 10 Sneak Walk (its drift taken
+  out) under the upper layers: the vault's Fight Stance guard for the one in front, 12 Look Over Shoulder (upper body)
+  for teammates; 14 Walking Backwards for the one at the back; 11 Terrified (frames 300-420, looped) at the stinger.
+  Not used: 13 startled flinch (too slight to read), 15 lying on the side (nothing leads into it; THE RISER's ledge is
+  too narrow). Converted with `tools/blender/mixamo_r15.py` + `merge_r15_r6.py` (one id for R15 and R6).
 
 ## Files
 - `shared/VictoryData.luau`: the switch `V.ON`, the timings, the poses and the ranking.

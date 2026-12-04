@@ -395,7 +395,8 @@ local function walkBodies(s: any, stage: { any }, folder: Instance)
 		local pos, f = along(P, -off.Y)
 		local right = f:Cross(Vector3.yAxis)
 		local at = pos + right * off.X
-		local cf = CFrame.lookAt(at, at + f)
+		local back = i == 1 + #V.WALK.mates and V.WALK.back ~= nil -- (the one at the back walks backwards, watching behind)
+		local cf = if back then CFrame.lookAt(at, at - f) else CFrame.lookAt(at, at + f)
 		local he = table.clone(e)
 		he.emote = nil -- (everyone walks: no dances on the path)
 		local b = makeBody(he, cf, "victory", folder, true)
@@ -413,9 +414,9 @@ local function walkBodies(s: any, stage: { any }, folder: Instance)
 			tr.Priority = prio; tr.Looped = looped
 			return tr
 		end
-		local walk = load(if r6 then V.WALK.walk6 else V.WALK.walk, Enum.AnimationPriority.Movement, true)
-		local upper = load(if i == 1 then V.WALK.guard else V.WALK.look, Enum.AnimationPriority.Action, true)
-		if walk then walk:Play(0.2); walk:AdjustSpeed(V.WALK.animSpeed) end
+		local walk = load(if back then V.WALK.back elseif r6 then V.WALK.walk6 else V.WALK.walk, Enum.AnimationPriority.Movement, true)
+		local upper = if back then nil else load(if i == 1 then V.WALK.guard else V.WALK.look, Enum.AnimationPriority.Action, true)
+		if walk then walk:Play(0.2); walk:AdjustSpeed(if back then V.WALK.backAnim else V.WALK.animSpeed) end
 		if upper then
 			upper:Play(0.2)
 			upper.TimePosition = (i - 1) * 2.7 -- (each teammate glances back at its own moment)
@@ -423,7 +424,7 @@ local function walkBodies(s: any, stage: { any }, folder: Instance)
 		local root = b.root
 		local hum2 = hum
 		local up = if hum2 and hum2.RigType == Enum.HumanoidRigType.R6 then 3 else ((hum2 and hum2.HipHeight or 2) + root.Size.Y / 2)
-		table.insert(s.walk.bodies, { b = b, off = off, walk = walk, upper = upper, up = up, rootToPivot = root.CFrame:ToObjectSpace(b.model:GetPivot()),
+		table.insert(s.walk.bodies, { b = b, off = off, back = back, walk = walk, upper = upper, up = up, rootToPivot = root.CFrame:ToObjectSpace(b.model:GetPivot()),
 			startle = load(V.WALK.startle, Enum.AnimationPriority.Action4, true) })
 		table.insert(s.bodies, b)
 	end
@@ -440,7 +441,7 @@ local function walkMove(s: any, t: number)
 		local pos, f = along(s.walk.P, d - w.off.Y)
 		local right = f:Cross(Vector3.yAxis)
 		local at = pos + right * w.off.X + Vector3.new(0, w.up, 0)
-		local rootCF = CFrame.lookAt(at, at + f)
+		local rootCF = if w.back then CFrame.lookAt(at, at - f) else CFrame.lookAt(at, at + f)
 		w.b.model:PivotTo(rootCF * w.rootToPivot)
 	end
 	if t >= s.walk.tStop and not s.walk.startled then
@@ -449,7 +450,7 @@ local function walkMove(s: any, t: number)
 			if w.walk then w.walk:Stop(0.12) end
 			if w.upper then w.upper:Stop(0.08) end
 			if w.startle then
-				-- (they snap into a guard, the weapon up by the face, each a beat apart)
+				-- (they cower, each a beat apart)
 				local tr = w.startle :: AnimationTrack
 				task.delay(0.04 * (i - 1), function() tr:Play(0.06) end)
 			end
@@ -648,7 +649,8 @@ local function arriveBodies(s: any, ends: { any }, folder: Instance, riser: bool
 			b = b, fin = fin, dir = dir, dist = dist, t0 = T - tw, tw = math.max(tw, 1e-3), tPose = T - 0.12,
 			once = pd.once == true, poseLen = pd.len, holdAt = pd.hold, up = up, rootToPivot = b.root.CFrame:ToObjectSpace(b.model:GetPivot()),
 			idle = load(if r6 then AR.idle6 else AR.idle),
-			walk = if dist > 0 then load(if r6 then V.WALK.walk6 else V.WALK.walk) else nil,
+			walk = if dist > 0 then load(if i == 1 then AR.heroWalk else AR.mateWalk) else nil,
+			stride = if i == 1 then AR.heroStride else AR.mateStride,
 			pose = load(pd.anim),
 		}
 		b.track = a.pose
@@ -709,7 +711,7 @@ local function arriveMove(s: any, t: number)
 		end
 		local walked = a.dist - (a.fin.Position - p).Magnitude
 		scrub(a.idle, wI, te, true)
-		scrub(a.walk, wW, walked / V.ARRIVE.stride, true)
+		scrub(a.walk, wW, walked / a.stride, true)
 		scrub(a.pose, wP, te - a.tPose, not a.once, a.holdAt)
 	end
 end

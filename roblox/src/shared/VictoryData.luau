@@ -50,15 +50,25 @@ V.POSES.victoryup = { anim = "rbxassetid://79243821608278", len = 0.833, once = 
 -- ~0.35 s the head drops beside the raised weapon; by frame 60 an arm folds over the head)
 V.POSES.rallyup = { anim = "rbxassetid://139755019138832", len = 1.2, once = true } -- 102 Rallying, frames 90-126
 V.POSES.pumpup = { anim = "rbxassetid://100266320103476", len = 0.6, once = true } -- 105 Fist Pump, frames 12-30
-V.HERO_POSES = { "chargein", "victoryup" } -- the one in front
-V.MATE_POSES = { "rallyup", "pumpup", "aim", "cheer" } -- teammates: each a different one where it can be
--- (until the owner's Mixamo clips come - a confident walk, a walk holding a gun: side-session-notes MIXAMO-CLIPS-NEEDED -
--- the walk is Roblox's own, its feet kept on the floor by the distance walked)
+-- (3 Dec: the owner's Mixamo clips, vault Assets\mixamo-03dec, picked from stick-figure sheets: the victory celebrate's
+-- arms going up, the battlecry's swing into a wide stance, the pointing's arm coming up - the left hand, so it's a
+-- teammate's, the weapon stays down. not used: 13 startled flinch (too slight to read), 15 lying on the side (no walk or
+-- blend leads into it, and THE RISER's ledge is too narrow to lie on))
+V.POSES.celebrate = { anim = "rbxassetid://100550700974329", len = 0.8, once = true } -- 18 Victory, frames 32-56
+V.POSES.battlecry = { anim = "rbxassetid://73720367177208", len = 0.6, once = true } -- 20 Taunt Battlecry, frames 13-31
+V.POSES.pointat = { anim = "rbxassetid://139488959851113", len = 0.667, once = true } -- 19 Pointing Forward, frames 42-62
+V.HERO_POSES = { "chargein", "victoryup", "celebrate" } -- the one in front
+V.MATE_POSES = { "rallyup", "battlecry", "pumpup", "pointat", "aim", "cheer" } -- teammates: each a different one where it can be
 V.ARRIVE = {
 	idle = "rbxassetid://507766388", idle6 = "rbxassetid://180435571", -- Roblox's own idles (R15, R6): before a late start
-	speed = 5.2, mateSpeed = 4.6, -- studs/s walking in (they slow to a stop on their mark)
-	stride = 6.8, -- studs walked per second of Roblox's walk clip at speed 1 (V.WALK: 4.2 studs/s at 0.62)
-	hero = 8, mate = 5.5, -- studs back from their mark each starts, at most (rays: a wall or an edge behind cuts it)
+	-- the walks (3 Dec, the owner's Mixamo clips, in place): the one in front struts, teammates walk in with the weapon
+	-- held. stride = studs walked per second of the clip at speed 1, from the clip's planted-foot slide (Blender,
+	-- scratchpad victory/walkspeed.py) x the converter's hip (2.2 studs to Mixamo's 1 m): the clip is played by the
+	-- distance walked, so the feet stay put
+	heroWalk = "rbxassetid://86623319647018", heroStride = 2.05, -- 16 Swagger Walk (a slow strut: 0.93 m/s)
+	mateWalk = "rbxassetid://83289846587077", mateStride = 2.94, -- 17 Rifle Walk (1.31 m/s)
+	speed = 2.6, mateSpeed = 3.9, -- studs/s walking in (they slow to a stop on their mark): the clips at ~1.3x, easing
+	hero = 5.5, mate = 5.5, -- studs back from their mark each starts, at most (rays: a wall or an edge behind cuts it)
 	riserHero = 5.5, riserMate = 1.8, -- THE RISER: the stage's own depth; the riser's top
 	minArrive = 1.3, -- s: the one in front never lands sooner (a short walk starts late, from an idle)
 	stagger = 0.2, -- s between one landing and the next
@@ -66,19 +76,21 @@ V.ARRIVE = {
 }
 
 -- THE WALK (a map's walk spot: the Spooky Forest, 27 Nov - "make them walk in the forest scared as the screen
--- distorts"). Until the owner's Mixamo clips come (Sneak Walk, Scared, Look Over Shoulder, Startled: main's list), real
--- mocap we have: Roblox's own walk, slowed, under upper-body layers (vault 18nov 17 Fight Stance --upper for the one in
--- front, the gun up nervously; 17nov 07 Frisk Look Around --upper for teammates glancing back), and 18nov 24 Hit Head Big
--- as the startle. Swap the ids when the clips arrive
+-- distorts"). A walk under upper-body layers: vault 18nov 17 Fight Stance --upper for the one in front, the gun up
+-- nervously (until 3 Dec Roblox's own walk under it, and 17nov 07 Frisk Look Around for teammates glancing back)
+-- (3 Dec: the owner's Mixamo clips, vault Assets\mixamo-03dec: 10 Sneak Walk under the upper layers, 12 Look Over
+-- Shoulder for teammates, 14 Walking Backwards for the one at the back, 11 Terrified's cower at the stinger)
 V.WALK = {
-	walk = "rbxassetid://507777826", -- (Roblox's default R15 walk)
-	walk6 = "rbxassetid://180426354", -- (Roblox's default R6 walk)
+	walk = "rbxassetid://106570605807278", -- 10 Sneak Walk, R15 + R6 in one (its drift taken out: in place)
+	walk6 = "rbxassetid://106570605807278",
 	speed = 4.2, -- studs/s along the path
-	animSpeed = 0.62, -- the walk clip slowed to the pace
+	animSpeed = 0.73, -- the sneak slowed to the pace (its own: 2.62 m/s -> 5.8 studs/s)
+	back = "rbxassetid://98735101701819", -- 14 Walking Backwards: the one at the back watches behind them
+	backAnim = 1.69, -- (its own: 1.13 m/s -> 2.5 studs/s)
 	guard = "rbxassetid://123801588707582", -- upper body: the boxing guard, gun up by the face
-	look = "rbxassetid://72083974683735", -- upper body: the look-around, glancing back
-	startle = "rbxassetid://77302336464454", -- at the stinger they snap into a guard, the weapon up by the face (V.POSES.fight;
-	-- 18nov 24 Hit Head Big put them on the floor: Studio v1458)
+	look = "rbxassetid://100551237581491", -- upper body: 12 Look Over Shoulder (--upper)
+	startle = "rbxassetid://86252718775429", -- at the stinger they cower: 11 Terrified, frames 300-420, looped
+	-- (before: a fighter's guard; 18nov 24 Hit Head Big put them on the floor: Studio v1458)
 	startleAt = 1.0, -- s before the walk's end
 	-- teammates huddle close behind the one in front: (right, back) in the path's frame
 	mates = { Vector2.new(1.7, 2.5), Vector2.new(-1.8, 2.7), Vector2.new(0.3, 4.5) },
