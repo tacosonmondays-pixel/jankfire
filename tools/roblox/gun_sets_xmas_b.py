@@ -55,7 +55,8 @@ EVENT = 'xmas'
 # ------------------------------------------------------------------------------------------------ the palettes
 # (a step calmer and darker than the concept's swatches: the hall's lamps push colour; the brief's values in brackets)
 ICE = '62a6d2'      # ice blue (6fb3dc): the blade
-FROST = 'e2f2fc'    # frost white (cdeeff, whiter: the crystals separate from the blade): the crystals, the star
+FROST = 'c4e5f7'    # the crystals' clear ice (cdeeff a touch bluer: glossy, see-through, apart from the guard)
+STAR = 'eef5fa'     # the star guard's matte snow white
 WRAP = 'dfeaf2'     # the handle's frost-white wrap
 CORD = '2b5888'     # the bindings, the collar and the cap: a deep navy ice (critic, round 6: three distinct values)
 GLOW = '62dcff'     # the accent: the cyan glow (Neon) on the edge, the bead and two crystals (7fe6ff a step more
@@ -84,6 +85,18 @@ FX = {
         'trail': 'snow sparkle (white and pale cyan glints) along the swing',
         'sounds': 'an ice chime and crackle on draw, a crisp crackle on inspect (recorded sounds only)',
         'glow': ('kat_blade_wzN__glow', 'kat_tsuka_wzN__glow'),
+        # the ice reads as ice only glossy and a little see-through: give these pieces Glass (or Ice) with some
+        # Reflectance and a little Transparency; the star guard, the wrap and the cords stay matte
+        'materials': {'kat_blade_wzB__ice': 'Glass, Reflectance 0.15, Transparency 0.15',
+                      'kat_blade_wzN__frost': 'Glass, Reflectance 0.2, Transparency 0.2',
+                      'frost_spikes_wzN__frost': 'Glass, Reflectance 0.2, Transparency 0.2'},
+    },
+    'knife@knife_snowman': {
+        'materials': {'blade_wzB__isteel': 'Glass, Reflectance 0.15, Transparency 0.12',
+                      'blade_wzB__ifull': 'Glass, Reflectance 0.15, Transparency 0.12',
+                      'blade_wzB__iedge': 'Glass, Reflectance 0.2, Transparency 0.08',
+                      'blade_wzN__icicle': 'Glass, Reflectance 0.2, Transparency 0.2',
+                      'guard_wzN__icicle': 'Glass, Reflectance 0.2, Transparency 0.2'},
     },
 }
 
@@ -198,25 +211,45 @@ def _flake(b, by, bz, zc, yc, R, turn, w):
     return b.math('MAXIMUM', out, heart)
 
 
+def _cracks(b, v, scale, keep, seed):
+    """a few branching frost cracks deep in the ice (0 none .. 1 a crack's bright core): the edges of a warped Voronoi,
+       most of them masked away by a noise so only a handful of long branching lines stay; a thin bright core and a soft
+       halo (the glow). No decal, no repeat"""
+    t = b.n.new('ShaderNodeTexNoise'); t.noise_dimensions = '3D'
+    b.l.new(v, t.inputs['Vector']); t.inputs['Scale'].default_value = scale * 1.7; t.inputs['Detail'].default_value = 2.0
+    vm = b.n.new('ShaderNodeVectorMath'); vm.operation = 'MULTIPLY_ADD'
+    b.l.new(t.outputs['Color'], vm.inputs[0]); vm.inputs[1].default_value = (0.55 / scale,) * 3
+    off = b.n.new('ShaderNodeVectorMath'); off.operation = 'ADD'; b.l.new(v, off.inputs[0]); off.inputs[1].default_value = (seed, seed * 0.7, seed * 1.3)
+    b.l.new(off.outputs[0], vm.inputs[2])
+    d = b.voronoi(vm.outputs[0], scale, 'DISTANCE_TO_EDGE').outputs['Distance']
+    mask = b.smooth(b.noise(off.outputs[0], scale * 0.55, 1.0), keep, keep + 0.06)
+    core = b.sub(1.0, b.smooth(d, 0.012, 0.03))
+    halo = b.mul(b.sub(1.0, b.smooth(d, 0.03, 0.1)), 0.45)
+    return b.mul(b.math('MAXIMUM', core, halo), mask)
+
+
 def m_ice(b, base):
-    """GLOSSY ICE, GLOWING INSIDE: a deep blue core under the spine, a luminous cyan band through the lower blade
-       (the Neon edge's glow carried up inside it), clean (formal round 2: the frozen-in snowflakes read as blurry
-       stamped decals and the glints as stray stripes; both gone)"""
+    """SEE-THROUGH ICE WITH GLOWING CRACKS (the critics' one shared point, final pass): a deep blue core under the spine
+       to a clear ice blue lower down, a few branching cracks glowing cyan inside, a crisp pale bevel band riding just
+       above the Neon edge, so the edge stays the brightest thing on the blade. (In the game: a glossy, slightly
+       see-through material on this slot: FX notes)"""
     v, bx, by, bz = b.xyz()
     t, f, _ = b.blade_frac(by, bz)
-    col = b.mix(b.smooth(f, 0.42, 1.0), base, b.rgb('1b4a7c'))
-    glow = b.mul(b.sub(1.0, b.smooth(f, 0.3, 0.62)), b.smooth(f, 0.12, 0.26))
-    col = b.mix(b.mul(glow, 0.85), col, b.rgb('b4f6ff'))
-    return b.mix(b.mul(b.sub(1.0, b.smooth(f, 0.18, 0.3)), 0.6), col, b.rgb('8ae6ff'))
+    col = b.mix(b.smooth(f, 0.3, 1.0), b.rgb('4a9ed2'), b.rgb('16416f'))
+    band = b.mul(b.smooth(f, 0.205, 0.215), b.sub(1.0, b.smooth(f, 0.255, 0.265)))
+    col = b.mix(band, col, b.rgb('a2e4f6'))
+    inside = b.mul(b.smooth(f, 0.3, 0.38), b.sub(1.0, b.smooth(f, 0.86, 0.93)))
+    cr = b.mul(_cracks(b, v, 26.0, 0.5, 3.1), inside)
+    return b.mix(cr, col, b.rgb('8ff0ff'))
 
 
 def m_frost(b, base):
-    """the spine's crystals and crust: frost white (whiter than the blade, so they separate), a touch of blue only
-       where they root"""
+    """the spine's crystals and crust: clear ice a touch bluer than white (the star guard stays a matte snow white),
+       bluer where they root (glossy and slightly see-through in the game: FX notes)"""
     v, bx, by, bz = b.xyz()
     t, f, ys = b.blade_frac(by, bz)
-    up = b.smooth(b.sub(bz, ys), -0.004, 0.045)
-    return b.mix(b.mul(b.sub(1.0, up), 0.7), base, b.rgb('6aaedb'))
+    up = b.smooth(b.sub(bz, ys), -0.004, 0.05)
+    return b.mix(b.mul(b.sub(1.0, up), 0.75), base, b.rgb('5aa2d4'))
 
 
 def m_star(b, base):
@@ -261,19 +294,24 @@ def m_flat(b, base):
 
 
 def m_isteel(b, base):
-    """ice-blue steel with a glossy ramp and a frosted spine: a crisp frost band along the back of the blade that
-       widens out of the snow guard (the theme runs into the blade)"""
+    """the knife's blade, SEE-THROUGH ICE WITH GLOWING CRACKS (final pass): deep ice blue at the spine to clear ice
+       blue at the grind line, a few branching cracks glowing cyan inside; the bevel below the grind line (the edge
+       piece) a bright pale cyan, the crisp band and the brightest part of the blade"""
     v, bx, by, bz = b.xyz()
-    col = b.mix(b.mul(b.smooth(bz, -0.012, 0.012), 0.35), base, b.rgb('4f8ec0'))
-    zw = b.mul(by, -1.0)
-    edge = b.add(0.0118, b.mul(b.smooth(zw, -0.11, -0.045), -0.006))     # (the band's lower edge: lower by the guard)
-    band = b.smooth(b.sub(bz, edge), -0.0006, 0.0006)
-    return b.mix(b.mul(band, 0.9), col, b.rgb('eef8ff'))
+    col = b.mix(b.smooth(bz, -0.004, 0.016), b.rgb('5aa8d8'), b.rgb('225684'))
+    cr = b.mul(_cracks(b, v, 70.0, 0.48, 1.7), b.sub(1.0, b.smooth(bz, 0.011, 0.015)))
+    return b.mix(cr, col, b.rgb('8ff0ff'))
+
+
+def m_iedge(b, base):
+    """the knife's edge bevel: bright pale cyan, a little brighter toward the very edge"""
+    v, bx, by, bz = b.xyz()
+    return b.mix(b.sub(1.0, b.smooth(bz, -0.016, -0.008)), base, b.rgb('f0fdff'))
 
 
 MATS = {'ice': m_ice, 'frost': m_frost, 'star': m_star, 'wrap': m_wrap, 'cord': m_cord,
         'snow': m_snow, 'scarf': m_knit, 'carrot': m_flat, 'coal': m_flat, 'hat': m_flat, 'band': m_knit,
-        'isteel': m_isteel, 'iedge': m_isteel, 'ifull': m_isteel, 'icicle': m_flat}
+        'isteel': m_isteel, 'iedge': m_iedge, 'ifull': m_isteel, 'icicle': m_flat, 'ferrule': m_flat}
 
 
 def bake_mat(g, out_dir, ao=None):
@@ -507,11 +545,14 @@ def frost_crust(z0, z1, h0, h1, seed=7, bumps=None):
         e = e * e * (3 - 2 * e)
         mass = sum(hb * math.exp(-((z - zb) / lb) ** 2) for zb, hb, lb in (bumps or ()))
         h = (h0 + (h1 - h0) * u ** 0.8 + mass + rnd.uniform(-0.0005, 0.0005)) * e - 0.0026 * (1 - e)
-        fx = 0.74 * tk
-        sw = (0.0058 + mass * 0.55) * (0.55 + 0.45 * e)
-        rings.append([(0.0034, ys - 0.011, z), (fx, ys - 0.0034, z), (sw, ys + 0.55 * h, z), (sw * 0.62, ys + h, z),
-                      (0.0, ys + h + 0.0012, z), (-sw * 0.62, ys + h, z), (-sw, ys + 0.55 * h, z), (-fx, ys - 0.0034, z),
-                      (-0.0034, ys - 0.011, z)])
+        # (final pass: where the crust stood wider than the spine its wall overhung the chamfer, a thin white strip
+        # over a dark gap ahead of the collar; now its wall comes down onto the blade's flat 9 mm under the spine,
+        # 0.3 mm proud, and widens no further than that foot)
+        foot = 0.874 * tk + 0.0003
+        sw = min((0.0058 + mass * 0.55) * (0.55 + 0.45 * e), foot + 0.0009)
+        rings.append([(0.0034, ys - 0.013, z), (foot, ys - 0.009, z), (sw, ys + 0.55 * h, z), (sw * 0.62, ys + h, z),
+                      (0.0, ys + h + 0.0012, z), (-sw * 0.62, ys + h, z), (-sw, ys + 0.55 * h, z), (-foot, ys - 0.009, z),
+                      (-0.0034, ys - 0.013, z)])
     return solid(rings)
 
 
@@ -673,7 +714,7 @@ def katana_hoarfrost():
     gunkit.use_style('C')
     g = XGun('w_katana@katana_hoarfrost')
     g.spots = dict(base.spots)
-    g.slot('ice', ICE); g.slot('frost', FROST); g.slot('star', FROST); g.slot('wrap', WRAP); g.slot('cord', CORD)
+    g.slot('ice', ICE); g.slot('frost', FROST); g.slot('star', STAR); g.slot('wrap', WRAP); g.slot('cord', CORD)
     g.slot('glow', GLOW, 'n')
     ice_blade(g)
     # the spine (formal critic round 1: the crystals looked stuck on and repeated, one hex prism randomly scaled in
@@ -702,12 +743,12 @@ def katana_hoarfrost():
 # clean balls stacked with a crisp crease (no neck); his face turned round the handle to PHI and tipped up, so it looks
 # back at the first-person camera (which sees the knife from about 103 deg round the handle, 33 deg off its axis: the
 # viewmodel pose in Weapons.luau) and still shows in the shop's side view (from -x, 180 deg)
-ZB, RB = 0.009, 0.027
-ZH, RH = 0.0495, 0.02
+ZB, RB = 0.0005, 0.0222        # (final pass: narrower, the balls and the collar blended into one sculpt)
+ZH, RH = 0.0325, 0.0178
 PHI = math.radians(125)
 LOOK_UP = math.tan(math.radians(36))   # (formal round 2: the face still hid behind the hat in first person; it now
                                        # looks up the handle toward the camera, the hat tipped back off it)
-COLLAR = ((0.0, -0.003, -0.028), 0.0305, 0.0098, 0.0058)   # the packed-snow collar: centre, radius, half thickness, round
+COLLAR = ((0.0, -0.002, -0.028), 0.0262, 0.0098, 0.0058)   # the packed-snow collar: centre, radius, half thickness, round
 
 
 def _rcyl(c, a, R, H, rr):
@@ -775,7 +816,7 @@ def snowman_field():
     drift = collar
     body = S.ellipsoid((0, 0, ZB), (RB, RB, RB))
     head = S.ellipsoid((0, 0, ZH), (RH, RH, RH))
-    snow = S.union(S.union(drift, body, k=0.0065), head, k=0.0011)
+    snow = S.union(S.union(drift, body, k=0.0105), head, k=0.0042)
     snow_ice = S.union(snow, ice_, k=0.0032)
     L, up, side = face_frame()
     hc = np.array([0.0, 0.0, ZH]); bc = np.array([0.0, 0.0, ZB])
@@ -784,19 +825,19 @@ def snowman_field():
         return tuple(c + d * (R + proud))
     coal_parts = []
     FD = np.array([math.cos(PHI), math.sin(PHI), 0.0])
-    for k, el in enumerate((32, 5, -22)):
+    for k, el in enumerate((-4, -32)):    # (two, small and low: three read as a second face)
         e = math.radians(el)
-        coal_parts.append(_gem(on(bc, RB, FD * math.cos(e) + np.array([0, 0, math.sin(e)]), 0.0011), 0.0036, seed=3 + k))
+        coal_parts.append(_gem(on(bc, RB, FD * math.cos(e) + np.array([0, 0, math.sin(e)]), 0.0009), 0.0028, seed=3 + k, n=12, jit=0.03, wob=0.06))
     # (regular faceted pebbles, round 9's irregular ones read as angry wedges and a zigzag)
     for k, a in enumerate((-0.37, 0.37)):
-        coal_parts.append(_gem(on(hc, RH, L + side * a + up * 0.36, 0.0009), 0.0029, seed=9 + k, n=12, jit=0.02, wob=0.04))
+        coal_parts.append(_gem(on(hc, RH, L + side * a + up * 0.36, 0.0009), 0.0027, seed=9 + k, n=12, jit=0.02, wob=0.04))
     for k, a in enumerate((-0.46, -0.23, 0.0, 0.23, 0.46)):
-        coal_parts.append(_gem(on(hc, RH, L + side * a + up * (-0.44 + 0.13 * (a / 0.46) ** 2), 0.0007), 0.0016, seed=14 + k, n=12, jit=0.02, wob=0.04))
+        coal_parts.append(_gem(on(hc, RH, L + side * a + up * (-0.44 + 0.13 * (a / 0.46) ** 2), 0.0007), 0.0015, seed=14 + k, n=12, jit=0.02, wob=0.04))
     coal = S.union(*coal_parts)
     nd = L - up * 0.08; nd /= np.linalg.norm(nd)
-    nb = on(hc, RH, L + up * 0.0, -0.0022)
-    nt = tuple(np.add(nb, nd * 0.0145))
-    carrot = S.capsule(nb, nt, 0.0033, 0.0011)
+    nb = on(hc, RH, L + up * 0.0, -0.002)
+    nt = tuple(np.add(nb, nd * 0.0135))
+    carrot = S.capsule(nb, nt, 0.003, 0.001)
     whole = S.union(snow_ice, coal, k=0.0008)
     whole = S.union(whole, carrot, k=0.0012)
     labels = ['snow', 'coal', 'carrot', 'icicle']
@@ -819,8 +860,8 @@ def scarf(g):
         return (x, yy * math.cos(tilt) - zz * math.sin(tilt), zi + yy * math.sin(tilt) + zz * math.cos(tilt))
     # (formal round 2: 28 fine pleats read as a bottle cap; two thick rolled folds with a crease between)
     K, H = 72, 0.0039
-    sec = [(0.0112, -H), (0.0174, -H), (0.0193, -0.74 * H), (0.0199, -0.38 * H), (0.0187, -0.03 * H), (0.0185, 0.07 * H),
-           (0.0194, 0.42 * H), (0.0189, 0.78 * H), (0.0172, H), (0.0112, H)]
+    sec = [(r_ * 0.9, h_) for r_, h_ in ((0.0112, -H), (0.0174, -H), (0.0193, -0.74 * H), (0.0199, -0.38 * H), (0.0187, -0.03 * H),
+                                          (0.0185, 0.07 * H), (0.0194, 0.42 * H), (0.0189, 0.78 * H), (0.0172, H), (0.0112, H))]
     bm = bmesh.new()
     rings = []
     for k in range(K):
@@ -847,7 +888,7 @@ def scarf(g):
         n_ = Vector((math.cos(a) * rr_, math.sin(a) * rr_, dz)).normalized()
         return bc + n_ * (RB + lift), n_
     path = [(zi + 0.0015, 0.0), (zi - 0.004, 0.002), (zi - 0.0095, 0.004), (zi - 0.016, 0.006), (zi - 0.0225, 0.008)]
-    W2, T = 0.0052, 0.0032
+    W2, T = 0.0047, 0.0029
     srings = []
     pts = [on_body(z, ps + da, T * 0.5 - 0.0003) for z, da in path]
     pts[0] = (pts[0][0] - pts[0][1] * 0.004, pts[0][1])        # (its root tucked under the band)
@@ -872,7 +913,7 @@ def scarf(g):
     g.put('grip_wzN__scarf', union(band, *parts))
 
 
-def top_hat(g, k=0.86):
+def top_hat(g, k=0.8):
     """THE TOP HAT (the pommel): crisp hard surface, deep navy, brim and crown one colour, the red band a step proud.
        ONE lathe, k times round 8's size (formal critic round 1: a little smaller); the band's faces split off as their
        own piece (one solid in two colours: no face over another). Tipped 5 deg, the brim's underside sunk into his
@@ -880,7 +921,7 @@ def top_hat(g, k=0.86):
     back = Vector((-math.cos(PHI), -math.sin(PHI), 0.0))
     a = (Vector((0.0, 0.0, 1.0)) + back * math.tan(math.radians(24))).normalized()
     u = Vector((0.0, 0.0, 1.0)).cross(a); u = u.normalized() if u.length > 1e-6 else Vector((1.0, 0.0, 0.0)); v = a.cross(u)
-    o = Vector((0.0, 0.0, ZH)) + a * (RH - 0.0042 * k)
+    o = Vector((0.0, 0.0, ZH)) + a * (RH - 0.0052 * k)
     prof = [(0.0, 0.0), (0.0196, 0.0), (0.0214, 0.0008), (0.0218, 0.0018), (0.0212, 0.0029), (0.0152, 0.0026),
             (0.0153, 0.0094), (0.0144, 0.0096), (0.0147, 0.0322), (0.0136, 0.0338), (0.0, 0.0338)]
     prof = [(r_ * k, h_ * k) for r_, h_ in prof]
@@ -925,7 +966,7 @@ def knife_frost(g):
     def oc(z, a_, b_):
         return [(a_ * math.cos(math.pi / 8 + k * math.pi / 4), -0.0008 + b_ * math.sin(math.pi / 8 + k * math.pi / 4), z) for k in range(8)]
     fer = solid([oc(-0.0488, 0.0052, 0.0196), oc(-0.0478, 0.0062, 0.0214), oc(-0.0362, 0.0062, 0.0214)])
-    g.put('guard_wzN__isteel', soft(fer, 0.0012, seg=2, angle=25))
+    g.put('guard_wzN__ferrule', soft(fer, 0.0012, seg=2, angle=25))
     # the frost bead and its crystals (the spine's flat run: y 0.0166 from the guard to 56 mm ahead)
     H = 0.0166
     rings = []
@@ -965,7 +1006,7 @@ def knife_snowman():
     gunkit.use_style('C')
     g = XGun('w_knife@knife_snowman')
     g.spots = dict(base.spots)
-    g.slot('isteel', ISTEEL); g.slot('iedge', 'd8f3ff'); g.slot('ifull', '6ea6cf')
+    g.slot('isteel', ISTEEL); g.slot('iedge', 'bfeefc'); g.slot('ifull', '4f92c4'); g.slot('ferrule', '3f6f9a')
     g.slot('snow', SNOW); g.slot('scarf', SCARF); g.slot('coal', COAL); g.slot('carrot', CARROT); g.slot('hat', HAT)
     g.slot('band', SCARF); g.slot('icicle', 'a9d8f2')
     # the live knife's blade as it is, in ice-blue steel with a frosted spine (its finger guard gives way to the drift)
@@ -1028,9 +1069,15 @@ def render_views(glb, prefix, wid, W=900, H=560):
                 em.default_value = 1.6
             # (gloss on the ice and steel: in the game, give these slots a glossy material, e.g. Glass or Ice with
             # some Reflectance; the rest stays matte)
-            glossy = m.name.split('.')[0] in ('ice', 'frost', 'star', 'isteel', 'iedge', 'ifull', 'hat')
-            b.inputs['Roughness'].default_value = 0.16 if glossy else 0.55
-            if glossy and b.inputs.get('Specular IOR Level') is not None: b.inputs['Specular IOR Level'].default_value = 0.75
+            nm = m.name.split('.')[0]
+            ice = nm in ('ice', 'frost', 'isteel', 'iedge', 'ifull', 'icicle')
+            glossy = ice or nm in ('hat', 'ferrule')
+            b.inputs['Roughness'].default_value = 0.1 if ice else (0.2 if glossy else 0.55)
+            if glossy and b.inputs.get('Specular IOR Level') is not None: b.inputs['Specular IOR Level'].default_value = 0.8
+            if ice:   # (Glass-like: a little see-through, as the FX notes ask of the game)
+                tw = b.inputs.get('Transmission Weight')
+                if tw is not None: tw.default_value = 0.22
+                b.inputs['IOR'].default_value = 1.31
         return sc, root
     def sun(sc, rot, e, ang=0.2):
         d = bpy.data.lights.new('s', 'SUN'); d.energy = e; d.angle = ang
