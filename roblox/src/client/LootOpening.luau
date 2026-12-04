@@ -587,6 +587,33 @@ local function buildUi(): Ui
 	new("UIStroke", { Thickness = 1, Transparency = 0.7, Color = Color3.new(0, 0, 0), ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, title)
 	local odds = new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(600, 56),
 		Size = UDim2.fromOffset(1200, 24), FontFace = T.FONT, TextSize = 17, Text = "", TextColor3 = T.SOFT, TextTransparency = 1 }, head)
+	-- (4 Dec 2026, main's note: the title read straight over the room's own signs, the hub's JANKFIRE / PLAY board, so it
+	-- sits on a solid plate the size of its words. the plate follows the title's own fades, so every opening, the
+	-- multi-open's YOU GOT and the reward reveal get it without a change of their own)
+	local plate = new("Frame", { Name = "Plate", BackgroundColor3 = T.BG, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(600, 0), Size = UDim2.fromOffset(0, 60), ZIndex = 0 }, head)
+	new("UICorner", { CornerRadius = UDim.new(0, 16) }, plate)
+	local plateLine = new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plate)
+	-- (the title's own outline doesn't fade with its text: at TextTransparency 1 a UIStroke still draws, and that ghost
+	-- outline was the faint name left over the hub's sign at the reveal. it follows the title now too)
+	local titleLine = title:FindFirstChildOfClass("UIStroke")
+	local function platePaint()
+		local a = title.TextTransparency
+		plate.BackgroundTransparency = 0.12 + 0.88 * a
+		plateLine.Transparency = 0.86 + 0.14 * a
+		if titleLine then titleLine.Transparency = 0.7 + 0.3 * a end
+		-- (TextBounds is in screen pixels; the plate's size is in the head's own, before the stage's and the phone's scales)
+		local k = title.AbsoluteSize.X / 1200
+		if k <= 0 then k = 1 end
+		local w = title.TextBounds.X / k
+		local two = odds.Text ~= "" and odds.TextTransparency < 0.95
+		if two then w = math.max(w, odds.TextBounds.X / k) end
+		plate.Size = UDim2.fromOffset(if title.Text == "" then 0 else w + 72, if two then 92 else 60)
+	end
+	for _, l in { title, odds } do
+		for _, prop in { "TextTransparency", "TextBounds", "Text", "AbsoluteSize" } do l:GetPropertyChangedSignal(prop):Connect(platePaint) end
+	end
+	platePaint()
 	-- (SKIP: bottom right; on a phone top right, out of the low reel's way. a touch screen has no SPACE)
 	local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 	local skip = button(stage, if touch then "SKIP" else "SKIP  [SPACE]", false, UDim2.fromOffset(1870, 1026), UDim2.fromOffset(170, 46))

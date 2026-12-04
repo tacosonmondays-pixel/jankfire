@@ -143,7 +143,8 @@ local SPRAY: { [string]: any } = {
 	sprayluxe = { "Luxe", Color3.fromRGB(40, 146, 112), { "chrome", "brushed", "granite", "marble", "jade", "carbon", "titanium", "geode", "stonks", "lchrome", "kintsugi", "holo", "stained" } },
 	spraywild = { "Wild", Color3.fromRGB(222, 114, 44), { "camo", "urban", "arctic", "desert", "hivis", "jersey", "burl", "digital", "denim", "plaid", "zebra", "meat", "lava", "aurora", "molten" } },
 	spraydiner = { "Diner", Color3.fromRGB(222, 108, 150), { "cherry", "lemon", "grape", "creamsicle", "sprinkles", "bubblegum", "watermelon", "candycorn", "cheese", "china", "bowling", "memphis", "arcade", "dice", "racing", "glitch", "lavalamp", "tokyo", "hex" } },
-	sprayoffice = { "Office", Color3.fromRGB(64, 128, 206), { "white", "tape", "tangerine", "lime", "hazard", "barcode", "bubblewrap", "numsoup", "sweater", "missing", "corp", "circuit", "vapor", "crt" } },
+	-- (4 Dec 2026: the Ugly Sweater left Office for the Christmas Spray Can, main's call: Roster.EVENT.xmas, sprayxmas)
+	sprayoffice = { "Office", Color3.fromRGB(64, 128, 206), { "white", "tape", "tangerine", "lime", "hazard", "barcode", "bubblewrap", "numsoup", "missing", "corp", "circuit", "vapor", "crt" } },
 }
 L.SPRAY_LOOSE = L.SPRAY_SETS[#L.SPRAY_SETS]
 L.SPRAY_OF = {} :: { [string]: string } -- (a wrap id -> its set's container id)
