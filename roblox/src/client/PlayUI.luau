@@ -821,7 +821,7 @@ local function lineupCF(): CFrame?
 	local dx = if n > 0 then sx / n - room.focus.X else 0
 	-- (4 Dec 2026, the cards screen's critic: PLAY sat over the plinths and feet) with the cards up the camera steps back
 	-- and a little down, so the whole party, head to plinth, stands above PLAY
-	if cards() then return (room.cam + Vector3.new(dx, 0, 0)) * CFrame.new(0, -1.2, 6) end
+	if cards() then return (room.cam + Vector3.new(dx, 0, 0)) * CFrame.new(0, -1.8, 6) end
 	return room.cam + Vector3.new(dx, 0, 0)
 end
 local fovConn: RBXScriptConnection? = nil

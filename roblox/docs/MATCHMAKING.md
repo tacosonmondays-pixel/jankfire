@@ -1014,6 +1014,22 @@ soft gradient. That style lives in ui-mocks' shared `client/KitStyle.luau` (pane
       box.
   - Not changed: ACCEPT / NO on the 1V1 pop-up (main's words), and KitStyle's gloss strength (ui-mocks').
 
+### The PLAY screen, cards (4 Dec 2026, place v1804)
+The owner: "our play ui needs a revamp ... more organized, less cluttered". `client/PlayCards.luau`, drawn by PlayUI
+when `PlayConfig.PLAY_CARDS` is true (false, or a load/draw error, gives the old tabs-and-panels screen back whole).
+- Six picture cards (MapCards renders): QUICK PLAY, DUELS, RANKED (your best rank's Pack A emblem and "Your rank: ..."),
+  CLASSIC, HOUSE HUNT, ZOMBIES. Picking one sets the party's mode (the leader's `mode` op) and flashes PLAY; tapping
+  the picked card again starts it. HOUSE HUNT is a local pick: PLAY fires the Hunt remote's "go".
+- The picked card's options one row up: duel sizes (1V1V1 = FREE FOR ALL), ranked sizes with that size's rank
+  (PLACEMENTS n/5 until placed), the classic mode + FILL OPEN SLOTS + RANKED switches, a private duel's MAP.
+- PLAY names what it starts; SEARCHING + CANCEL, MATCH FOUND, WAITING FOR the leader. PlayUI's clock updater reads
+  its labels (`Since`, `FoundAt`).
+- MORE: PRIVATE MATCH (no server switch: it picks the duel the party fills, 2 = 1V1, 3 = FREE FOR ALL, 4 = 2V2, or
+  turns FILL off for a classic mode), LEADERBOARD, WATCH OTHERS PLAY. The party small at the top right with INVITE.
+- With the cards up the lobby camera steps back 6 and down 1.2 (the party above PLAY). No fire.
+- Tests: `PlayTest` "play", "fake:844x390", "real"; cards are named `Card_<id>`, chips `Options.<id>`. Critics
+  (anti-AI, kid): round 1 both 6; their shared defects fixed in round 2 (36a82159).
+
 ## 5. How it is built
 
 | file | what |

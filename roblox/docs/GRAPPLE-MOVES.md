@@ -72,6 +72,19 @@ the training area only.
   `grapple_hook_marker_03dec.jpg`.
 - Not checked: the rope roll's tilt, and the kick on an R6 body.
 
+## Re-tested in Studio (4 Dec 2026, place v1788 / v1803)
+- The test trap first: E is HELD. Letting go of E lets go of the rope (Move.client's InputEnded), so a tapped E drops
+  it ~0.07 s after it lands. Hold E through the pull.
+- Contact kick, rifle out, from 18 studs: the rope pulls you in at ~30 studs/s and the kick fires at 4.0-4.5 studs
+  (kickContact 4.8), the server takes it (KickT), the Stand 100 -> 85. Same from a fixed side camera, over the
+  shoulder (third person) and on an R6 body (StarterCharacter R6). Clips in the notes folder:
+  grapple_contact_kick_sidecam / _shoulder / _r6_04dec.mp4.
+- Wall kick: it needs you at least Config.wall.low (1.2 m, ~3.6 studs) off the ground; a standing jump only reaches
+  ~2.2 studs, so it won't fire off flat ground. From the air beside FieldWallE: out 41, up 27 studs/s (wall.out 14 m,
+  wall.up 10 m). Clip: grapple_wallkick_sidecam_04dec.mp4.
+- Rope roll (cam.roll): on a straight pull up a wall the camera rolled at most 0.3 deg; a sideways swing is still to
+  film.
+
 ## The shoulder cam against a wall (3 Dec 2026)
 - After a wall kick, a wall boxing in the right shoulder squeezed the camera into your body. ShoulderCam now eases to
   the left shoulder when that side is clearly freer, and back when the right clears.

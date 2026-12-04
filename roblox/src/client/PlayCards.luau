@@ -147,6 +147,13 @@ function PlayCards.draw(ctx: any): Frame
 		return t
 	end
 	local function corner(o: Instance, r: number) local u = Instance.new("UICorner"); u.CornerRadius = UDim.new(0, r); u.Parent = o end
+	local function autoText(parent: Instance, name: string, str: string, color: Color3, order: number, h: number, padX: number?): TextLabel
+		local t = new("TextLabel", { Name = name, BackgroundTransparency = 1, ZIndex = (parent :: any).ZIndex + 1, LayoutOrder = order,
+			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, h), FontFace = T.FONT_HEAVY, TextSize = 13, TextColor3 = color, Text = str }, parent)
+		local px = padX or 10
+		if px > 0 then new("UIPadding", { PaddingLeft = UDim.new(0, px), PaddingRight = UDim.new(0, px) }, t) end
+		return t
+	end
 	local function onlyLeader(): boolean
 		if lead then return true end
 		ctx.notice("only the leader (" .. ctx.leaderName() .. ") picks")
@@ -210,7 +217,11 @@ function PlayCards.draw(ctx: any): Frame
 			local classic = PlayConfig.classic()
 			local want = lastClassic or (classic[1] and classic[1].id)
 			if not want then ctx.notice("no classic modes here yet"); return end
-			task.spawn(ctx.ask, "mode", want, false)
+			task.spawn(function()
+				ctx.ask("mode", want, false)
+				local lo = PlayConfig.counts(want)
+				if pt and not pt.fill and n < lo then ctx.ask("fill", true) end
+			end)
 		elseif id == "zombies" then
 			if not zombiesOpen then ctx.notice("ZOMBIES isn't open yet"); return end
 			local zm: any = PlayConfig.byId[PlayConfig.ZOMBIES]
@@ -251,6 +262,12 @@ function PlayCards.draw(ctx: any): Frame
 			local h = ctx.headshot(party, mem.id or 0, mem.display or "?", head)
 			h.Position = UDim2.fromOffset(hx, 5); h.ZIndex = 7
 			for _, d in h:GetDescendants() do if d:IsA("GuiObject") then d.ZIndex = 8 end end
+			for _, o in { h, h:FindFirstChild("Img") } do
+				if o then
+					local uc = o:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+					uc.CornerRadius = UDim.new(0.5, 0); uc.Parent = o
+				end
+			end
 		else
 			local slot = new("TextButton", { Name = "Open" .. i, AutoButtonColor = false, BackgroundTransparency = 1, Text = "+", ZIndex = 7,
 				FontFace = T.FONT_HEAVY, TextSize = if c then 16 else 18, TextColor3 = SOFT, Position = UDim2.fromOffset(hx, 5), Size = UDim2.fromOffset(head, head) }, party)
@@ -265,8 +282,11 @@ function PlayCards.draw(ctx: any): Frame
 		FontFace = T.FONT_HEAVY, TextSize = if c then 12 else 13, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(invW, barH - 10) }, party)
 	corner(inv, 6)
-	if K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
-	if K and K.shadow then K.shadow(inv) end
+	if K then K.box(inv, "purple", { gloss = false }) else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
+	-- (the box's gradient tints the button's own text too: the label is a child, white)
+	inv.Text = ""
+	local il = lbl(inv, "Label", "INVITE", if c then 12 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
+	il.Size = UDim2.fromScale(1, 1); il.ZIndex = 9
 	inv.MouseButton1Click:Connect(invite)
 	-- MORE: PRIVATE MATCH, LEADERBOARD, WATCH OTHERS PLAY
 	local moreW = if c then 96 else 112
@@ -384,7 +404,7 @@ function PlayCards.draw(ctx: any): Frame
 			nm.Position = UDim2.fromOffset(10, 0); nm.Size = UDim2.new(1, -16, 1, 0)
 		else
 			nm.Position = UDim2.fromOffset(12, math.floor(stripH * 0.12)); nm.Size = UDim2.new(1, -18, 0, math.floor(stripH * 0.46))
-			local sl = lbl(strip, "Sub", sub, 13, if on then INK_SOFT else Color3.fromRGB(214, 212, 228), T.FONT_BOLD)
+			local sl = lbl(strip, "Sub", sub, 13, if on then INK else Color3.fromRGB(214, 212, 228), T.FONT_BOLD)
 			sl.ZIndex = 8; sl.Position = UDim2.fromOffset(12, math.floor(stripH * 0.56)); sl.Size = UDim2.new(1, -18, 0, math.floor(stripH * 0.34))
 			sl.TextTruncate = Enum.TextTruncate.AtEnd
 		end
@@ -396,7 +416,7 @@ function PlayCards.draw(ctx: any): Frame
 		if cd.id == "ranked" and rank and rank.placed == true then
 			local bs = if c then 34 else 52
 			local holder = new("Frame", { Name = "Emblem", BackgroundTransparency = 1, ZIndex = 9, AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(bs, bs) }, b)
+				Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(bs, bs) }, b)
 			local badge = RankedStyle.badge(holder, bs, { tier = rank.tier, placed = true, n = rank.n, ladder = rank.ladder })
 			badge.Position = UDim2.fromOffset(0, 0)
 		end
@@ -408,7 +428,7 @@ function PlayCards.draw(ctx: any): Frame
 	local optY = gy - gap - optH
 	local chips: { { id: string, label: string, on: boolean, ok: boolean, why: string?, act: () -> () } } = {}
 	local info: string? = nil
-	local tail: ((Frame, number) -> number)? = nil
+	local tail: any = nil
 	if card == "duels" then
 		for _, dm in PlayConfig.MODES do
 			local ok, why = PlayConfig.fits(dm, n, false)
@@ -423,21 +443,18 @@ function PlayCards.draw(ctx: any): Frame
 			end
 		end
 		-- your rank in the picked size, right of the sizes: the emblem, the name in white, the points
-		tail = function(row: Frame, x0: number): number
+		tail = function(row: Frame, nextOrder: () -> number, chipH: number)
 			local v = pt and S.ranked[pt.mode]
-			if not v then return x0 end
+			if not v then return end
 			if v.placed ~= true then
-				local t = lbl(row, "Rank", ("PLACEMENTS %d/%d"):format(v.n or 0, v.need or Ranked.PLACEMENTS), if c then 11 else 13, WHITE, T.FONT_HEAVY)
-				t.ZIndex = 9; t.Position = UDim2.fromOffset(x0 + 14, 0); t.Size = UDim2.fromOffset(if c then 130 else 160, optH)
-				return x0 + 14 + (if c then 130 else 160)
+				autoText(row, "Rank", ("PLACEMENTS %d/%d"):format(v.n or 0, v.need or Ranked.PLACEMENTS), WHITE, nextOrder(), chipH)
+				return
 			end
-			local bs = optH - 6
-			local hb = new("Frame", { Name = "RankBadge", BackgroundTransparency = 1, ZIndex = 9, Position = UDim2.fromOffset(x0 + 10, 3), Size = UDim2.fromOffset(bs, bs) }, row)
-			local badge = RankedStyle.badge(hb, bs, v); badge.Position = UDim2.fromOffset(0, 0)
+			local bs = chipH
+			local hb = new("Frame", { Name = "RankBadge", BackgroundTransparency = 1, ZIndex = 9, LayoutOrder = nextOrder(), Size = UDim2.fromOffset(bs, bs) }, row)
+			local badge = RankedStyle.badge(hb, bs, { tier = v.tier, placed = true, n = v.n, ladder = v.ladder }); badge.Position = UDim2.fromOffset(0, 0)
 			local _, num = ctx.rankBar(v)
-			local t = lbl(row, "Rank", RankedStyle.label(v) .. "   " .. (if string.find(num, "/") and v.placed == true then num .. " RP" else num), if c then 11 else 13, WHITE, T.FONT_HEAVY)
-			t.ZIndex = 9; t.Position = UDim2.fromOffset(x0 + 16 + bs, 0); t.Size = UDim2.fromOffset(if c then 130 else 170, optH)
-			return x0 + 16 + bs + (if c then 130 else 170)
+			autoText(row, "Rank", RankedStyle.label(v) .. "   " .. (if string.find(num, "/") then num .. " RP" else num), WHITE, nextOrder(), chipH, 4)
 		end
 	elseif card == "classic" then
 		if c then
@@ -457,7 +474,7 @@ function PlayCards.draw(ctx: any): Frame
 		end
 		local fillOn = pt ~= nil and pt.fill == true
 		table.insert(chips, { id = "fill", label = "FILL", on = fillOn, ok = true, act = function() task.spawn(ctx.ask, "fill", not fillOn) end })
-		table.insert(chips, { id = "pranked", label = "RANKED", on = pon, ok = true, act = function()
+		if fillOn then table.insert(chips, { id = "pranked", label = "RANKED", on = pon, ok = true, act = function()
 			local want = mode
 			local cur: any = want and PlayConfig.byId[want]
 			if not (cur and cur.ranked) then
@@ -466,7 +483,7 @@ function PlayCards.draw(ctx: any): Frame
 			end
 			if not want then ctx.notice("no ranked classic modes yet"); return end
 			task.spawn(ctx.ask, "mode", want, not pon)
-		end })
+		end }) end
 	elseif card == "hunt" then
 		info = ("%d IN THE HOUSE  ·  ITS OWN LOBBY"):format(tonumber(ReplicatedStorage:GetAttribute("HuntPlayers")) or 0)
 	elseif card == "zombies" then
@@ -484,68 +501,67 @@ function PlayCards.draw(ctx: any): Frame
 		end })
 	end
 	if #chips > 0 or info then
-		local row = new("Frame", { Name = "Options", BorderSizePixel = 0, ZIndex = 8, Size = UDim2.fromOffset(100, optH) }, R)
+		-- (round 2 critics: uneven gaps, the rank reading as a fifth tab) one rule for every row: chips sized by their own
+		-- text in a list layout (equal gaps), a divider before the switches and before the rank, ON / OFF on switches
+		local row = new("Frame", { Name = "Options", BorderSizePixel = 0, ZIndex = 8, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, optH) }, R)
 		corner(row, 8); if K then K.panel(row, { alpha = 0.25 }) end
-		local x0 = 8
-		local function chipW(s: string): number
-			local ok, v = pcall(function() return TextService:GetTextSize(s, if c then 11 else 13, Enum.Font.GothamBlack, Vector2.new(1000, 100)) end)
-			local tw = if ok then v.X else #s * (if c then 8 else 9)
-			return math.max(if c then 34 else 52, math.ceil(tw) + (if c then 18 else 28))
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, row)
+		new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, row)
+		local order = 0
+		local function nextOrder(): number order += 1; return order end
+		local chipH = optH - 8
+		local function divider()
+			new("Frame", { Name = "Divider", BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.72, ZIndex = 9,
+				LayoutOrder = nextOrder(), Size = UDim2.fromOffset(1, optH - 18) }, row)
 		end
-		if info then
-			local t = lbl(row, "Info", info, if c then 11 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
-			t.ZIndex = 9; t.Position = UDim2.fromOffset(12, 0); t.Size = UDim2.fromOffset(chipW(info) + 30, optH)
-			x0 = 12 + chipW(info) + 30 + 4
-		end
+		if info then autoText(row, "Info", info, WHITE, nextOrder(), chipH) end
 		local divided = false
 		for _, chp in chips do
 			local toggle = chp.id == "fill" or chp.id == "pranked"
-			if toggle and not divided then
-				divided = true
-				new("Frame", { Name = "Divider", BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.75, ZIndex = 9,
-					Position = UDim2.fromOffset(x0 + 6, 9), Size = UDim2.fromOffset(1, optH - 18) }, row)
-				x0 += 14
-			end
+			if toggle and not divided then divided = true; divider() end
 			if toggle then
 				local on = chp.on
-				local name = if chp.id == "fill" then "FILL OPEN SLOTS" else "RANKED"
-				local tw = chipW(name) + 34
-				local tb = new("TextButton", { Name = chp.id, AutoButtonColor = false, BackgroundTransparency = 1, Text = "", ZIndex = 9,
-					Position = UDim2.fromOffset(x0, 4), Size = UDim2.fromOffset(tw, optH - 8) }, row)
-				local tl = lbl(tb, "Label", name, if c then 11 else 13, WHITE, T.FONT_HEAVY); tl.ZIndex = 10
-				tl.Position = UDim2.fromOffset(8, 0); tl.Size = UDim2.new(1, -44, 1, 0)
-				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 10, BackgroundColor3 = if on then Color3.fromRGB(255, 214, 110) else Color3.fromRGB(70, 68, 86),
-					AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(32, 18) }, tb)
-				corner(pill, 9)
+				local tb = new("TextButton", { Name = chp.id, AutoButtonColor = false, BackgroundTransparency = 1, Text = "", ZIndex = 9, LayoutOrder = nextOrder(),
+					AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, chipH) }, row)
+				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+					SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, tb)
+				new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, tb)
+				autoText(tb, "Label", if chp.id == "fill" then "FIND PLAYERS" else "RANKED", WHITE, 1, chipH, 0)
+				autoText(tb, "State", if on then "ON" else "OFF", if on then Color3.fromRGB(255, 214, 110) else SOFT, 2, chipH, 0)
+				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 10, LayoutOrder = 3, Size = UDim2.fromOffset(34, 20),
+					BackgroundColor3 = if on then Color3.fromRGB(255, 214, 110) else Color3.fromRGB(70, 68, 86) }, tb)
+				corner(pill, 10)
 				local knob = new("Frame", { BorderSizePixel = 0, ZIndex = 11, BackgroundColor3 = if on then INK else SOFT, AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(if on then 1 else 0, if on then -9 else 9, 0.5, 0), Size = UDim2.fromOffset(12, 12) }, pill)
-				corner(knob, 6)
+					Position = UDim2.new(if on then 1 else 0, if on then -10 else 10, 0.5, 0), Size = UDim2.fromOffset(14, 14) }, pill)
+				corner(knob, 7)
 				tb.MouseButton1Click:Connect(function()
 					if not onlyLeader() then return end
 					chp.act()
 				end)
-				x0 += tw + 6
 				continue
 			end
-			local w = chipW(chp.label)
-			local b = new("TextButton", { Name = chp.id, AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 9, Text = chp.label,
-				FontFace = T.FONT_HEAVY, TextSize = if c then 11 else 13, TextColor3 = if chp.on then INK elseif chp.ok then WHITE else MUTED,
-				BackgroundColor3 = LIGHT, BackgroundTransparency = if chp.on then 0 else 1,
-				Position = UDim2.fromOffset(x0, 4), Size = UDim2.fromOffset(w, optH - 8) }, row)
+			local b = new("TextButton", { Name = chp.id, AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 9, Text = chp.label, LayoutOrder = nextOrder(),
+				AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, chipH), FontFace = T.FONT_HEAVY, TextSize = 13,
+				TextColor3 = if chp.on then INK elseif chp.ok then WHITE else MUTED, BackgroundColor3 = LIGHT, BackgroundTransparency = if chp.on then 0 else 1 }, row)
+			new("UIPadding", { PaddingLeft = UDim.new(0, if c then 12 else 16), PaddingRight = UDim.new(0, if c then 12 else 16) }, b)
 			corner(b, 6)
-			if chp.on and K then K.box(b, "light", { gloss = false }); b.TextColor3 = INK end
+			if chp.on then
+				if K then K.box(b, "light", { gloss = false }); b.TextColor3 = INK end
+			else
+				-- (a faint rim, so it's clear each one is a button)
+				local st = Instance.new("UIStroke"); st.Color = WHITE; st.Transparency = 0.84; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = b
+			end
 			b.MouseButton1Click:Connect(function()
 				if not onlyLeader() then return end
 				if not chp.ok then ctx.notice(chp.why or "that doesn't fit your party"); return end
 				S.flashNext = true
 				chp.act()
 			end)
-			x0 += w + 4
 		end
-		if tail then x0 = tail(row, x0) end
-		local rw = if c then math.max(x0 + 8, gridW) else x0 + 8
-		row.Size = UDim2.fromOffset(rw, optH)
-		row.Position = if c then UDim2.fromOffset(gx, optY) else UDim2.fromOffset(math.floor(W / 2 - rw / 2), optY)
+		if tail then divider(); (tail :: any)(row, nextOrder, chipH) end
+		row.AnchorPoint = if c then Vector2.new(0, 0) else Vector2.new(0.5, 0)
+		row.Position = if c then UDim2.fromOffset(gx, optY) else UDim2.fromOffset(math.floor(W / 2), optY)
 	else
 		optY = gy
 	end
@@ -570,7 +586,7 @@ function PlayCards.draw(ctx: any): Frame
 	elseif card == "zombies" then what = "ZOMBIES  ·  CO-OP"
 	elseif card == "classic" then
 		local lo = if m then (PlayConfig.counts(m.id)) else 2
-		what = "CLASSIC  ·  " .. (if m then string.upper(m.name) else "?") .. (if pon then "  ·  RANKED" elseif pt and not pt.fill and n < lo then "  ·  TURN ON FILL" elseif pt and not pt.fill then "  ·  PARTY ONLY" else "")
+		what = "CLASSIC  ·  " .. (if m then string.upper(m.name) else "?") .. (if pon then "  ·  RANKED" elseif pt and not pt.fill and n >= lo then "  ·  PARTY ONLY" else "")
 	elseif card == "ranked" then what = "RANKED  ·  " .. (if m then m.name else "?")
 	else
 		local priv = m ~= nil and PlayConfig.private(m, n)
