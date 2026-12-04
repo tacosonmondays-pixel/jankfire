@@ -101,6 +101,34 @@ local teth: { untilT: number }? = nil
 local slingS: { t0: number, dur: number, a0: number, deg: number, r: number, dy: number, body: Model }? = nil
 local faceBody: { body: Model, untilT: number }? = nil
 local moveSide = 0
+-- (4 Dec 2026, the FAST YANK, Config.hook.YANK_FAST) yankedS: you, yanked by someone: Main.server's plan, flown here
+-- (their keys and your ground friction can't eat it) till T
+local yankedS: { t0: number, s0: Vector3, land: Vector3, vel: Vector3, T: number, hump: number, by: Model? }? = nil
+-- the vfx session's modules beside this script, when they're there (KickFx: the kick's hit; ReelFx: the pull-in's and
+-- the super reel's speed lines, wind and zip, the arrival thump). rfKind: which ReelFx run is yours now
+local fxMods: { [string]: any } = {}
+local function fxMod(name: string): any
+	local m = fxMods[name]
+	if m == nil then
+		local s = script.Parent:FindFirstChild(name)
+		local ok, mod = false, nil
+		if s and s:IsA("ModuleScript") then ok, mod = pcall(require, s) end
+		m = if ok and type(mod) == "table" then mod else false
+		fxMods[name] = m
+	end
+	return if m then m else nil
+end
+local rfKind: string? = nil
+local function rfStart(kind: string, at: Vector3)
+	local R = fxMod("ReelFx")
+	if R and pcall(R.start, kind, at) then rfKind = kind end
+end
+local function rfStop(arrived: boolean)
+	if not rfKind then return end
+	rfKind = nil
+	local R = fxMod("ReelFx")
+	if R then pcall(R.stop, arrived) end
+end
 local function lockShow(endT: number?, dur: number?, tether: boolean?)
 	-- (MeleeHud.client draws the ring from these: the server time it ends, how long it was, tied on)
 	player:SetAttribute("HookLockEnd", endT)
@@ -110,8 +138,13 @@ end
 local function releaseHook(tellServer: boolean)
 	reel = nil
 	pullPress = nil
-	if teth then teth = nil; if MeleeX.teth then MeleeX.teth.endedT = os.clock() end end -- (Arsenal's reach: tetherAfter more)
+	if teth then
+		teth = nil
+		lockShow(nil, nil, nil) -- (the tether's ring goes; Studio 4 Dec: HookTether stayed true after a tether)
+		if MeleeX.teth then MeleeX.teth.endedT = os.clock() end -- (Arsenal's reach: tetherAfter more)
+	end
 	slingS = nil
+	if rfKind ~= "yanked" then rfStop(false) end
 	if hookLock then hookLock = nil; lockShow(nil, nil, nil) end
 	if st.hook then st.hook = nil; st.lift = 1 end
 	if hookBody then hookBody = nil; player:SetAttribute("HookBody", nil) end -- (HookBody: the phone's YANK button shows)
@@ -125,16 +158,27 @@ end
 -- crack (GrappleYank.client). where weapons work only (not the hub: F is QUICK JOIN's there), and one every
 -- Config.hook.yankCool (YankT, the server's, on you)
 local YANK_ZONES = { match = true, training = true, playground = true }
-local function yankReady(): boolean
-	if not (st.hook and hookBody) or not YANK_ZONES[player:GetAttribute("Zone") :: any] then return false end
-	if player:GetAttribute("RoundLock") then return false end -- (not before GO: RoundLock, Matches)
+-- (yankWhy: why not now, or nil: ready. 4 Dec 2026, main: "Log every refused yank and why": Studio prints each)
+local function yankWhy(): string?
+	if not (st.hook and hookBody) then return "no person on the rope" end
+	if not YANK_ZONES[player:GetAttribute("Zone") :: any] then return "zone " .. tostring(player:GetAttribute("Zone")) end
+	if player:GetAttribute("RoundLock") then return "before GO" end -- (RoundLock, Matches)
+	if player:GetAttribute("NoGrapple") then return "no grapple here" end -- (HOLDOUT, 26 Nov 2026: no grapple in the house or a round)
 	local ready = player:GetAttribute("YankT")
-	return not (type(ready) == "number" and workspace:GetServerTimeNow() < ready)
+	if type(ready) == "number" and workspace:GetServerTimeNow() < ready then return ("recharging %.1f s"):format(ready - workspace:GetServerTimeNow()) end
+	return nil
 end
+local function yankReady(): boolean return yankWhy() == nil end
 local function tryYank(): boolean
-	if player:GetAttribute("NoGrapple") then return false end -- (HOLDOUT, 26 Nov 2026: no grapple in the house or a round)
-	if not yankReady() then return false end
-	GrappleRemote:FireServer("yank")
+	local why = yankWhy()
+	if why then
+		if RunService:IsStudio() then print("[jankfire] yank not sent: " .. why) end
+		return false
+	end
+	-- (the fast yank: where you are and how you're moving, your client's word: the server leads its aim with it)
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	GrappleRemote:FireServer("yank", if root then root.Position else nil, Vector3.new(st.vx, st.vy, st.vz))
 	releaseHook(false) -- (the server drops its rope with the yank)
 	return true
 end
@@ -193,6 +237,9 @@ local function tryKick(reeled: boolean?): boolean
 	if not kickReady() or kickGap() > H.kickContact then return false end
 	kickWaitT = nil
 	GrappleRemote:FireServer("kick")
+	rfStop(true) -- (the arrival thump under the kick's hit)
+	local K = fxMod("KickFx") -- (the kick's hit, yours at once: GrappleYank.client plays everyone else's)
+	if K and hookBody then pcall(K.play, "kick", player.Character, hookBody, nil, Vector3.new(st.vx, 0, st.vz)) end
 	releaseHook(false) -- (the server drops its rope with the kick)
 	st.vx, st.vz = -st.vx * H.kickBack, -st.vz * H.kickBack
 	st.vy = math.max(st.vy, H.kickHop)
@@ -212,6 +259,7 @@ local function tieOn(tr: BasePart)
 	local h = st.hook :: any
 	if not h or teth or not hookBody then return end
 	h.tie, h.len = true, H.tetherLen
+	rfStop(true) -- (there: the pull-in's arrival)
 	teth = { untilT = os.clock() + H.tetherMax }
 	MeleeX.teth = { body = hookBody }
 	hookLock = nil
@@ -327,6 +375,8 @@ local function tryReel(): boolean
 	reelReady = sn + Config.hook.reelCool
 	reel = { untilT = os.clock() + Config.hook.reelMax }
 	GrappleRemote:FireServer("reel")
+	local h = st.hook :: any
+	rfStart("super", Vector3.new(h.ax, h.ay, h.az)) -- (the super reel's look: ReelFx)
 	return true
 end
 
@@ -438,6 +488,7 @@ local function tryHook(locked: Model?, lockedRoot: BasePart?)
 		local dur = if mel then Config.hook.lockMelee else Config.hook.lockGun
 		hookLock = { untilT = os.clock() + dur, melee = mel }
 		lockShow(workspace:GetServerTimeNow() + dur, dur, nil)
+		rfStart("pull", p) -- (the pull-in's look: ReelFx)
 	else
 		body = nil
 	end
@@ -485,8 +536,23 @@ local function tryLock()
 	tryHook(body, troot)
 end
 
-GrappleRemote.OnClientEvent:Connect(function(what: string, arg: any)
+GrappleRemote.OnClientEvent:Connect(function(what: string, arg: any, a2: any, a3: any, a4: any, a5: any)
+	if what == "yanked" then
+		-- (4 Dec 2026, the FAST YANK) someone yanked you: their plan (where you land, their speed, how long, the hump), flown
+		-- below; your own rope goes
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or typeof(arg) ~= "Vector3" or typeof(a2) ~= "Vector3" or type(a3) ~= "number" or type(a4) ~= "number" then return end
+		if st.hook then releaseHook(true) end
+		yankedS = { t0 = os.clock(), s0 = root.Position, land = arg, vel = a2, T = math.clamp(a3, 0.1, 1.5), hump = a4,
+			by = if typeof(a5) == "Instance" and a5:IsA("Model") then a5 else nil }
+		local by = yankedS.by and bodyRoot(yankedS.by)
+		rfStart("super", if by then by.Position else arg)
+		if rfKind then rfKind = "yanked" end
+		return
+	end
 	if what == "cut" then -- the server said no (out of range, no line to it, too many hooks)
+		if type(arg) == "string" and RunService:IsStudio() then print("[jankfire] rope cut: " .. arg) end
 		releaseHook(false)
 	elseif what == "reelno" then -- the reel refused (too soon): it stops, the rope stays
 		reel = nil
@@ -508,9 +574,12 @@ Keys.began(function(io: InputObject, gp: boolean)
 	-- ready, waits Config.hook.reelTap: let go sooner, the yank; held, the reel. on a wall (or the yank not ready) the reel
 	-- starts at once; a key that's only the yank's yanks at once, as before
 	local isYank, isReel = Binds.is("yank", io), Binds.is("reelin", io)
-	if (isReel or isYank) and teth then closeIn() -- (grapple combat: on a tether, F reels the last bit to the finish)
-	elseif isReel and st.hook then
-		if isYank and yankReady() then pullPress = { t = os.clock() } else tryReel() end
+	-- (4 Dec 2026, main: "tap F = yank them in, hold F = reel yourself in", the tether too) a key that's both, with the
+	-- rope on a person: always the wait (a tap in the yank's cooldown does nothing; held, the reel). keys bound apart: each
+	-- its own (on a tether the reel key reels the last bit)
+	if isReel and isYank and st.hook and hookBody then pullPress = { t = os.clock() }
+	elseif isReel and teth then closeIn()
+	elseif isReel and st.hook then tryReel()
 	elseif isYank then tryYank() end
 	-- (X: the AUTO GRAPPLE. a pad's D-Right is the emote wheel's outside a live match round: FlairClient)
 	if Binds.is("reel", io) then tryLock() end
@@ -729,7 +798,10 @@ RunService.PreSimulation:Connect(function(dt: number)
 	end
 	local chest = root.Position -- (the root's centre sits about 1 m over the feet: the web game's chest)
 	local event: any = nil
-	if pullPress and os.clock() - pullPress.t >= Config.hook.reelTap then pullPress = nil; tryReel() end -- (held: the reel)
+	if pullPress and os.clock() - pullPress.t >= Config.hook.reelTap then -- (held: the reel; on a tether, the last bit)
+		pullPress = nil
+		if teth then closeIn() else tryReel() end
+	end
 	-- a person on the rope (above): the end follows their chest; gone, reeled in, or out of sight too long, it lets go
 	-- (a tie, Config.hook.TIE, holds however close: only a reel lets go there, below)
 	if st.hook and hookBody then
@@ -871,6 +943,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 			reel = nil
 			st.vx, st.vy, st.vz = st.vx * Config.hook.reelKeep, st.vy * Config.hook.reelKeep, st.vz * Config.hook.reelKeep
 			local lk = hookLock
+			rfStop(true) -- (there: the arrival thump, under a kick's hit)
 			if hookBody and Config.hook.TETHER then
 				-- (grapple combat) there: the tether (if it wasn't on yet), and the weapon's finish (the sling first, A / D)
 				local tr = bodyRoot(hookBody)
@@ -920,6 +993,44 @@ RunService.PreSimulation:Connect(function(dt: number)
 				st.vx, st.vy, st.vz = tv.X, 0, tv.Z
 				finish(true, true)
 			end
+		end
+	end
+	-- (4 Dec 2026, the FAST YANK) yanked: along the server's arc (Main.server's yankPath: fast off, easing in, a hump,
+	-- led by their speed) to in front of them; your keys and ground friction can't eat it. then their speed is yours
+	if yankedS then
+		local y = yankedS
+		local t = os.clock() - y.t0
+		if t >= y.T then
+			yankedS = nil
+			st.vx, st.vy, st.vz = y.vel.X, y.vel.Y, y.vel.Z
+			if rfKind == "yanked" then rfStop(true) end
+		else
+			local u = math.clamp((t + dt) / y.T, 0, 1)
+			local e = 1 - (1 - u) * (1 - u)
+			local want = y.s0 + (y.land - y.s0) * e + y.vel * math.min(t + dt, y.T) + Vector3.new(0, y.hump * math.sin(math.pi * u), 0)
+			local sv = (want - chest) / math.max(dt, 1 / 240)
+			if sv.Magnitude > 400 then sv = sv.Unit * 400 end
+			st.vx, st.vy, st.vz = sv.X, sv.Y, sv.Z
+			Body.kick() -- (Move's fling guard: this pull is the game's)
+			if rfKind == "yanked" then
+				local R = fxMod("ReelFx")
+				local by = y.by and bodyRoot(y.by)
+				if R then pcall(R.update, sv.Magnitude, if by then by.Position else nil) end
+			end
+		end
+	end
+	-- (ReelFx) your pull-in or super reel: its speed and where the rope's end is now; a super reel let go of on a person
+	-- goes back to the pull-in's look
+	if rfKind == "super" and not reel then
+		rfStop(false)
+		if st.hook and hookBody and not teth then rfStart("pull", Vector3.new(st.hook.ax, st.hook.ay, st.hook.az)) end
+	end
+	if rfKind and rfKind ~= "yanked" then
+		if st.hook then
+			local R = fxMod("ReelFx")
+			if R then pcall(R.update, math.sqrt(st.vx * st.vx + st.vy * st.vy + st.vz * st.vz), Vector3.new(st.hook.ax, st.hook.ay, st.hook.az)) end
+		else
+			rfStop(false)
 		end
 	end
 	-- (26 Nov 2026) the melee lunge: straight at the one you lunged at (MeleeLunge; its server say-so told the anti-cheat)
@@ -1094,6 +1205,18 @@ local function hintGroup(order: number, draw: (Frame) -> ()): TextLabel
 	return cap
 end
 local capReel = hintGroup(1, function(ic) hintChevron(ic, 7, 6); hintChevron(ic, 7, 12) end)
+-- (4 Dec 2026, the FAST YANK's cooldown, Config.hook.yankCool) a small ring after the reel key's sign, filling while the
+-- yank recharges (YankT, the server's), gone once it's ready: a tap of that key then yanks
+local yankRing = Instance.new("Frame")
+yankRing.Name = "YankRing"; yankRing.BackgroundTransparency = 1; yankRing.Size = UDim2.fromOffset(14, 14); yankRing.LayoutOrder = 3
+yankRing.Visible = false; yankRing.Parent = capReel.Parent
+do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = yankRing end
+do local s = Instance.new("UIStroke"); s.Color = Color3.new(1, 1, 1); s.Thickness = 2; s.Transparency = 0.75; s.Parent = yankRing end
+local yankFill = Instance.new("Frame")
+yankFill.Name = "Fill"; yankFill.BackgroundTransparency = 1; yankFill.Size = UDim2.fromScale(1, 1); yankFill.Parent = yankRing
+do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = yankFill end
+local yankFillStroke = Instance.new("UIStroke"); yankFillStroke.Color = Color3.new(1, 1, 1); yankFillStroke.Thickness = 2; yankFillStroke.Parent = yankFill
+local yankGrad = Instance.new("UIGradient"); yankGrad.Rotation = -90; yankGrad.Parent = yankFillStroke
 local capJump = hintGroup(2, function(ic) hintChevron(ic, 7, 4); hintStroke(ic, 7, 9, 2, 8, 0); hintStroke(ic, 7, 16, 12, 2, 0) end)
 local markOn = false -- (the brackets are on the person your rope is on: the hints, not X)
 local markBody: Model? = nil
@@ -1157,6 +1280,15 @@ RunService.RenderStepped:Connect(function()
 		if capReel.Text ~= kr then capReel.Text = kr end
 		if capJump.Text ~= kj then capJump.Text = kj end
 		capReel.Visible, capJump.Visible = kr ~= "", kj ~= ""
+		local yt = player:GetAttribute("YankT")
+		local left = if type(yt) == "number" then yt - workspace:GetServerTimeNow() else 0
+		local cooling = left > 0
+		if yankRing.Visible ~= cooling then yankRing.Visible = cooling end
+		if cooling then
+			local k = math.clamp(1 - left / Config.hook.yankCool, 0.001, 0.998)
+			yankGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(k, 0),
+				NumberSequenceKeypoint.new(k + 0.001, 1), NumberSequenceKeypoint.new(1, 1) })
+		end
 		hints.Position = UDim2.fromOffset(cx, y1 + 6)
 		return
 	end

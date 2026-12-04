@@ -18,7 +18,7 @@ local SNAP_T, TRAIL_T, TRAIL_LIFE = 0.22, 0.55, 0.28 -- s: the taut rope's flash
 
 local function snap(from: Model, to: Model, mate: boolean)
 	local troot = to:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local hand = (from:FindFirstChild("RightHand") or from:FindFirstChild("Right Arm") or from:FindFirstChild("HumanoidRootPart")) :: BasePart? -- (R6: the arm; 18 Nov 2026)
+	local hand = (from:FindFirstChild("LeftHand") or from:FindFirstChild("Left Arm") or from:FindFirstChild("HumanoidRootPart")) :: BasePart? -- (R6: the arm; 18 Nov 2026. the rope's hand, the left, since 3 Dec)
 	if not troot or not hand then return end
 	-- (a test, for photos: YankFxHold on you = hold the snap and the streak that many seconds)
 	local hold = me:GetAttribute("YankFxHold")
@@ -79,28 +79,52 @@ local function snap(from: Model, to: Model, mate: boolean)
 	task.delay(trailT + tr.Lifetime + 0.1, function() tr:Destroy(); t0:Destroy(); t1:Destroy() end)
 end
 
--- (4 Dec 2026, grapple combat) the hit's effect, everyone's copy: KickFx.play(kind, attacker, victim) (the vfx session's
--- module beside this script: its own recorded hits too) when it's there. kind: "kick", "reelstrike", "backstab".
--- true = it played
-local function kickFx(kind: string, from: Model?, to: Model): boolean
-	local m = script.Parent:FindFirstChild("KickFx")
-	if not m or not m:IsA("ModuleScript") then return false end
-	local ok, K = pcall(require, m)
-	if not ok or type(K) ~= "table" or type((K :: any).play) ~= "function" then return false end
-	local ok2, err = pcall((K :: any).play, kind, from, to)
-	if not ok2 then warn("[jankfire] KickFx: " .. tostring(err)) end
-	return ok2
+-- (4 Dec 2026, grapple combat) the vfx session's modules beside this script, when they're there: KickFx (the kick, the
+-- reel strike, the backstab: its own recorded hits too) and ReelFx (a pull-in's or a super reel's speed streaks)
+local fxMods: { [string]: any } = {}
+local function fxMod(name: string): any
+	local m = fxMods[name]
+	if m == nil then
+		local sc = script.Parent:FindFirstChild(name)
+		local ok, mod = false, nil
+		if sc and sc:IsA("ModuleScript") then ok, mod = pcall(require, sc) end
+		m = if ok and type(mod) == "table" then mod else false
+		fxMods[name] = m
+	end
+	return if m then m else nil
 end
+local function model(x: unknown): Model? return if typeof(x) == "Instance" and (x :: Instance):IsA("Model") then x :: Model else nil end
 
-GrappleRemote.OnClientEvent:Connect(function(what: unknown, from: unknown, to: unknown, mate: unknown)
-	-- (3 Dec 2026) the drop kick (Main.server's kick): the hit where it lands, the recorded melee thud
+GrappleRemote.OnClientEvent:Connect(function(what: unknown, from: unknown, to: unknown, mate: unknown, a4: unknown)
+	-- (4 Dec 2026) someone else's pull-in or super reel (Main.server: who, "pull" / "super", the rope's end, how long):
+	-- ReelFx draws it on their body; yours is Move.client's own
+	if what == "reelfx" then
+		local fm = model(from)
+		if fm and fm ~= me.Character and type(to) == "string" then
+			local R = fxMod("ReelFx")
+			if R then pcall(R.watch, fm, to, if typeof(mate) == "Vector3" then mate else nil, if type(a4) == "number" then a4 else nil) end
+		end
+		return
+	end
+	-- (3 Dec 2026) the drop kick (Main.server's kick), and (grapple combat) the reel strike and the backstab: KickFx. your
+	-- own kick and reel strike already played on your side the moment they landed (Move.client, Arsenal); a backstab is
+	-- the server's word, so it plays here for everyone. no KickFx: the kick's recorded thud
 	if what == "kick" or what == "reelstrike" or what == "backstab" then
-		if typeof(to) ~= "Instance" or not (to :: Instance):IsA("Model") then return end
-		local troot = (to :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
-		local fm = if typeof(from) == "Instance" and (from :: Instance):IsA("Model") then from :: Model else nil
-		-- (the kick's recorded thud when there's no KickFx to play its own)
-		if not kickFx(what :: string, fm, to :: Model) and troot and what == "kick" then
-			if from == me.Character then Sfx.play("bonk", nil, 1) else Sfx.play("bonk", troot.Position, 1) end
+		local tm = model(to)
+		if not tm then return end
+		local troot = tm:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local fm = model(from)
+		local mine = fm ~= nil and fm == me.Character
+		local K = fxMod("KickFx")
+		if K and not (mine and (what == "kick" or what == "reelstrike")) then
+			local ok, err = pcall(K.play, what, fm, tm, nil, if typeof(mate) == "Vector3" then mate else nil)
+			if not ok then warn("[jankfire] KickFx: " .. tostring(err)) end
+		elseif not K and troot and what == "kick" then
+			if mine then Sfx.play("bonk", nil, 1) else Sfx.play("bonk", troot.Position, 1) end
+		end
+		if what == "kick" and fm and not mine then
+			local R = fxMod("ReelFx")
+			if R then pcall(R.unwatch, fm, true) end -- (their arrival thump, under the kick)
 		end
 		return
 	end
@@ -108,4 +132,11 @@ GrappleRemote.OnClientEvent:Connect(function(what: unknown, from: unknown, to: u
 	if typeof(from) ~= "Instance" or typeof(to) ~= "Instance" or not (from :: Instance):IsA("Model") or not (to :: Instance):IsA("Model") then return end
 	local ok, err = pcall(snap, from :: Model, to :: Model, mate == true)
 	if not ok then warn("[jankfire] the yank's look: " .. tostring(err)) end
+	-- (4 Dec 2026, the FAST YANK) the one yanked streaks to the yanker (ReelFx's body streaks; their own screen gets the
+	-- lines from Move.client)
+	if to ~= me.Character then
+		local R = fxMod("ReelFx")
+		local fr = (from :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+		if R and fr then pcall(R.watch, to :: Model, "super", fr.Position, if type(a4) == "number" then a4 else 0.35) end
+	end
 end)

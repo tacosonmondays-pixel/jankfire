@@ -44,6 +44,7 @@ local TL = require(script.Parent:WaitForChild("TouchLayout"))
 local Glyphs = require(script.Parent:WaitForChild("TouchGlyphs")) -- (27 Nov 2026, ui-mocks: one glyph per button, its word under it)
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Weapons = require(Shared:WaitForChild("Weapons"))
+local Config = require(Shared:WaitForChild("Config")) -- (4 Dec 2026: the yank's cooldown on YANK)
 local Hitbox = require(Shared:WaitForChild("Hitbox"))
 
 local me = Players.LocalPlayer
@@ -1073,8 +1074,11 @@ RunService.Heartbeat:Connect(function()
 	local kat, edgeFull = heldWeapon() == "katana", me:GetAttribute("EdgeFull") == true
 	local scy = heldWeapon() == "scythe" or heldWeapon() == "scythe_rifle"
 	local swung = (W[heldWeapon() or ""] or {}).kind == "melee" -- (26 Nov 2026: the LUNGE button, MeleeLunge)
+	-- (4 Dec 2026, the FAST YANK's cooldown, Config.hook.yankCool: YANK stays while it recharges, a dark fill draining
+	-- off it; a tap meanwhile does nothing, Move.client)
 	local yt = me:GetAttribute("YankT")
-	local onBody = me:GetAttribute("HookBody") == true and not (type(yt) == "number" and workspace:GetServerTimeNow() < yt)
+	local yankLeft = if type(yt) == "number" then yt - workspace:GetServerTimeNow() else 0
+	local onBody = me:GetAttribute("HookBody") == true
 	local rt = me:GetAttribute("ReelT") -- (the reel: on a rope, ready, after GO)
 	local onRope = me:GetAttribute("OnRope") == true and me:GetAttribute("RoundLock") ~= true and not (type(rt) == "number" and workspace:GetServerTimeNow() < rt)
 	-- (the AUTO GRAPPLE, LOCK: in a match after GO. shown while it cools down too: a tap then says how long, Move.client)
@@ -1091,6 +1095,25 @@ RunService.Heartbeat:Connect(function()
 			and (not A.zm or (me:GetAttribute("ZmOn") == true and not onRope)) -- (the flashlight: ZOMBIES, not mid-rope)
 			and not (hunt and b.act == "yank") and TL.huntShows(b.rec, hider)
 		if b.face.Visible ~= vis then b.face.Visible = vis end
+		if b.act == "yank" and vis then
+			local cool = b.face:FindFirstChild("Cool") :: Frame?
+			if not cool then
+				local f = Instance.new("Frame")
+				f.Name = "Cool"; f.BorderSizePixel = 0; f.BackgroundColor3 = Color3.new(0, 0, 0); f.BackgroundTransparency = 0.45
+				f.AnchorPoint = Vector2.new(0, 1); f.Position = UDim2.fromScale(0, 1); f.ZIndex = b.face.ZIndex + 1; f.Active = false
+				local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1, 0); c.Parent = f
+				f.Parent = b.face
+				cool = f
+			end
+			local k = math.clamp(yankLeft / Config.hook.yankCool, 0, 1)
+			local cf = cool :: Frame
+			if k <= 0 then
+				if cf.Visible then cf.Visible = false end
+			else
+				cf.Visible = true
+				cf.Size = UDim2.fromScale(1, k)
+			end
+		end
 		do -- (HOLDOUT's words have no glyph: PUNCH, PUSH, LIE stay words alone. the gunman keeps FIRE's own word and glyph)
 			local gk = if hider and HUNT_WORDS[b.act] then nil else b.act
 			if b.gk ~= gk then b.gk = gk; Glyphs.put(b.face, gk) end

@@ -119,8 +119,48 @@ local function yankV(from: Vector3, to: Vector3, k: number): Vector3
 	local up = (H.yankUp + math.clamp(from.Y - to.Y, 0, H.yankClimb)) * (if k < 1 then 0.75 else 1)
 	return dir * side + Vector3.new(0, up, 0)
 end
-local function yank(p: Player, i: Info)
+-- the FAST YANK's pull on a training dummy (4 Dec 2026, Config.hook.YANK_FAST): the server drives its body along the
+-- plan (yankPath: the same arc a player's own Move.client flies), one body for yankT s, then brakes it where it lands
+local function yankPath(s0: Vector3, pl: { land: Vector3, vel: Vector3, T: number, hump: number }, t: number): Vector3
+	local u = math.clamp(t / pl.T, 0, 1)
+	local e = 1 - (1 - u) * (1 - u) -- (fast off, easing in: no slam into you)
+	return s0 + (pl.land - s0) * e + pl.vel * math.min(t, pl.T) + Vector3.new(0, pl.hump * math.sin(math.pi * u), 0)
+end
+local function dummyYank(tm: Model, troot: BasePart, pl: { land: Vector3, vel: Vector3, T: number, hump: number })
+	local s0, t0 = troot.Position, os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		if not troot.Parent then conn:Disconnect(); return end
+		local t = os.clock() - t0
+		if t >= pl.T then
+			conn:Disconnect()
+			troot.AssemblyLinearVelocity = Vector3.new(pl.vel.X * 0.5, math.min(pl.vel.Y, 0), pl.vel.Z * 0.5)
+			-- (down again: its slide braked, as the 18 Nov yank's)
+			task.spawn(function()
+				local rp = RaycastParams.new()
+				rp.FilterType = Enum.RaycastFilterType.Exclude
+				rp.FilterDescendantsInstances = { tm }
+				local b0 = os.clock()
+				while os.clock() - b0 < 2 and troot.Parent do
+					local tv = troot.AssemblyLinearVelocity
+					if tv.Y <= 1 and workspace:Raycast(troot.Position, Vector3.new(0, -3.5, 0), rp) then
+						troot.AssemblyLinearVelocity = Vector3.new(tv.X * 0.15, tv.Y, tv.Z * 0.15)
+						break
+					end
+					task.wait()
+				end
+			end)
+			return
+		end
+		local v = (yankPath(s0, pl, t + dt) - troot.Position) / math.max(dt, 1 / 240)
+		if v.Magnitude > 400 then v = v.Unit * 400 end
+		troot.AssemblyLinearVelocity = v
+	end)
+end
+local function yank(p: Player, i: Info, myPos: unknown, myVel: unknown)
+	-- (4 Dec 2026, main: "Log every refused yank and why") each refusal is printed, and its why goes back with the cut
 	local function stop(why: string)
+		print(("[jankfire] yank refused (%s): %s"):format(p.Name, why))
 		dropRope(i)
 		GrappleRemote:FireClient(p, "cut", why)
 	end
@@ -138,12 +178,46 @@ local function yank(p: Player, i: Info)
 	if tp and (tp:GetAttribute("Trap") or tp:GetAttribute("Jail") or tp:GetAttribute("Quiz") or tp:GetAttribute("LoadoutWindow") ~= nil) then return stop("held") end
 	local from, to = root.Position, troot.Position
 	if (to - from).Magnitude > Config.hook.range + Config.check.hookSlack + 20 then return stop("out of range") end
-	if i.bodyBlind > Config.hook.bodyBlind then return stop("out of sight") end
+	-- (4 Dec 2026: the heartbeat's own allowance; a yanker on the move lost sight for a beat on the server's copy)
+	if i.bodyBlind > Config.hook.bodyBlind + 0.4 then return stop("out of sight") end
 	local mf = Fight.byPlayer[p]
 	local full = mf ~= nil and mf ~= tf and Fight.allow(mf, tf)
 	local v = yankV(from, to, if full then 1 else Config.hook.yankMate)
 	p:SetAttribute("YankT", workspace:GetServerTimeNow() + Config.hook.yankCool)
 	if full then Rules.tagged(tf, mf :: any, "grapple", os.clock()) end
+	local H = Config.hook
+	if H.YANK_FAST and (tf.kind == "dummy" or tp) then
+		-- the FAST YANK (4 Dec 2026): to yankFront in front of where you'll be. where you are and how you're moving is your
+		-- client's word (it moves your body: the server's copy is a beat behind and reads a reel as standing still), held
+		-- to the server's copy; led by your lag (the press is that old) and theirs (their pull starts that much later)
+		local lag = math.clamp(p:GetNetworkPing() + 0.05, 0.05, 0.35)
+		local at = from
+		if typeof(myPos) == "Vector3" and (myPos - from).Magnitude <= 45 then at = myPos :: Vector3 end
+		local vel = Vector3.zero
+		if typeof(myVel) == "Vector3" and (myVel :: Vector3).Magnitude == (myVel :: Vector3).Magnitude then
+			vel = myVel :: Vector3
+			if vel.Magnitude > 200 then vel = vel.Unit * 200 end
+		end
+		local lagV = if tp then math.clamp(tp:GetNetworkPing(), 0, 0.35) else 0
+		local here = at + vel * lag
+		local flat = Vector3.new(to.X - here.X, 0, to.Z - here.Z)
+		local dir = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+		local dist = (to - here).Magnitude
+		local plan = { land = here + vel * lagV + dir * H.yankFront, vel = vel, T = math.max(H.yankT, dist / H.yankMax),
+			hump = math.min(H.yankHumpMax, dist * H.yankHump) }
+		if tf.kind == "dummy" then
+			pcall(Dummies.slip, tf)
+			dummyYank(tm, troot, plan)
+		else
+			-- (their client flies them: YANKED, Move.client; the anti-cheat stays out of its way meanwhile)
+			(tp :: Player):SetAttribute("ACGrace", os.clock() + plan.T + lagV * 2 + 0.8)
+			GrappleRemote:FireClient(tp :: Player, "yanked", plan.land, plan.vel, plan.T, plan.hump, p.Character)
+		end
+		if full and mf then pcall(function() require(script.Parent:WaitForChild("ScytheCombo")).step(mf :: any, tf, "yank") end) end
+		GrappleRemote:FireAllClients("yank", p.Character, tm, not full, plan.T)
+		dropRope(i)
+		return
+	end
 	if tf.kind == "dummy" then
 		-- (a training dummy's legs would walk the pull off: it goes over for it, like a marble slip, chest first to you)
 		pcall(Dummies.slip, tf)
@@ -209,6 +283,8 @@ local function reel(p: Player, i: Info)
 		end
 	end
 	GrappleRemote:FireClient(p, "reel", dur)
+	-- (4 Dec 2026) the super reel's look on everyone else's screen (ReelFx.watch: GrappleYank.client)
+	GrappleRemote:FireAllClients("reelfx", p.Character, "super", to, dur)
 end
 
 -- a reel that brought you onto someone (Move.client's "reeled", 26 Nov 2026): the next swing within Melee.REEL_HIT's
@@ -339,7 +415,7 @@ local function kick(p: Player, i: Info)
 	-- the KICK-SHOT (4 Dec 2026, grapple combat): they're kicked for kickShot.window s; your gun hits on them do more
 	-- (Combat reads it)
 	if H.kickShot and H.kickShot.on then GT.markKicked(tf, mf, os.clock() + H.kickShot.window) end
-	GrappleRemote:FireAllClients("kick", p.Character, tm)
+	GrappleRemote:FireAllClients("kick", p.Character, tm, dir) -- (dir: the knock's, for KickFx)
 	dropRope(i)
 end
 
@@ -347,7 +423,7 @@ GrappleRemote.OnServerEvent:Connect(function(p: Player, what: unknown, point: un
 	local i = info[p]
 	if not i or type(what) ~= "string" then return end
 	if what == "release" then dropRope(i); return end
-	if what == "yank" then yank(p, i); return end
+	if what == "yank" then yank(p, i, point, body); return end -- (the fast yank: your position and your speed)
 	if what == "kick" then kick(p, i); return end
 	if what == "reel" then reel(p, i); return end
 	if what == "reeled" then reeled(p, i); return end
@@ -401,6 +477,8 @@ GrappleRemote.OnServerEvent:Connect(function(p: Player, what: unknown, point: un
 		i.body, i.bodyBlind, i.bodyNext = tm, 0, os.clock() + 0.2
 		do local kr = (p.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?; i.tieT, i.tieAt = os.clock(), kr and kr.Position end
 		i.lockT, i.lockMelee = os.clock(), meleeOut(p) -- (the lock-on's clock: the heartbeat lets go when it runs out)
+		-- (4 Dec 2026) the pull-in's look on everyone else's screen (ReelFx.watch: GrappleYank.client)
+		GrappleRemote:FireAllClients("reelfx", p.Character, "pull", chestAt, if i.lockMelee then Config.hook.lockMelee else Config.hook.lockGun)
 		-- (the Scythe's combo finisher, ScytheCombo: a rope on them is its first step)
 		if mf and mf ~= tf then pcall(function() require(script.Parent:WaitForChild("ScytheCombo")).step(mf :: any, tf, "grapple") end) end
 		return

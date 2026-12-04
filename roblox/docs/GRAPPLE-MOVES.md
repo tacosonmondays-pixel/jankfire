@@ -142,11 +142,56 @@ design, built behind switches in `Config.hook` (metres here; the game's studs ar
   - Jump, with an arrow off a line (let go).
   - They're signs, not words. A pad shows its buttons (B, A); a phone shows the signs alone (its REEL / YANK and jump
     buttons do the same).
-- **Effects.** The server sends "kick", "reelstrike" and "backstab" to everyone (`GrappleYank.client`). Each calls
-  `KickFx.play(kind, attacker, victim)` (the vfx session's module) when it's there; the kick's plain thud plays only
-  without it.
+- **Effects** (the vfx session's `KickFx` and `ReelFx`, called only when they're there):
+  - KickFx: your own kick plays at once in `tryKick` (before the bounce) and your own reel strike in Arsenal's hit.
+    Everyone else's comes from the server's "kick" (with the knock's direction), "reelstrike" and "backstab"; a
+    backstab always plays from the server's word. Without KickFx the kick's plain thud plays.
+  - ReelFx, yours (Move): "pull" from a hook on a person, "super" from the held reel, `update` every step with your
+    speed and the rope's end, `stop(true)` at arrival (before the kick, so the thump sits under it) or `stop(false)` on
+    a let-go. A super reel let go of on a person goes back to "pull".
+  - ReelFx, everyone else's: the server sends "reelfx" (who, kind, the rope's end, how long) at a person hook and at a
+    reel; `GrappleYank.client` watches them, and their kick ends the watch with the thump.
 - **One switch back:** `TETHER = false` restores the 3 Dec behaviour (a gun's auto kick on arrival, melee ties on for
   the lock-on).
+
+## The fast yank (4 Dec 2026)
+The owner: "When you F can the yank pull them in super fast? Have a cooldown on it?! I found when you're moving it's
+really hard to actually yank in?" Built behind `Config.hook.YANK_FAST` (off: the 18 Nov throw).
+- **Tap F = yank them in, hold F = reel yourself in**, the tether too. With the rope on a person, a key that's both
+  always waits `reelTap` 0.18 s to tell a tap from a hold. A tap while the yank recharges does nothing; a hold still
+  reels (on a tether, the last bit).
+- **Fast.** They arrive in `yankT` 0.3 s whatever the distance, no faster than `yankMax` 100 m/s (further takes
+  longer). They come along an arc that starts fast and eases in, with a hump of `yankHump` 0.12 of the distance (at most
+  `yankHumpMax` 4 studs) off the floor. They land `yankFront` 3.5 studs in front of you, never on top of you.
+- **While moving.** The yank sends your position and speed (your client moves your body; the server's copy is a beat
+  behind and reads a reel as standing still). The server holds them to its copy (45 studs, 200 studs/s at most). It
+  leads its aim by your lag and by theirs, so they land where you'll be, running or in the air, and at the end they
+  carry your speed.
+- **Yanked.** For that long a real player's own Move.client flies the server's plan (`yanked`): their keys and ground
+  friction can't eat the pull. `ACGrace` covers it for the anti-cheat. A training dummy is driven by the server (one
+  body, `yankT` s, then braked where it lands).
+- **Cooldown** `yankCool` 6 s (was 3). A small ring after the F key cap's sign fills while it recharges, and a dark
+  fill drains off the phone's YANK button (YANK now stays up while it recharges). An empty hook (a wall) spends nothing.
+- **Why it was hard on the move** (read from the code; the before/after refusal count comes from the next Studio test):
+  the yank fired on the key's release, and the gun's arrival let the rope
+  go (or kicked) in between, so the tap was lost. The throw also aimed at where the server last saw you. The tether
+  keeps the rope on now, and the aim is led.
+- **Every refusal is logged.** The server prints `[jankfire] yank refused (<name>): <why>` and sends the why with the
+  cut. In Studio the client prints `yank not sent: <why>` (no person, zone, before GO, no grapple, recharging) and
+  `rope cut: <why>`. The out-of-sight refusal now has the heartbeat's own allowance (`bodyBlind` + 0.4).
+- Ranked plays the same rules.
+
+## Grapple combat tested in Studio (4 Dec 2026, place v1817)
+On the training Stand (100000 HP), clips in the notes folder:
+- **Tether, then the kick-shot** (`grapple_tether_kickshot_sidecam_04dec.mp4`). The hook pulls in, ties at 9.1 studs
+  and settles at 5.7. Letting go of E kept the rope. F closed to 2.8 and kicked: 15 damage. The kick-shot hit did 13
+  with `ks` set (the gold marker).
+- **Tether, then Jump** (`grapple_tether_jump_letgo_04dec.mp4`): the rope let go with the hop.
+- **Melee reel strike from behind** (`grapple_melee_reelstrike_backstab_04dec.mp4`): katana, BACKSTAB 86 (x1.2 reel
+  x1.5 backstab), the tether cut "landed".
+- **Slingshot** (`grapple_slingshot_backstab_04dec.mp4`): from the Stand's side (-94 degrees), A + F swung round to
+  its back (176 degrees) in about 0.5 s, then BACKSTAB 86.
+- Fixed from the test: the tether's ring attributes (HookTether, HookLockEnd) stayed set after it ended.
 
 ## Training
 - DROP KICK and WALL KICK are `train` callouts (Hud KINDS): their names show in the training area only.

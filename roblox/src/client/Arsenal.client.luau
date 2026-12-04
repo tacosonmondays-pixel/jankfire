@@ -877,6 +877,15 @@ local function resolveSwing()
 		return
 	end
 	MeleeR:FireServer(wid, look, hitList)
+	-- (4 Dec 2026, grapple combat) your reel strike's hit, at once on your side (KickFx, the vfx session's; everyone else
+	-- sees it from the server's "reelstrike", GrappleYank.client)
+	if pd and pd.bonus and firstAt then
+		local km = script.Parent:FindFirstChild("KickFx")
+		if km and km:IsA("ModuleScript") then
+			local ok, K = pcall(require, km)
+			if ok and type(K) == "table" and type((K :: any).play) == "function" then pcall((K :: any).play, "reelstrike", me.Character, hitList[1], firstAt, look) end
+		end
+	end
 	-- the hit, felt right away: hit-stop, the flash, a bonk (a spoon tings; a stab crunches), a punch
 	VM.hitStop = if hv then 0.11 elseif w.latch then w.latch.t else 0.06 -- (the Scythe: its blade holds for the latch's beat)
 	if firstAt then

@@ -59,7 +59,15 @@ local Config = {
 		-- land short of you, at most yankSpeed sideways (a point-blank frag shoves 34 m/s) and yankUp up (off their feet;
 		-- more when you're above them, up to yankClimb more). someone you can't hurt (a teammate) gets yankMate of it, a
 		-- rescue. one every yankCool s (the server's say-so). not in the hub
-		yankSpeed = 30 * S, yankUp = 9 * S, yankClimb = 10 * S, yankAir = 0.7, yankMate = 0.45, yankCool = 3,
+		yankSpeed = 30 * S, yankUp = 9 * S, yankClimb = 10 * S, yankAir = 0.7, yankMate = 0.45, yankCool = 6,
+		-- the FAST YANK (4 Dec 2026, the owner: "When you F can the yank pull them in super fast? Have a cooldown on it?! I
+		-- found when you're moving it's really hard to actually yank in?"): YANK_FAST on, they come along a short arc to
+		-- yankFront studs in front of where YOU will be (your speed led: running or in the air), in yankT s whatever the
+		-- distance (no faster than yankMax studs/s: further takes longer), a hump of yankHump of the distance (at most
+		-- yankHumpMax studs) off the floor. for that long they're YANKED: their own keys and ground friction can't eat
+		-- the pull (their Move.client drives it; a training dummy the server's). the cooldown is yankCool (above), shown as
+		-- a ring on the hook marker's F cap and the phone's YANK. YANK_FAST off: the 18 Nov throw (yankSpeed .. yankMate)
+		YANK_FAST = true, yankT = 0.3, yankFront = 3.5, yankMax = 100 * S, yankHump = 0.12, yankHumpMax = 4,
 		-- the reel (19 Nov 2026, the owner: "the same way how you press F to push people in, I want a button that reels you
 		-- in"): with your rope on anything (a wall or a person), the REEL key pulls YOU along it to the hook point at
 		-- reelSpeed, the yank's mirror. it ends when you get there (reelArrive off a wall point, bodyLet off a person),
