@@ -34,7 +34,8 @@ pcall(function() PhysicsService:CollisionGroupSetCollidable("JFRayBlind", "Defau
 type Info = { hookTimes: { number }, rope: Beam?, anchor: Attachment?, last: Vector3?, lastT: number, tp: number?,
 	body: Model?, bodyBlind: number, bodyNext: number, -- (body: the person the rope is tied to)
 	bornT: number, -- (when the body loaded: the spawn grace below)
-	lockT: number?, lockMelee: boolean?, reelT: number? } -- (26 Nov 2026: the lock-on's start on a person, a melee weapon out then; the last reel's start)
+	lockT: number?, lockMelee: boolean?, reelT: number?, -- (26 Nov 2026: the lock-on's start on a person, a melee weapon out then; the last reel's start)
+	tieT: number?, tieAt: Vector3?, reelAt: Vector3? } -- (3 Dec 2026, the drop kick's check: when and where the rope went on a person, and where the last reel began)
 local info: { [Player]: Info } = {}
 
 local function dropRope(i: Info)
@@ -192,6 +193,7 @@ local function reel(p: Player, i: Info)
 	p:SetAttribute("ACGrace", os.clock() + dur + 0.8) -- (the anti-cheat: this pull is the server's say)
 	p:SetAttribute("ReelT", workspace:GetServerTimeNow() + H.reelCool)
 	i.reelT = os.clock()
+	i.reelAt = root.Position
 	local tm = i.body
 	if tm then
 		local mf, tf = Fight.byPlayer[p], Fight.of(Players:GetPlayerFromCharacter(tm) or tm)
@@ -259,11 +261,15 @@ local function kick(p: Player, i: Info)
 	if tp and (tp:GetAttribute("Trap") or tp:GetAttribute("Jail") or tp:GetAttribute("Quiz") or tp:GetAttribute("LoadoutWindow") ~= nil) then return stop("held") end
 	local mf = Fight.byPlayer[p]
 	if not mf or mf == tf or not Fight.allow(mf, tf) then return stop("a friend") end
-	-- (3 Dec 2026, the Studio test: a reel comes in at about 120 studs/s and Move sets the body's place itself, so the
-	-- server, a beat behind, still saw the kicker where the reel began (16+ studs off) when the kick came in, and its
-	-- velocity reads about 0. the rope is the server's own and already on them, and the yank works at any rope length, so
-	-- the kick allows 30 studs more than kickReach)
-	local reach = H.kickReach + 30
+	-- the reach (3 Dec 2026, main on the first test: a flat +30 studs let a kick come from too far). the client kicks only
+	-- on contact (Move.client: within kickContact), but the server sees the kicker a beat behind (a reel comes in at about
+	-- 120 studs/s, and Move places the body itself, so the server reads its velocity as about 0). so two checks:
+	--   * where the server sees you now: within kickReach plus the lag (your ping plus a replication beat, at most 0.3 s)
+	--     at reel speed;
+	--   * where the rope went on (or the last reel began): the gap to them then, less the contact, must fit in the time
+	--     since at reel speed (a kick can't come sooner than you could have got there)
+	local lag = math.clamp(p:GetNetworkPing() + 0.12, 0.12, 0.3)
+	local reach = H.kickReach + H.reelSpeed * lag
 	local near = (troot.Position - root.Position).Magnitude <= reach
 	if not near then
 		for _, at in Fight.path(tf, 0.5) do
@@ -271,6 +277,12 @@ local function kick(p: Player, i: Info)
 		end
 	end
 	if not near then return stop("too far") end
+	local fromAt, fromT = i.tieAt, i.tieT
+	if i.reelT and i.reelAt and (not fromT or i.reelT > fromT) then fromAt, fromT = i.reelAt, i.reelT end
+	if fromAt and fromT then
+		local gap = (troot.Position - fromAt).Magnitude - H.kickContact - 3
+		if gap > H.reelSpeed * 1.25 * (os.clock() - fromT + lag) then return stop("too soon") end
+	end
 	p:SetAttribute("KickT", workspace:GetServerTimeNow() + H.kickCool)
 	p:SetAttribute("ACGrace", os.clock() + 0.8) -- (the anti-cheat: your bounce off them is the game's)
 	-- the knock: along your travel on the flat (your body's speed as the server sees it), else from you to them
@@ -347,6 +359,7 @@ GrappleRemote.OnServerEvent:Connect(function(p: Player, what: unknown, point: un
 		a1.Parent = troot
 		tieRope(i, p, a1)
 		i.body, i.bodyBlind, i.bodyNext = tm, 0, os.clock() + 0.2
+		do local kr = (p.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?; i.tieT, i.tieAt = os.clock(), kr and kr.Position end
 		i.lockT, i.lockMelee = os.clock(), meleeOut(p) -- (the lock-on's clock: the heartbeat lets go when it runs out)
 		-- (the Scythe's combo finisher, ScytheCombo: a rope on them is its first step)
 		if mf and mf ~= tf then pcall(function() require(script.Parent:WaitForChild("ScytheCombo")).step(mf :: any, tf, "grapple") end) end

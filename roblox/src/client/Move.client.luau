@@ -157,7 +157,10 @@ local function playKick(which: string)
 	end
 	(tr :: AnimationTrack):Play(0.05, 1, 1)
 end
-local function tryKick(reeled: boolean?): boolean
+-- (3 Dec 2026, main on the first clips: it fired when the rope "arrived", ~10 studs out. now kickReady says a kick
+-- could happen, and tryKick fires only on contact: your body within Config.hook.kickContact of theirs)
+local kickWaitT: number? = nil
+local function kickReady(): boolean
 	local H = Config.hook
 	if not H.KICK or not (st.hook and hookBody) or player:GetAttribute("NoGrapple") then return false end
 	if not YANK_ZONES[player:GetAttribute("Zone") :: any] or player:GetAttribute("RoundLock") then return false end
@@ -166,6 +169,19 @@ local function tryKick(reeled: boolean?): boolean
 	local tp = Players:GetPlayerFromCharacter(hookBody :: Model)
 	local myTeam = player:GetAttribute("Team")
 	if tp and myTeam ~= nil and tp:GetAttribute("Team") == myTeam then return false end -- (a teammate: just let go)
+	return true
+end
+local function kickGap(): number
+	local ch = player.Character
+	local me = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local tr = bodyRoot(hookBody)
+	if not me or not tr then return math.huge end
+	return (me.Position - tr.Position).Magnitude
+end
+local function tryKick(reeled: boolean?): boolean
+	local H = Config.hook
+	if not kickReady() or kickGap() > H.kickContact then return false end
+	kickWaitT = nil
 	GrappleRemote:FireServer("kick")
 	releaseHook(false) -- (the server drops its rope with the kick)
 	st.vx, st.vz = -st.vx * H.kickBack, -st.vz * H.kickBack
@@ -645,7 +661,12 @@ RunService.PreSimulation:Connect(function(dt: number)
 				if lk and lk.melee then
 					h.tie, h.len = true, math.max(dist, Config.hook.tieMin)
 					lockShow(player:GetAttribute("HookLockEnd") :: any, player:GetAttribute("HookLockDur") :: any, true)
-				elseif not tryKick() then -- (3 Dec 2026: a gun out, the drop kick)
+				elseif kickReady() then
+					-- (3 Dec 2026: a gun out, the drop kick on contact. the rope keeps pulling you on in; stalled short of them for
+					-- kickWait s, it lets go as before)
+					kickWaitT = kickWaitT or nowL
+					if not tryKick() and nowL - (kickWaitT :: number) > Config.hook.kickWait then kickWaitT = nil; releaseHook(true) end
+				else
 					releaseHook(true)
 				end
 			elseif nowL - hookLookT >= 0.1 then
@@ -658,6 +679,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 		end
 	elseif not st.hook and hookBody then
 		hookBody = nil
+		kickWaitT = nil
 		player:SetAttribute("HookBody", nil)
 	end
 	if swimming then
@@ -744,7 +766,8 @@ RunService.PreSimulation:Connect(function(dt: number)
 		local h = st.hook :: any
 		local to = if h then Vector3.new(h.ax, h.ay, h.az) else nil
 		local d = if to then to - chest else Vector3.zero
-		local arrive = if hookBody then Config.hook.reelBody else Config.hook.reelArrive
+		-- (a kick ready: the reel carries you to contact, not just near)
+		local arrive = if hookBody then (if kickReady() then Config.hook.kickContact * 0.8 else Config.hook.reelBody) else Config.hook.reelArrive
 		if not to then
 			reel = nil
 		elseif d.Magnitude <= arrive then

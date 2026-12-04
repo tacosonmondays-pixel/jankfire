@@ -49,7 +49,7 @@ local C = {
 	outRate = 6, -- how fast it slides back out once a wall is gone (per second)
 	startBack = 0.6, -- coming out of first person: starts this far along the line and eases out
 	inTime = 0.14, -- going back to first person: the glide in to your head (seconds)
-	fadeNear = 1.0, fadeFar = 2.6, -- a wall right behind you pulls the camera this close to your head: your body fades
+	fadeNear = 1.4, fadeFar = 2.8, -- a wall right behind you pulls the camera this close to your head: your body fades
 	aimFade = 0.8, aimFadeRate = 10, -- aiming: your hats and hair over the middle of the screen fade this far, this fast
 	mid = { x0 = 0.38, x1 = 0.62, y0 = 0.22, y1 = 0.78 }, -- "the middle": round the crosshair, as parts of the screen
 }
@@ -320,10 +320,26 @@ RunService:BindToRenderStep("JankShoulderCam", Enum.RenderPriority.Camera.Value 
 	a = a * a * (3 - 2 * a)
 	local h, s = C.hip, C.ads
 	local arm = CFrame.fromOrientation(math.min(pitch, C.armUp), yaw, 0)
-	local off = arm:VectorToWorldSpace(Vector3.new(
-		h.right + (s.right - h.right) * a,
-		h.up + (s.up - h.up) * a,
-		h.back + (s.back - h.back) * a))
+	local function offFor(side: number): Vector3
+		return arm:VectorToWorldSpace(Vector3.new(
+			side * (h.right + (s.right - h.right) * a),
+			h.up + (s.up - h.up) * a,
+			h.back + (s.back - h.back) * a))
+	end
+	-- the open shoulder (3 Dec 2026, main on the wall-kick film: a wall on your right after a wall kick squeezed the camera
+	-- into your body, the frame all see-through hats). when the right shoulder's line is boxed in and the left's is clearly
+	-- freer, the camera eases over to the left; back again once the right clears
+	local offR = offFor(1)
+	local freeR = clear(focus, offR.Unit, offR.Magnitude)
+	local side = 1
+	if freeR < C.fadeFar + 1.5 then
+		local offL = offFor(-1)
+		if clear(focus, offL.Unit, offL.Magnitude) > freeR + 1.5 then side = -1 end
+	end
+	local S2 = S :: any
+	S2.side = (S2.side or 1) + (side - (S2.side or 1)) * (1 - math.exp(-dt * 8))
+	local off = offFor(S2.side)
+	if off.Magnitude < 0.1 then off = offFor(if side > 0 then 0.1 else -0.1) end
 	local want = off.Magnitude
 	local dir = off / want
 	-- a wall in the way: straight in to it; gone: ease back out

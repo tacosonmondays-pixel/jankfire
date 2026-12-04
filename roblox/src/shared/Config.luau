@@ -87,6 +87,10 @@ local Config = {
 		-- you bounce off them a little: kickBack of your speed back, kickHop up
 		KICK = true, kickDmg = 15, kickSpeed = 26 * S, kickUp = 9 * S, kickStun = 0.5, kickCool = 4, kickReach = 5 * S,
 		kickBack = 0.25, kickHop = 5 * S,
+		-- (3 Dec 2026, main on the first clips: the kick fired when the rope "arrived", ~10 studs out) it lands on CONTACT:
+		-- your body within kickContact of theirs. with a kick ready, the rope's arrival and a reel carry you on in to it;
+		-- if you stall short of it for kickWait s, the rope lets go as before, no kick
+		kickContact = 1.6 * S, kickWait = 0.7,
 		-- the kick's mocap (Mixamo, main's batch of 3 Dec 2026, retargeted by tools/blender/mixamo_r15.py; the clips stay
 		-- in the vault): drop = "Kicking With Both Legs" (frames 31-50, both feet out at 0.12 s) for the rope's own arrival,
 		-- side = "Flying Sidekick From A Run" (frames 5-22, the foot out at 0.1 s) for a reel; R6 bodies play their own
