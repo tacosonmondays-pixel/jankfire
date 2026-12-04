@@ -19,8 +19,12 @@ how (17 Nov 2026, the shopkeeper's and the hub regulars' mocap idles):
   * the hips' movement goes on the Root pose (HumanoidRootPart -> LowerTorso), scaled from metres by hip / Mixamo's hip
     height (hip = an R15 avatar's LowerTorso over the floor, studs). its sideways drift is taken out: the line from the
     first frame to the last is removed (so it loops), then the middle (so it sways about where he stands). up and down
-    stays. --keep-drift keeps it all.
-  * looping clips (last frame = the first) drop the last frame; others get their last --blend frames eased into the first.
+    stays. --keep-drift keeps it all. THE RULE (4 Dec 2026, the owner on the victory walk: "the walk would loop instead
+    of being continuous so they'd teleport back"): a cycle loops the ANIMATION only, the game moves the body - so the
+    drift comes out BEFORE the loop's easing (eased first, the last frames were pulled back to the first, the line
+    measured ~0 and a walk with root motion kept its travel: 3.7 studs forward each cycle, then a slide back).
+  * looping clips (last frame = the first; with the drift taken out, judged on the turns alone, so a walk with root
+    motion counts) drop the last frame; others get their last --blend frames eased into the first.
   * prints a summary: frames, length, how far the hips sway, each part's largest turn.
   (18 Nov 2026, the scythe's mocap attacks) --from / --to keep only those source frames; --warp maps each keyframe's
   time (seconds from --from) through a piecewise-linear line of source:clip pairs, so a strike's hit can land when
@@ -145,24 +149,14 @@ def joint_poses(W):
     return { part: W[parent].transposed() @ W[part] for part, bone, parent, Q in PARTS }
 
 # looping: a clip whose last frame is its first drops it; another eases its last BLEND frames into the first
-def same(a, b):
+def same(a, b, pos=True):
     for p in a[0]:
         if a[0][p].to_quaternion().rotation_difference(b[0][p].to_quaternion()).angle > 0.02: return False
-    return (a[1] - b[1]).length < 0.02
-looped_already = len(raw) > 2 and same(raw[0], raw[-1])
+    return (not pos) or (a[1] - b[1]).length < 0.02
+looped_already = len(raw) > 2 and same(raw[0], raw[-1], pos=KEEP_DRIFT)
 if LOOP and looped_already:
     raw = raw[:-1]; frames = frames[:-1]
 poses = [(joint_poses(W), off) for W, off in raw]
-if LOOP and not looped_already and BLEND > 0 and len(poses) > BLEND + 2:
-    first = poses[0]
-    n = len(poses)
-    for k in range(BLEND):
-        i = n - BLEND + k
-        a = (k + 1) / (BLEND + 1)
-        a = a * a * (3 - 2 * a)
-        rots = { p: poses[i][0][p].to_quaternion().slerp(first[0][p].to_quaternion(), a).to_matrix() for p in poses[i][0] }
-        poses[i] = (rots, poses[i][1].lerp(first[1], a))
-
 # the hips' sideways drift out (x and z): the first-to-last line, then the middle
 if not KEEP_DRIFT and len(poses) > 1:
     a, b = poses[0][1], poses[-1][1]
@@ -195,6 +189,17 @@ if not KEEP_DRIFT and len(poses) > 1:
         if far > S:
             k = S / far
             poses = [(r, Vector((o.x * k, o.y, o.z * k))) for r, o in poses]
+
+# (then the loop: the last frames eased into the first - after the drift, so the travel never comes back into the hips)
+if LOOP and not looped_already and BLEND > 0 and len(poses) > BLEND + 2:
+    first = poses[0]
+    n = len(poses)
+    for k in range(BLEND):
+        i = n - BLEND + k
+        a = (k + 1) / (BLEND + 1)
+        a = a * a * (3 - 2 * a)
+        rots = { p: poses[i][0][p].to_quaternion().slerp(first[0][p].to_quaternion(), a).to_matrix() for p in poses[i][0] }
+        poses[i] = (rots, poses[i][1].lerp(first[1], a))
 
 # ---------------------------------------------------------------- the .rbxmx
 ref = [0]

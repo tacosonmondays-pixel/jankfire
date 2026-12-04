@@ -62,6 +62,13 @@
 --   CineKit.gameplay(look?) -> (CFrame, fov)   where the game's camera will sit: first person at the head; third person
 --     (ThirdPerson) at ShoulderCam's hip offset (right 2.5, up 0.6, back 8)
 --   CineKit.handheld(cf, k, w), CineKit.kickCF(cf, amp, age), CineKit.ease(u), CineKit.lerp(a, b, u)
+-- CYCLES (4 Dec 2026, the owner on the victory walk: "the walk would loop instead of being continuous so they'd teleport
+-- back and keep walking ... make sure it's precedent for all future cycles of animation"): cycles loop the ANIMATION only;
+-- travel is continuous. A body that walks through a film is moved by the film's code every frame along its path, never by
+-- its clip, and never snapped back at a loop, a segment or a restart; its walk clip plays in place (hips sway, never
+-- travel: tools/blender/mixamo_r15.py takes the drift out before it eases the loop, 4 Dec) at the speed its stride matches
+-- (feet planted). A shot longer than its path gets a longer path, a slower stride-matched travel, or a held pose at the
+-- end, never a looped position. Check a new walk clip: its hips' sway in the converter's summary stays well under a stud.
 -- While a scene runs: CameraType Scriptable, FieldOfViewMode Vertical, and LocalPlayer LoadoutOpen = true (ShoulderCam
 -- and its watchdog let go of the camera, the hands and guns hold still, no menu opens); all put back after.
 local Players = game:GetService("Players")
