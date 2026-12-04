@@ -42,7 +42,8 @@ local hub = workspace.Map.Hub
 local SP, NEON = Enum.Material.SmoothPlastic, Enum.Material.Neon
 local V3, CF = Vector3.new, CFrame.new
 
-T.KIT = 125980153806984 -- the kit's Model asset (tv_kit_8: training_models.py; 16 Nov: cover, block, booth and bench remodelled, flicker fixes in the kit)
+T.KIT = 92130073342609 -- the kit's Model asset (training_models.py; 3 Dec: tv_cover, tv_target and tv_hoop rebuilt as
+-- one-piece models from tools/roblox/training_props.py; was 125980153806984, tv_kit_8: 16 Nov's cover, block, booth, bench)
 T.STAGE = V3(400, 0, 0)
 T.PUSH = 24
 T.VERSION = "v2"

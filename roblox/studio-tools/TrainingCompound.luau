@@ -21,7 +21,8 @@ local T, K, P, B
 local NEON = Enum.Material.Neon
 C.OWN_ARRIVAL = true
 C.PUSH = 1
-C.KIT = 97955674324764 -- tr_kit_1 (training_redo_models.py)
+C.KIT = 138333525964222 -- the tr_ kit (training_redo_models.py; 3 Dec: tr_portal, tr_portalBig, tr_parapet, tr_post, tr_crown, tr_desk and tr_lamp
+-- rebuilt as one-piece models from tools/roblox/training_props.py, the owner: "can they be one piece?"; was 97955674324764)
 -- the subtle textures (Image assets) and how they tile; base = the material a part wears under the variant
 C.TEX = {
 	TrPlaster = { id = 71866904760269, studs = 12, base = Enum.Material.Plastic, organic = true },

@@ -26,7 +26,7 @@
 --   "scan":    no shutter: the dark doorway the owner liked, three thin cool-white scan lines across it and the white
 --              sill light (the lines carry Fade for a by-distance fade the client does not do yet: they click off)
 --   "litscan": the lit way through with the roller box over the head (the door rolled away into it) and the scan lines
---   "passage": THE LOOK SINCE 27 NOV. two blind judges picked "lit" over the old gate (6 and 6.5 for reading as a way in,
+--   "passage": THE LOOK 27 NOV TO 3 DEC (now "classic" again, the owner's ask). two blind judges picked "lit" over the old gate (6 and 6.5 for reading as a way in,
 --              against 2) and both asked for depth instead of its flat glowing plate: a short lit passage drawn in
 --              perspective (sides and ceiling closing in to a pale end wall, a white light panel on its ceiling), the
 --              white sill light between the pillars; no lasers, no shutter, no colour
@@ -41,7 +41,8 @@ K.FRAME = { scale = 0.6, color = { ff4fd8 = "f0a53a", ["2e3140"] = "3f4753", a4a
 K.LAMP = { up = 8, out = 1.5, range = 10, bright = 0.5, hex = "ffc27a" } -- (a warm point light this far up and out in front)
 K.COL = { slat = "6b7079", back = "2b2d33", laser = "ff2a3a", bar = "f0a53a", housing = "3f4753",
 	litBack = "c9cfcf", panel = "eef3f2", sill = "e9eeec", scan = "d6f1ff", passEnd = "d4d9d7", passSide = "aeb5b8", passTop = "c3c9ca" }
-K.STYLE = "passage"
+K.STYLE = "classic" -- (3 Dec, the owner: "can you bring back the raising floor and laser grid for training hub": the shutter
+-- that rises and the laser grid, so classic again; it was "passage" 27 Nov to 3 Dec)
 -- the door's path (26 Nov, the owner: "the door goes over the the frrame, like clips through it"; the clip check,
 -- PolishBackup.Clip, found every gate's slats rising up to 0.95 over the opening into whatever wall stood there). the
 -- slats run x -4.2..4.2 at d 0.6..1.0 (in from the opening's face, F's -Z) and rise K.LIFT; a slat is hidden once its
@@ -50,6 +51,8 @@ K.STYLE = "passage"
 -- a builder's wall over the opening must leave that box clear (a slot) or stand wholly in front of or behind it; the
 -- laser fence (d 0..0.44) and the light bar (d -0.3..0) stay in front of it
 K.LIFT = 10.3
+K.LIGHT_BAR = false -- (the amber bar over the head: off since the owner's 26 Nov "no decorative indicator light over the door";
+-- HubKit and HubRotHotel stripped it after every build, and classic gates built or restyled since 3 Dec leave it out)
 K.HOUSING = { x = 4.5, up = 1.3, d0 = 0.45, d1 = 1.45 }
 
 -- the parts of one look at F (W, H: the opening), into parent; door = the Model that stands for the door
@@ -72,6 +75,7 @@ local function parts(F: CFrame, parent: Instance, door: Model, lasersName: strin
 	door:SetAttribute("Top", (F * CFrame.new(0, H, 0)).Y)
 	door:SetAttribute("Near", 13)
 	door:SetAttribute("Look", style)
+	door:SetAttribute("F", F); door:SetAttribute("W", W) -- (what K.restyle reads back: every build carries them)
 	if style == "classic" then
 		-- the door: nine slats just behind the lasers; they roll up into the head (hidden above Top)
 		local sh = H / 9.96
@@ -95,13 +99,27 @@ local function parts(F: CFrame, parent: Instance, door: Model, lasersName: strin
 		end
 		lasers:SetAttribute("Center", (F * CFrame.new(0, 5, -0.22)).Position)
 		lasers:SetAttribute("Near", 17) -- (first: they click off before the door behind them starts up)
+		-- (3 Dec, main: "a recorded hum and zap sound"): the grid hums while it is on, heard only near it, and zaps as it
+		-- switches (Pro Sound Effects, the Roblox licensed library: Electric Hum 15, Electric Zaps 4). TrainingDoors.client
+		-- pauses the hum on your screen while the grid is off for you, and plays the zap when it switches
+		local field = lasers:FindFirstChild("LaserField")
+		local hum = Instance.new("Sound")
+		hum.Name = "LaserHum"; hum.SoundId = "rbxassetid://9114246115"; hum.Looped = true; hum.Volume = 0.2
+		hum.RollOffMode = Enum.RollOffMode.InverseTapered; hum.RollOffMinDistance = 5; hum.RollOffMaxDistance = 30
+		hum.Playing = true; hum.Parent = field
+		local zap = Instance.new("Sound")
+		zap.Name = "LaserZap"; zap.SoundId = "rbxassetid://9114277338"; zap.Volume = 0.45
+		zap.RollOffMode = Enum.RollOffMode.InverseTapered; zap.RollOffMinDistance = 6; zap.RollOffMaxDistance = 40
+		zap.Parent = field
 		-- the dark plate behind: what an open gate shows (black in the hub's light)
 		box("GateBack", -hw, hw, 0, H, 1.15, K.DEPTH, K.COL.back).Parent = parent
-		-- the roller box over the head the slats roll up into (K.HOUSING)
+		-- the roller box over the head the slats roll up into (K.HOUSING; at least 0.3 past the slats' ends each side, so a
+		-- wider gate's slats, the Grand's 10.09 since v1737, still roll up inside it)
 		local HS = K.HOUSING
-		box("ShutterHousing", -HS.x, HS.x, H, H + HS.up, HS.d0, HS.d1, K.COL.housing).Parent = parent
-		-- the amber light bar along the head, in front
-		box("GateLightBar", -hw + 0.2, hw - 0.2, H - 0.01, H + 0.39, -0.3, 0, K.COL.bar, true).Parent = parent
+		local hx = math.max(HS.x, hw + 0.3)
+		box("ShutterHousing", -hx, hx, H, H + HS.up, HS.d0, HS.d1, K.COL.housing).Parent = parent
+		-- the amber light bar along the head, in front (only with K.LIGHT_BAR)
+		if K.LIGHT_BAR then box("GateLightBar", -hw + 0.2, hw - 0.2, H - 0.01, H + 0.39, -0.3, 0, K.COL.bar, true).Parent = parent end
 	elseif style == "passage" then
 		-- the way through as a short lit passage (both judges, 27 Nov, picking "lit": "replace the flat white panel with
 		-- a short visible passage ... side walls that recede ... a softer light at the far end"). the gate is only

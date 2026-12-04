@@ -388,7 +388,7 @@ local function eggStep(e: Egg, dt: number, clock: number, root: BasePart?)
 end
 
 -- ---------------------------------------------------------------- laser gates
-type Gate = { m: Instance, parts: { { p: BasePart, tr: number } }, center: Vector3, near: number, off: boolean, lastNear: number }
+type Gate = { m: Instance, parts: { { p: BasePart, tr: number } }, center: Vector3, near: number, off: boolean, lastNear: number, hum: Sound?, zap: Sound? }
 local gates: { [Instance]: Gate } = {}
 local function gateOf(m: Instance): Gate
 	local parts = {}
@@ -403,11 +403,20 @@ local function gateOf(m: Instance): Gate
 	elseif #parts > 0 then center = parts[1].p.Position
 	else center = Vector3.zero end
 	local n = m:GetAttribute("Near")
-	return { m = m, parts = parts, center = center, near = if type(n) == "number" then n else 9, off = false, lastNear = 0 }
+	-- (3 Dec: GateKit's grid hums while on and zaps as it switches: its own Sounds LaserHum and LaserZap)
+	local hum, zap = m:FindFirstChild("LaserHum", true), m:FindFirstChild("LaserZap", true)
+	return { m = m, parts = parts, center = center, near = if type(n) == "number" then n else 9, off = false, lastNear = 0,
+		hum = if hum and hum:IsA("Sound") then hum else nil, zap = if zap and zap:IsA("Sound") then zap else nil }
 end
 local function setLasers(g: Gate, off: boolean)
 	g.off = off
-	Sfx.play("click", g.center, 1, if off then 1 else 0.8)
+	if g.zap then
+		g.zap.PlaybackSpeed = if off then 1 else 0.85
+		g.zap:Play()
+	else
+		Sfx.play("click", g.center, 1, if off then 1 else 0.8)
+	end
+	if g.hum then if off then g.hum:Pause() else g.hum:Resume() end end
 	task.spawn(function()
 		-- (a short flicker as the power goes, or comes back)
 		for k = 1, 3 do
