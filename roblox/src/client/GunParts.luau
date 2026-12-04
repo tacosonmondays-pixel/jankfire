@@ -7,6 +7,10 @@
 -- piece knows its node by its name ("mag_wzB__ar_mag" hangs off "mag"). where a node turns and how far it goes is in
 -- the gun's row (Weapons mdl.parts); the timings are the clips' `ch` channels (Reloads.luau, generated).
 local GunParts = {}
+-- (3 Dec 2026) a skin's flourishes: draw / inspect / idle / kill moves of the whole weapon (shared/Flourish.luau)
+local Flourish = require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("Flourish"))
+local SfxM: any = nil -- (Sfx, loaded on a flourish's first sound)
+local FxM: any = nil -- (FlourishFx, loaded on a flourish's first effect)
 
 type Piece = { part: BasePart, weld: Weld, rest: CFrame, node: string, last: CFrame?, hidden: boolean }
 export type State = {
@@ -23,6 +27,9 @@ export type State = {
 	shotT: number?, -- (weapons batch C) when it last fired: the round in the muzzle is gone till it's refilled
 	-- (the balisong skin) the flip playing, its clock, whether this draw has started its flip, the idle time
 	balSeq: { { number } }?, balT: number?, balDraw: boolean?, balIdle: number?,
+	-- (a skin's flourish, Flourish.luau) the move playing, its clock, its next sound, the idle time, the owner's last
+	-- server stamp seen (and whether one has been read yet), whether this is your own first-person weapon
+	flMove: any?, flT: number?, flSnd: number?, flFx: number?, flIdle: number?, flSeen: any?, flInit: boolean?, flFP: boolean?,
 }
 -- your own last form switch (os.clock: Arsenal sets it); anyone else's is their FormT attribute (server time, Combat)
 GunParts.myFormT = -math.huge
@@ -51,10 +58,15 @@ GunParts.SKIN_PARTS = {
 
 -- every piece of the gun onto a Weld (call it before the hands go on: they stay glued to the root and never twirl)
 function GunParts.attach(m: Model, root: BasePart, k: number, parts: { [string]: any }?): State?
+	local skin = m:GetAttribute("Skin")
 	if not parts then -- (a skin's own moving pieces: the balisong)
-		local skin = m:GetAttribute("Skin")
 		parts = if type(skin) == "string" then GunParts.SKIN_PARTS[skin] else nil
 	end
+	-- (3 Dec 2026) a skin's flourishes (the karambit's spins) and its wrap's on top (Kintsugi's glints): the row rides
+	-- along as parts.flourish (WeaponModels.wrap stamps the wrap it put on as WrapId)
+	local wrapId = m:GetAttribute("WrapId")
+	local fl = Flourish.row(if type(skin) == "string" then skin else nil, if type(wrapId) == "string" then wrapId else nil)
+	if fl then parts = table.clone(parts or {}); (parts :: any).flourish = fl end
 	if not parts then return nil end
 	local st: State = {
 		root = root, k = k, parts = parts, all = {}, nodes = {},
@@ -75,6 +87,7 @@ function GunParts.attach(m: Model, root: BasePart, k: number, parts: { [string]:
 		if parts.heat and string.find(c.Name, parts.heat.piece, 1, true) then st.heatPiece = c end
 	end
 	st.owner = game:GetService("Players"):GetPlayerFromCharacter(m.Parent)
+	if fl and fl.draw then st.flMove, st.flT, st.flSnd, st.flFx = fl.draw, -(fl.draw.delay or 0), 1, 1 end -- (the draw: with the model)
 	-- (a two-form weapon, the Scythe: the row says where each moving node goes in the other form, file metres; the
 	-- switch eases it from there to here about its root. the kit bakes turns into its meshes, so measuring the two
 	-- models would only slide the blade: guns-remodel, c0716af)
@@ -158,6 +171,96 @@ local function balAt(keys: { { number } }, t: number): (number, number, number)
 	end
 	local z = keys[#keys]
 	return z[2], z[3], z[4]
+end
+
+-- (3 Dec 2026) A SKIN'S (AND ITS WRAP'S) FLOURISH (Flourish.luau): the move playing turns the whole weapon about the
+-- row's pivot and plays its sounds and effects (FlourishFx). A swing,
+-- stab or lunge (any clip but a draw) stops it dead, and so does your own fire or aim (GunParts.myBusyT, Arsenal); a
+-- while doing nothing plays the idle move; someone else's inspect or kill comes as their FlourishK / FlourishT stamp
+-- (FlourishServer). Sounds: on you for your own first-person weapon, out in the world for a third-person one
+GunParts.myBusyT = -math.huge
+local function flStart(st: State, mv: any): boolean
+	if not mv then return false end
+	st.flMove, st.flT, st.flSnd, st.flFx = mv, -(mv.delay or 0), 1, 1
+	return true
+end
+-- your own inspect or kill (Arsenal): true if this weapon has that move (an idle move gives way; a kill cuts in)
+function GunParts.flourish(st: State?, kind: string): boolean
+	if not st then return false end
+	local F = (st.parts :: any).flourish
+	local mv = F and F[kind]
+	if not mv then return false end
+	if st.flMove and kind ~= "kill" and st.flMove ~= F.idle then return false end
+	st.flIdle = 0
+	return flStart(st, mv)
+end
+local function flStep(st: State, F: any, dt: number, c: Ctx): CFrame?
+	local clip = c.clip
+	if st.flFP == nil then
+		local m = st.root.Parent
+		if m and m.Parent then
+			local cam = workspace.CurrentCamera
+			st.flFP = cam ~= nil and st.root:IsDescendantOf(cam)
+		end
+	end
+	if (clip and string.sub(clip, 1, 5) ~= "draw_") or (st.flFP and os.clock() - GunParts.myBusyT < 0.5) then
+		st.flMove = nil; st.flIdle = 0
+	end
+	local o = st.owner
+	if o and not st.flFP then
+		local ft = o:GetAttribute("FlourishT")
+		if not st.flInit then
+			st.flInit, st.flSeen = true, ft
+		elseif ft ~= st.flSeen then
+			st.flSeen = ft
+			local kind = o:GetAttribute("FlourishK")
+			if not clip and type(kind) == "string" and (kind == "inspect" or kind == "kill") then st.flIdle = 0; flStart(st, F[kind]) end
+		end
+	end
+	if not st.flMove then
+		if clip then return nil end
+		st.flIdle = (st.flIdle or 0) + dt
+		if (st.flIdle :: number) > Flourish.IDLE_AFTER and F.idle then
+			flStart(st, F.idle)
+			st.flIdle = -Flourish.IDLE_RAND * math.random()
+		end
+		if not st.flMove then return nil end
+	end
+	local mv = st.flMove
+	st.flT = (st.flT or 0) + dt
+	local t = st.flT :: number
+	if t < 0 then return nil end
+	local snd = mv.snd
+	if snd then
+		while (st.flSnd :: number) <= #snd and t >= snd[st.flSnd :: number][1] do
+			if not SfxM then
+				local ok, m = pcall(require, script.Parent:WaitForChild("Sfx"))
+				if ok then SfxM = m end
+			end
+			local name = snd[st.flSnd :: number][2]
+			if SfxM then
+				if st.flFP then SfxM.play(name) else SfxM.play(name, st.root.Position, 0.8) end
+			end
+			st.flSnd = (st.flSnd :: number) + 1
+		end
+	end
+	local fx = mv.fx
+	if fx then
+		while (st.flFx :: number) <= #fx and t >= fx[st.flFx :: number][1] do
+			if not FxM then
+				local ok, m = pcall(require, script.Parent:WaitForChild("FlourishFx"))
+				if ok then FxM = m end
+			end
+			local e = fx[st.flFx :: number]
+			if FxM then pcall(FxM.play, e[2], st.root, e[3]) end
+			st.flFx = (st.flFx :: number) + 1
+		end
+	end
+	if t >= Flourish.length(mv) then st.flMove = nil; return nil end
+	if not mv.keys or not F.pivot then return nil end -- (a wrap's effects alone: nothing turns)
+	local a = Flourish.angle(mv, t)
+	local rot = if F.axis == "y" then CFrame.Angles(0, a, 0) elseif F.axis == "z" then CFrame.Angles(0, 0, a) else CFrame.Angles(a, 0, 0)
+	return CFrame.new(F.pivot * st.k) * rot * CFrame.new(-F.pivot * st.k)
 end
 
 -- the Belt Sander's barrel: dark -> red -> orange -> white-hot (public/js/rifles.js heatColor)
@@ -400,11 +503,14 @@ function GunParts.step(st: State, dt: number, c: Ctx, w: any)
 	-- the whole gun round the hand (the lever's spin-cock, the Revolver's twirl): every piece, never the hands
 	local tw = sample(c, "twirl")
 	local twirl: CFrame? = if tw and P.twirl and tw[1] ~= 0 then about(P.twirl.at * k, rx(tw[1])) else nil
+	-- (3 Dec 2026) a skin's flourish: the whole weapon about its pivot
+	local flr: CFrame? = if P.flourish then flStep(st, P.flourish, dt, c) else nil
 
 	for _, p in st.all do
 		local cf = move[p.node]
 		local want = if cf then cf * p.rest else p.rest
 		if twirl then want = twirl * want end
+		if flr then want = flr * want end
 		if p.last ~= want then p.weld.C0 = want; p.last = want end
 		local h = hide[p.node] == true
 		if h ~= p.hidden then p.hidden = h; p.part:SetAttribute("Hide", if h then true else nil) end

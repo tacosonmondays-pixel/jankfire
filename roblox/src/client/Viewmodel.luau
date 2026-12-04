@@ -181,6 +181,15 @@ function VM.heat(): number return if VM.parts then VM.parts.heat else 0 end
 function VM.playing(): string? return clip and clip.name end
 function VM.clipT(): number? return clip and clip.t end
 function VM.stop() clip = nil; dropProp() end
+-- (3 Dec 2026, the flourish system) stop the playing clip and ease the gun back to rest over dur s from wherever the
+-- clip had it (a shot or aim cutting an inspect: no jump)
+local lastCp: Vector3, lastCrot: CFrame? = Vector3.zero, nil
+local cut: { p: Vector3, r: CFrame, t0: number, dur: number }? = nil
+function VM.cut(dur: number?)
+	if not clip then return end
+	clip = nil; dropProp()
+	if lastCrot then cut = { p = lastCp, r = lastCrot :: CFrame, t0 = os.clock(), dur = dur or 0.08 } end
+end
 -- (the katana's held guard, 18 Nov 2026) keep the playing clip at time t while it's `name`: the parry pose stays up
 function VM.holdAt(name: string, t: number) if clip and clip.name == name and clip.t > t then clip.t = t end end
 
@@ -1121,7 +1130,16 @@ function VM.update(dt: number, c: Ctx)
 	if clip then
 		local lr = VM.look(VM.wid) -- (VM.look: in here `look` is the camera's look vector)
 		cp, crot = VM.sample(clip.name, clip.t, rot, lr and lr.clipRot)
+		cut = nil
+	elseif cut then -- (VM.cut: easing back to rest)
+		local u = (os.clock() - cut.t0) / cut.dur
+		if u >= 1 then cut = nil else
+			local e = smoothstep(u)
+			cp = cut.p * (1 - e)
+			crot = cut.r:Lerp(CFrame.fromEulerAnglesXYZ(rot.X, rot.Y, rot.Z), e)
+		end
 	end
+	lastCp, lastCrot = cp, crot
 	-- aim down sights: blend to the sight on the screen's centre, rotation to none
 	local ra = 1 - c.aim * 0.6
 	local pos = Vector3.new(px, py, pz) + cp

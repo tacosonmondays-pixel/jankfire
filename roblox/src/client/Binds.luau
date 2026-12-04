@@ -24,6 +24,7 @@ Binds.ACTIONS = {
 	{ id = "fire", label = "FIRE", group = "WEAPONS", kb = { "MouseButton1" }, pad = "ButtonR2" },
 	{ id = "aim", label = "AIM DOWN SIGHTS", group = "WEAPONS", kb = { "MouseButton2" }, pad = "ButtonL2", toggle = "aim.toggle", padToggle = "pad.aimToggle" },
 	{ id = "reload", label = "RELOAD", group = "WEAPONS", kb = { "R" }, pad = "ButtonX" },
+	{ id = "inspect", label = "INSPECT WEAPON", group = "WEAPONS", kb = { "I" } }, -- (3 Dec 2026: a skin's inspect move, Flourish.luau; a pad's X with a melee weapon out. not Y: the zombies extraction vote)
 	{ id = "slot1", label = "PRIMARY WEAPON", group = "WEAPONS", kb = { "One" } },
 	{ id = "slot2", label = "SECONDARY WEAPON", group = "WEAPONS", kb = { "Two" } },
 	{ id = "slot3", label = "MELEE WEAPON", group = "WEAPONS", kb = { "Three" }, pad = "ButtonR3" },

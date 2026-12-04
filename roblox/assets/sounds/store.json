@@ -4187,6 +4187,22 @@
     ],
     "L": -25
    }
+  ],
+  "fl_spin": [
+   {
+    "id": 9119712550,
+    "title": "Swish Thin 10 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": null,
+    "L": -36
+   },
+   {
+    "id": 9119749263,
+    "title": "Sword Swish 5 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": null,
+    "L": -39
+   }
   ]
  },
  "vol": {
@@ -4446,7 +4462,8 @@
   "rl_cover_slam": -27,
   "rl_belt": -27,
   "rl_casings": -27,
-  "ice_shatter": -27
+  "ice_shatter": -27,
+  "fl_spin": -31
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,

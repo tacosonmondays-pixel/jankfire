@@ -108,7 +108,7 @@ local function kind(name: string): string
 	local base = string.match(name, "^(.-)#%d+$") or name
 	-- (skin_<skin>_<kind>: a special skin's shot and reload layers, the sound session's: they go with the guns)
 	if string.sub(base, 1, 4) == "gun_" or string.sub(base, 1, 5) == "draw_" or string.sub(base, 1, 5) == "skin_" or string.sub(base, 1, 3) == "rl_"
-		or WEAPON_NAMES[base] then return "weapons" end
+		or string.sub(base, 1, 3) == "fl_" or WEAPON_NAMES[base] then return "weapons" end
 	if string.sub(base, 1, 5) == "loot_" or string.sub(base, 1, 6) == "round_" or string.sub(base, 1, 3) == "ui_" then return "ui" end
 	return "effects"
 end

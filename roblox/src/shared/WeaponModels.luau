@@ -847,8 +847,10 @@ end
 function WeaponModels.wrap(m: Instance, wrapId: string?, mode: string?)
 	local list = pieces(m)
 	for _, p in list do restore(p) end
+	m:SetAttribute("WrapId", nil) -- (3 Dec 2026: the wrap on it, for its flourish effects: GunParts / Flourish.row)
 	local wr = wrapId and Roster.wrapById[wrapId]
 	if not wr or #wr.pal == 0 then return end
+	m:SetAttribute("WrapId", wrapId)
 	-- (a skin's accents are out of the wrap altogether: see isAccent. the gun's length below is still measured over all
 	-- of it, so a fade or bands wrap lies along the gun the same as on the plain one)
 	local whole = list

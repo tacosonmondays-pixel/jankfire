@@ -1,0 +1,155 @@
+# a first-person flourish clip (Anims key format) from a Mixamo clip of a gun held in the hand: a draw or an inspect
+# (gun-models, 3 Dec 2026: the flourish system, plan in side-session-notes/<main>/flourish-system-plan-3dec.md).
+# mocap_vm.py does the same for a mocap swing with the scythe; this one is for a gun in the fist, and the eye follows
+# the head (an inspect shows what the body looks at)
+#   py mocap_hold.py <clip.json from tools/blender/mocap_sample.py> <name> --wid ar --win a,e --dur d
+#        [--ref t | --grip <clip.json>@t] [--rotref t] [--hand L] [--posk 0.6] [--rotk 1] [--blend 0.3,0.3] [--every 2]
+#        [--warp s:t,s:t,...] [--event t,name ...] [--mjs out.txt] [--json out.json]
+# how:
+#   * the gun sits rigidly in the fist (the hand bone's frame times a fixed turn O; the grip point is the fist's middle,
+#     mocap_lib.grip_frames' g). O is found at a reference frame where the gun is at the ready: --ref t (a time in this
+#     clip), or --grip other.json@t (another clip's frame: the Mixamo pistol draw's end, for a clip with no ready pose)
+#   * at the reference the gun is where the viewmodel holds it at rest (Weapons vm + holds look: shift, tilt), so a key
+#     is that frame's change: p = the grip's move in the eye's space (body metres shrunk to the viewmodel's size, times
+#     posk), r = the gun's turn as an XYZ euler less the rest's (as Viewmodel.sample adds them; nearest to the last key)
+#   * the eye: the head joint, turned with the head (its bone's x right, y forward, z up)
+#   * --hand L: the clip holds it in the LEFT hand (Mixamo's one-hand examine holds a bow there): the whole body is
+#     mirrored across x first, so it reads as the right hand
+#   * --blend a,b: the window doesn't start or end at the ready (a gun raised to the face): the clip eases from rest into
+#     the window's first frame over a s and back out over b s. without it the window's ends are taken as rest
+#   * keys every --every source frames, linear between (the source is 30 fps); the first and last are smooth
+import sys, math, json, os
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import mocap_lib as L
+from holds_lib import read_vm
+
+args = sys.argv[1:]
+src, name = args[0], args[1]
+def opt(k, d):
+    return args[args.index(k) + 1] if k in args else d
+wid = opt('--wid', 'ar')
+wa, we = [float(x) for x in opt('--win', '0,1').split(',')]
+dur = float(opt('--dur', '1'))
+posk = float(opt('--posk', '0.6'))
+rotk = float(opt('--rotk', '1'))
+every = int(opt('--every', '2'))
+blend = [float(x) for x in opt('--blend', '0,0').split(',')]
+left = opt('--hand', 'R').upper() == 'L'
+MIR = np.diag([-1.0, 1.0, 1.0])
+
+def body(path, mirror):
+    d, pos, rot = L.load(path)
+    if mirror:  # mirror across x: positions flip x, turns become M R M (still turns), left and right swap
+        pos = {k: v * np.array([-1.0, 1.0, 1.0]) for k, v in pos.items()}
+        rot = {k: np.einsum('ij,njk,kl->nil', MIR, v, MIR) for k, v in rot.items()}
+        sw = lambda k: k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
+        pos = {sw(k): v for k, v in pos.items()}; rot = {sw(k): v for k, v in rot.items()}
+    return d, pos, rot
+
+def frames(pos, rot):
+    """per frame: the grip point, the fist's turn, the eye point and the eye's camera axes (x right, y up, z back)"""
+    H = rot['RightHand']
+    g = pos['RightHand'] + 0.085 * H[:, :, 1]  # the fist's middle (mocap_lib.grip_frames)
+    Hd = rot['Head']
+    eye = pos['Head'] + 0.08 * Hd[:, :, 1] + 0.07 * Hd[:, :, 2]
+    Rc = np.stack([Hd[:, :, 0], Hd[:, :, 2], -Hd[:, :, 1]], axis=-1)
+    return g, H, eye, Rc
+
+d, pos, rot = body(src, left)
+fps = d['fps']; n = len(d['frames'])
+g, H, eye, Rc = frames(pos, rot)
+
+holds = json.load(open(os.path.join(HERE, 'holds.json'), encoding='utf-8'))
+row = holds.get(wid, {})
+look = row.get('looks', {}).get(row.get('use', ''), row)
+p_vm, r_vm, s_vm = read_vm()[wid]
+shrink = s_vm * holds.get('_size', 1) * look.get('scale', 1)
+p_rest = np.array(p_vm) + np.array(look.get('shift', [0, 0, 0]))
+r_rest = np.array(r_vm) + np.radians(look.get('tilt', [0, 0, 0]))
+
+def euler_xyz(R):
+    b = math.asin(max(-1, min(1, R[0][2])))
+    a = math.atan2(-R[1][2], R[2][2])
+    c = math.atan2(-R[0][1], R[0][0])
+    return np.array([a, b, c])
+def from_xyz(e):
+    a, b, c = e
+    X = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+    Y = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]])
+    Z = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]])
+    return X @ Y @ Z
+def nearest(e, prev):
+    alt = np.array([e[0] + math.pi, math.pi - e[1], e[2] + math.pi])
+    best = None
+    for cand in (e, alt):
+        c = cand + 2 * math.pi * np.round((prev - cand) / (2 * math.pi))
+        if best is None or np.sum((c - prev) ** 2) < np.sum((best - prev) ** 2): best = c
+    return best
+
+# the reference: the gun at the ready. O = the gun's turn in the fist; pc_ref = the grip in the eye's space there
+R_rest = from_xyz(r_rest)
+if '--grip' in args:
+    gpath, gt = opt('--grip', '').rsplit('@', 1)
+    _, gpos, grot = body(gpath, False)
+    gg, gH, geye, gRc = frames(gpos, grot)
+    j = min(len(gg) - 1, int(round(float(gt) * fps)))
+else:
+    gg, gH, geye, gRc = g, H, eye, Rc
+    j = int(round(float(opt('--ref', str(wa))) * fps))
+O = gH[j].T @ gRc[j] @ R_rest
+pc_ref = gRc[j].T @ (gg[j] - geye[j]) * shrink
+if '--rotref' in args:  # (the gun's turn in the fist from this clip's own frame instead: a clip whose fist holds
+    # something else, the bow of the one-hand examine. the gun is square to the eye there and turns with the fist after)
+    jr = int(round(float(opt('--rotref', '0')) * fps))
+    O = H[jr].T @ Rc[jr] @ R_rest
+
+ia, ie = int(round(wa * fps)), min(n - 1, int(round(we * fps)))
+if '--warp' in args:
+    pairs = [tuple(float(x) for x in s.split(':')) for s in opt('--warp', '').split(',')]
+else:
+    pairs = [(wa, blend[0]), (we, dur - blend[1])]
+times = np.arange(n) / fps
+tw = L.warp(times, pairs)
+
+keys = []
+prev = r_rest.copy()
+if blend[0] > 0: keys.append({'t': 0, 'p': [0, 0, 0], 'r': [0, 0, 0], 'e': 'smooth'})
+idx = list(range(ia, ie + 1, every))
+if idx[-1] != ie: idx.append(ie)
+near = 0.0
+for i in idx:
+    pc = p_rest + posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref)
+    near = max(near, -pc[2])
+    pc[2] = min(pc[2], -0.18)  # (never into the camera)
+    Rv = Rc[i].T @ H[i] @ O
+    e = nearest(euler_xyz(Rv), prev); prev = e
+    dr = (e - r_rest) * rotk
+    first, last = i == idx[0], i == idx[-1]
+    keys.append({'t': round(float(tw[i]), 4), 'p': [round(float(x), 3) for x in pc - p_rest], 'r': [round(float(x), 3) for x in dr],
+                 'e': 'smooth' if (first or last) else 'linear'})
+if blend[1] > 0: keys.append({'t': dur, 'p': [0, 0, 0], 'r': [0, 0, 0], 'e': 'smooth'})
+else:  # (the window ends at the ready: snap its last key to rest so the clip ends exactly where the gun sits)
+    keys[-1]['p'] = [0, 0, 0]; keys[-1]['r'] = [0, 0, 0]; keys[-1]['t'] = dur
+if blend[0] == 0:
+    keys[0]['p'] = [0, 0, 0] if not keys[0]['p'] else keys[0]['p']
+events = []
+for k in [a for a in args if a.startswith('--event')]:
+    t, nm = args[args.index(k) + 1].split(',')
+    events.append([float(t), nm])
+
+clip = {'dur': dur, 'keys': keys, 'events': events, 'src': d['src'], 'win': [wa, we], 'wid': wid}
+big = max(abs(x) for kk in keys for x in kk['r'])
+print('%s: %d keys over %.2f s from %s %.2f-%.2f s%s; biggest turn %.0f deg, nearest the eye %.2f m' % (
+    name, len(keys), dur, d['src'], wa, we, ' (left hand, mirrored)' if left else '', math.degrees(big), near))
+if '--json' in args:
+    path = opt('--json', '')
+    old = json.load(open(path)) if os.path.exists(path) else {}
+    old[name] = clip; json.dump(old, open(path, 'w'), indent=1)
+if '--mjs' in args:  # the anims.mjs row (K(t, p, r, ease))
+    fmt = lambda v: '[%s]' % ', '.join('%g' % x for x in v)
+    lines = ['  %s: { keys: [' % name]
+    for kk in keys: lines.append('    K(%g, %s, %s, %r),' % (kk['t'], fmt(kk['p']), fmt(kk['r']), kk['e']))
+    lines.append('  ], events: [%s] },' % ', '.join('[%g, %r]' % (t, nm) for t, nm in events))
+    open(opt('--mjs', ''), 'w', encoding='utf-8').write('\n'.join(lines).replace("'", "'") + '\n')

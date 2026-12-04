@@ -531,6 +531,24 @@ local function reload(hand: number?): boolean
 	return true
 end
 -- (Lefty & Righty) R reloads both, one after the other: lefty first, righty when it's done
+-- (3 Dec 2026) your weapon's flourish (shared/Flourish.luau: a skin's inspect or kill move) on your viewmodel, and
+-- stamped by the server for everyone's view of you (FlourishServer). nothing happens for a weapon without that move
+function minigun.flourish(kind: string)
+	local ok = minigun.parts.flourish(VM.parts, kind)
+	if not ok and kind == "inspect" and not VM.playing() then
+		-- (the weapon's class inspect: mocap hands, Anims inspect_*; only when its skin has no inspect of its own)
+		local cc = (require(Shared:WaitForChild("Flourish")) :: any).classClip(held, kind)
+		if cc and Anims[cc] then VM.play(cc); ok = true end
+	end
+	if not ok then return end
+	local r = Remotes:FindFirstChild("Flourish")
+	if r and r:IsA("RemoteEvent") then r:FireServer(kind) end
+end
+-- a shot or aim cuts a class inspect: the gun eases back over 0.08 s (VM.cut)
+function minigun.cutInspect()
+	local pc = VM.playing()
+	if pc and string.sub(pc, 1, 8) == "inspect_" then VM.cut(0.08) end
+end
 function minigun.reloadBoth()
 	local wid = held
 	local w = W[wid]
@@ -890,7 +908,10 @@ end
 local KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 } -- the loadout's slots
 local Keys = require(script.Parent:WaitForChild("Keys")) -- (the keys, and the phone's buttons pressing them: TouchControls)
 Keys.began(function(io: InputObject, gp: boolean)
-	if gp or menuOpen() or inHub() then return end
+	-- (3 Dec 2026) the INSPECT key: Roblox's own camera takes I and O for its zoom, so I arrives "game processed". it
+	-- still inspects, unless you're typing
+	if gp and not (Binds.is("inspect", io) and UserInputService:GetFocusedTextBox() == nil) then return end
+	if menuOpen() or inHub() then return end
 	-- (27 Nov 2026, ZOMBIES: down on the floor, no switching, firing or lunging. the server refuses them while you're
 	-- down (dead), and a switch your client took anyway left it holding a different gun from the server's after the
 	-- revive: every shot refused, only melee hurt. Zombies.standUp also hands you back what the server holds)
@@ -933,6 +954,8 @@ Keys.began(function(io: InputObject, gp: boolean)
 	end
 	if Binds.is("fire", io) then
 		trigger = true
+		minigun.parts.myBusyT = now -- (3 Dec 2026: a flourish stops dead)
+		minigun.cutInspect()
 		pressT = now
 		fanArmed = true
 		local _, _, root = myChar()
@@ -980,6 +1003,8 @@ Keys.began(function(io: InputObject, gp: boolean)
 		end
 	elseif Binds.is("aim", io) then
 		aimHeld = Binds.press("aim", true, aimHeld) -- (hold or toggle: Settings > CONTROLS)
+		minigun.parts.myBusyT = now -- (3 Dec 2026: a flourish stops dead)
+		minigun.cutInspect()
 		if W[held] and W[held].duo then -- (a duo: right click is the right half, the Taser's zap)
 			if not Body.stunned() then minigun.duoRun("right", function() minigun.zap(now) end) end
 		elseif W[held] and W[held].hands == 2 then minigun.trigger2 = true -- (Lefty & Righty: right click is the right gun)
@@ -1008,7 +1033,9 @@ Keys.began(function(io: InputObject, gp: boolean)
 		if W[held] and W[held].duo then minigun.duoRun("left", function() reload() end) -- (a duo: its left half's mag)
 		elseif W[held] and W[held].hands == 2 then minigun.reloadBoth()
 		elseif W[held] and W[held].kind == "cards" then minigun.cards.redraw() -- (batch E: a new hand)
+		elseif W[held] and W[held].kind == "melee" then minigun.flourish("inspect") -- (3 Dec 2026: nothing to reload: a pad's X inspects a melee weapon)
 		else reload() end
+	elseif Binds.is("inspect", io) then minigun.flourish("inspect") -- (3 Dec 2026: a skin's inspect move, Flourish.luau)
 	end
 end)
 Keys.ended(function(io: InputObject)
@@ -1078,6 +1105,7 @@ remote("Kill").OnClientEvent:Connect(function(k: any)
 	end
 	if k.kid == me.UserId then
 		Sfx.play("kill")
+		if wid == held then minigun.flourish("kill") end -- (3 Dec 2026: a skin's kill move, Flourish.luau)
 		Hud.callout(if k.dummy then "dummy down" else "killed " .. victim, 1.4)
 		if (k.w == "katana" or k.w == "parry") and type(k.kat) == "number" then
 			task.delay(0.9, function() Hud.callout(("KATANA GROWS · %d kills"):format(k.kat), 1.2) end)
