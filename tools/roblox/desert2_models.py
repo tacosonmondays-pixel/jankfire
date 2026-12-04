@@ -86,7 +86,7 @@ def _crisp(bm):
     for e in bm.edges: e.smooth = False
     return bm
 
-def rock_column(m, x, z, y0, segs_y, r0, r1, h, seed, col, cap=None):
+def rock_column(m, x, z, y0, segs_y, r0, r1, h, seed, col, cap=None, lean=(0.0, 0.0)):
     """a hoodoo (batch 4: "stacked rotated boxes"; r1: "an even twisted column with a pancake lid"): ONE faceted rock
     column, broad at its foot, narrowing to a waist under the cap, its strata stepping in and out; a chunky faceted cap
     rock wider than the waist sitting on it"""
@@ -103,7 +103,8 @@ def rock_column(m, x, z, y0, segs_y, r0, r1, h, seed, col, cap=None):
         for k in range(n):
             a = 2 * math.pi * k / n + rr.uniform(-0.12, 0.12)                    # (critic r1: no twist)
             rad = r0 * prof * band * rr.uniform(0.85, 1.1)
-            ring.append(bm.verts.new((x + rad * math.cos(a), y + rr.uniform(-0.35, 0.35) * (0 < i < segs_y), z + rad * math.sin(a))))
+            lx, lz = lean[0] * tt ** 1.5, lean[1] * tt ** 1.5                       # (critic r2: "a colonnade": each leans its own way)
+            ring.append(bm.verts.new((x + lx + rad * math.cos(a), y + rr.uniform(-0.35, 0.35) * (0 < i < segs_y), z + lz + rad * math.sin(a))))
         rings.append(ring)
     for i in range(segs_y):
         for k in range(n):
@@ -113,13 +114,14 @@ def rock_column(m, x, z, y0, segs_y, r0, r1, h, seed, col, cap=None):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     K.put(m, 'plastic', col, _crisp(bm))
     if cap:
-        boulder(m, x + rr.uniform(-0.4, 0.4), y0 + h - 0.9, z + rr.uniform(-0.4, 0.4), r0 * 1.75, rr.uniform(3.0, 4.2), r0 * 1.6, seed + 77, cap)
-def boulder(m, x, y0, z, w, h, d, seed, col):
+        boulder(m, x + lean[0] + rr.uniform(-0.5, 0.5), y0 + h - 1.0, z + lean[1] + rr.uniform(-0.5, 0.5), r0 * rr.uniform(1.9, 2.2), rr.uniform(3.2, 4.8),
+                r0 * rr.uniform(1.75, 2.0), seed + 77, cap)                         # (critic r2: "small pale caps like capitals": wider, rock-toned)
+def boulder(m, x, y0, z, w, h, d, seed, col, sub=2):
     """a rock (batch 4: two stacked boxes): ONE faceted jittered rock, crisp-edged (the map's one rock style), its
     bottom flat on the ground"""
     rr = random.Random(seed)
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)            # (critic r2: small rocks "blurry lumps": sub=1, bigger facets)
     bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(14.0), verts=bm.verts, edges=bm.edges)
     for v in bm.verts:
         j = rr.uniform(0.9, 1.06)
@@ -130,8 +132,10 @@ def boulder(m, x, y0, z, w, h, d, seed, col):
 # ================================================================ the canyon floor
 def floor():
     m = 'ds_floor'
-    for (x0, z0, x1, z1) in L.CANYON:                         # (run 2.5 in under the walls: a white seam showed at their foot)
-        B(m, SAND, x0 - 2.5, -0.6, z0 - 2.5, x1 + 2.5, 0.0, z1 + 2.5, bev=0.0)
+    for (x0, z0, x1, z1) in L.CANYON:
+        B(m, SAND, x0, -0.6, z0, x1, 0.0, z1, bev=0.0)
+    # (critic r1: a white seam at the walls' foot) one base under it all, a hair lower: the walls' bevelled feet meet sand
+    B(m, SAND, -L.CLIFF_X - 2.0, -0.9, min(L.CLIFF_N, L.CLIFF_S) - 2.0, L.CLIFF_X + 2.0, -0.07, max(L.CLIFF_N, L.CLIFF_S) + 2.0, bev=0.0)
     # sand drifts against the walls (low soft heaps: never in the walkway's middle)
     for (x0, z0, x1, z1) in L.CANYON:
         for _ in range(int((x1 - x0) * (z1 - z0) / 900) + 1):
@@ -144,17 +148,79 @@ def floor():
     # the dry riverbed: a chain of cracked mud plates down the canyon's middle, a hair proud of the sand
     path = [(-150, 0), (-115, 0), (-98, -10), (-92, -40), (-80, -57), (-55, -57), (-40, -50), (-33, -20), (-33, 15), (-25, 30), (0, 34)]
     pts = path + [(-x, z) for (x, z) in reversed(path[:-1])]
+    # (critic r2: "a trail of outlined regular hexagons, like a decal"; r3: "even flat cells, uniform hairline cracks, a
+    # clean-edged band: a flagstone path") the bed is a power diagram of sites along the path, five across: big cells down
+    # its middle, small broken ones at its edges (some missing), each cell shrunk off its neighbours by a crack of its
+    # own width, its edges curled up round a dished middle; loose flakes past the edge fade it into the sand. The sand's
+    # tones (main, 3 Dec), the tops a hair apart
+    sites = []
     for (ax, az), (bx, bz) in zip(pts, pts[1:]):
         d = math.hypot(bx - ax, bz - az)
-        n = max(1, int(d // 3.4))
-        for k in range(n):
-            t = (k + 0.5) / n
-            x, z = ax + (bx - ax) * t + rnd.uniform(-1.2, 1.2), az + (bz - az) * t + rnd.uniform(-1.2, 1.2)
-            r = rnd.uniform(1.2, 2.0)
-            sides = rnd.randint(7, 9)                                        # (critic r1: "machined hexagons": broken, irregular flakes)
-            jit = [(0.82 + 0.18 * rnd.random(), rnd.random() * 0.15) for i in range(sides)]          # (kept convex: a concave one rendered black)
-            pts2 = [(r * j * math.cos(2 * math.pi * i / sides + aj), r * j * math.sin(2 * math.pi * i / sides + aj)) for i, (j, aj) in enumerate(jit)]
-            poly(m, ('d3b386', 'cdae82')[k % 2], [(x + a, z + b) for a, b in pts2], 0.0, 0.06 + 0.025 * (k % 3), bev=0.0)   # (main, 3 Dec: sand tones; no two tops level)
+        tx, tz = (bx - ax) / d, (bz - az) / d
+        nst = max(1, int(d // 2.0))
+        for k in range(nst):
+            f = min(1.0, max(0.0, (k + 0.5 + rnd.uniform(-0.3, 0.3)) / nst))
+            cx, cz = ax + (bx - ax) * f, az + (bz - az) * f
+            for lat in (-3.3, -1.65, 0.0, 1.65, 3.3):
+                edge = abs(lat) > 3.0
+                if edge and rnd.random() < 0.4: continue
+                if not edge and abs(lat) > 1 and rnd.random() < 0.3: continue        # (some big ones take two slots)
+                jj = 0.45 if edge else 0.95                                           # (critic r4: "near-regular hexagons": the middle jittered harder)
+                p_ = (cx - tz * lat + rnd.uniform(-jj, jj), cz + tx * lat + rnd.uniform(-jj, jj))
+                R = rnd.uniform(0.7, 1.25) if edge else rnd.uniform(1.3, 2.9)
+                if all((p_[0] - q[0]) ** 2 + (p_[1] - q[1]) ** 2 > 0.7 for q in sites[-20:]): sites.append((p_[0], p_[1], R))
+            for _ in range(2):                                                    # loose flakes past the edge
+                if rnd.random() < 0.55:
+                    lat = rnd.choice((-1, 1)) * rnd.uniform(4.4, 6.2)
+                    fx, fz_ = cx - tz * lat + rnd.uniform(-0.9, 0.9), cz + tx * lat + rnd.uniform(-0.9, 0.9)
+                    fr = rnd.uniform(0.22, 0.5); a0 = rnd.random() * 6.3; ns_ = rnd.randint(5, 7)
+                    if any((fx - q[0]) ** 2 + (fz_ - q[1]) ** 2 < (q[2] + fr + 0.3) ** 2 for q in sites[-30:]): continue   # (critic r4: a black void: never on a cell)
+                    poly(m, ('d3b386', 'cdae82', 'd6b98c')[rnd.randint(0, 2)], [(fx + fr * math.cos(a0 + 2 * math.pi * q / ns_), fz_ + fr * math.sin(a0 + 2 * math.pi * q / ns_)) for q in range(ns_)], 0.0, 0.07, bev=0.0)   # (above zfightfix's reach: a thin flake pushed down turned inside out)
+    def clip(pl, nx_, nz_, c_):
+        out = []
+        for i in range(len(pl)):
+            a_, b_ = pl[i], pl[(i + 1) % len(pl)]
+            da, db = a_[0] * nx_ + a_[1] * nz_ - c_, b_[0] * nx_ + b_[1] * nz_ - c_
+            if da <= 0: out.append(a_)
+            if (da <= 0) != (db <= 0):
+                f_ = da / (da - db); out.append((a_[0] + (b_[0] - a_[0]) * f_, a_[1] + (b_[1] - a_[1]) * f_))
+        return out
+    def dish(col, cell, h):
+        n_ = len(cell)
+        mx, mz = sum(p[0] for p in cell) / n_, sum(p[1] for p in cell) / n_
+        bm = bmesh.new()
+        bot = [bm.verts.new((x, 0.0, z)) for (x, z) in cell]
+        rim = [bm.verts.new((x, h, z)) for (x, z) in cell]
+        inn = [bm.verts.new((mx + (x - mx) * 0.6, h - 0.022, mz + (z - mz) * 0.6)) for (x, z) in cell]
+        ctr = bm.verts.new((mx, h - 0.027, mz))
+        bm.faces.new(bot[::-1])
+        for i in range(n_):
+            j = (i + 1) % n_
+            bm.faces.new((bot[i], bot[j], rim[j], rim[i])); bm.faces.new((rim[i], rim[j], inn[j], inn[i])); bm.faces.new((inn[i], inn[j], ctr))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        K.put(m, 'plastic', col, _crisp(bm))
+    ncell = 0
+    for i, (sx_, sz_, Ri) in enumerate(sites):
+        a0 = rnd.random()
+        cell = [(sx_ + Ri * math.cos(a0 + 2 * math.pi * k / 11), sz_ + Ri * math.sin(a0 + 2 * math.pi * k / 11)) for k in range(11)]
+        wi = (Ri * 0.55) ** 2
+        for j, (ox, oz, Rj) in enumerate(sites):
+            if j == i: continue
+            dx_, dz_ = ox - sx_, oz - sz_
+            dl = math.hypot(dx_, dz_)
+            if dl > 6.0 or dl < 1e-6: continue
+            nx_, nz_ = dx_ / dl, dz_ / dl
+            wj = (Rj * 0.55) ** 2
+            # the power bisector: |p-si|^2 - wi = |p-sj|^2 - wj, then this cell's own half of the crack
+            c_ = (ox * ox + oz * oz - sx_ * sx_ - sz_ * sz_ + wi - wj) / (2 * dl) - rnd.uniform(0.04, 0.17)
+            cell = clip(cell, nx_, nz_, c_)
+            if len(cell) < 3: break
+        if len(cell) < 3: continue
+        ar = 0.5 * abs(sum(cell[k][0] * cell[(k + 1) % len(cell)][1] - cell[(k + 1) % len(cell)][0] * cell[k][1] for k in range(len(cell))))
+        if ar < 0.25: continue
+        dish(('d3b386', 'cdae82', 'd6b98c')[i % 3], cell, 0.085 + 0.014 * (i % 3) + (0.0 if Ri > 1.4 else -0.01))   # (r4: the dish's middle stays 0.045+ off the sand: zfightfix)
+        ncell += 1
+    print('MUD BED: %d cells' % ncell)
 
 # ================================================================ the mesas: strata in bands, a cap on top
 # the canyon's walls are dressed run by run (each stretch of a canyon edge that has mesa behind it), so a band runs
@@ -215,17 +281,26 @@ def mesas():
                 if nx: B(m, col, ax + nx * (f0 + 0.45), y0 + 0.3, e_ - 1.6, ax + nx * (f1 - 0.3), y1 - 0.3, e_ + 1.6, bev=0.0)
                 else: B(m, col, e_ - 1.6, y0 + 0.3, az + nz * (f0 + 0.45), e_ + 1.6, y1 - 0.3, az + nz * (f1 - 0.3), bev=0.0)
     # fallen blocks and rock fins at the foot of the walls (half set in: at most 0.6 proud of the wall's face)
+    # (critic r2: "blurry lumps near the wall's tone, lone evenly spaced singles") little piles at uneven gaps: one bigger
+    # rock with two or three small ones on its canyon side, a paler, greyer stone than the wall, coarse facets
     for (ax, az, bx, bz, nx, nz) in runs:
         length = abs(bx - ax) + abs(bz - az)
-        for _ in range(int(length / 20)):
-            t = rnd.uniform(0.15, 0.85)
-            x, z = ax + (bx - ax) * t, az + (bz - az) * t
+        tt = rnd.uniform(4.0, 16.0)
+        while tt < length - 4.0:
+            f = tt / length
+            x, z = ax + (bx - ax) * f, az + (bz - az) * f
+            tt += rnd.uniform(15.0, 42.0)
             if near_stair(x, z, 4.0): continue
-            for kk in range(3):                                                    # (critic r1: a little scree, standing clear of the wall)
-                s_ = rnd.uniform(1.4, 2.6)
-                off = rnd.uniform(-3.0, 3.0)
-                cxp, czp = x - nx * (s_ * 0.3) + (0 if nx else off), z - nz * (s_ * 0.3) + (off if nx else 0)
-                boulder(m, cxp, 0.0, czp, s_ * 1.2, s_ * rnd.uniform(0.7, 1.0), s_, int(x * 7 + z * 13) + kk, rnd.choice((ROCK2, ROCK1)))
+            s_ = rnd.uniform(1.9, 2.7)
+            cxp, czp = x - nx * (s_ * 0.45), z - nz * (s_ * 0.45)
+            sd = int(abs(x) * 7 + abs(z) * 13)
+            boulder(m, cxp, -0.1, czp, s_ * 1.25, s_ * rnd.uniform(0.75, 0.95), s_, sd, 'c4a780')
+            for kk in range(rnd.randint(2, 3)):
+                a = rnd.uniform(0, 2 * math.pi); ox, oz = math.cos(a), math.sin(a)
+                dn = ox * nx + oz * nz
+                if dn > 0: ox, oz = ox - 2 * dn * nx, oz - 2 * dn * nz              # (always on the canyon's side)
+                ss = rnd.uniform(0.7, 1.3); dd = s_ * 0.55 + ss * 0.6
+                boulder(m, cxp + ox * dd, -0.08, czp + oz * dd, ss * 1.2, ss * 0.75, ss, sd + 31 * (kk + 1), ('b89c77', 'c4a780')[kk % 2], sub=1)
 
 # ================================================================ the outer cliffs and far buttes
 def cliffs():
@@ -284,14 +359,21 @@ def stairs():
 def spires():
     m = 'ds_spire'
     for i, (x, z, r, h) in enumerate(L.SPIRES):
-        rock_column(m, x, z, M_ - 0.4, max(6, int(h / 3)), r * 1.05, r * 0.72, h, 900 + i, (ROCK1, ROCK3)[i % 2], cap=CAP)
-        for k in range(4):
-            a = math.pi / 2 * k + 0.4
-            boulder(m, x + (r + 0.6) * math.cos(a), M_ - 0.15, z + (r + 0.6) * math.sin(a), 2.4, 1.5, 2.1, 950 + i * 4 + k, ROCK2)
+        # (critic r2: "nine identical columns spaced like a colonnade") each its own height and lean (the hit box is solid to
+        # the lid whatever the rock's height), a cap in the rock's own tone, two to four fallen rocks round its foot
+        rr = random.Random(4400 + i)
+        hv = h * rr.uniform(0.68, 1.12)
+        la = rr.uniform(0, 2 * math.pi); lm = r * rr.uniform(0.08, 0.22)
+        rock_column(m, x, z, M_ - 0.4, max(6, int(hv / 3)), r * rr.uniform(0.95, 1.12), r * 0.72, hv, 900 + i, (ROCK1, ROCK3)[i % 2], cap=(ROCK2, ROCK1)[i % 2],
+                    lean=(lm * math.cos(la), lm * math.sin(la)))
+        for k in range(rr.randint(2, 4)):
+            a = rr.uniform(0, 2 * math.pi); s_ = rr.uniform(1.4, 3.0)
+            boulder(m, x + (r + 0.4 + s_ * 0.4) * math.cos(a), M_ - 0.15, z + (r + 0.4 + s_ * 0.4) * math.sin(a), s_ * 1.2, s_ * 0.7, s_, 950 + i * 4 + k, ROCK2, sub=1 if s_ < 2.2 else 2)
 def ruins():
     """the ruined walls (batch 4: separate blocks): ONE stone wall each, its top broken in steps, block joints scored"""
     m = 'ds_ruin'
     for (x0, z0, x1, z1, h) in L.RUINS:
+        x0, x1 = min(x0, x1), max(x0, x1); z0, z1 = min(z0, z1), max(z0, z1)   # (critic r2: "a blank slab": the east half's walls run x1 < x0, so their joints were cut on the ends)
         long_x = (x1 - x0) >= (z1 - z0)
         n = max(1, int(max(x1 - x0, z1 - z0) // 2.2))
         parts = [fb(x0, M_ - 0.2, z0, x1, M_ + h * 0.7, z1)]
@@ -317,11 +399,15 @@ def ruins():
                 if long_x: cuts += [fb(u - 0.07, ya, z0 - 1, u + 0.07, yb, z0 + 0.1), fb(u - 0.07, ya, z1 - 0.1, u + 0.07, yb, z1 + 1)]
                 else: cuts += [fb(x0 - 1, ya, u - 0.07, x0 + 0.1, yb, u + 0.07), fb(x1 - 0.1, ya, u - 0.07, x1 + 1, yb, u + 0.07)]
                 u += 1.8
-        fcarve(m, 'b39878', parts, cuts, bevel=0.25, segs=2, cut_bevel=0.03)
+        fcarve(m, '977b5c', parts, cuts, bevel=0.25, segs=2, cut_bevel=0.03)            # (critic r2: "barely deeper than the deck")
 def boulders():
     m = 'ds_rock'
     for i, (x, y0, z, w, h, d) in enumerate(L.BOULDERS):
         boulder(m, x, y0, z, w, h, d, 700 + i, (ROCK1, ROCK2)[i % 2])
+        rr = random.Random(7700 + i)                                               # (critic r2: "evenly spaced singles": a few small rocks by each)
+        for k in range(rr.randint(2, 3)):
+            a = rr.uniform(0, 2 * math.pi); ss = rr.uniform(0.7, 1.4)
+            boulder(m, x + math.cos(a) * (w / 2 + ss * 0.45), y0 - 0.12, z + math.sin(a) * (d / 2 + ss * 0.45), ss * 1.25, ss * 0.7, ss, 7800 + i * 4 + k, (ROCK2, ROCK1)[(i + k) % 2], sub=1)
 # the broken wagons (27 Nov 2026, the vehicles pass: "Can the vehicles on all maps be made a bit better?"): the web
 # game's own farm wagon over each wagon box; --box-wagons brings back the old plank dressing
 WEB_WAGONS = '--box-wagons' not in K.FLAGS
@@ -358,7 +444,7 @@ def web_wagons():
         else:                                       # (28 Nov 2026, main: Rivals' language: toy_vehicles.wagon, broken)
             import toy_vehicles as TV
             M_, L_, W_, H_ = TV.place_box((x0, y0, z0, x1, y1, z1), yaw)
-            TV.wagon('ds_wagon', M_, L_, W_, H_, broken=True, cols=dict(wheel='7c5c3e', rim='4a3f36'))   # (critic r1: "loud red spokes")
+            TV.wagon('ds_wagon', M_, L_, W_, H_, broken=True, cols=dict(wheel='7c5c3e', rim='4a3f36', iron='4a3f36'), onebox=True)   # (critic r2: slab rails, grey-green posts)   # (critic r1: "loud red spokes")
     print('WAGONS: %d, the web open wagon, broken (%d triangles placed)' % (len(L.WAGONS), n))
 
 def wagons():
@@ -448,10 +534,10 @@ def bridge():
         # two long stringers under the planks, the hand rope and the foot rope, and hangers between them
         G.tube(m, ROPE, [Vector((sx * (W - 0.3), L.bridge_y(z) - 0.65, z)) for z in (z0 + (z1 - z0) * i / 30 for i in range(31))], 0.3, segs=8)
         hand = [Vector((sx * (W + 0.15), L.bridge_y(z) + 3.4 + 0.6 * math.sin(math.pi * (z - z0) / (z1 - z0)), z)) for z in (z0 + (z1 - z0) * i / 30 for i in range(31))]
-        G.tube(m, ROPE, hand, 0.3, segs=8)                         # (critic r1: ropes that vanished at distance)
+        G.tube(m, ROPE, hand, 0.38, segs=8)                        # (critic r1: ropes that vanished at distance; r2: thicker still)
         for i in range(0, 31, 2):
             p = hand[i]
-            G.tube(m, ROPE, [Vector((p.x, L.bridge_y(p.z) - 0.4, p.z)), p], 0.15, segs=6)
+            G.tube(m, ROPE, [Vector((p.x, L.bridge_y(p.z) - 0.4, p.z)), p], 0.24, segs=6)   # (critic r2: "pencil-thin hangers")
         # the posts at both ends, on the mesa edges, and the ropes' anchors
         for zz, d in ((z0 - 0.9, -1), (z1 + 0.9, 1)):
             # (batch 4: "thin rope posts") a stout squared post with a carved knob, the rope's wraps, a squat anchor stake
