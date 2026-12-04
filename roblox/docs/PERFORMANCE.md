@@ -184,6 +184,14 @@ visible or not, the model there or not, its meshes fetched or not (`ContentProvi
 The hold was the cap: the 22 cold meshes took 2.7 s to download (timed apart: found at 0.45 s, assets listed at
 0.48 s, done at 3.22 s). Start the prewarm as soon as the film is known and the hold is zero. Clips are in the notes'
 `video/cinekit_prewarm_test_BEFORE/AFTER.mp4`.
+- **The order (push K, e833ca3 + 0dfcf74, Studio v1845):** what's known (spots, sets, clips, sounds, pictures) is fetched
+  at once, and `need` is waited for alongside. Only what the needed instances add is fetched after they arrive, with
+  asset ids shared between the two batches. Zombies' extraction had held 0.69-0.85 s, its 573 assets queued behind a
+  helicopter that comes 55 s after the call. Test: the zombies heli kit in `sets`, the server cloning it 2 s after the
+  signal, lag 0.3 s. Kit listed at 0.04 s, heli found at 2.07 s, done at 2.08 s, await held 0.07 s (just the draw pass).
+- **The cover stays CineKit's** (hunt-mode, 4 Dec): a film that saves and restores every HUD screen's `Enabled` saved
+  the cover while it was up and turned it back on: black for good. CineKit now puts the cover's `Enabled` back to what
+  it wants, whoever sets it.
 - **Trap, a film without a flag:** pass `flag` to play. MenuCursor clears `LoadoutOpen` once it has been true for
   0.5 s with no menu and no `Finishing` flag, and the hub's dock and top bar came back mid-film (the bare test film).
 - **The finishers** now run their set's prewarm in the background and hand it to the scene. A scene that isn't ready
