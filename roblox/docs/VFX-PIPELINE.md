@@ -1143,6 +1143,29 @@ looking!!". play-party-ranked owns the events and calls these (its commit 237d13
   - **Status:** lab only until the owner has seen them. Every user of `vfx_feather` and `vfx_petal` is listed in main's
     notes.
 
+### The impact explosion (4 Dec 2026, place version 1870)
+The owner: "there's like a wind vfx thingy" (the bought pack's BlastBurst star and 25 white feathers on every blast) and
+"Like impact explosion vfx?". `Fx.explosion(at, R, o?)` is now a layered impact, from the owner's VFX Designer pack
+(`tools/roblox/vfx/impact_tex.py`, `blast_smoke.py`). It serves the frag, the Chicken Rocket (and its back-blast), the
+Rig's missiles and the zombies Bomber.
+- **Layers:**
+  - a painted core flash and a light pulse;
+  - a ragged painted fireball, 6 blooms flung up and out;
+  - a broken shock ring and a dust ring laid flat on the floor, with dust thrown up near the edge;
+  - painted rubble, sparks and cinders on arcs, plus three real chunks that bounce on the bigger blasts
+    (`JFShredded`, so they pass through players);
+  - 4-6 smoke puffs lit from above (light tops, dark undersides), and a floor haze on the bigger blasts;
+  - a painted soot mark fading over 5 s;
+  - a camera kick (the viewmodel's view punch) and a short shake, scaled by distance, off with SCREEN SHAKE off or
+    `a11y.reduceMotion`.
+- **Options:** `o.tint` (the Bomber's orange), `o.shake = false` (a caller with its own shake) and `o.feathers = true`
+  (only the Chicken Rocket asks). It scales with `gfx.particles` through Fx's `emit`.
+- **It lives in `FxBlast.luau`:** Fx installs it with its own helpers, and its rigs stay in Fx for the soot fade. Fx.luau
+  would have passed Roblox's limit on setting a script's Source: 200,000 characters (`Unable to assign property Source`).
+  Fx.luau is now 190,291. Put new big effects in their own modules.
+- **Lab:** the F6 lab's EXPLOSIONS stage, driven in tests by the workspace attribute `BlastLab`.
+- **Before / after clip:** main's notes, `impact-explosion-before-after-04dec.mp4`.
+
 ### Lessons (the critic loop)
 - **"Geometric" has a list of tells:** constant-radius arcs, symmetric widths, perpendicular cuts (a chord-cut head, a
   flat strand end, a straight base on a shard), rectangular steps, perfect rings, evenly spaced parts (a trefoil reads
