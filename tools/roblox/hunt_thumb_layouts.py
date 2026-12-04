@@ -414,7 +414,7 @@ for it in H9items:
     if it.get('name') == 'peeker': it['hider2'] = True
 H9items.append({'kind': 'hpg_floorlamp', 'at': [float(E('LAMP_X', 12.5)), float(E('LAMP_Y', 15.0))], 'yaw': 90})
 cfgs['H9'] = dict(cfgs['H8'], items=H9items, smile_w=float(E('SMILE_W', 0.02)), smile_y=float(E('SMILE_Y', 0.0)),
-    seek_tones={'skin': E('SSKIN', '2a37c8'), 'shirt': E('SSHIRT', '131c8a'), 'pants': E('SPANTS', '0e1670')},
+    seek_tones={'skin': E('SSKIN', '6172f8'), 'shirt': E('SSHIRT', '131c8a'), 'pants': E('SPANTS', '0e1670')},
     hider2_tones={'skin': 'c4cdff', 'shirt': 'c4cdff', 'pants': '8395ff'},
     col=dict(cfgs['H8']['col'], seek_line=E('SEEK_LINE', 'c9d2ff')),
     brackets=[{'target': ['hero', 'herochair'], 'pad': float(E('PAD', 0.09)), 'arm': 80, 'th': 16}])
@@ -429,7 +429,8 @@ H10items += [
     {'kind': 'wall', 'a': [float(E('WALL_X', 13.4)), float(E('WALL_Y', 19.2))], 'b': [float(E('WALL_X', 13.4)), -6.0], 'h': float(E('WALL_H', 7.0)),
      'door': [float(E('DOOR0', 6.4)), float(E('DOOR1', 10.6)), 6.0]},
 ]
-cfgs['H10'] = dict(cfgs['H9'], items=H10items, head_w=float(E('HEAD_W', 1.12)), head_h=float(E('HEAD_H', 1.1)))
+cfgs['H10'] = dict(cfgs['H9'], items=H10items, head_w=float(E('HEAD_W', 1.12)), head_h=float(E('HEAD_H', 1.1)),
+    face_k=float(E('FACE_K', 1.5)), eye_y=float(E('EYE_Y', 0.3)), smile_y=float(E('SMILE_Y', 0.12)), smile_w=float(E('SMILE_W', 0.026)), head_level=bool(int(E('HEAD_LEVEL', 1))))  # (the face clear of the chin's outline)
 
 
 def icon_of(base, lens, dist, elev, yoff=0.0, cells=46, line_px=2.6, arm=40, th=7, plusz=22, look_dz=1.8):

@@ -286,6 +286,10 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
     hd = _n(P['HeadTop_End'] - P['Head'])
     hr = f['rot'].get('Head')
     hf = _n([hr[i][1] for i in range(3)]) if hr else fwd
+    if cfg.get('head_level') and hr:
+        # (round 5: the head bone leans forward of the neck, so up = the bone tipped the face plane down and the face slid
+        # to the chin from above; the clip's facing is the exact one - up is squared to it)
+        hd = _n(hd - hf * hd.dot(hf))
     Fh = _frame(hd, -hf)
     placed.append(('HD', Fh, neck + hd * 0.66))
     rt_u = Fu.col[0]; rt_l = Fl.col[0]
@@ -571,7 +575,7 @@ for it in cfg['items']:
         sk = it.get('seeker') and SEEK_T
         h2 = it.get('hider2') and H2_T
         obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if (hero or h2) else seekc if sk else crowd, (HERO_T or M_SINGLE) if hero else H2_T if h2 else SEEK_T if sk else (CROWD_T or M_CROWD),
-                     face_mat=M_HDARK if hero else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
+                     face_mat=M_HDARK if (hero or sk or h2) else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
                      torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])))
         if it.get('name'): targets[it['name']] = obs
         groups.append(obs)
