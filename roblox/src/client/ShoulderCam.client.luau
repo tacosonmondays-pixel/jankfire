@@ -52,6 +52,12 @@ local C = {
 	fadeNear = 1.4, fadeFar = 2.8, -- a wall right behind you pulls the camera this close to your head: your body fades
 	aimFade = 0.8, aimFadeRate = 10, -- aiming: your hats and hair over the middle of the screen fade this far, this fast
 	mid = { x0 = 0.38, x1 = 0.62, y0 = 0.22, y1 = 0.78 }, -- "the middle": round the crosshair, as parts of the screen
+	-- (4 Dec 2026, main for the owner: "sometimes the walls block the camera view") a THIN thing between you and the
+	-- camera (a pillar, a rail, a lamp, a prop: its two biggest sides not both over thinWall studs, the line through it
+	-- under thinDeep) no longer pulls the camera in: it fades to thinFade (eased at thinRate), unless the camera's own
+	-- spot would be inside it. a real wall (both sides big, or thick) still pulls it in. your hats fade fully once the
+	-- camera is within hatNear of your head
+	thinWall = 10, thinDeep = 4, thinFade = 0.75, thinRate = 12, hatNear = 4.2,
 }
 local function merge(dst: any, src: any)
 	for k, v in src do
@@ -99,21 +105,72 @@ local function refilter()
 	if d then table.insert(list, d) end
 	params.FilterDescendantsInstances = list
 end
-local function clear(from: Vector3, dir: Vector3, want: number): number
+-- (4 Dec 2026) is p, hit on the way out, thin enough to fade instead of pulling the camera in (C.thinWall, thinDeep), with
+-- the camera's wanted spot (at) clear of it?
+local only = RaycastParams.new()
+only.FilterType = Enum.RaycastFilterType.Include
+local onlyO = OverlapParams.new()
+onlyO.FilterType = Enum.RaycastFilterType.Include
+local function thin(p: BasePart, hitAt: Vector3, dir: Vector3, at: Vector3): boolean
+	local s = p.Size
+	local a, b, c = s.X, s.Y, s.Z
+	if a < b then a, b = b, a end
+	if b < c then b, c = c, b end
+	if a < b then a, b = b, a end
+	if a > C.thinWall and b > C.thinWall then return false end -- (a wall, a floor: big both ways)
+	only.FilterDescendantsInstances = { p }
+	local far = hitAt + dir * (C.thinDeep + 0.5)
+	if not workspace:Raycast(far, -dir * (C.thinDeep + 0.5), only) then return false end -- (deeper than thinDeep, or far is inside it)
+	onlyO.FilterDescendantsInstances = { p }
+	return #workspace:GetPartBoundsInRadius(at, C.radius + 0.2, onlyO) == 0 -- (the camera's own spot clear of it)
+end
+-- the distance the camera can go out along dir (up to want). fades: given, the thin things passed through go in it
+local function clear(from: Vector3, dir: Vector3, want: number, fades: { BasePart }?): number
 	if os.clock() - filterT > 0.5 then filterT = os.clock(); refilter() end -- (new bodies; forgets the see-through parts)
+	local use = params
 	for _ = 1, 8 do
-		local hit = workspace:Spherecast(from, C.radius, dir * want, params)
+		local hit = workspace:Spherecast(from, C.radius, dir * want, use)
 		if not hit then return want end
 		local p = hit.Instance
 		local m = p:FindFirstAncestorOfClass("Model")
 		local body = m ~= nil and m:FindFirstChildOfClass("Humanoid") ~= nil
 		if p:IsA("BasePart") and (p.Transparency >= 0.25 or p:IsA("TrussPart") or body) then
-			params:AddToFilter(p)
+			use:AddToFilter(p)
+		elseif fades and p:IsA("BasePart") and thin(p, hit.Position, dir, from + dir * want) then
+			-- (a thin thing: passed through and faded, on this solve's own copy of the filter)
+			if use == params then
+				local cp = RaycastParams.new()
+				cp.FilterType = params.FilterType; cp.RespectCanCollide = params.RespectCanCollide; cp.IgnoreWater = params.IgnoreWater
+				cp.FilterDescendantsInstances = params.FilterDescendantsInstances
+				use = cp
+			end
+			use:AddToFilter(p)
+			table.insert(fades, p)
 		else
 			return math.max(0, hit.Distance)
 		end
 	end
 	return want
+end
+-- the thin things the camera looks through this frame fade to C.thinFade; the rest ease back to what they were
+local thinNow: { [BasePart]: { cur: number, was: number } } = {}
+local function thinFade(list: { BasePart }, dt: number)
+	local want: { [BasePart]: boolean } = {}
+	for _, p in list do
+		want[p] = true
+		if not thinNow[p] then thinNow[p] = { cur = p.LocalTransparencyModifier, was = p.LocalTransparencyModifier } end
+	end
+	local rate = if dt <= 0 then 1 else 1 - math.exp(-dt * C.thinRate)
+	for p, t in thinNow do
+		local goal = if want[p] then math.max(C.thinFade, t.was) else t.was
+		t.cur += (goal - t.cur) * rate
+		if not want[p] and math.abs(t.cur - t.was) < 0.01 then
+			p.LocalTransparencyModifier = t.was
+			thinNow[p] = nil
+		elseif math.abs(p.LocalTransparencyModifier - t.cur) > 0.004 then
+			p.LocalTransparencyModifier = t.cur
+		end
+	end
 end
 
 local function lookOf(cf: CFrame): (number, number)
@@ -191,6 +248,7 @@ local function release()
 	setScope(false)
 	fade(me.Character, 0)
 	showHats(me.Character)
+	thinFade({}, 0) -- (the faded pillars and rails: back as they were)
 	local cam = workspace.CurrentCamera
 	if cam.CameraType == Enum.CameraType.Scriptable and me:GetAttribute("LoadoutOpen") ~= true then
 		cam.CameraType = Enum.CameraType.Custom
@@ -343,7 +401,9 @@ RunService:BindToRenderStep("JankShoulderCam", Enum.RenderPriority.Camera.Value 
 	local want = off.Magnitude
 	local dir = off / want
 	-- a wall in the way: straight in to it; gone: ease back out
-	local free = clear(focus, dir, want) / want
+	local fades: { BasePart } = {}
+	local free = clear(focus, dir, want, fades) / want
+	thinFade(fades, dt)
 	if free < S.frac then S.frac = free
 	else S.frac += (free - S.frac) * (1 - math.exp(-dt * C.outRate)) end
 	if S.leaving then
@@ -362,7 +422,8 @@ RunService:BindToRenderStep("JankShoulderCam", Enum.RenderPriority.Camera.Value 
 	setScope(sk > 0.98)
 	local wall = 1 - math.clamp((dist - C.fadeNear) / (C.fadeFar - C.fadeNear), 0, 1)
 	fade(ch, wall)
-	hats(ch, cam, wall, a, dt)
+	-- (4 Dec 2026: your hats and hair go fully once the camera is within hatNear, before your body starts to)
+	hats(ch, cam, math.max(wall, 1 - math.clamp((dist - C.hatNear) / 1.2, 0, 1)), a, dt)
 end)
 
 -- a new body: back over the shoulder from the start (and shown)

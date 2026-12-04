@@ -80,6 +80,16 @@ body in the middle of the screen, the mouse free, and the right mouse button bot
   than 2.6 studs to your head (a wall right behind you), your body fades out of the way, fully gone at 1 stud, as
   Roblox's own camera does; the gun keeps its own look. Looking up, the camera stops going down behind you at 25
   degrees, so it never swings under you into the floor.
+- **Thin things fade instead** (4 Dec 2026, the owner: "sometimes the walls block the camera view"). A pillar, a rail,
+  a lamp or a prop between you and the camera no longer pulls it in; it fades to 0.75 (`C.thinFade`), eased in and
+  out at rate 12, and goes back to what it was once it's out of the way.
+  - "Thin": its two biggest sides aren't both over 10 studs (`C.thinWall`), and the line passes through it in under 4
+    studs (`C.thinDeep`).
+  - It never applies when the camera's own spot would be inside the thing. A real wall (big both ways, or thick) still
+    pulls the camera in.
+  - Your hats and hair fade fully once the camera is within 4.2 studs of your head (`C.hatNear`), before your body
+    starts to. A wall-kick film had a frame that was all see-through hat.
+  - Not yet checked in Studio: the hub corridor, the training range and the house hallway, with before/after photos.
 - **Your hats never cover the aim:** while you aim (the camera in close), each of your own hats and hair pieces whose
   box on screen reaches into the middle of the screen (`C.mid`: the band from 38 to 62 % across and 22 to 78 % down,
   round the crosshair) fades to 0.8 (`C.aimFade`), smoothly in and out (rate 10 a second), scaled by how far you're
