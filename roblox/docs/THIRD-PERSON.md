@@ -98,6 +98,19 @@ body in the middle of the screen, the mouse free, and the right mouse button bot
     the moment a bit of it is in sight.
   - These read the server's own state (`Zone`, `Hunt`, `ZmOn`), as RoundLock and the anti-cheat do. A modified client
     can still move its own camera: this keeps the game from handing out the view.
+  - The line-of-sight test counts the maps' invisible Solid hit boxes (fully see-through, colliding, not glass) as
+    walls. THE HOUSE's visible kit walls have CanQuery off, so rays pass through them, and the first version let the
+    cull see through every wall.
+  - **Tested in Studio (4 Dec 2026, place v1821), THE HOUSE, upstairs bedroom:**
+    - Lying on the main bed (and sitting up), looking straight up in third person: the camera stays under the room's
+      own ceiling (the Solid at y 325), inside nothing. Photos `cam_nowallhack_bed_*`.
+    - Back to the bathroom wall with a dummy on the far side, in a round (`Hunt` "round"): the camera stops a stud short
+      of the wall, and the dummy is not visible (`cam_nowallhack_house_wall_04dec.jpg`).
+    - The cull: the dummy behind the wall is hidden (its parts at 1) in a round, shown out of it, hidden again back in
+      it. A dummy 6 studs in plain sight stays shown.
+    - Training (`Zone` training): a thin thing in front of the camera faded (`cam_training_thin_fade_04dec.jpg`).
+    - Not tested: an arena wall (arenas are in ArenaStore until a match loads them), the zombies school (a teleport
+      there was sent back to the hub), the bed bounce, under the bed, phones and consoles (`JankCamClamp`).
 - **Thin things fade instead** (4 Dec 2026, the owner: "sometimes the walls block the camera view"), in the hub,
   training and the playground only: never a match, the zombies or a HOUSE HUNT round, where they stop the camera like
   any wall. A pillar, a rail, a lamp or a prop between you and the camera doesn't pull it in there; it fades to 0.75

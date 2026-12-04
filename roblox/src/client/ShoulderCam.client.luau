@@ -522,10 +522,14 @@ local los = RaycastParams.new()
 los.FilterType = Enum.RaycastFilterType.Exclude
 los.RespectCanCollide = false
 los.IgnoreWater = true
+-- (what hides a body from your head: anything opaque, colliding or not, and the maps' invisible Solid hit boxes, which
+-- stand in for kit walls that rays can't hit (CanQuery off: Studio, 4 Dec 2026, THE HOUSE). see-through glass doesn't)
 local function hidesView(p: BasePart): boolean
-	if p:HasTag("CamPass") or p:IsA("TrussPart") or p.Transparency >= 0.25 then return false end
+	if p:HasTag("CamPass") or p:IsA("TrussPart") then return false end
 	local m = p:FindFirstAncestorOfClass("Model")
-	return not (m and m:FindFirstChildOfClass("Humanoid"))
+	if m and m:FindFirstChildOfClass("Humanoid") then return false end
+	if p.Transparency < 0.25 then return true end
+	return p.CanCollide and p.Transparency >= 0.95 and p.Material ~= Enum.Material.Glass
 end
 local function inSight(eye: Vector3, m: Model): boolean
 	for _, n in POINTS do

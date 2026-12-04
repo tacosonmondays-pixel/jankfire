@@ -128,12 +128,17 @@ local function yankPath(s0: Vector3, pl: { land: Vector3, vel: Vector3, T: numbe
 end
 local function dummyYank(tm: Model, troot: BasePart, pl: { land: Vector3, vel: Vector3, T: number, hump: number })
 	local s0, t0 = troot.Position, os.clock()
+	-- (its legs off while it flies: a training dummy's brain walks it about, and its Humanoid ate the pull. Studio, 4 Dec)
+	local hum = tm:FindFirstChildOfClass("Humanoid")
+	local wasStand = hum and hum.PlatformStand
+	if hum then hum.PlatformStand = true end
 	local conn: RBXScriptConnection
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		if not troot.Parent then conn:Disconnect(); return end
 		local t = os.clock() - t0
 		if t >= pl.T then
 			conn:Disconnect()
+			if hum then task.delay(0.35, function() if hum.Parent then hum.PlatformStand = wasStand == true end end) end
 			troot.AssemblyLinearVelocity = Vector3.new(pl.vel.X * 0.5, math.min(pl.vel.Y, 0), pl.vel.Z * 0.5)
 			-- (down again: its slide braked, as the 18 Nov yank's)
 			task.spawn(function()
@@ -206,8 +211,7 @@ local function yank(p: Player, i: Info, myPos: unknown, myVel: unknown)
 		local plan = { land = here + vel * lagV + dir * H.yankFront, vel = vel, T = math.max(H.yankT, dist / H.yankMax),
 			hump = math.min(H.yankHumpMax, dist * H.yankHump) }
 		if tf.kind == "dummy" then
-			pcall(Dummies.slip, tf)
-			dummyYank(tm, troot, plan)
+			dummyYank(tm, troot, plan) -- (no marble slip first: it fought the drive, Studio 4 Dec)
 		else
 			-- (their client flies them: YANKED, Move.client; the anti-cheat stays out of its way meanwhile)
 			(tp :: Player):SetAttribute("ACGrace", os.clock() + plan.T + lagV * 2 + 0.8)

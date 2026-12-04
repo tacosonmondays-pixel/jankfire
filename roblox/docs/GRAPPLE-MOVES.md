@@ -180,6 +180,15 @@ really hard to actually yank in?" Built behind `Config.hook.YANK_FAST` (off: the
   cut. In Studio the client prints `yank not sent: <why>` (no person, zone, before GO, no grapple, recharging) and
   `rope cut: <why>`. The out-of-sight refusal now has the heartbeat's own allowance (`bodyBlind` + 0.4).
 - Ranked plays the same rules.
+- **Tested in Studio (4 Dec 2026, v1821), on a training dummy only:**
+  - The tap/hold split and the cooldown work: tap F yanks, YankT is set, no refusal printed.
+  - Not right yet on a dummy: it comes in about 10 studs over about 0.4 s and only partly follows your lead sideways
+    (`grapple_fast_yank_moving_dummy_04dec.mp4`). Two causes found and fixed in the same turn:
+    - the dummy's walking brain fought the drive (now PlatformStand while it flies);
+    - the marble slip fought it (no longer called first).
+  - Even so, the move still starts late. Driven on its own from the server, the same arc lands dead on in 0.3 s, so
+    the gap is in the yank's own path: a follow-up.
+  - A player being yanked (their own Move flies the plan) needs a second client: not tested.
 
 ## Grapple combat tested in Studio (4 Dec 2026, place v1817)
 On the training Stand (100000 HP), clips in the notes folder:
