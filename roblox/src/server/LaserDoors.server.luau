@@ -48,6 +48,33 @@ local function inside(part: BasePart, pos: Vector3): boolean
 	return math.abs(rel.X) <= h.X and math.abs(rel.Y) <= h.Y and math.abs(rel.Z) <= h.Z
 end
 
+-- (4 Dec 2026, main: "Real players sprint, slide, dash and grapple through doorways much faster than a walk"): the doors
+-- are looked at every 0.1 s, and a trigger 4 deep is crossed between two looks by anyone faster than about 40 studs/s
+-- (a sprint is 43.5, a slide up to 60, the grapple's pull 126). so each look tests the whole path the root took since
+-- the last look against the box (the slab test), not just where it is now. a jump of more than JUMP studs in one look,
+-- or a new TeleportT stamp (a hop, a respawn, a match), is a teleport, not a path: only where it landed counts
+local JUMP = 60
+local function crosses(part: BasePart, a: Vector3, b: Vector3): boolean
+	local cf, h = part.CFrame, part.Size / 2
+	local la, lb = cf:PointToObjectSpace(a), cf:PointToObjectSpace(b)
+	local d = lb - la
+	local t0, t1 = 0, 1
+	for _, k in { "X", "Y", "Z" } do
+		local s0, e, hh = (la :: any)[k], (d :: any)[k], (h :: any)[k]
+		if math.abs(e) < 1e-9 then
+			if math.abs(s0) > hh then return false end
+		else
+			local u0, u1 = (-hh - s0) / e, (hh - s0) / e
+			if u0 > u1 then u0, u1 = u1, u0 end
+			if u0 > t0 then t0 = u0 end
+			if u1 < t1 then t1 = u1 end
+			if t0 > t1 then return false end
+		end
+	end
+	return true
+end
+local prev: { [Player]: { pos: Vector3, tt: any, root: BasePart } } = {}
+
 local function pick(folder: Instance?): BasePart?
 	if not folder then return nil end
 	local list = {}
@@ -57,6 +84,7 @@ end
 
 local function hop(p: Player, ch: Model, root: BasePart, to: BasePart, text: string)
 	last[p] = os.clock()
+	prev[p] = nil -- (the next look starts from where they land)
 	p:SetAttribute("TeleportT", os.clock()) -- (Main: reset the teleport check)
 	root.AssemblyLinearVelocity = Vector3.zero
 	local at = to.Position + Vector3.new(0, 3, 0)
@@ -78,7 +106,16 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local ch = p.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not ch or not hum or not root or hum.Health <= 0 then continue end
+		if not ch or not hum or not root or hum.Health <= 0 then prev[p] = nil; continue end
+		-- the path since the last look (or only this point, after a teleport)
+		local cur, tt = root.Position, p:GetAttribute("TeleportT")
+		local pv = prev[p]
+		local from = if pv and pv.root == root and pv.tt == tt and (cur - pv.pos).Magnitude <= JUMP then pv.pos else nil -- (a new body: a respawn)
+		prev[p] = { pos = cur, tt = tt, root = root }
+		local function through(t: BasePart): boolean
+			if from then return crosses(t, from, cur) end
+			return inside(t, cur)
+		end
 		-- fell off the playground's blocks: back on its start (this doesn't wait for the hop cooldown)
 		if pz and type(fallY) == "number" and root.Position.Y < fallY and now - (last[p] or 0) > 0.3 then
 			local rel = pz.CFrame:PointToObjectSpace(root.Position)
@@ -92,7 +129,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local went = false
 		for _, r in ROUTES do
 			local t = doors:FindFirstChild(r.trigger)
-			if t and t:IsA("BasePart") and inside(t, root.Position) then
+			if t and t:IsA("BasePart") and through(t) then
 				local s = if r.trigger == "ToHub" then (hubArrive(p) or pick(r.land())) else pick(r.land())
 				if s then hop(p, ch, root, s, r.text) end
 				went = true
@@ -104,7 +141,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			local land = t:GetAttribute("Land")
 			local need = t:GetAttribute("NeedKey")
 			if type(need) == "string" and p:GetAttribute(need) ~= true then continue end
-			if type(land) == "string" and t:IsA("BasePart") and inside(t, root.Position) then
+			if type(land) == "string" and t:IsA("BasePart") and through(t) then
 				local folder = if land == "@TrainSpawns" then hub:FindFirstChild("TrainSpawns") else doors:FindFirstChild(land)
 				local s = pick(folder)
 				local say = t:GetAttribute("Say")
@@ -115,4 +152,4 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 end)
 
-Players.PlayerRemoving:Connect(function(p: Player) last[p] = nil end)
+Players.PlayerRemoving:Connect(function(p: Player) last[p] = nil; prev[p] = nil end)
