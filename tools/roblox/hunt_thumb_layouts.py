@@ -404,6 +404,34 @@ cfgs['H8'] = dict(cfgs['H7'], items=H8items, head='block', head_round=float(E('H
     col=dict(cfgs['H7']['col'], seek_line=E('SEEK_LINE', '0d1680')))
 
 
+# H9 (round 4, defects only - the critics began to reverse themselves): a thin smile; the seeker navy with a light rim so
+# it stands off the floor, turned so both eyes show; the light spot dimmer than the hero; the hider behind the sofa
+# solid (light blue, navy lines); a floor lamp in the empty top-right; the brackets tighter, off the sofa
+H9items = [dict(it) for it in H8items]
+for it in H9items:
+    if it.get('name') == 'spot': it.update(dot=float(E('POOL_DOT', 0.3)), core=0.2)
+    if it.get('name') == 'seeker': it['yaw'] = float(E('SEEK_YAW', -40))
+    if it.get('name') == 'peeker': it['hider2'] = True
+H9items.append({'kind': 'hpg_floorlamp', 'at': [float(E('LAMP_X', 12.5)), float(E('LAMP_Y', 15.0))], 'yaw': 90})
+cfgs['H9'] = dict(cfgs['H8'], items=H9items, smile_w=float(E('SMILE_W', 0.02)), smile_y=float(E('SMILE_Y', 0.0)),
+    seek_tones={'skin': E('SSKIN', '2a37c8'), 'shirt': E('SSHIRT', '131c8a'), 'pants': E('SPANTS', '0e1670')},
+    hider2_tones={'skin': 'c4cdff', 'shirt': 'c4cdff', 'pants': '8395ff'},
+    col=dict(cfgs['H8']['col'], seek_line=E('SEEK_LINE', 'c9d2ff')),
+    brackets=[{'target': ['hero', 'herochair'], 'pad': float(E('PAD', 0.09)), 'arm': 80, 'th': 16}])
+
+
+# H10 (round 4, both critics: "furniture in a void, not a house"; the sofa figure lay on the seat in plain view): a back
+# wall and a right wall with a doorway; the lamp inside the frame; no sofa figure (the seeker is the other avatar); a
+# slightly smaller head
+H10items = [dict(it) for it in H9items if it.get('name') != 'peeker' and it['kind'] != 'hpg_floorlamp']
+H10items += [
+    {'kind': 'wall', 'a': [-26.0, float(E('WALL_Y', 19.2))], 'b': [float(E('WALL_X', 13.4)), float(E('WALL_Y', 19.2))], 'h': float(E('WALL_H', 7.0))},
+    {'kind': 'wall', 'a': [float(E('WALL_X', 13.4)), float(E('WALL_Y', 19.2))], 'b': [float(E('WALL_X', 13.4)), -6.0], 'h': float(E('WALL_H', 7.0)),
+     'door': [float(E('DOOR0', 6.4)), float(E('DOOR1', 10.6)), 6.0]},
+]
+cfgs['H10'] = dict(cfgs['H9'], items=H10items, head_w=float(E('HEAD_W', 1.12)), head_h=float(E('HEAD_H', 1.1)))
+
+
 def icon_of(base, lens, dist, elev, yoff=0.0, cells=46, line_px=2.6, arm=40, th=7, plusz=22, look_dz=1.8):
     c = json.loads(json.dumps(base))
     h = next(i for i in c['items'] if i['kind'] == 'hider' or i.get('hero'))
@@ -419,6 +447,26 @@ if name.endswith('_icon'):
         c = icon_of(cfgs[name[:-5]], lens=120, dist=30, elev=38, cells=40, line_px=2.4, arm=46, th=10, look_dz=2.6)
         c['depth'] = (24, 44); c.pop('beam', None)
         if name == 'H3_icon': c['look'][0] -= 1.6; c['dist'] = 34
+    elif name == 'H10_icon':
+        c = json.loads(json.dumps(cfgs['H10']))
+        for it in c['items']:
+            if it.get('name') == 'seeker': it['at'] = [float(E('ICON_SEEK_X', -0.5)), float(E('ICON_SEEK_Y', 3.0))]
+        c['items'] = [it for it in c['items'] if it['kind'] not in ('furn_sofa3', 'hpg_floorlamp', 'wall')]
+        c.update(res=[512, 512], lens=float(E('ICON_LENS', 150)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, line_px_single=2.6,
+                 look=[float(E('ICON_LX', 5.9)), float(E('ICON_LY', 3.2)), 1.6], depth=(30, 56))
+        c['brackets'] = [dict(c['brackets'][0], arm=50, th=12, pad=float(E('ICON_PAD', 0.1)))]
+        c['beam'] = dict(c['beam'], w0=16, w1=float(E('ICON_W1', 150)))
+        c['marks'] = []
+    elif name == 'H9_icon':
+        c = json.loads(json.dumps(cfgs['H9']))
+        for it in c['items']:
+            if it.get('name') == 'seeker': it['at'] = [float(E('ICON_SEEK_X', -1.0)), float(E('ICON_SEEK_Y', 3.0))]
+        c['items'] = [it for it in c['items'] if it.get('name') != 'peeker' and it['kind'] not in ('furn_sofa3', 'hpg_floorlamp')]
+        c.update(res=[512, 512], lens=float(E('ICON_LENS', 150)), dist=float(E('ICON_DIST', 40)), elev=36, cells=40, line_px=2.4, line_px_single=2.6,
+                 look=[float(E('ICON_LX', 5.9)), float(E('ICON_LY', 3.2)), 1.6], depth=(30, 56))
+        c['brackets'] = [dict(c['brackets'][0], arm=50, th=12, pad=float(E('ICON_PAD', 0.1)))]
+        c['beam'] = dict(c['beam'], w0=16, w1=float(E('ICON_W1', 150)))
+        c['marks'] = []
     elif name == 'H8_icon':
         c = json.loads(json.dumps(cfgs['H8']))
         for it in c['items']:

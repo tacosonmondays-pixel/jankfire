@@ -131,6 +131,7 @@ if CROWD_T: CROWD_T['torchhead'] = M_LEG
 # (round 2: the searcher read as a see-through ghost - its own tones, dots only on the faces turned furthest away)
 SEEK_T = {k: toon('seek_' + k, lin(v), DOT, CELLS, thr=cfg.get('seek_thr', -0.35), rmax=0.3) for k, v in cfg.get('seek_tones', {}).items()}
 if SEEK_T: SEEK_T['torchhead'] = M_LEG
+H2_T = {k: toon('h2_' + k, lin(v), DOT, CELLS, thr=cfg.get('single_thr', 0.2), rmax=0.3) for k, v in cfg.get('hider2_tones', {}).items()}
 
 
 def setmat(o, m):
@@ -247,7 +248,7 @@ def r15_parts():
                'UA': rbox_mesh('UA', 0.95, 1.2, 0.95, rb), 'LA': rbox_mesh('LA', 0.9, 1.1, 0.9, rb),
                'HA': rbox_mesh('HA', 0.9, 0.42, 0.9, rb), 'UL': rbox_mesh('UL', 0.98, 1.25, 0.98, rb),
                'LL': rbox_mesh('LL', 0.95, 1.2, 0.95, rb), 'FT': rbox_mesh('FT', 0.95, 0.42, 1.25, rb),
-               'HD': (rbox_mesh('HD', 1.22, 1.18, 1.22, cfg.get('head_round', 0.3)) if cfg.get('head') == 'block' else rhead_mesh()), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
+               'HD': (rbox_mesh('HD', cfg.get('head_w', 1.22), cfg.get('head_h', 1.18), cfg.get('head_w', 1.22), cfg.get('head_round', 0.3)) if cfg.get('head') == 'block' else rhead_mesh()), 'HR': rbox_mesh('HR', 1.36, 0.5, 1.36, 0.2),
                'TB': rbox_mesh('TB', 0.34, 1.1, 0.34, 0.08), 'TH': rbox_mesh('TH', cfg.get('torch_head', 0.58), 0.38, cfg.get('torch_head', 0.58), 0.1)}
     return R15
 
@@ -370,9 +371,10 @@ def avatar(clip, frame, x, y, yaw, coll, mat, face_mat=None, face=True, hair_mat
             for k in (range(7) if cfg.get('mouth', 'smile') == 'smile' else ()):
                 a0 = math.radians(205 + k * 18.5); a1 = math.radians(205 + (k + 1) * 18.5)
                 rr = 0.27 * min(fk, 1.15)
-                ax, ay = rr * math.cos(a0), 0.02 + rr * math.sin(a0)
-                bx, by = rr * math.cos(a1), 0.02 + rr * math.sin(a1)
-                w_ = 0.035 * fk
+                sy_ = cfg.get('smile_y', 0.02)
+                ax, ay = rr * math.cos(a0), sy_ + rr * math.sin(a0)
+                bx, by = rr * math.cos(a1), sy_ + rr * math.sin(a1)
+                w_ = cfg.get('smile_w', 0.035) * fk  # (round 4: at 0.035 the smile read as a dark slab)
                 facebox('smile', min(ax, bx) - w_, min(ay, by) - w_, max(ax, bx) + w_, max(ay, by) + w_)
     return obs
 
@@ -476,7 +478,7 @@ targets = {}
 groups = []
 contacts = []
 for it in cfg['items']:
-    kind = it['kind']; x, y = it['at']; yaw = math.radians(it.get('yaw', 0))
+    kind = it['kind']; x, y = it.get('at', (0.0, 0.0)); yaw = math.radians(it.get('yaw', 0))
     if kind == 'body':
         groups.append(body(x, y, yaw, pose=({k: (math.radians(a), pz) for k, (a, pz) in it['pose'].items()} if it.get('pose') else None)))
     elif kind == 'hider':
@@ -567,11 +569,24 @@ for it in cfg['items']:
     elif kind == 'avatar':
         hero = it.get('hero', False)
         sk = it.get('seeker') and SEEK_T
-        obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if hero else seekc if sk else crowd, (HERO_T or M_SINGLE) if hero else SEEK_T if sk else (CROWD_T or M_CROWD),
+        h2 = it.get('hider2') and H2_T
+        obs = avatar(it['clip'], it.get('frame'), x, y, yaw, single if (hero or h2) else seekc if sk else crowd, (HERO_T or M_SINGLE) if hero else H2_T if h2 else SEEK_T if sk else (CROWD_T or M_CROWD),
                      face_mat=M_HDARK if hero else M_FACE, face=it.get('face', True), hair_mat=M_HHAIR if hero else M_HAIR,
                      torch=it.get('torch', False), tag=it.get('torch_name'), skip_parts=it.get('skip_parts', cfg.get('avatar_skip', [])))
         if it.get('name'): targets[it['name']] = obs
         groups.append(obs)
+        continue
+    elif kind == 'wall':
+        # a wall run from a to b (a room, not a void): its own thickness and height, an optional doorway gap with a lintel
+        (ax_, ay_), (bx_, by_) = it['a'], it['b']; th_ = it.get('th', 0.6); hh_ = it.get('h', 8.0)
+        L_ = math.hypot(bx_ - ax_, by_ - ay_); ang_ = math.atan2(by_ - ay_, bx_ - ax_)
+        M = Matrix.Translation((ax_, ay_, 0)) @ Matrix.Rotation(ang_, 4, 'Z')
+        segs_ = [(0.0, L_, 0.0, hh_)]
+        if it.get('door'):
+            d0, d1, dh = it['door']  # along the run: start, end; the opening's height
+            segs_ = [(0.0, d0, 0.0, hh_), (d1, L_, 0.0, hh_), (d0, d1, dh, hh_)]
+        wobs = [place(boxmesh('wall', s0, -th_ / 2, z0, s1, th_ / 2, z1), crowd, M_CROWD, M, 'wall') for (s0, s1, z0, z1) in segs_]
+        groups.append(wobs)
         continue
     elif kind == 'rug':
         # a flat rug under the seats (a room, not a floor): a thin slab, the crowd's lines round it
