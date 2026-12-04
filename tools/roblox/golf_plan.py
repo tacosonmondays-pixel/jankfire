@@ -128,6 +128,11 @@ for h in D['holes']:
             a, b2 = P(x - 2.2, z + 2.2), P(x + 2.2, z - 2.2)
             g.ellipse([a, b2], fill=ACC['tp'] + (90,), outline=ACC['tp'], width=3)
         dashed([P(ix, iz), P(ox, oz)], ACC['tp'] + (120,), 2)
+    # one good shot: a dashed white line with an arrow (the vents' rise and the gates' jump drawn as the plan sees them)
+    for pl in h.get('shot', []):
+        pts = [P(x, z) for x, z in pl]
+        dashed(pts, (255, 255, 255, 235), 3, 7, 5)
+        if len(pts) >= 2: arrow(pts[-2], pts[-1], (255, 255, 255), 3, 9)
     # the tee, the cup, the line
     tx, ty, tz = h['tee']; cx, cy, cz = h['cup']
     a = P(tx, tz); g.ellipse([a[0] - 11, a[1] - 11, a[0] + 11, a[1] + 11], fill=(250, 250, 250), outline=INK, width=2)
@@ -158,13 +163,17 @@ for h in D['holes']:
     g.text((X0 + 36, yy), line, fill=SOFT, font=F(13)); y = yy + 28
 tot = sum(h['par'] for h in D['holes'])
 g.text((X0, y + 4), 'PAR %d' % tot, fill=INK, font=F(18, True)); y += 40
-for s in ['Out of bounds or water: back to the last spot, +1 stroke.',
+for s in ['White dashes: one good shot on each hole.',
+          'Out of bounds or water: back to the last spot, +1 stroke.',
           'Every hazard pushes the whole dummy on the server, on a fixed',
           '  rhythm (bars, gates) or a steady force (vents, belts, sand).',
           'Up to 4 golfers take turns; scorecard after each hole;',
           '  best 9-hole rounds on the clubhouse leaderboard.',
           'Moving parts run only during a round. Signs: hole number',
-          '  and par only.']:
+          '  and par only.',
+          'Sightlines: borders are low rails and bumpers; tall things',
+          '  stand at the walls or are glass. The camera keeps the',
+          '  dummy and the cup in view and fades what is in between.']:
     g.text((X0, y), s, fill=SOFT, font=F(13)); y += 18
 # the side view along hole 7 (z = 23): ground lane, vents lift, the gallery green; hole 8's gap and the water under it
 gx, gy, k = M, H + 70 + 40, 5.2

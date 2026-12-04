@@ -415,6 +415,106 @@ local function charge(on: boolean)
 	if myTurn() then send(S.api, { op = "slap", yaw = M.aimYaw or 0, power = p }) end
 end
 
+-- ------------------------------------------------------------------ the camera's view
+-- (3 Dec 2026, the owner: "make sure the walls don't obstruct your vision, sometimes the walls block the camera view")
+-- while it's a shot and while a dummy flies, the camera frames the dummy and the hole's cup: it pulls back and up, in
+-- steps, until both fit (under the wing's roof). a wall, slab or column of the room between the dummy and where the
+-- camera wants to be brings the camera in front of it (never inside one); anything else between the camera and the
+-- dummy or the cup (a rail, a gate, a bed, a lamp) fades to FADE through LocalTransparencyModifier, eased, and comes
+-- back when it's clear
+local FADE = 0.8
+local fades: { [BasePart]: number } = {}
+local function fadeReset()
+	for p in fades do if p.Parent then p.LocalTransparencyModifier = 0 end end
+	table.clear(fades)
+end
+local function inView(cf: CFrame, p: Vector3, fov: number, aspect: number): boolean
+	local l = cf:PointToObjectSpace(p)
+	if l.Z > -0.5 then return false end
+	local ty = math.tan(math.rad(fov / 2)) * 0.8
+	return math.abs(l.Y / -l.Z) < ty and math.abs(l.X / -l.Z) < ty * aspect
+end
+-- the room's own big pieces (the hub builders' parts carry Hub): the camera stays in front of them
+local function solid(p: BasePart): boolean
+	return p:GetAttribute("Hub") ~= nil and (p.Size.Y > 6 or (p.Size.X > 10 and p.Size.Z > 10))
+end
+local function skipList(model: Model): { Instance }
+	local list: { Instance } = {}
+	for _, d in model:GetChildren() do
+		if d:IsA("Model") and (string.match(d.Name, "^Dummy_") ~= nil or d.Name == "StandIn") then table.insert(list, d) end
+	end
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(list, p.Character) end end
+	for _, n in { "GolfAim", "GolfAimTip", "GolfFx" } do
+		local x = workspace:FindFirstChild(n)
+		if x then table.insert(list, x) end
+	end
+	return list
+end
+-- every part a ray from a to b passes through (up to n), and the first solid one
+local function along(a: Vector3, b: Vector3, skip: { Instance }, n: number): ({ BasePart }, RaycastResult?)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local ex = table.clone(skip)
+	local hits, firstSolid = {}, nil
+	for _ = 1, n do
+		params.FilterDescendantsInstances = ex
+		local r = workspace:Raycast(a, b - a, params)
+		if not r or not r.Instance:IsA("BasePart") then break end
+		local part = r.Instance :: BasePart
+		if firstSolid == nil and solid(part) then firstSolid = r end
+		table.insert(hits, part)
+		table.insert(ex, part)
+	end
+	return hits, firstSolid
+end
+-- where the camera goes: behind `target` along `dir`, framing the cup too, in front of the room's walls
+local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vector3, back: number, up: number, ahead: number, fov: number): CFrame
+	local cam = workspace.CurrentCamera
+	local aspect = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
+	local ceil: number? = nil
+	local root = model:FindFirstChild("Root") :: BasePart?
+	if model:GetAttribute("Course") == "wing" and root and S.hallH then ceil = root.Position.Y + S.hallH - 3 end
+	local chosen = CFrame.lookAt(target - dir * back + Vector3.new(0, up, 0), target + dir * ahead)
+	for k = 0, 9 do
+		local b = back * (1 + 0.28 * k)
+		local u = up * (1 + 0.4 * k) + (if cup then math.max(0, cup.Y - target.Y) * 0.8 else 0)
+		local pos = target - dir * b + Vector3.new(0, u, 0)
+		if ceil then pos = Vector3.new(pos.X, math.min(pos.Y, ceil), pos.Z) end
+		local look = target + dir * ahead * math.max(0.25, 1 - 0.1 * k)
+		if cup then look = look:Lerp(cup, math.min(0.5, 0.07 * k)) end
+		chosen = CFrame.lookAt(pos, look)
+		if not cup or (inView(chosen, cup, fov, aspect) and inView(chosen, target, fov, aspect)) then break end
+	end
+	-- in front of the room's walls: a solid piece between the dummy and the camera brings it in
+	local skip = skipList(model)
+	local _, hit = along(target, chosen.Position, skip, 6)
+	if hit then
+		local look = chosen.Position + chosen.LookVector * 10
+		local pos = hit.Position + (target - chosen.Position).Unit * 0.9
+		chosen = CFrame.lookAt(pos, look)
+	end
+	return chosen
+end
+-- each frame: what stands between the camera and the dummy (or the cup) fades; the rest comes back
+local function fadeStep(model: Model, camPos: Vector3, targets: { Vector3 }, dt: number)
+	local skip = skipList(model)
+	local now: { [BasePart]: boolean } = {}
+	for _, t in targets do
+		local hits = along(camPos, t, skip, 8)
+		for _, p in hits do now[p] = true end
+	end
+	for p in now do if fades[p] == nil then fades[p] = p.LocalTransparencyModifier end end
+	local k = math.min(1, dt * 8)
+	for p, v in fades do
+		if not p.Parent then fades[p] = nil; continue end
+		local goal = if now[p] then FADE else 0
+		local nv = v + (goal - v) * k
+		if goal == 0 and nv < 0.02 then p.LocalTransparencyModifier = 0; fades[p] = nil
+		else p.LocalTransparencyModifier = nv; fades[p] = nv end
+	end
+end
+
 -- the card: a row per golfer, a column per hole, the round against par
 local function buildCard(T: any, parent: Instance): Frame
 	local card = T.plate(parent, "Card", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(640, 60))
@@ -620,26 +720,46 @@ function M.open(api: any, model: Model, side: string)
 	layout()
 	-- the camera
 	local c = L.cam
+	do -- (the wing's hall height, for the camera's ceiling)
+		local okC, GC = pcall(function() return require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("GolfCourse")) end)
+		S.hallH = if okC and GC and GC.wing then GC.wing.hall.h else nil
+	end
 	api.camera = function(): CFrame?
 		local st = model:GetAttribute("State")
 		local cf = (model:FindFirstChild("Root") :: BasePart?)
 		if not cf then return nil end
 		local base = cf.CFrame
+		local t = os.clock()
+		local dt = math.clamp(t - (S.camT or t), 0, 0.1)
+		S.camT = t
 		if st == "play" then
 			local turn = model:GetAttribute("Turn")
 			local torso = type(turn) == "string" and dummyTorso(model, turn) or nil
 			if torso then
+				local i = (model:GetAttribute("Hole") :: number?) or 1
+				local cupPart = holePart(model, i, "Cup")
+				local cup = cupPart and cupPart.Position or nil
+				local p = torso.Position
+				local goal: CFrame
 				if model:GetAttribute("Phase") == "fly" then
 					local v = flat(torso.AssemblyLinearVelocity)
 					local d = if v.Magnitude > 3 then v.Unit else dirOf((model:GetAttribute("Aim") :: number?) or 0)
-					return CFrame.lookAt(torso.Position - d * c.chase + Vector3.new(0, c.chaseUp, 0), torso.Position)
+					goal = frameShot(model, p, cup, d, c.chase, c.chaseUp, 2, c.fov)
+				else
+					local yaw = if turn == side and M.aimYaw then M.aimYaw else ((model:GetAttribute("Aim") :: number?) or 0)
+					goal = frameShot(model, p, cup, dirOf(yaw), c.back, c.up, c.ahead, c.fov)
 				end
-				local yaw = if turn == side and M.aimYaw then M.aimYaw else ((model:GetAttribute("Aim") :: number?) or 0)
-				local d = dirOf(yaw)
-				local p = torso.Position
-				return CFrame.lookAt(p - d * c.back + Vector3.new(0, c.up, 0), p + d * c.ahead + Vector3.new(0, 0.5, 0))
+				-- (eased; snapped when the dummy jumps far, a teleport gate or a reset)
+				local jumped = S.camTarget and (p - S.camTarget).Magnitude > 18
+				S.camTarget = p
+				S.camCF = if S.camCF == nil or jumped then goal else (S.camCF :: CFrame):Lerp(goal, 1 - math.exp(-dt * 7))
+				local out = S.camCF :: CFrame
+				fadeStep(model, out.Position, if cup then { p, p - Vector3.new(0, 1.6, 0), cup } else { p, p - Vector3.new(0, 1.6, 0) }, dt)
+				return out
 			end
 		end
+		S.camCF = nil
+		if next(fades) then fadeStep(model, base.Position, {}, dt) end
 		-- the lobby, between holes, the end: over the course, looking down its length from the front
 		local i = (model:GetAttribute("Hole") :: number?) or 1
 		local tee = holePart(model, if st == "between" then math.min(#parsOf(model), i + 1) else i, "Tee")
@@ -746,6 +866,7 @@ function M.open(api: any, model: Model, side: string)
 end
 
 function M.close()
+	fadeReset()
 	if S.step then S.step:Disconnect() end
 	for _, c in S.conns or {} do c:Disconnect() end
 	if S.api then S.api.camera = nil; S.api.fov = nil; S.api.nav(false) end

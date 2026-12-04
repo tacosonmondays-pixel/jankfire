@@ -1,5 +1,5 @@
 {
- "_doc": "SLAP GOLF wing course (gravity 78 in the place) (owner 3 Dec: a much larger room, a real course: vents, teleporters, a fun and challenging thing). Wing frame: the golf MiniGameSpot at the hall's floor centre (no turn), x east, z north (world +z), y up from the floor. Ground lawns at y 1, the gallery's lawns at y 13 (its slab top 12). A lawn is [x0, x1, z0, z1, y, open]: open lists its sides with no rail (n s e w). gaps: [side, from, to] openings in a lawn's rail (by lawn index). via: points the auto aim steers through. Drawn by golf_plan.py; golf_data.py writes roblox/src/shared/GolfCourse.luau from it. Features: bank {c, r0, flat, r1, rise, y}; bumpers [x, z, r]; sand [x0, x1, z0, z1] (on the hole's lawn); water [x0, x1, z0, z1, surface y]; belts [x0, x1, z0, z1, dx, dz, speed]; spinners [x, z, len, rad/s, phase]; sliders [x, gap, travel, period s, phase 0-1] (a gate across the lane at x); vents {r, y0 grille, y1 top, lift, cap up speed, push [ax, az] above pushY}; ramp [x0, x1, zLow, zHigh, yLow, yHigh]; gap [x0, x1, z0, z1] (no floor: water below); teleports {i, o, yaw} (in pad, out pad, the way through both: momentum kept); walls [x0, x1, z0, z1, y, h].",
+ "_doc": "SLAP GOLF wing course (gravity 78 in the place) (owner 3 Dec: a much larger room, a real course: vents, teleporters, a fun and challenging thing). Wing frame: the golf MiniGameSpot at the hall's floor centre (no turn), x east, z north (world +z), y up from the floor. Ground lawns at y 1, the gallery's lawns at y 13 (its slab top 12). A lawn is [x0, x1, z0, z1, y, open]: open lists its sides with no rail (n s e w). gaps: [side, from, to] openings in a lawn's rail (by lawn index). via: points the auto aim steers through. Drawn by golf_plan.py; golf_data.py writes roblox/src/shared/GolfCourse.luau from it. Features: bank {c, r0, flat, r1, rise, y}; bumpers [x, z, r]; sand [x0, x1, z0, z1] (on the hole's lawn); water [x0, x1, z0, z1, surface y]; belts [x0, x1, z0, z1, dx, dz, speed]; spinners [x, z, len, rad/s, phase]; sliders [x, gap, travel, period s, phase 0-1] (a gate across the lane at x); vents {r, y0 grille, y1 top, lift, cap up speed, push [ax, az] above pushY}; ramp [x0, x1, zLow, zHigh, yLow, yHigh]; gap [x0, x1, z0, z1] (no floor: water below); teleports {i, o, yaw} (in pad, out pad, the way through both: momentum kept); walls [x0, x1, z0, z1, y, h]. shot: one good shot per hole for the plan sheet (polylines; the teleport hole's two halves).",
  "hall": {
   "x": [
    -60,
@@ -124,7 +124,35 @@
     "r1": 12,
     "rise": 3.5,
     "y": 1
-   }
+   },
+   "shot": [
+    [
+     [
+      -38,
+      -48.5
+     ],
+     [
+      -16,
+      -48.5
+     ],
+     [
+      -10,
+      -45
+     ],
+     [
+      -9,
+      -40
+     ],
+     [
+      -15,
+      -35.5
+     ],
+     [
+      -36,
+      -35.5
+     ]
+    ]
+   ]
   },
   {
    "n": 2,
@@ -182,6 +210,30 @@
      -50,
      1.6
     ]
+   ],
+   "shot": [
+    [
+     [
+      0,
+      -51
+     ],
+     [
+      9,
+      -47.5
+     ],
+     [
+      16,
+      -43
+     ],
+     [
+      22,
+      -41
+     ],
+     [
+      26,
+      -36.5
+     ]
+    ]
    ]
   },
   {
@@ -227,6 +279,30 @@
      -28,
      2,
      6
+    ]
+   ],
+   "shot": [
+    [
+     [
+      -35,
+      -20
+     ],
+     [
+      -30,
+      -9
+     ],
+     [
+      -29.5,
+      -1
+     ],
+     [
+      -33,
+      5
+     ],
+     [
+      -35,
+      7
+     ]
     ]
    ]
   },
@@ -282,6 +358,30 @@
      1,
      9
     ]
+   ],
+   "shot": [
+    [
+     [
+      -18,
+      -17
+     ],
+     [
+      -11,
+      -13.5
+     ],
+     [
+      -4,
+      -17
+     ],
+     [
+      1,
+      -15.5
+     ],
+     [
+      5,
+      -16.5
+     ]
+    ]
    ]
   },
   {
@@ -324,6 +424,18 @@
      -1.3,
      1.57
     ]
+   ],
+   "shot": [
+    [
+     [
+      6,
+      3
+     ],
+     [
+      -17,
+      3
+     ]
+    ]
    ]
   },
   {
@@ -365,6 +477,18 @@
      3.5,
      3.0,
      0.5
+    ]
+   ],
+   "shot": [
+    [
+     [
+      -38,
+      23
+     ],
+     [
+      -11,
+      23
+     ]
     ]
    ]
   },
@@ -425,6 +549,26 @@
      ],
      "pushY": 14
     }
+   ],
+   "shot": [
+    [
+     [
+      2,
+      23
+     ],
+     [
+      28,
+      23
+     ],
+     [
+      33,
+      23.5
+     ],
+     [
+      45,
+      23.5
+     ]
+    ]
    ]
   },
   {
@@ -481,6 +625,18 @@
      -15,
      3,
      0.7
+    ]
+   ],
+   "shot": [
+    [
+     [
+      46,
+      11
+     ],
+     [
+      46,
+      -24
+     ]
     ]
    ]
   },
@@ -579,6 +735,28 @@
      -40,
      35,
      39
+    ]
+   ],
+   "shot": [
+    [
+     [
+      54,
+      -44
+     ],
+     [
+      41,
+      -44
+     ]
+    ],
+    [
+     [
+      -8,
+      45
+     ],
+     [
+      -36,
+      45
+     ]
     ]
    ]
   }

@@ -10,7 +10,7 @@
 -- rad/s, phase]; sliders [x, gap, travel, period s, phase 0-1] (a gate across the lane at x); vents {r, y0 grille, y1 
 -- top, lift, cap up speed, push [ax, az] above pushY}; ramp [x0, x1, zLow, zHigh, yLow, yHigh]; gap [x0, x1, z0, z1] (
 -- no floor: water below); teleports {i, o, yaw} (in pad, out pad, the way through both: momentum kept); walls [x0, x1,
---  z0, z1, y, h].
+--  z0, z1, y, h]. shot: one good shot per hole for the plan sheet (polylines; the teleport hole's two halves).
 local GolfCourse = {}
 GolfCourse.wing = {
 	hall = {
@@ -43,6 +43,16 @@ GolfCourse.wing = {
 				{ -42, -21, -43, -41, 1, 1.6 },
 			},
 			bank = { c = { -20, -42 }, r0 = 1, flat = 6, r1 = 12, rise = 3.5, y = 1 },
+			shot = {
+				{
+					{ -38, -48.5 },
+					{ -16, -48.5 },
+					{ -10, -45 },
+					{ -9, -40 },
+					{ -15, -35.5 },
+					{ -36, -35.5 },
+				},
+			},
 		},
 		{
 			n = 2,
@@ -60,6 +70,15 @@ GolfCourse.wing = {
 				{ 21, -36, 1.6 },
 				{ 25, -50, 1.6 },
 			},
+			shot = {
+				{
+					{ 0, -51 },
+					{ 9, -47.5 },
+					{ 16, -43 },
+					{ 22, -41 },
+					{ 26, -36.5 },
+				},
+			},
 		},
 		{
 			n = 3,
@@ -73,6 +92,15 @@ GolfCourse.wing = {
 				{ -42, -31, -7, -2 },
 				{ -42, -38, 2, 10 },
 				{ -32, -28, 2, 6 },
+			},
+			shot = {
+				{
+					{ -35, -20 },
+					{ -30, -9 },
+					{ -29.5, -1 },
+					{ -33, 5 },
+					{ -35, 7 },
+				},
 			},
 		},
 		{
@@ -90,6 +118,15 @@ GolfCourse.wing = {
 				{ -12, -8, -25, -9, 0, -1, 9 },
 				{ -2, 2, -25, -9, 0, 1, 9 },
 			},
+			shot = {
+				{
+					{ -18, -17 },
+					{ -11, -13.5 },
+					{ -4, -17 },
+					{ 1, -15.5 },
+					{ 5, -16.5 },
+				},
+			},
 		},
 		{
 			n = 5,
@@ -103,6 +140,12 @@ GolfCourse.wing = {
 				{ -2, 3, 13, 1.3, 0 },
 				{ -12, 3, 13, -1.3, 1.57 },
 			},
+			shot = {
+				{
+					{ 6, 3 },
+					{ -17, 3 },
+				},
+			},
 		},
 		{
 			n = 6,
@@ -115,6 +158,12 @@ GolfCourse.wing = {
 			sliders = {
 				{ -30, 5, 3.5, 4, 0 },
 				{ -20, 5, 3.5, 3, 0.5 },
+			},
+			shot = {
+				{
+					{ -38, 23 },
+					{ -11, 23 },
+				},
 			},
 		},
 		{
@@ -132,6 +181,14 @@ GolfCourse.wing = {
 			vents = {
 				{ r = { 24, 34, 16, 30 }, y0 = 0.6, y1 = 27, lift = 170, cap = 26, push = { 40, 0 }, pushY = 14 },
 			},
+			shot = {
+				{
+					{ 2, 23 },
+					{ 28, 23 },
+					{ 33, 23.5 },
+					{ 45, 23.5 },
+				},
+			},
 		},
 		{
 			n = 8,
@@ -146,6 +203,12 @@ GolfCourse.wing = {
 			gap = { 39, 53, -9, -3 },
 			water = {
 				{ 36, 58, -15, 3, 0.7 },
+			},
+			shot = {
+				{
+					{ 46, 11 },
+					{ 46, -24 },
+				},
 			},
 		},
 		{
@@ -170,6 +233,16 @@ GolfCourse.wing = {
 			},
 			sand = {
 				{ -44, -40, 35, 39 },
+			},
+			shot = {
+				{
+					{ 54, -44 },
+					{ 41, -44 },
+				},
+				{
+					{ -8, 45 },
+					{ -36, 45 },
+				},
 			},
 		},
 	},

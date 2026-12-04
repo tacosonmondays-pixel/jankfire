@@ -9,7 +9,8 @@
 -- (tools/roblox/golf_course.json). Chunky and quiet: plaster over a slate dado, cream pilasters and cornice, deep roof
 -- beams with light panels between, timber where people stop; colour only on the course.
 --   GW.build(K, parent, site, live): the wing into parent (Map.Hub.Grand, or a staging folder); K = HubKit. site
---   defaults to the data's (world). live = false: a staging copy (MiniGamesOff, no look zone)
+--   defaults to the data's (world). live = false: a staging copy (MiniGamesOff, no look zone).
+--   GW.build(grandFolder): what the Grand's builder calls at its end (HubRotHotel, behind opts.golfWing): live
 local GW = {}
 GW.FOLDER = "GolfWing"
 
@@ -23,6 +24,11 @@ function GW.site(C)
 end
 
 function GW.build(K, parent, site, live)
+	-- (the Grand's builder calls GW.build(grandFolder): a live build with HubKit and the data's site)
+	if typeof(K) == "Instance" then
+		parent, site, live = K, nil, true
+		K = require(game:GetService("ServerStorage").PolishBackup.HubKit:Clone())
+	end
 	local C = GW.course()
 	site = site or GW.site(C)
 	local f = K.begin(parent, GW.FOLDER, site, "grand", { Style = "warm" }, live)
@@ -305,7 +311,23 @@ function GW.build(K, parent, site, live)
 	-- ---------------------------------------------------------------- the game's marker, the look zone
 	local door3 = Vector3.new(X0, 0, (door.z[1] + door.z[2]) / 2)
 	K.gameSpot(F, "golf", 0, { Hub = "grand", Course = "wing", Door = door3 })
-	K.lookZone("hotel", X0 - WT, X1 + WT, -2, H + 2, Z0 - WT, Z1 + WT)
+	-- the wing's light: the lobby's own look (hotel) for whoever stands in it, a part in Map.Hub.LookZones (the hub
+	-- session's convention: Hub = grand, Look = the look's id); live builds only
+	if live then
+		local hubRoot = parent.Parent
+		local zf = hubRoot and hubRoot:FindFirstChild("LookZones")
+		if zf then
+			local old = zf:FindFirstChild(GW.FOLDER)
+			if old then old:Destroy() end
+			local z = Instance.new("Part")
+			z.Name = GW.FOLDER; z.Anchored = true; z.CanCollide = false; z.CanQuery = false; z.CanTouch = false
+			z.CastShadow = false; z.Transparency = 1
+			z.Size = Vector3.new(X1 - X0 + 2 * WT, H + 4, Z1 - Z0 + 2 * WT)
+			z.CFrame = site * CFrame.new((X0 + X1) / 2, H / 2, (Z0 + Z1) / 2)
+			z:SetAttribute("Look", "hotel"); z:SetAttribute("Hub", "grand")
+			z.Parent = zf
+		end
+	end
 	return f
 end
 
