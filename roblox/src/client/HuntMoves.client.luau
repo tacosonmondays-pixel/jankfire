@@ -130,10 +130,14 @@ local function lieDown()
 	local sp = (HC.RAGDOLL and HC.RAGDOLL.riseSpeedFront) or 2.6
 	local dur = 0.45
 	if rise and rise.Length > 0 then
-		rise:Play(0.06, 1, 0)
-		rise.TimePosition = math.max(0, rise.Length - 0.03)
+		-- (main: if the whole reversed clip reads floaty, start it part way down: downFrom = clip seconds from its
+		-- lying end, nil = all of it; HuntProneDownFrom overrides for tuning)
+		local from = lieNum("HuntProneDownFrom", MV.lie.downFrom or rise.Length)
+		from = math.clamp(from, 0.2, rise.Length - 0.03)
+		rise:Play(if from < rise.Length - 0.1 then 0.15 else 0.06, 1, 0)
+		rise.TimePosition = from
 		rise:AdjustSpeed(-sp)
-		dur = rise.Length / sp
+		dur = from / sp
 	end
 	setEye(MV.lie.eye or 1.25, dur)
 	downT = os.clock()
