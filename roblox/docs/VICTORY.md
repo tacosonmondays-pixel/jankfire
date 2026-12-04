@@ -165,6 +165,29 @@ in the same folder.
   Not used: 13 startled flinch (too slight to read), 15 lying on the side (nothing leads into it; THE RISER's ledge is
   too narrow). Converted with `tools/blender/mixamo_r15.py` + `merge_r15_r6.py` (one id for R15 and R6).
 
+## Cycles loop the animation only; travel is continuous
+- The owner, 4 Dec, on the Forest walk: "the walk would loop instead of being continuous so they'd teleport back and keep
+  walking and it was jarring to see ... make sure it's precedent for all future cycles of animation".
+- The scene moves every body itself, every frame: the Forest walk along its path (`walkMove`, the distance from the
+  scene's clock), the walk-up onto its mark (`arriveAt`). Nothing resets a body's CFrame, restarts a path or loops a
+  position. A walk clip only loops its pose, and it must play in place: the hips sway, never travel.
+- The cause (v1767-v1835): the first uploads of 10 Sneak Walk, 14 Walking Backwards and 11 Terrified kept their root
+  motion. `tools/blender/mixamo_r15.py` eased a loop's last frames into the first before it took the drift out, so the
+  line it removed measured ~0. The hips walked 3.7 studs ahead in each 0.93 s cycle and slid back over 6 frames. Fixed
+  in the converter (drift out first; a walk with root motion counts as already looping on its turns), reconverted
+  in place, new ids in `V.WALK`.
+- Two more snaps the trace found and fixed (v1873): an R6 body's PrimaryPart is its Head, so the per-frame `PivotTo`
+  followed the head's animation and a bowed head shoved and turned the whole body (tilted 40 degrees by the cower's
+  end); makeBody now makes the root the pivot. And the path's way (`heading`) is eased round its corners, so a body
+  off to one side and the walk's lens never turn at once.
+- v1873 check (4v4, side-on dolly lens, every frame traced): every clip the scene loops sways its hips 0.28 studs
+  forward / 0.47 sideways at most (the old sneak 3.73, backwards 2.26); the Forest walk and the Station walk-up: no
+  hip or root jump, no turn, every body upright, roots a steady 0.067 studs a frame on the walk.
+- Check any new walk or looping pose: the converter's summary `hips_sway_studs` x and z stay well under a stud. To
+  trace a scene: a client RenderStep after the scene's (Last + 100) reading each body's root and LowerTorso/Torso each
+  frame (hips in the body's own space, root steps, turns, UpVector); see PLAN.md, 4 Dec.
+- A shot longer than its path: lengthen the path, slow the travel to the stride (feet planted), or end on a held pose.
+
 ## Files
 - `shared/VictoryData.luau`: the switch `V.ON`, the timings, the poses and the ranking.
 - `server/VictoryServer.server.luau`: the ranking, the cinematic call, the spot, the message, the hold, the done

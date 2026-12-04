@@ -274,6 +274,10 @@ local function makeBody(entry: any, cf: CFrame, pose: string, parent: Instance, 
 	end
 	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then m:Destroy(); return nil end
+	-- (the root is the pivot: an R6 body's PrimaryPart is its Head, so each frame's PivotTo followed the head's animation -
+	-- a bowed head shoved and turned the whole body the other way, tilted 40 degrees by the end of the Forest's cower: the
+	-- 4 Dec trace. travel is continuous)
+	m.PrimaryPart = root
 	m.Name = "Victor_" .. tostring(entry.uid)
 	local hum = m:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -346,6 +350,14 @@ local function along(P: any, d: number): (Vector3, Vector3)
 	local f = flat(pts[n] - pts[n - 1])
 	return pts[n] + f * (d - acc[n]), f
 end
+-- the path's way at d, eased round its corners: the line through the points 0.8 studs either side. along's own way
+-- turns at once at a corner, and a body walking off to one side jumped sideways and snapped its facing there (4 Dec:
+-- "travel is continuous" - the walk's trace, 0.27 studs in one frame; the lens turned at once too)
+local function heading(P: any, d: number): Vector3
+	local a = along(P, d - 0.8)
+	local b = along(P, d + 0.8)
+	return flat(b - a)
+end
 
 -- the screen's unease: a vignette (four edges, dark at the rim) and a flash, under the card (DisplayOrder 46)
 local function fearGui(): any
@@ -392,7 +404,8 @@ local function walkBodies(s: any, stage: { any }, folder: Instance)
 	for i, e in stage do
 		if i > 1 + #V.WALK.mates then break end
 		local off = if i == 1 then Vector2.zero else V.WALK.mates[i - 1]
-		local pos, f = along(P, -off.Y)
+		local pos = along(P, -off.Y)
+		local f = heading(P, -off.Y)
 		local right = f:Cross(Vector3.yAxis)
 		local at = pos + right * off.X
 		local back = i == 1 + #V.WALK.mates and V.WALK.back ~= nil -- (the one at the back walks backwards, watching behind)
@@ -438,7 +451,8 @@ end
 local function walkMove(s: any, t: number)
 	local d = walkDist(s, t)
 	for _, w in s.walk.bodies do
-		local pos, f = along(s.walk.P, d - w.off.Y)
+		local pos = along(s.walk.P, d - w.off.Y)
+		local f = heading(s.walk.P, d - w.off.Y)
 		local right = f:Cross(Vector3.yAxis)
 		local at = pos + right * w.off.X + Vector3.new(0, w.up, 0)
 		local rootCF = if w.back then CFrame.lookAt(at, at - f) else CFrame.lookAt(at, at + f)
@@ -467,7 +481,8 @@ local function walkCam(s: any, t: number): (Vector3, Vector3, number)
 	local len = s.len
 	local tt = if s.hold then math.max(t, len) else t
 	local d = walkDist(s, tt)
-	local L, f = along(W.P, d)
+	local L = along(W.P, d)
+	local f = heading(W.P, d)
 	local right = f:Cross(Vector3.yAxis)
 	local k = if W.bodies[1] then W.bodies[1].up / 3 else 1
 	local up = Vector3.yAxis * k

@@ -80,16 +80,21 @@ V.ARRIVE = {
 -- nervously (until 3 Dec Roblox's own walk under it, and 17nov 07 Frisk Look Around for teammates glancing back)
 -- (3 Dec: the owner's Mixamo clips, vault Assets\mixamo-03dec: 10 Sneak Walk under the upper layers, 12 Look Over
 -- Shoulder for teammates, 14 Walking Backwards for the one at the back, 11 Terrified's cower at the stinger)
+-- THE RULE (4 Dec, the owner: "the walk would loop instead of being continuous so they'd teleport back ... make sure it's
+-- precedent for all future cycles of animation"): a cycle loops the ANIMATION only; the body's travel is continuous,
+-- moved by the scene (walkMove, arriveAt), never by the clip and never reset on a loop. every looped clip here plays in
+-- place: its hips may sway, not travel (mixamo_r15.py takes the drift out before it eases the loop since 4 Dec - the
+-- first uploads of 10, 14 and 11 kept their travel: the hips walked 3.7 studs ahead each cycle and slid back)
 V.WALK = {
-	walk = "rbxassetid://106570605807278", -- 10 Sneak Walk, R15 + R6 in one (its drift taken out: in place)
-	walk6 = "rbxassetid://106570605807278",
+	walk = "rbxassetid://92871389143300", -- 10 Sneak Walk, R15 + R6 in one, in place (4 Dec reconvert; was 106570605807278)
+	walk6 = "rbxassetid://92871389143300",
 	speed = 4.2, -- studs/s along the path
 	animSpeed = 0.73, -- the sneak slowed to the pace (its own: 2.62 m/s -> 5.8 studs/s)
-	back = "rbxassetid://98735101701819", -- 14 Walking Backwards: the one at the back watches behind them
+	back = "rbxassetid://91781105078325", -- 14 Walking Backwards, in place (4 Dec; was 98735101701819): the one at the back watches behind them
 	backAnim = 1.69, -- (its own: 1.13 m/s -> 2.5 studs/s)
 	guard = "rbxassetid://123801588707582", -- upper body: the boxing guard, gun up by the face
 	look = "rbxassetid://100551237581491", -- upper body: 12 Look Over Shoulder (--upper)
-	startle = "rbxassetid://86252718775429", -- at the stinger they cower: 11 Terrified, frames 300-420, looped
+	startle = "rbxassetid://82234598577129", -- at the stinger they cower: 11 Terrified, frames 300-420, looped (4 Dec; was 86252718775429)
 	-- (before: a fighter's guard; 18nov 24 Hit Head Big put them on the floor: Studio v1458)
 	startleAt = 1.0, -- s before the walk's end
 	-- teammates huddle close behind the one in front: (right, back) in the path's frame
