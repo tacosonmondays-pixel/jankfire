@@ -153,6 +153,44 @@ the shot plays.
   The frame check: `tools/roblox/popscan.py` lists the frames where one part of the picture jumps (a cut, a flash, a
   pop-in); look at the ones that aren't cuts.
 
+**Live servers (3 Dec 2026).** The owner, after playing live: "Certain things don't render before the start of the
+cutscene like the helicopter renders after the guy spawned ... In the winning cinematic for hunters sometimes stuff pops
+in too." Studio has no latency, so the 27 Nov checks were clean. StreamingEnabled is off, so it isn't streaming. On a live
+server:
+- a film whose clock is the server's starts late, by the ping, and skips its opening;
+- anything the server makes for the film (a helicopter, a cast body) arrives after the start;
+- that thing's meshes and textures are fetched then, cold, while the film plays.
+
+The fix is in CineKit (commit 0bb4f5f, Studio v1813; its header has the API):
+- `CineKit.prewarmStart(spec)` starts the work in the background as soon as the film is known. `spec.need` waits for
+  what the server makes, until it's on this client and has stopped growing. `spec.images` draws GUI pictures once.
+- `warm.await({ hold = true, draw = true, timeout = 2.5 })` at the film's start: a black cover (DisplayOrder 60) goes
+  up, it waits up to 2.5 s, then the camera visits every shot's view for 2 frames under the cover, so each mesh and
+  texture has been drawn once.
+- `CineKit.play(shots, { pre = warm })` draws its first 3 frames under the cover, then lifts it.
+- `spec.stream` does nothing unless StreamingEnabled is turned on. If it is, each spot gets
+  `RequestStreamAroundAsync`, first shot first, and Studio warns about a needed Model that isn't
+  `ModelStreamingMode = Persistent` (the server sets that).
+
+The test: Studio's `settings().Network.IncomingReplicationLag = 0.3` (back to 0 after). The server sets the film's start
+time, then makes a ServerStorage model 0.4 s later, as the extraction helicopter is made. Each film frame was logged:
+visible or not, the model there or not, its meshes fetched or not (`ContentProvider:GetAssetFetchStatus`).
+
+| | film shown from | visible frames without the model | visible frames with its meshes still loading | held |
+|---|---|---|---|---|
+| before (play at the signal, server clock) | 351 ms in | 19 | 92 | none |
+| after (prewarm need + hold + draw) | 56 ms in (3 frames under the cover) | 0 | 0 | 2.75 s |
+
+The hold was the cap: the 22 cold meshes took 2.7 s to download (timed apart: found at 0.45 s, assets listed at
+0.48 s, done at 3.22 s). Start the prewarm as soon as the film is known and the hold is zero. Clips are in the notes'
+`video/cinekit_prewarm_test_BEFORE/AFTER.mp4`.
+- **Trap, a film without a flag:** pass `flag` to play. MenuCursor clears `LoadoutOpen` once it has been true for
+  0.5 s with no menu and no `Finishing` flag, and the hub's dock and top bar came back mid-film (the bare test film).
+- **The finishers** now run their set's prewarm in the background and hand it to the scene. A scene that isn't ready
+  holds on black at its first frame, with its clock stopped, for up to 2.5 s (`Scene.ready`, `Finisher.luau`
+  `HOLD_MAX`), then plays its 3-frame black lead. Tidecrest in Studio: cold (no warning first) held 2.51 s; warmed
+  as in a match, it held 0 ms.
+
 ## Joining: what a client downloads, and the join screen (28-29 Nov 2026)
 
 The owner, after playing the live game: "Big thing is fixing the initial loading into the experience!!".
