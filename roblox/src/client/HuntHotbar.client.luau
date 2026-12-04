@@ -145,6 +145,31 @@ local function moveCap(order: number, key: string, word: string, need: string?, 
 	end
 end
 
+-- (3 Dec, main for the owner: "the main game's weapon loadout while waiting in the lobby, no damage") THE HOUSE's lobby:
+-- a WEAPONS cap first on the row toggles them (server/Hunt.arms; the server takes them away for a round or when you
+-- leave). Y on a keyboard (or any weapon-slot key while they're away), a pad's Y (a tap brings them out, a 0.6 s hold
+-- puts them away: a tap is NEXT WEAPON once they're out), a phone taps the cap
+local ACCENT = Color3.fromRGB(196, 164, 255)
+local ARMS_KEY, ARMS_PAD, ARMS_HOLD = Enum.KeyCode.Y, Enum.KeyCode.ButtonY, 0.6
+local function armsToggle(want: boolean?)
+	Remote:FireServer("arms", if want == nil then me:GetAttribute("HuntArms") ~= true else want)
+end
+local function armsCap(parent: Instance, order: number, big: boolean)
+	local on = me:GetAttribute("HuntArms") == true
+	local f = new("TextButton", { AutoButtonColor = false, Text = "", Size = if big then UDim2.fromOffset(62, 62) else UDim2.fromOffset(64, 46), LayoutOrder = order,
+		BorderSizePixel = 0, BackgroundColor3 = if on then Color3.fromRGB(46, 38, 70) else Color3.fromRGB(28, 26, 36), BackgroundTransparency = 0.2 }, parent)
+	corner(f, if big then 8 else 6)
+	if KS and KS.panel then pcall(KS.panel, f, { alpha = 0.3 }) end
+	if on then new("UIStroke", { Color = ACCENT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f) end
+	if not big then
+		new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 20), Text = "Y",
+			TextSize = 15, FontFace = FONT, TextColor3 = TEXT, ZIndex = 4 }, f)
+	end
+	new("TextLabel", { BackgroundTransparency = 1, Position = if big then UDim2.new(0, 0, 0.5, -8) else UDim2.new(0, 0, 1, -19), Size = UDim2.new(1, 0, 0, if big then 16 else 14),
+		Text = "WEAPONS", TextSize = if big then 11 else 10, FontFace = FONT, TextColor3 = if on then ACCENT else SOFT, ZIndex = 4 }, f)
+	f.MouseButton1Click:Connect(function() armsToggle() end)
+end
+
 local function rebuild()
 	for _, c in slotsHolder:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 	for _, c in movesRow:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
@@ -165,10 +190,14 @@ local function rebuild()
 			table.insert(slots, slotFrame(order, id, n, plus == "+", (tonumber(uses) or 0) <= 0, false))
 		end
 	end
+	local lobby = me:GetAttribute("Hunt") == "lobby"
 	local cnt = #slots
+	-- (3 Dec: a phone's WEAPONS button is a slot, its moves row being its own on-screen buttons)
+	if lobby and touch() then armsCap(slotsHolder, 0, true); cnt += 1 end
 	slotsHolder.Visible = cnt > 0
 	local show = if touch() then math.min(cnt, 4) else cnt
 	slotsHolder.Size = UDim2.fromOffset(math.max(0, show * 62 + (show - 1) * 6), 66)
+	if lobby and not touch() then armsCap(movesRow, 0, false) end
 	-- the moves (the keyboard's caps: a phone has its own PUNCH / PUSH / SUPER PUSH buttons)
 	if not touch() then
 		local SM = HC.SHOP and HC.SHOP.moves
@@ -188,7 +217,7 @@ RunService.RenderStepped:Connect(function()
 	gui.Enabled = on
 	if not on then return end
 	local key = tostring(me:GetAttribute("HuntItems")) .. "|" .. tostring(me:GetAttribute("HuntWeapon")) .. "|" .. tostring(me:GetAttribute("Hunt"))
-		.. "|" .. tostring(me:GetAttribute("HuntOwn")) .. "|" .. tostring(touch())
+		.. "|" .. tostring(me:GetAttribute("HuntOwn")) .. "|" .. tostring(touch()) .. "|" .. tostring(me:GetAttribute("HuntArms"))
 	if key ~= lastKey then lastKey = key; rebuild() end
 	local now = os.clock()
 	for _, c in moveCaps do
@@ -209,6 +238,33 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ------------------------------------------------------------------ input
+-- (3 Dec) the lobby's weapons: Y toggles; a weapon-slot key brings them out; a pad's Y: a tap out, a hold away
+local yAt = 0
+local SLOTKEYS = { "slot1", "slot2", "slot3", "slot4" }
+UIS.InputBegan:Connect(function(io: InputObject, gp: boolean)
+	if gp or not gui.Enabled or me:GetAttribute("Hunt") ~= "lobby" or me:GetAttribute("LoadoutOpen") ~= nil then return end
+	local armed = me:GetAttribute("HuntArms") == true
+	if io.KeyCode == ARMS_KEY then armsToggle(); return end
+	if io.KeyCode == ARMS_PAD then
+		if not armed then armsToggle(true) else yAt = os.clock() end
+		return
+	end
+	if not armed and Binds then
+		for _, id in SLOTKEYS do
+			local ok, hit = pcall(Binds.is, id, io)
+			if ok and hit then armsToggle(true); return end
+		end
+	end
+end)
+UIS.InputEnded:Connect(function(io: InputObject)
+	if io.KeyCode == ARMS_PAD then yAt = 0 end
+end)
+RunService.Heartbeat:Connect(function()
+	if yAt > 0 and os.clock() - yAt >= ARMS_HOLD then
+		yAt = 0
+		if me:GetAttribute("HuntArms") == true and me:GetAttribute("Hunt") == "lobby" then armsToggle(false) end
+	end
+end)
 local lbAt = 0
 local NUM = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six,
 	Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }

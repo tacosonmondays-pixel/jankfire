@@ -23,6 +23,9 @@ local me = Players.LocalPlayer
 local Remote = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Hunt") :: RemoteEvent
 local AnimeFx: any = nil
 pcall(function() AnimeFx = require(script.Parent:WaitForChild("AnimeFx", 10)) end)
+local FightHud: any, Sfx: any = nil, nil -- (3 Dec: the lobby weapons' spar marker)
+pcall(function() FightHud = require(script.Parent:WaitForChild("FightHud", 10)) end)
+pcall(function() Sfx = require(script.Parent:WaitForChild("Sfx", 10)) end)
 local Sfx: any = nil
 pcall(function() Sfx = require(script.Parent:WaitForChild("Sfx", 10)) end)
 
@@ -327,6 +330,22 @@ Remote.OnClientEvent:Connect(function(op: string, a: any, b: any, c: any, d: any
 			-- (a punch that downs them is the heavy one: the impact frame for the puncher)
 			local kind = if a == "punch" and e == true then "superpush" else a
 			hitAt(kind, if typeof(b) == "Instance" and b:IsA("Player") then b else nil, c, d, e == true)
+		end
+	elseif op == "spar" then
+		-- (3 Dec: the lobby's weapons, Hunt.arms) a hit on another lobby player, no damage: the shooter's hit marker and
+		-- its sound, a small impact for everyone (a, b, c = the shooter's UserId, where, headshot)
+		if typeof(b) == "Vector3" then
+			local own = a == me.UserId
+			local by = if type(a) == "number" then Players:GetPlayerByUserId(a) else nil
+			local ch = by and by.Character
+			local br = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local cam = workspace.CurrentCamera
+			local from = if br then br.Position elseif cam then cam.CFrame.Position else b + Vector3.new(0, 0, 1)
+			if AnimeFx and AnimeFx.hit then pcall(AnimeFx.hit, b, from, TINT, false, own, false) end
+			if own then
+				if FightHud and FightHud.hit then pcall(FightHud.hit, c == true) end
+				if Sfx and Sfx.play then pcall(Sfx.play, "hit") end
+			end
 		end
 	end
 end)

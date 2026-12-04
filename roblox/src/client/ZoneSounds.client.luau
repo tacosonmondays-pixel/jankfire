@@ -61,6 +61,9 @@ local function areaNow(): string?
 	local zone = me:GetAttribute("Zone")
 	if not root or type(zone) ~= "string" then return nil end
 	if zone == "match" then return "match" end
+	-- (3 Dec: THE HOUSE's lobby with its weapons out reads as the playground to the server, server/Hunt.arms; it's still
+	-- the house here, no sting for a toggle)
+	if zone == "playground" and me:GetAttribute("Hunt") == "lobby" then zone = "hub" end
 	local pos = root.Position
 	if inLobby(pos) then return "lobby" end
 	if me:GetAttribute("OnLot") == true then return "lot" end

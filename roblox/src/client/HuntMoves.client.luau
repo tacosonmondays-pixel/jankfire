@@ -192,6 +192,7 @@ Keys.began(function(io: any, gp: boolean)
 	local _, hum = body()
 	if not hum then return end
 	if Binds.is("fire", io) then
+		if me:GetAttribute("HuntArms") == true then return end -- (3 Dec: the lobby's weapons out: FIRE fires the gun, Hunt.arms)
 		-- (29 Nov: PUNCH needs owning while HuntConfig.SHOP is on; a FIGHT BACK weapon swings regardless)
 		if not me:GetAttribute("HuntWeapon") and not has(HC.SHOP.moves.punch) then
 			me:SetAttribute("HuntLockedTap", os.clock()); return

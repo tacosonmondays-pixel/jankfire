@@ -39,6 +39,9 @@ H.HOUSE_ROOMS = {
 -- room whose switch was off is gone; the look's fill went down (HubLook hunt_house) and the lamps up). HuntProps sets
 -- them on the lobby and on every round's copy: each room's ceiling lamp x gain, its range + reach, shadows on, and a
 -- soft fill round it (fill, fillRange: no shadows). A switch fades its room's lamps in fade s (client/HuntLights)
+-- (3 Dec) the lobby's weapons (Hunt.arms): a hit on another lobby player is a spar: this share of the hit's knock, or
+-- (a hit that carried none) push studs/s away and up; no HP
+H.SPAR = { knock = 0.25, push = 10, up = 4 }
 H.LAMPS = { gain = 1.5, reach = 4, shadows = true, fill = 0.45, fillRange = 20, fade = 0.15, outside = { porch = true, patio = true } }
 H.HOUSE = "HuntHouse" -- (workspace.Map.<HOUSE>: the lobby, built by studio-tools/HuntBuild)
 H.TITLE = "HOUSE HUNT" -- (the owner's pick, 27 Nov: the mode's on-screen name, one constant; internal ids stay "hunt")

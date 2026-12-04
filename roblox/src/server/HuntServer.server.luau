@@ -45,6 +45,7 @@ local rate: { [Player]: { t: number, n: number } } = {}
 		if op == "go" or op == "back" then HuntHide.handle(p, "hideexit") else return end
 	end
 	if op == "go" then HuntTravel.goGroup(p) -- (28 Nov: with your party)
+	elseif op == "arms" then Hunt.arms(p, a) -- (3 Dec: the lobby's weapons toggle)
 	elseif op == "back" then HuntTravel.back(p)
 	elseif HuntFun.handle(p, op) then return -- (28 Nov: the fun props' "funexit" / "fundrop")
 	elseif HuntHide.handle(p, op) then return -- (3 Dec: "hideexit")

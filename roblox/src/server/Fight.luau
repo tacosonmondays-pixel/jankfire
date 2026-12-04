@@ -34,6 +34,11 @@ Fight.live = true
 -- the hub's hooks (Matches.luau replaces these)
 Fight.allow = function(_by: Fighter?, _t: Fighter): boolean return true end
 Fight.holdRespawn = function(_f: Fighter): boolean return false end
+-- (3 Dec 2026, HOUSE HUNT's lobby: the main game's weapons while you wait, no damage; server/Hunt sets these) a hit that
+-- Fight.allow refuses can still SPAR: spar(by, t) gives a share of the hit's knock (nil: no spar), and sparHit tells the
+-- screens (the shooter's hit marker, the impact) and gives a light knock when the hit carried none
+Fight.spar = function(_by: Fighter, _t: Fighter): number? return nil end
+Fight.sparHit = function(_by: Fighter, _t: Fighter, _wid: string, _hs: boolean, _at: Vector3?, _kb: Vector3?) end
 -- (OwnerDev.server) a kill by the owner's dev powers outside a match: counts for nothing (Fight.died); back after this many s
 Fight.devKill = nil :: ((Rules.KillInfo) -> boolean)?
 Fight.DEV_RESPAWN = 1
@@ -396,7 +401,14 @@ function Fight.hurt(t: Fighter, amt: number, by: Fighter?, wid: string, hs: bool
 	if not t.alive then return 0 end
 	if t.onlyFor ~= nil and not (by and by.ref == t.onlyFor) then return 0 end -- (somebody else's range Carl: RangeTest)
 	if Fight.soaked(t, by, wid, from) then return 0 end -- (sealed in a soap bubble: the first hit, a friend's too, only pops it)
-	if not Fight.allow(by, t) then return 0 end
+	if not Fight.allow(by, t) then
+		local k = if by and by ~= t and by.alive then Fight.spar(by, t) else nil
+		if k then
+			if kb and k > 0 then Fight.knock(t, kb * k, wid) end
+			Fight.sparHit(by :: Fighter, t, wid, hs, at, kb)
+		end
+		return 0
+	end
 	if not plain and Fight.blocks(by, t, from) then return 0 end
 	-- a reverse card up: the whole hit goes back to whoever sent it, its shove mirrored (web hurt)
 	if not plain and by and by ~= t and by.alive and Fight.reflects(by, t) then

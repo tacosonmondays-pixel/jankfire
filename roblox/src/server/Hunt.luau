@@ -51,6 +51,37 @@ local function setIn(p: Player, on: boolean)
 	p:SetAttribute("Hunt", if on then "lobby" else nil)
 	p:SetAttribute("NoGrapple", if on then true else nil)
 	p:SetAttribute("HuntLie", nil)
+	p:SetAttribute("HuntArms", nil) -- (3 Dec: the lobby's weapons go when you leave, Hunt.arms)
+end
+
+-- (3 Dec, main for the owner: "the main game's weapon loadout while waiting in the lobby, no damage") a lobby player's
+-- weapons toggle (client/HuntHotbar: G, its weapon cap, a pad's LB tap): the attribute HuntArms. Matches.zoneHook reads
+-- them as the playground then (armed: every weapon check in the game lets the playground through; players can't hurt
+-- players there); a hit on another lobby player SPARS (Fight.spar below: a light knock, the shooter's marker and the
+-- impact, no HP) and the back yard's dummies take real hits (HuntDummies heals them). Gone on a round or on leaving
+function Hunt.arms(p: Player, on: any)
+	if p:GetAttribute("Hunt") ~= "lobby" or HuntRound.memberOf(p) then p:SetAttribute("HuntArms", nil); return end
+	local want = if type(on) == "boolean" then on else p:GetAttribute("HuntArms") ~= true
+	p:SetAttribute("HuntArms", if want then true else nil)
+end
+local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
+local SP = HC.SPAR or { knock = 0.25, push = 10, up = 4 }
+Fight.spar = function(by: any, t: any): number?
+	if by.kind ~= "player" or t.kind ~= "player" then return nil end
+	local a, b = by.ref :: Player, t.ref :: Player
+	if a:GetAttribute("HuntArms") ~= true or a:GetAttribute("Hunt") ~= "lobby" or b:GetAttribute("Hunt") ~= "lobby" then return nil end
+	return SP.knock
+end
+Fight.sparHit = function(by: any, t: any, wid: string, hs: boolean, at: Vector3?, kb: Vector3?)
+	local r = Fight.root(t)
+	if not kb and r then
+		local br = Fight.root(by)
+		local d = if br then (r.Position - br.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+		if d.Magnitude > 0.1 then Fight.knock(t, d.Unit * SP.push + Vector3.new(0, SP.up, 0), wid) end
+	end
+	local rem = Remotes:FindFirstChild("Hunt") :: RemoteEvent?
+	local where = at or (if r then r.Position else nil)
+	if rem and where then rem:FireAllClients("spar", (by.ref :: Player).UserId, where, hs == true, wid) end
 end
 
 -- ------------------------------------------------------------------ the hooks (re-asserted every tick)
@@ -89,6 +120,7 @@ local function hooks()
 		wrap(Matches, "zoneHook", function(prev: any)
 			return function(p: Player): string?
 				if HuntRound.memberOf(p) then return "match" end -- (a round is a match to every menu: hub buttons hidden, loadouts locked)
+				if p:GetAttribute("HuntArms") == true and p:GetAttribute("Hunt") == "lobby" then return "playground" end -- (3 Dec: Hunt.arms)
 				if prev then return prev(p) end
 				return nil
 			end
@@ -197,6 +229,7 @@ function Hunt.start()
 			local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if HuntRound.memberOf(p) then
 				Hunt.inHouse[p] = nil -- (in a round: the round owns your attributes till it ends)
+				if p:GetAttribute("HuntArms") ~= nil then p:SetAttribute("HuntArms", nil) end -- (3 Dec: no lobby weapons in a round)
 			elseif r and hum and hum.Health > 0 then
 				local inn = z ~= nil and inside(z, r.Position)
 				if inn then HuntRound.returning[p] = nil end
