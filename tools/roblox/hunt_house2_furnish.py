@@ -174,6 +174,17 @@ class Placer:
         MISSES.append((room['id'], kind, 'in front of its ' + turn_to + ': ' + why))
         return None
 
+    def near(self, room, kind, cx, cz, turn, radius=10.0, step=1.0, gap=0.5, quiet=False):
+        """(4 Dec) the clear spot nearest (cx, cz), searched outward in rings; for rooms whose walls are mostly doors"""
+        y = self.fy(room)
+        k = int(radius / step)
+        cands = sorted(((i * step, j * step) for i in range(-k, k + 1) for j in range(-k, k + 1)), key=lambda o: o[0] * o[0] + o[1] * o[1])
+        for (ox, oz) in cands:
+            if self.ok(room, kind, cx + ox, cz + oz, turn, y, gap=gap) is None:
+                return self.put(room, kind, cx + ox, cz + oz, turn, y)
+        if not quiet: MISSES.append((room['id'], kind, 'nothing clear near (%.0f, %.0f)' % (cx, cz)))
+        return None
+
     def opposite(self, room, kind, target, y_off=0.0):
         """a piece on the wall opposite a placed one, centred on it, facing it (a TV for a sofa)"""
         y = self.fy(room)
@@ -220,7 +231,7 @@ def furnish(L):
                 cx, cz = bx + rx * s_ * (sx / 2 + ns[0] / 2 + 0.4), bz + rz * s_ * (sx / 2 + ns[0] / 2 + 0.4)
                 bk, bk2 = rq(0, -1, bt)
                 cx += bk * (KINDS[bed][0][2] / 2 - ns[2] / 2 - 0.15); cz += bk2 * (KINDS[bed][0][2] / 2 - ns[2] / 2 - 0.15)
-                if P.ok(R[rid], 'nightstand', cx, cz, bt, L.LVY[R[rid]['lv']]) is None: P.put(R[rid], 'nightstand', cx, cz, bt, L.LVY[R[rid]['lv']])
+                if P.ok(R[rid], 'nightstand', cx, cz, bt, L.LVY[R[rid]['lv']], gap=0.0) is None: P.put(R[rid], 'nightstand', cx, cz, bt, L.LVY[R[rid]['lv']])   # (4 Dec, critic: gap 0, they sit by the bed)
         for k in extra: P.wall(R[rid], k)
     def desk(rid):
         # (a desk where its chair fits in front of it: each wall in turn)
@@ -241,9 +252,12 @@ def furnish(L):
         for dz_ in (-4.5, 0, 4.5):
             for s_ in (-1, 1):
                 cx = tx + s_ * (KINDS['diningtable'][0][2] / 2 + 1.6)
-                if P.ok(R['dining'], 'chair', cx, tz + dz_, 1 if s_ < 0 else 3, 0.0) is None: P.put(R['dining'], 'chair', cx, tz + dz_, 1 if s_ < 0 else 3, 0.0)
+                if P.ok(R['dining'], 'chair', cx, tz + dz_, 1 if s_ < 0 else 3, 0.0, gap=0.0) is None: P.put(R['dining'], 'chair', cx, tz + dz_, 1 if s_ < 0 else 3, 0.0)   # (4 Dec, critic: "no chairs": the gap rule refused every one)
     P.wall(R['dining'], 'sideboard'); P.wall(R['dining'], 'plant'); P.wall(R['dining'], 'wardrobeHide', sides=('e',))
-    desk('study'); P.wall(R['study'], 'bookcase'); P.wall(R['study'], 'bookcase'); P.wall(R['study'], 'bookcase'); P.wall(R['study'], 'armchair'); P.wall(R['study'], 'lamp')
+    P.centre(R['dining'], 'rug', turn=1)
+    desk('study')
+    for _ in range(7): P.wall(R['study'], 'bookcase', step=0.5)    # (4 Dec, critic: "only two small bookcases for a library")
+    P.wall(R['study'], 'armchair'); P.wall(R['study'], 'armchair'); P.wall(R['study'], 'lamp'); P.centre(R['study'], 'rug')
     P.wall(R['study'], 'windowBench', over_window=True)
     # the kitchen: base units along the north wall, the fridge, the stove, the sink, an island with stools
     k = R['kitchen']
@@ -257,19 +271,34 @@ def furnish(L):
             if P.ok(k, 'stool', ix + dx_, cz, 2, 0.0) is None: P.put(k, 'stool', ix + dx_, cz, 2, 0.0)
     P.wall(k, 'freezer', sides=('w', 'n'))
     n = R['nook']
-    t2 = P.centre(n, 'diningtable', turn=0)
+    t2 = P.centre(n, 'nooktable', turn=0)     # (4 Dec, critic: the long dining table was too big for a nook, and chairless)
     if t2:
         tx, tz, _ = t2
-        for dx_ in (-5, 0, 5):
-            for s_ in (-1, 1):
-                cz = tz + s_ * (KINDS['diningtable'][0][2] / 2 + 1.6)
-                if P.ok(n, 'chair', tx + dx_, cz, 0 if s_ < 0 else 2, 0.0) is None: P.put(n, 'chair', tx + dx_, cz, 0 if s_ < 0 else 2, 0.0)
+        nt = KINDS['nooktable'][0]
+        for (ox, oz, tn) in ((0, -1, 0), (0, 1, 2), (-1, 0, 1), (1, 0, 3)):
+            cx, cz = tx + ox * (nt[0] / 2 + 1.5), tz + oz * (nt[2] / 2 + 1.5)
+            if P.ok(n, 'chair', cx, cz, tn, 0.0, gap=0.0) is None: P.put(n, 'chair', cx, cz, tn, 0.0)
     P.wall(n, 'plant'); P.wall(n, 'wickerChest')
     P.wall(R['gardenroom'], 'wickerChest')
+    # (4 Dec, critic: "no plants in a garden room") plants in its corners and between its four openings, a small table
+    gr = R['gardenroom']; gx0, gz0, gx1, gz1 = gr['r']
+    for (cx, cz) in ((gx1 - 2, gz0 + 2), (gx1 - 2, gz1 - 2), (gx0 + 2, gz1 - 2), (gx1 - 2, (gz0 + gz1) / 2), ((gx0 + gx1) / 2, gz0 + 2), (gx0 + 6, gz0 + 2)):
+        P.near(gr, 'plant', cx, cz, 0, radius=6.0, quiet=True)
+    gt = P.near(gr, 'patiotable', (gx0 + gx1) / 2, (gz0 + gz1) / 2, 0, radius=10.0)
+    if gt:
+        for (ox, tn) in ((-1, 1), (1, 3)):
+            P.near(gr, 'patiochair', gt[0] + ox * 4.5, gt[1], tn, radius=1.5, gap=0.0, quiet=True)
     P.wall(R['sunroom'], 'wickerChest'); P.wall(R['sunroom'], 'armchair'); P.wall(R['sunroom'], 'plant')
-    P.wall(R['laundry'], 'washer'); P.wall(R['laundry'], 'dryer'); P.wall(R['laundry'], 'hamper')
-    P.wall(R['wc'], 'toilet', sides=('w',)); P.wall(R['wc'], 'basin'); P.wall(R['wc'], 'hamper')
+    # (4 Dec, critic: the machines faced each other mid-room: both on one wall, side by side)
+    for side in ('n', 's', 'w', 'e'):
+        m_ = P.mark(); nm_ = len(MISSES)
+        if P.wall(R['laundry'], 'washer', sides=(side,), at=0.35) and P.wall(R['laundry'], 'dryer', sides=(side,), at=0.65):
+            del MISSES[nm_:]; break
+        P.undo(m_); del MISSES[nm_:]
+    P.wall(R['laundry'], 'hamper'); P.wall(R['laundry'], 'tallcab'); P.wall(R['laundry'], 'shelving')
+    P.wall(R['wc'], 'toilet', sides=('w',)); P.wall(R['wc'], 'basin', step=0.5); P.wall(R['wc'], 'vanity', step=0.5); P.wall(R['wc'], 'hamper')
     P.wall(R['backhall'], 'bench'); P.wall(R['backhall'], 'storageCrate'); P.wall(R['backhall'], 'plant')
+    P.wall(R['backhall'], 'coatrack'); P.wall(R['backhall'], 'shoeisland'); P.wall(R['backhall'], 'tallcab'); P.wall(R['backhall'], 'bins')   # (4 Dec, critic: "completely empty")
     P.wall(R['hall'], 'plant'); P.wall(R['hall'], 'bench'); P.wall(R['hall'], 'plant')
     P.wall(R['foyer'], 'plant')
     g = R['garage']
@@ -280,30 +309,41 @@ def furnish(L):
     P.wall(R['walkin'], 'wardrobeHide'); P.wall(R['walkin'], 'hamper')
     P.wall(R['ensuite'], 'bathtub', sides=('n', 's')); P.wall(R['ensuite'], 'toilet'); P.wall(R['ensuite'], 'vanity')
     bedroom('teen', 'beddouble', extra=('wardrobeHide', 'lamp')); desk('teen')
+    P.wall(R['teen'], 'beanbag'); P.wall(R['teen'], 'beanbag'); P.wall(R['teen'], 'guitarstand'); P.centre(R['teen'], 'rugsmall')
     bedroom('guest', 'beddouble', extra=('wardrobeHide', 'dresserHide', 'armchair', 'plant'))
     bedroom('kids', 'bunk', extra=('wardrobeHide', 'beanbag', 'lamp')); P.wall(R['kids'], 'toychest'); P.wall(R['kids'], 'trunk')
     P.centre(R['game'], 'pooltable', turn=1); P.wall(R['game'], 'arcadeHide'); P.wall(R['game'], 'arcadeHide'); P.wall(R['game'], 'beanbag'); P.wall(R['game'], 'beanbag')
     P.wall(R['bath'], 'bathtub', sides=('w', 'e')); P.wall(R['bath'], 'vanity'); P.wall(R['bath'], 'toilet'); P.wall(R['bath'], 'hamper')
     P.wall(R['linen'], 'linenTower'); P.wall(R['linen'], 'shelving')
     desk('office'); P.wall(R['office'], 'filing'); P.wall(R['office'], 'bookcase'); P.wall(R['office'], 'plant'); P.wall(R['office'], 'baseRun')
-    P.wall(R['music'], 'piano'); P.wall(R['music'], 'armchair'); P.wall(R['music'], 'bookcase'); P.wall(R['music'], 'trunk')
+    # (4 Dec, critic: "no piano, guitars or stands")
+    P.wall(R['music'], 'piano', step=0.5); P.wall(R['music'], 'drumkit', step=0.5); P.wall(R['music'], 'guitarstand'); P.wall(R['music'], 'guitarstand')
+    P.wall(R['music'], 'armchair'); P.wall(R['music'], 'bookcase'); P.wall(R['music'], 'trunk'); P.centre(R['music'], 'rug')
     lounge('cinema', 'sectional', extra=('beanbag', 'beanbag', 'baseBar', 'plant'), coffee=False)
+    # (4 Dec, critic: one sofa in a huge room 32 studs from its screen: a second, nearer row facing the same way)
+    cs = [f for f in FURN if f[0] == 'sectional' and R['cinema']['r'][0] <= f[1] <= R['cinema']['r'][2] and R['cinema']['r'][1] <= f[3] <= R['cinema']['r'][3]]
+    if cs:
+        _, sx_, _, sz_, st_ = cs[-1]
+        fx_, fz_ = rq(0, 1, st_)
+        P.near(R['cinema'], 'sofa3', sx_ + fx_ * 21, sz_ + fz_ * 21, st_, radius=4.0)   # (past the round spawn at 50, -20)
+    P.centre(R['cinema'], 'rug')
     P.wall(R['uhall'], 'windowBench', sides=('e',), over_window=True); P.wall(R['uhall'], 'sideboard'); P.wall(R['uhall'], 'plant')
     P.wall(R['landing'], 'plant')
     # ---- the attic and the basement
     a = R['attic']
     for kd in ('atticWardrobe', 'trunk', 'trunk', 'boxStacks', 'boxStacks', 'dressForm', 'storageCrate'): P.wall(a, kd, sides=('n', 's'))
     lounge('rec', 'sofa3', extra=('baseBar', 'baseBar', 'pooltable', 'arcadeHide', 'beanbag'))
-    for kd in ('boxStacks', 'boxStacks', 'storageCrate', 'storageCrate', 'shelving', 'trunk'): P.wall(R['storage'], kd)
+    for kd in ('shelving', 'shelving', 'shelving', 'boxStacks', 'boxStacks', 'boxStacks', 'storageCrate', 'storageCrate', 'storageCrate', 'trunk', 'trunk', 'atticWardrobe'): P.wall(R['storage'], kd, step=0.5)
     # (the vehicles session: the furnace's gap spot is on its +x side, 2.4+ from a wall; the boiler's behind it, 2.3 off)
     fr = R['furnace']; fx0, fz0, fx1, fz1 = fr['r']
     if P.ok(fr, 'furnace', fx1 - 2.5 - 2.0, fz0 + 0.15 + 1.5, 0, L.B0) is None: P.put(fr, 'furnace', fx1 - 2.5 - 2.0, fz0 + 0.15 + 1.5, 0, L.B0)
     else: MISSES.append(('furnace', 'furnace', 'its corner'))
     P.wall(fr, 'boiler', sides=('s', 'w'), at=0.2, back=2.3)
-    P.wall(R['chute'], 'hamper'); P.wall(R['chute'], 'storageCrate')
-    for kd in ('shelving', 'shelving', 'storageCrate'): P.wall(R['wine'], kd)
-    for kd in ('shelving', 'shelving', 'freezer', 'storageCrate'): P.wall(R['bstore'], kd)
+    P.wall(R['chute'], 'hamper'); P.wall(R['chute'], 'hamper'); P.wall(R['chute'], 'storageCrate'); P.wall(R['chute'], 'shelving'); P.wall(R['chute'], 'washer'); P.wall(R['chute'], 'bins')
+    for kd in ('winerack', 'winerack', 'winerack', 'storageCrate', 'winerack', 'barrel', 'barrel', 'barrel'): P.wall(R['wine'], kd, step=0.5)   # (4 Dec, critic: racks and barrels; the crate is its hide)
+    for kd in ('pantry', 'pantry', 'tallcab', 'freezer', 'shelving', 'storageCrate'): P.wall(R['bstore'], kd, step=0.5)   # (4 Dec, critic: it copied the wine cellar)
     for kd in ('workbench', 'workbench', 'shelving', 'storageCrate', 'boxStacks'): P.wall(R['workshop'], kd)
-    for kd in ('bench', 'bench', 'plant', 'storageCrate', 'trunk'): P.wall(R['gym'], kd)
+    for kd in ('treadmill', 'treadmill', 'weightbench', 'wardrobeHide', 'dumbbellrack', 'dumbbellrack', 'plant'): P.wall(R['gym'], kd, step=0.5)   # (4 Dec, critic: "no gym equipment"; the tall locker is its hide)
+    P.centre(R['gym'], 'gymmat'); P.centre(R['gym'], 'gymmat', dz=5.0)
     P.wall(R['bsouth'], 'boiler', back=2.3); P.wall(R['bsouth'], 'storageCrate')
     return P

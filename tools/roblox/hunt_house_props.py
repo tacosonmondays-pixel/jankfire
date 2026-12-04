@@ -783,8 +783,102 @@ def pergola(x0, x1, z0, z1, top):
         x += 6.4                                                                        # (judge round 2: fewer, deeper)
 
 # ---------------------------------------------------------------- the table of kinds
+# ---------------------------------------------------------------- (4 Dec 2026, THE BIG HOUSE's critic round 1: rooms you
+# couldn't tell apart; "the Gym has no gym equipment", "the Wine Cellar needs racks and barrels", "the Music Room a piano
+# and instruments") pieces that say what a room is, chunky, in the calm palette
+GYMDARK, GYMPAD, MAT = '35383d', '474b52', '56636b'
+BOTTLE_G, BOTTLE_R = '3a4c3f', '5a3a3c'
+
+def _lying_x(M, x, y, z):
+    # a frame whose y axis runs along x (a cylinder drawn "up" from it lies along +x)
+    return M @ Tr(x, y, z) @ K.Rz(-math.pi / 2)
+
+def _lying_z(M, x, y, z):
+    return M @ Tr(x, y, z) @ K.Rx(math.pi / 2)
+
+def treadmill(M):
+    B(GYMDARK, -1.6, 0, -3.5, 1.6, 0.6, 3.2, M, bev=0.2)                     # the deck
+    B('2b2e33', -1.25, 0.6, -3.2, 1.25, 0.72, 2.5, M, bev=0.05)              # the belt
+    B(GYMDARK, -1.6, 0.6, 2.4, 1.6, 1.4, 3.4, M, bev=0.25)                   # the motor hood
+    for sx in (-1, 1):
+        B(STEEL, sx * 1.3 - 0.2, 1.2, 2.9, sx * 1.3 + 0.2, 4.4, 3.3, M, bev=0.08)       # the uprights
+        B(STEEL, sx * 1.45 - 0.13, 3.4, 0.8, sx * 1.45 + 0.13, 3.62, 3.1, M, bev=0.06)  # the hand rails
+    B(GYMDARK, -1.7, 4.1, 2.6, 1.7, 4.8, 3.5, M, bev=0.2)                    # the console
+    B(SCREEN, -0.9, 4.25, 2.55, 0.9, 4.65, 2.62, M, bev=0.03)
+
+def weightbench(M):
+    B(GYMPAD, -0.85, 1.6, -2.4, 0.85, 2.15, 2.1, M, bev=0.25)                # the pad
+    B(STEEL, -0.25, 0, -1.8, 0.25, 1.6, -1.3, M, bev=0.08); B(STEEL, -0.25, 0, 1.4, 0.25, 1.6, 1.9, M, bev=0.08)
+    B(STEEL, -1.0, 0, -2.0, 1.0, 0.3, -1.1, M, bev=0.08); B(STEEL, -1.0, 0, 1.2, 1.0, 0.3, 2.1, M, bev=0.08)
+    for sx in (-1, 1):                                                       # the rack's uprights and hooks
+        B(STEEL, sx * 1.85 - 0.18, 0, -3.0, sx * 1.85 + 0.18, 4.7, -2.64, M, bev=0.06)
+        B(STEEL, sx * 1.85 - 0.25, 0, -3.3, sx * 1.85 + 0.25, 0.25, -1.9, M, bev=0.06)
+        B(STEEL, sx * 1.85 - 0.18, 4.0, -2.64, sx * 1.85 + 0.18, 4.15, -2.35, M, bev=0.03)
+    K.cyl(M_, CHROME, 0, -3.2, 0, 0.11, 6.4, segs=10, bev=0.02, M=_lying_x(M, 0, 4.35, -2.5))   # the bar, along x
+    for sx in (-1, 1):                                                       # the plates
+        K.cyl(M_, GYMDARK, 0, sx * 2.55 - 0.18, 0, 0.95, 0.36, segs=18, bev=0.06, M=_lying_x(M, 0, 4.35, -2.5))
+
+def dumbbellrack(M):
+    for sx in (-1, 1): B(STEEL, sx * 2.85 - 0.15, 0, -0.8, sx * 2.85 + 0.15, 3.0, 0.8, M, bev=0.06)
+    for (y, zb) in ((1.2, 0.0), (2.5, -0.15)):
+        B(STEEL, -3.0, y - 0.15, zb - 0.7, 3.0, y, zb + 0.7, M, bev=0.05)
+        for i in range(5):
+            x = -2.2 + i * 1.1
+            K.cyl(M_, CHROME, 0, -0.45, 0, 0.09, 0.9, segs=8, bev=0.01, M=_lying_z(M, x, y + 0.32, zb))
+            for sz in (-1, 1): B(GYMDARK, x - 0.3, y, zb + sz * 0.45 - 0.17, x + 0.3, y + 0.62, zb + sz * 0.45 + 0.17, M, bev=0.08)
+
+def gymmat(M):
+    B(MAT, -4, 0, -2, 4, 0.15, 2, M, bev=0.06)
+
+def winerack(M):
+    W_ = WALNUT
+    B(W_, -3.0, 0, -0.9, 3.0, 0.4, 0.9, M, bev=0.08); B(W_, -3.0, 7.1, -0.9, 3.0, 7.5, 0.9, M, bev=0.1)
+    for i in range(6): B(W_, -3.0 + i * 1.2 - 0.0, 0.4, -0.9, -3.0 + i * 1.2 + 0.18, 7.1, 0.9, M, bev=0.03) if i else None
+    for xx in (-3.0, 2.82): B(W_, xx, 0.4, -0.9, xx + 0.18, 7.1, 0.9, M, bev=0.03)
+    for j in range(1, 6): B(W_, -3.0, 0.4 + j * 1.12, -0.9, 3.0, 0.4 + j * 1.12 + 0.14, 0.9, M, bev=0.03)
+    k = 0
+    for j in range(6):
+        for i in range(5):
+            k += 1
+            if (i * 7 + j * 3) % 11 == 0: continue                          # (a few empty cubbies)
+            x, y = -2.4 + i * 1.2, 0.95 + j * 1.12
+            K.cyl(M_, BOTTLE_G if k % 3 else BOTTLE_R, 0, -0.8, 0, 0.36, 1.55, segs=10, bev=0.06, M=_lying_z(M, x, y, 0))
+
+def barrel(M):
+    for sx in (-1, 1): B(WALNUT, sx * 1.2 - 0.3, 0, -1.6, sx * 1.2 + 0.3, 0.7, 1.6, M, bev=0.1)   # the cradle
+    L_ = _lying_x(M, 0, 2.05, 0)
+    K.cyl(M_, OAK, 0, -2.0, 0, 1.45, 0.8, segs=22, bev=0.08, r2=1.65, M=L_)
+    K.cyl(M_, OAK, 0, -1.2, 0, 1.65, 2.4, segs=22, bev=0.04, M=L_)
+    K.cyl(M_, OAK, 0, 1.2, 0, 1.65, 0.8, segs=22, bev=0.08, r2=1.45, M=L_)
+    for yy in (-1.65, -1.0, 0.85, 1.5): K.cyl(M_, DARK, 0, yy, 0, 1.69 if abs(yy) < 1.2 else 1.6, 0.16, segs=22, bev=0.02, M=L_)
+
+def drumkit(M):
+    K.cyl(M_, '8e4b3e', 0, -0.7, 0, 1.15, 1.4, segs=24, bev=0.1, M=_lying_z(M, 0, 1.2, 0))         # the bass drum
+    K.cyl(M_, CREAM, 0, 0.62, 0, 1.0, 0.1, segs=24, bev=0.02, M=_lying_z(M, 0, 1.2, 0))           # its head
+    for (x, y, z, r, h) in ((-0.7, 2.75, 0.2, 0.55, 0.55), (0.7, 2.75, 0.2, 0.55, 0.55)):        # the rack toms
+        C('8e4b3e', x, y, z, r, h, M, segs=18, bev=0.06)
+    C('8e4b3e', 1.9, 1.3, 1.1, 0.8, 0.95, M, segs=20, bev=0.08)                                   # the floor tom
+    for (lx, lz) in ((2.4, 1.6), (1.4, 1.6), (1.9, 0.5)): C(STEEL, lx, 0, lz, 0.07, 1.3, M, segs=6, bev=0.01)
+    C(CHROME, -1.6, 2.0, 1.2, 0.65, 0.45, M, segs=18, bev=0.06); C(STEEL, -1.6, 0, 1.2, 0.08, 2.0, M, segs=6, bev=0.01)   # the snare
+    for (x, y, z) in ((-2.3, 3.9, -0.5), (2.3, 4.2, -0.8)):                                        # the cymbals
+        C(STEEL, x, 0, z, 0.08, y, M, segs=6, bev=0.01)
+        C('b8a46a', x, y, z, 1.0, 0.06, M, segs=24, bev=0.02, r2=0.9)
+    C(GYMDARK, 0, 0, 2.6, 0.65, 2.0, M, segs=16, bev=0.15)                                          # the stool
+
+def guitarstand(M):
+    for sx in (-1, 1): B(DARK, sx * 0.55 - 0.08, 0, -0.6, sx * 0.55 + 0.08, 1.4, 0.4, M, bev=0.03)
+    B(DARK, -0.6, 1.3, -0.7, 0.6, 1.45, -0.5, M, bev=0.03); B(DARK, -0.08, 0, -0.7, 0.08, 3.4, -0.5, M, bev=0.02)
+    G = M @ Tr(0, 0.25, 0.0) @ K.Rx(math.radians(-12))
+    B('a35b3a', -0.8, 0.0, -0.22, 0.8, 1.35, 0.22, G, bev=0.35)                 # the body's lower bout
+    B('a35b3a', -0.62, 1.15, -0.22, 0.62, 2.15, 0.22, G, bev=0.3)               # the upper bout
+    B(CREAM, -0.3, 0.6, 0.2, 0.3, 1.3, 0.26, G, bev=0.08)                       # the pickguard
+    B(WALNUT, -0.12, 2.1, -0.1, 0.12, 4.3, 0.1, G, bev=0.04)                     # the neck
+    B(DARK, -0.2, 4.3, -0.12, 0.2, 4.9, 0.12, G, bev=0.05)                       # the head
+
 DRAW = {
     'coffeemaker': coffeemaker, 'toaster': toaster,     # (28 Nov: fun props)
+    'treadmill': treadmill, 'weightbench': weightbench, 'dumbbellrack': dumbbellrack, 'gymmat': gymmat,   # (4 Dec: the big house's rooms)
+    'winerack': winerack, 'barrel': barrel, 'drumkit': drumkit, 'guitarstand': guitarstand,
     'sofa3': lambda M: sofa(M, 18.0), 'sofa2': lambda M: sofa(M, 12.0, SOFA2), 'sectional': sectional, 'armchair': armchair,
     'coffee': coffee, 'media': media, 'tvwall': tvwall, 'bookcase': bookcase, 'shelfwide': shelfwide, 'hearth': hearth,
     'rug': rug, 'rugsmall': rugsmall, 'lamp': lamp, 'plant': plant, 'piano': piano, 'pingpong': pingpong, 'beanbag': beanbag,
