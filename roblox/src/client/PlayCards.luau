@@ -18,6 +18,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local PlayConfig = require(Shared:WaitForChild("PlayConfig")) :: any
 local Ranked = require(Shared:WaitForChild("Ranked")) :: any
@@ -82,7 +83,6 @@ end
 
 -- your rank for the RANKED card: the picked ranked mode's, else your best placed one
 local function myRank(S: any, pt: any): any
-	if pt and pt.ranked and S.ranked[pt.mode] then return S.ranked[pt.mode] end
 	local best: any = nil
 	for id, v in S.ranked or {} do
 		local m: any = PlayConfig.byId[id]
@@ -91,6 +91,7 @@ local function myRank(S: any, pt: any): any
 		end
 	end
 	if best then return best end
+	if pt and pt.ranked and S.ranked[pt.mode] then return S.ranked[pt.mode] end
 	for id, v in S.ranked or {} do
 		local m: any = PlayConfig.byId[id]
 		if type(v) == "table" and m and m.ladder ~= "party" then return v end
@@ -193,9 +194,16 @@ function PlayCards.draw(ctx: any): Frame
 			local keep = cur and cur.ladder ~= "party" and not cur.quick and mode ~= PlayConfig.ZOMBIES
 			task.spawn(ctx.ask, "mode", if keep then mode else duelFor(n), false)
 		elseif id == "ranked" then
-			local cur: any = mode and PlayConfig.byId[mode]
-			local keep = cur and cur.ranked and cur.ladder ~= "party"
-			local want = if keep then mode else duelFor(n)
+			local want = duelFor(n)
+			local best, bestScore = nil, -1
+			for rid, v in S.ranked or {} do
+				local rm: any = PlayConfig.byId[rid]
+				if type(v) == "table" and v.placed == true and rm and rm.ranked and rm.ladder ~= "party" and PlayConfig.fits(rm, n, true) then
+					local sc = (v.rp or 0) + 1000 * (v.step or 0)
+					if sc > bestScore then best, bestScore = rid, sc end
+				end
+			end
+			if best then want = best end
 			if not (PlayConfig.byId[want] and PlayConfig.byId[want].ranked) then want = "2v2" end
 			task.spawn(ctx.ask, "mode", want, true)
 		elseif id == "classic" then
@@ -212,11 +220,11 @@ function PlayCards.draw(ctx: any): Frame
 	end
 
 	-- ---------------------------------------------------------------- the top bar
-	local barH = if c then 36 else 42
+	local barH = if c then 44 else 44 -- (round 1 critic: tap targets 44 px)
 	local back = new("TextButton", { Name = "Back", AutoButtonColor = false, BorderSizePixel = 0, Text = "", ZIndex = 6,
 		Position = UDim2.fromOffset(pad, pad), Size = UDim2.fromOffset(if c then barH else 104, barH) }, R)
 	corner(back, 8); if K then K.panel(back, { alpha = 0.3 }) end
-	local bl = lbl(back, "Label", if c then "‹" else "‹  BACK", if c then 20 else 14, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
+	local bl = lbl(back, "Label", if c then "‹" else "‹  BACK", if c then 22 else 14, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 	bl.Size = UDim2.fromScale(1, 1)
 	back.MouseButton1Click:Connect(function() task.spawn(ctx.ask, "leave") end)
 	local x = pad + (if c then barH else 104) + 12
@@ -245,9 +253,9 @@ function PlayCards.draw(ctx: any): Frame
 			for _, d in h:GetDescendants() do if d:IsA("GuiObject") then d.ZIndex = 8 end end
 		else
 			local slot = new("TextButton", { Name = "Open" .. i, AutoButtonColor = false, BackgroundTransparency = 1, Text = "+", ZIndex = 7,
-				FontFace = T.FONT_HEAVY, TextSize = if c then 14 else 16, TextColor3 = MUTED, Position = UDim2.fromOffset(hx, 5), Size = UDim2.fromOffset(head, head) }, party)
+				FontFace = T.FONT_HEAVY, TextSize = if c then 16 else 18, TextColor3 = SOFT, Position = UDim2.fromOffset(hx, 5), Size = UDim2.fromOffset(head, head) }, party)
 			corner(slot, head // 2)
-			local st = Instance.new("UIStroke"); st.Color = MUTED; st.Transparency = 0.35; st.Thickness = 1.5; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = slot
+			local st = Instance.new("UIStroke"); st.Color = SOFT; st.Transparency = 0.1; st.Thickness = 1.5; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = slot
 			slot.MouseButton1Click:Connect(invite)
 		end
 	end
@@ -257,7 +265,8 @@ function PlayCards.draw(ctx: any): Frame
 		FontFace = T.FONT_HEAVY, TextSize = if c then 12 else 13, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(invW, barH - 10) }, party)
 	corner(inv, 6)
-	local ist = Instance.new("UIStroke"); ist.Color = WHITE; ist.Transparency = 0.15; ist.Thickness = 1.5; ist.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; ist.Parent = inv
+	if K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
+	if K and K.shadow then K.shadow(inv) end
 	inv.MouseButton1Click:Connect(invite)
 	-- MORE: PRIVATE MATCH, LEADERBOARD, WATCH OTHERS PLAY
 	local moreW = if c then 96 else 112
@@ -265,18 +274,25 @@ function PlayCards.draw(ctx: any): Frame
 		Position = if c then UDim2.fromOffset(pad + barH + 8, pad) else UDim2.new(1, -pad - partyW - 10 - moreW, 0, pad),
 		Size = UDim2.fromOffset(moreW, barH) }, R)
 	corner(moreB, 8); if K then K.panel(moreB, { alpha = if more then 0.1 else 0.3 }) end
-	local ml = lbl(moreB, "Label", "MORE  ▾", if c then 12 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
-	ml.Size = UDim2.fromScale(1, 1)
+	local ml = lbl(moreB, "Label", "MORE", if c then 12 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
+	ml.Size = UDim2.new(1, -14, 1, 0)
+	-- (a drawn chevron: the font has no ▾; it turns over while the menu is open)
+	local chev = new("Frame", { Name = "Chevron", BackgroundTransparency = 1, ZIndex = 7, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -18, 0.5, if more then -1 else 1), Size = UDim2.fromOffset(10, 6), Rotation = if more then 180 else 0 }, moreB)
+	for sgn = -1, 1, 2 do
+		new("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, ZIndex = 8, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, sgn * 2.5, 0.5, 0), Size = UDim2.fromOffset(7, 2), Rotation = sgn * -40 }, chev)
+	end
 	moreB.MouseButton1Click:Connect(function() more = not more; ctx.refresh() end)
 	if more then
 		local rows: { { string } } = { { "private", "PRIVATE MATCH" }, { "board", "LEADERBOARD" } }
 		if ctx.openWatch then table.insert(rows, { "watch", "WATCH OTHERS PLAY" }) end
-		local rh = if c then 34 else 40
+		local rh = if c then 44 else 46
 		local mw = if c then 220 else 260
 		local menu = new("Frame", { Name = "MoreMenu", BorderSizePixel = 0, ZIndex = 20,
 			Position = UDim2.new(0, moreB.Position.X.Offset, moreB.Position.Y.Scale, pad + barH + 6),
 			Size = UDim2.fromOffset(mw, #rows * rh + 12) }, R)
-		if not c then menu.Position = UDim2.new(1, moreB.Position.X.Offset, 0, pad + barH + 6) end
+		if not c then menu.AnchorPoint = Vector2.new(1, 0); menu.Position = UDim2.new(1, moreB.Position.X.Offset + moreW, 0, pad + barH + 6) end
 		corner(menu, 8); if K then K.panel(menu, { alpha = 0.08 }) end
 		local priv = m ~= nil and (PlayConfig.private(m, n) or (card == "classic" and not (pt and pt.fill)))
 		for i, row in rows do
@@ -288,6 +304,10 @@ function PlayCards.draw(ctx: any): Frame
 				local ln = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, ZIndex = 22, Size = UDim2.new(1, -16, 0, 1), Position = UDim2.fromOffset(8, 0) }, b)
 				local _ = ln
 			end
+			if row[1] ~= "private" then
+				local ar = lbl(b, "Go", "›", if c then 18 else 20, SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Right); ar.ZIndex = 22
+				ar.AnchorPoint = Vector2.new(1, 0); ar.Position = UDim2.new(1, -12, 0, -1); ar.Size = UDim2.fromOffset(20, rh)
+			end
 			if row[1] == "private" then
 				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 22, BackgroundColor3 = if priv then Color3.fromRGB(255, 214, 110) else Color3.fromRGB(70, 68, 86),
 					AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(42, 22) }, b)
@@ -295,9 +315,11 @@ function PlayCards.draw(ctx: any): Frame
 				local knob = new("Frame", { Name = "Knob", BorderSizePixel = 0, ZIndex = 23, BackgroundColor3 = if priv then INK else SOFT,
 					AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(if priv then 1 else 0, if priv then -12 else 12, 0.5, 0), Size = UDim2.fromOffset(16, 16) }, pill)
 				corner(knob, 8)
-				local sub = lbl(b, "Sub", if priv then "your party only, never ranked" else "play only with your party", if c then 9 else 10, MUTED, T.FONT_BOLD)
-				sub.ZIndex = 22; sub.Position = UDim2.fromOffset(10, rh - (if c then 13 else 15)); sub.Size = UDim2.new(1, -70, 0, 12)
-				t.Position = UDim2.fromOffset(10, -6)
+				local st = lbl(b, "State", if priv then "ON" else "OFF", if c then 11 else 12, if priv then Color3.fromRGB(255, 214, 110) else SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Right)
+				st.ZIndex = 22; st.AnchorPoint = Vector2.new(1, 0.5); st.Position = UDim2.new(1, -58, 0.5, 0); st.Size = UDim2.fromOffset(34, 16)
+				local sub = lbl(b, "Sub", if priv then "Your party only, never ranked" else "Play only with your party", if c then 11 else 12, SOFT, T.FONT_BOLD)
+				sub.ZIndex = 22; sub.Position = UDim2.fromOffset(10, rh - (if c then 16 else 18)); sub.Size = UDim2.new(1, -100, 0, 14)
+				t.Position = UDim2.fromOffset(10, -8)
 			end
 			b.MouseButton1Click:Connect(function()
 				if row[1] == "board" then more = false; if ctx.openBoard then ctx.openBoard() end; return end
@@ -345,15 +367,15 @@ function PlayCards.draw(ctx: any): Frame
 			Size = UDim2.new(1, 0, 1, -stripH), ImageTransparency = if dim then 0.45 else 0 }, b)
 		local _ = pic
 		local strip = new("Frame", { Name = "Strip", BorderSizePixel = 0, ZIndex = 7, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, stripH), BackgroundColor3 = if on then LIGHT else Color3.fromRGB(26, 24, 36), BackgroundTransparency = 0 }, b)
-		if on and K then K.box(strip, "light", { gloss = false }) end
+			Size = UDim2.new(1, 0, 0, stripH), BackgroundColor3 = if on then Color3.fromRGB(255, 210, 100) else Color3.fromRGB(26, 24, 36), BackgroundTransparency = 0 }, b)
+		if on and K then K.box(strip, "gold", { gloss = false }) end
 		local name = if cd.id == "hunt" then huntTitle() else cd.name
 		local sub = cd.sub
 		if cd.id == "ranked" then sub = rankLine(rank) end
 		if cd.id == "classic" then
 			local names = {}
 			for j, cm in classic do if j <= 2 then table.insert(names, title(cm.name)) end end
-			sub = table.concat(names, ", ") .. (if #classic > 2 then (" +%d"):format(#classic - 2) else "")
+			sub = (if classic[1] then title(classic[1].name) else "") .. (if #classic > 1 then (" and %d more"):format(#classic - 1) else "")
 		end
 		if dim then sub = "Opens soon" end
 		local nm = lbl(strip, "Name", name, if c then 13 else 16, if on then INK else WHITE, T.FONT_HEAVY)
@@ -362,27 +384,27 @@ function PlayCards.draw(ctx: any): Frame
 			nm.Position = UDim2.fromOffset(10, 0); nm.Size = UDim2.new(1, -16, 1, 0)
 		else
 			nm.Position = UDim2.fromOffset(12, math.floor(stripH * 0.12)); nm.Size = UDim2.new(1, -18, 0, math.floor(stripH * 0.46))
-			local sl = lbl(strip, "Sub", sub, 12, if on then INK_SOFT else SOFT, T.FONT_BOLD)
+			local sl = lbl(strip, "Sub", sub, 13, if on then INK_SOFT else Color3.fromRGB(214, 212, 228), T.FONT_BOLD)
 			sl.ZIndex = 8; sl.Position = UDim2.fromOffset(12, math.floor(stripH * 0.56)); sl.Size = UDim2.new(1, -18, 0, math.floor(stripH * 0.34))
 			sl.TextTruncate = Enum.TextTruncate.AtEnd
 		end
 		nm.TextTruncate = Enum.TextTruncate.AtEnd
 		if on then
-			local st = Instance.new("UIStroke"); st.Color = WHITE; st.Thickness = if c then 2 else 3; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = b
+			local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(255, 222, 130); st.Thickness = if c then 2 else 3; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = b
 		end
 		-- RANKED: your emblem on the picture's corner (Pack A)
 		if cd.id == "ranked" and rank and rank.placed == true then
 			local bs = if c then 34 else 52
 			local holder = new("Frame", { Name = "Emblem", BackgroundTransparency = 1, ZIndex = 9, AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(bs, bs) }, b)
-			local badge = RankedStyle.badge(holder, bs, rank)
+			local badge = RankedStyle.badge(holder, bs, { tier = rank.tier, placed = true, n = rank.n, ladder = rank.ladder })
 			badge.Position = UDim2.fromOffset(0, 0)
 		end
 		b.MouseButton1Click:Connect(function() pick(cd.id) end)
 	end
 
 	-- ---------------------------------------------------------------- the picked card's options, one row up
-	local optH = if c then 32 else 40
+	local optH = if c then 44 else 42
 	local optY = gy - gap - optH
 	local chips: { { id: string, label: string, on: boolean, ok: boolean, why: string?, act: () -> () } } = {}
 	local info: string? = nil
@@ -404,11 +426,16 @@ function PlayCards.draw(ctx: any): Frame
 		tail = function(row: Frame, x0: number): number
 			local v = pt and S.ranked[pt.mode]
 			if not v then return x0 end
+			if v.placed ~= true then
+				local t = lbl(row, "Rank", ("PLACEMENTS %d/%d"):format(v.n or 0, v.need or Ranked.PLACEMENTS), if c then 11 else 13, WHITE, T.FONT_HEAVY)
+				t.ZIndex = 9; t.Position = UDim2.fromOffset(x0 + 14, 0); t.Size = UDim2.fromOffset(if c then 130 else 160, optH)
+				return x0 + 14 + (if c then 130 else 160)
+			end
 			local bs = optH - 6
 			local hb = new("Frame", { Name = "RankBadge", BackgroundTransparency = 1, ZIndex = 9, Position = UDim2.fromOffset(x0 + 10, 3), Size = UDim2.fromOffset(bs, bs) }, row)
 			local badge = RankedStyle.badge(hb, bs, v); badge.Position = UDim2.fromOffset(0, 0)
 			local _, num = ctx.rankBar(v)
-			local t = lbl(row, "Rank", RankedStyle.label(v) .. "   " .. num, if c then 11 else 13, WHITE, T.FONT_HEAVY)
+			local t = lbl(row, "Rank", RankedStyle.label(v) .. "   " .. (if string.find(num, "/") and v.placed == true then num .. " RP" else num), if c then 11 else 13, WHITE, T.FONT_HEAVY)
 			t.ZIndex = 9; t.Position = UDim2.fromOffset(x0 + 16 + bs, 0); t.Size = UDim2.fromOffset(if c then 130 else 170, optH)
 			return x0 + 16 + bs + (if c then 130 else 170)
 		end
@@ -429,8 +456,8 @@ function PlayCards.draw(ctx: any): Frame
 			end
 		end
 		local fillOn = pt ~= nil and pt.fill == true
-		table.insert(chips, { id = "fill", label = if fillOn then "FILL: ON" else "FILL: OFF", on = fillOn, ok = true, act = function() task.spawn(ctx.ask, "fill", not fillOn) end })
-		table.insert(chips, { id = "pranked", label = if pon then "RANKED: ON" else "RANKED: OFF", on = pon, ok = true, act = function()
+		table.insert(chips, { id = "fill", label = "FILL", on = fillOn, ok = true, act = function() task.spawn(ctx.ask, "fill", not fillOn) end })
+		table.insert(chips, { id = "pranked", label = "RANKED", on = pon, ok = true, act = function()
 			local want = mode
 			local cur: any = want and PlayConfig.byId[want]
 			if not (cur and cur.ranked) then
@@ -461,15 +488,45 @@ function PlayCards.draw(ctx: any): Frame
 		corner(row, 8); if K then K.panel(row, { alpha = 0.25 }) end
 		local x0 = 8
 		local function chipW(s: string): number
-			local w = (#s * (if c then 8 else 9)) + (if c then 18 else 26)
-			return math.max(if c then 34 else 52, w)
+			local ok, v = pcall(function() return TextService:GetTextSize(s, if c then 11 else 13, Enum.Font.GothamBlack, Vector2.new(1000, 100)) end)
+			local tw = if ok then v.X else #s * (if c then 8 else 9)
+			return math.max(if c then 34 else 52, math.ceil(tw) + (if c then 18 else 28))
 		end
 		if info then
 			local t = lbl(row, "Info", info, if c then 11 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 			t.ZIndex = 9; t.Position = UDim2.fromOffset(12, 0); t.Size = UDim2.fromOffset(chipW(info) + 30, optH)
 			x0 = 12 + chipW(info) + 30 + 4
 		end
+		local divided = false
 		for _, chp in chips do
+			local toggle = chp.id == "fill" or chp.id == "pranked"
+			if toggle and not divided then
+				divided = true
+				new("Frame", { Name = "Divider", BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.75, ZIndex = 9,
+					Position = UDim2.fromOffset(x0 + 6, 9), Size = UDim2.fromOffset(1, optH - 18) }, row)
+				x0 += 14
+			end
+			if toggle then
+				local on = chp.on
+				local name = if chp.id == "fill" then "FILL OPEN SLOTS" else "RANKED"
+				local tw = chipW(name) + 34
+				local tb = new("TextButton", { Name = chp.id, AutoButtonColor = false, BackgroundTransparency = 1, Text = "", ZIndex = 9,
+					Position = UDim2.fromOffset(x0, 4), Size = UDim2.fromOffset(tw, optH - 8) }, row)
+				local tl = lbl(tb, "Label", name, if c then 11 else 13, WHITE, T.FONT_HEAVY); tl.ZIndex = 10
+				tl.Position = UDim2.fromOffset(8, 0); tl.Size = UDim2.new(1, -44, 1, 0)
+				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 10, BackgroundColor3 = if on then Color3.fromRGB(255, 214, 110) else Color3.fromRGB(70, 68, 86),
+					AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(32, 18) }, tb)
+				corner(pill, 9)
+				local knob = new("Frame", { BorderSizePixel = 0, ZIndex = 11, BackgroundColor3 = if on then INK else SOFT, AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(if on then 1 else 0, if on then -9 else 9, 0.5, 0), Size = UDim2.fromOffset(12, 12) }, pill)
+				corner(knob, 6)
+				tb.MouseButton1Click:Connect(function()
+					if not onlyLeader() then return end
+					chp.act()
+				end)
+				x0 += tw + 6
+				continue
+			end
 			local w = chipW(chp.label)
 			local b = new("TextButton", { Name = chp.id, AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 9, Text = chp.label,
 				FontFace = T.FONT_HEAVY, TextSize = if c then 11 else 13, TextColor3 = if chp.on then INK elseif chp.ok then WHITE else MUTED,
@@ -486,7 +543,7 @@ function PlayCards.draw(ctx: any): Frame
 			x0 += w + 4
 		end
 		if tail then x0 = tail(row, x0) end
-		local rw = x0 + 8
+		local rw = if c then math.max(x0 + 8, gridW) else x0 + 8
 		row.Size = UDim2.fromOffset(rw, optH)
 		row.Position = if c then UDim2.fromOffset(gx, optY) else UDim2.fromOffset(math.floor(W / 2 - rw / 2), optY)
 	else
@@ -512,7 +569,8 @@ function PlayCards.draw(ctx: any): Frame
 	elseif card == "hunt" then what = string.upper(huntTitle()) .. "  ·  ITS OWN LOBBY"
 	elseif card == "zombies" then what = "ZOMBIES  ·  CO-OP"
 	elseif card == "classic" then
-		what = "CLASSIC  ·  " .. (if m then string.upper(m.name) else "?") .. (if pon then "  ·  RANKED" elseif pt and not pt.fill then "  ·  YOUR PARTY" else "")
+		local lo = if m then (PlayConfig.counts(m.id)) else 2
+		what = "CLASSIC  ·  " .. (if m then string.upper(m.name) else "?") .. (if pon then "  ·  RANKED" elseif pt and not pt.fill and n < lo then "  ·  TURN ON FILL" elseif pt and not pt.fill then "  ·  PARTY ONLY" else "")
 	elseif card == "ranked" then what = "RANKED  ·  " .. (if m then m.name else "?")
 	else
 		local priv = m ~= nil and PlayConfig.private(m, n)
@@ -557,10 +615,15 @@ function PlayCards.draw(ctx: any): Frame
 	else
 		if K then K.box(box, "gold") else box.BackgroundColor3 = Color3.fromRGB(255, 200, 80) end
 		local t = lbl(box, "Big", "PLAY", big, INK, italic, Enum.TextXAlignment.Center)
-		t.ZIndex = 12; t.Size = UDim2.new(1, 0, if c then 0.58 else 0.62, 0); t.Position = UDim2.fromScale(0, if c then 0.1 else 0)
-		local s2 = lbl(box, "What", what, small, INK, T.FONT_HEAVY, Enum.TextXAlignment.Center)
-		s2.ZIndex = 12; s2.Position = UDim2.new(0, 8, if c then 0.62 else 0.58, 0); s2.Size = UDim2.new(1, -16, if c then 0.26 else 0.34, 0)
+		t.ZIndex = 12
+		if c then t.Size = UDim2.new(1, 0, 0, big + 6); t.Position = UDim2.new(0, 0, 0.5, -big + 4)
+		else t.Size = UDim2.new(1, 0, 0.62, 0); t.Position = UDim2.fromScale(0, 0) end
+		local s2 = lbl(box, "What", what, if c then 13 else small, INK, T.FONT_HEAVY, Enum.TextXAlignment.Center)
+		s2.ZIndex = 12
+		if c then s2.Position = UDim2.new(0, 8, 0.5, 12); s2.Size = UDim2.new(1, -16, 0, 34)
+		else s2.Position = UDim2.new(0, 8, 0.58, 0); s2.Size = UDim2.new(1, -16, 0.34, 0) end
 		s2.TextWrapped = c; s2.TextTruncate = if c then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd
+		if c then s2.TextYAlignment = Enum.TextYAlignment.Top end
 		box.MouseButton1Click:Connect(start)
 	end
 	local fl = new("Frame", { Name = "Flash", BorderSizePixel = 0, ZIndex = 14, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, box)
