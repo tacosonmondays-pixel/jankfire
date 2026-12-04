@@ -77,14 +77,22 @@ workspace.Terrain.ChildAdded:Connect(function(c: Instance)
 	if r then r.hooks += 1 end
 end)
 
+-- the lines: once you're back from the match (the victory scene hides the HUD: Studio, 4 Dec), at most 25 s on
+local function announce(p: Player)
+	local t0 = os.clock()
+	while p.Parent and p:GetAttribute("Zone") == "match" and os.clock() - t0 < 25 do task.wait(0.5) end
+	task.wait(1.2)
+	if not p.Parent then return end
+	CalloutR:FireClient(p, NAME, 3.2) -- (the big line: real news)
+	task.delay(0.6, function() if p.Parent then CalloutR:FireClient(p, "NEW TITLE · " .. NAME, 2.6) end end)
+end
 local function grant(p: Player)
 	if not Loot.ready(p) or Loot.owns(p, "title", ID) then return end
 	local ok, res = pcall(Loot.grant, p, "egg:title:" .. ID, "wings:" .. tostring(p.UserId))
 	if not ok then warn("[jankfire] wings title: " .. tostring(res)); return end
 	if res == true and Loot.owns(p, "title", ID) then
-		CalloutR:FireClient(p, NAME, 3.2) -- (the big line: real news)
-		task.delay(0.6, function() if p.Parent then CalloutR:FireClient(p, "NEW TITLE · " .. NAME, 2.6) end end)
 		print(("[jankfire] %s earned %s"):format(p.Name, NAME))
+		announce(p)
 	end
 end
 -- did p earn it this match? (and why not: for the test hook and the log)
@@ -123,6 +131,7 @@ if RunService:IsStudio() then
 			return if r then { key = r.key, dmg = r.dmg, kills = r.kills, hooks = r.hooks, bad = r.bad, owned = Loot.owns(p, "title", ID) } else { none = true, owned = Loot.owns(p, "title", ID) }
 		elseif op == "hit" then hit(p, tostring(a), tonumber(b) or 10); return true
 		elseif op == "kill" then kill(p, tostring(a)); return true
+		elseif op == "announce" then task.spawn(announce, p); return true -- (the lines alone, for a photo)
 		end
 		return nil
 	end

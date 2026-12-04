@@ -1095,7 +1095,13 @@ The owner asked for a gun shop behind the range ("with an npc me"), for every pl
       Main.server makes. The title goes to the winning team at `Matches.onEnd`, through
       `Loot.grant("egg:title:wings")` with one receipt each. A big line WINGS OF FREEDOM plays, then the small
       "NEW TITLE · WINGS OF FREEDOM".
-    - **Test hook:** `ServerStorage.WingsTest` "state" / "hit" / "kill" (Studio only).
+    - **The lines wait** until you're back from the match. The victory scene hides the HUD: in the first test they
+      fired during it and were never seen.
+    - **Test hook:** `ServerStorage.WingsTest` "state" / "hit" / "kill" / "announce" (Studio only).
+    - **Tested in Studio (4 Dec 2026)**, with solo ghost matches won by team 1 (`JankMatchTest` "ghost"):
+      - With 1 hook, a katana kill and an `ar` hit, it printed "no (used ar)" and nothing was given.
+      - With 6 real hooks (the Grapple remote, ropes on the arena), a katana kill and katana + Chicken Rocket damage,
+        it was given (owned). The lines show in the hub after the scene: `title_wings_of_freedom_unlock_04dec.jpg`.
   - **Play tests** (solo, v809 and v819):
     - "buy" of `title:og` gave "that isn't for sale"; of `egg:title:og`, "comes with VIP".
     - Stepping up to the plinth gave OG in 0.2 s. The line showed. The slice played (TimePosition 1.51 at 0.3 s, Interface group) and was gone after 2.2 s.
