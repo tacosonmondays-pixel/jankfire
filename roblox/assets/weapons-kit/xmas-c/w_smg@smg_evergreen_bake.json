@@ -1,0 +1,92 @@
+{
+ "key": "smg@smg_evergreen",
+ "tris": 19364,
+ "shell_tris": 18860,
+ "pieces": {
+  "sight_wzN__gold": 1600,
+  "mag_wzB__pine": 328,
+  "cover_wzA__pine": 196,
+  "rivet_wzN__gold": 240,
+  "trim_wzN__black": 88,
+  "grip_wzN__black": 316,
+  "body_wzB__pine": 1532,
+  "stock_wzA__bark": 1100,
+  "bauble_wzN__red": 2126,
+  "mag_wzN__pine": 44,
+  "sight_wzN__black": 100,
+  "fore_wzA__pine": 900,
+  "grip_wzB__pine": 1120,
+  "sprig_wzN__barkd": 2000,
+  "sprig_wzN__needle": 6008,
+  "charge_wzB__pine": 104,
+  "grip_wzA__bark": 700,
+  "bauble_wzN__gold": 710,
+  "barrel_wzB__pine": 152,
+  "sight_wzN__shade": 1600,
+  "mag_wzN__shade": 372,
+  "cover_wzN__shade": 196,
+  "rivet_wzN__shade": 240,
+  "body_wzN__shade": 1532,
+  "stock_wzN__shade": 1100,
+  "bauble_wzN__shade": 2836,
+  "fore_wzN__shade": 900,
+  "grip_wzN__shade": 1820,
+  "sprig_wzN__shade": 8008,
+  "charge_wzN__shade": 104,
+  "barrel_wzN__shade": 152
+ },
+ "lo": [
+  -0.0868,
+  -0.224,
+  -0.37
+ ],
+ "hi": [
+  0.0403,
+  0.0712,
+  0.284
+ ],
+ "spots": {
+  "muzzle": [
+   0,
+   0.01,
+   -0.37
+  ],
+  "sight": [
+   0,
+   0.054,
+   0.102
+  ],
+  "port": [
+   0.03,
+   0.03,
+   -0.09
+  ],
+  "grip": [
+   0,
+   -0.1,
+   0.06
+  ],
+  "fore": [
+   0,
+   -0.035,
+   -0.22
+  ]
+ },
+ "atlas": 1024,
+ "texels_per_m": 778.0,
+ "atlas_used": 0.314,
+ "uv_overlap": 0.0079,
+ "ao_distance": 0.039619999999999995,
+ "device": "CPU",
+ "seconds": 84.5,
+ "shell_offset": 0.0008,
+ "materials": {
+  "pine": "paint",
+  "bark": "wood",
+  "barkd": "bark",
+  "needle": "needle",
+  "gold": "gold",
+  "red": "plain"
+ },
+ "toast": []
+}

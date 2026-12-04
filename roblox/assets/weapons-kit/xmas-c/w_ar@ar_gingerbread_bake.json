@@ -1,0 +1,91 @@
+{
+ "key": "ar@ar_gingerbread",
+ "tris": 34566,
+ "shell_tris": 34386,
+ "pieces": {
+  "stock_wzN__icing": 4396,
+  "mag_wzN__icing": 2400,
+  "sight_wzN__ginger": 216,
+  "body_wzN__icing": 7270,
+  "guard_wzN__icing": 3800,
+  "charge_wzA__ginger": 764,
+  "stock_wzA__ginger": 2014,
+  "dot_wzN__icing": 20,
+  "guard_wzA__ginger": 2804,
+  "sight_wzN__candy": 256,
+  "mag_wzA__ginger": 1798,
+  "body_wzA__ginger": 4188,
+  "stock_wzN__gum": 320,
+  "barrel_wzA__ginger": 1344,
+  "body_wzN__ginger": 364,
+  "charge_wzN__icing": 132,
+  "body_wzN__gum": 800,
+  "guard_wzN__gum": 600,
+  "barrel_wzN__icing": 900,
+  "barrel_wzB__choc": 176,
+  "stock_wzN__shade": 6730,
+  "mag_wzN__shade": 4198,
+  "sight_wzN__shade": 472,
+  "body_wzN__shade": 12622,
+  "guard_wzN__shade": 7204,
+  "charge_wzN__shade": 896,
+  "dot_wzN__shade": 20,
+  "barrel_wzN__shade": 2244
+ },
+ "lo": [
+  -0.0573,
+  -0.3133,
+  -0.72
+ ],
+ "hi": [
+  0.0619,
+  0.134,
+  0.464
+ ],
+ "spots": {
+  "muzzle": [
+   0,
+   0.015,
+   -0.72
+  ],
+  "sight": [
+   0,
+   0.114,
+   0.234
+  ],
+  "port": [
+   0.036,
+   0.03,
+   -0.05
+  ],
+  "grip": [
+   0,
+   -0.1,
+   0.08
+  ],
+  "fore": [
+   0,
+   -0.04,
+   -0.28
+  ]
+ },
+ "atlas": 1024,
+ "texels_per_m": 469.9,
+ "atlas_used": 0.219,
+ "uv_overlap": 0.0003,
+ "ao_distance": 0.05552,
+ "device": "CPU",
+ "seconds": 100.7,
+ "shell_offset": 0.0008,
+ "materials": {
+  "ginger": "gingerbread",
+  "icing": "icing",
+  "gum": "gumdrop",
+  "choc": "choc",
+  "candy": "plain"
+ },
+ "toast": [
+  "candy",
+  "ginger"
+ ]
+}
