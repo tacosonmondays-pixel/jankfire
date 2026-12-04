@@ -596,7 +596,7 @@ tabs = {
 		switch({ key = "snd.kill", label = "KILL SOUND" })
 		switch({ key = "snd.emoteMusic", label = "OTHERS' EMOTE MUSIC" })
 	end },
-	{ id = "graphics", title = "GRAPHICS", reset = { "gfx.preset", "gfx.shadows", "gfx.particles", "gfx.bloom", "gfx.colour", "gfx.view", "gfx.othersKill", "gfx.othersSkin", "gfx.othersFinisher", "gfx.speedLines", "gfx.titles", "gfx.fps" }, build = function()
+	{ id = "graphics", title = "GRAPHICS", reset = { "gfx.preset", "gfx.shadows", "gfx.particles", "gfx.bloom", "gfx.colour", "gfx.view", "gfx.othersKill", "gfx.othersSkin", "gfx.othersFinisher", "gfx.speedLines", "gfx.titles", "gfx.rankFx", "gfx.fps" }, build = function()
 		local NAMES = { low = "LOW", med = "MEDIUM", high = "HIGH" }
 		choice({ key = "gfx.preset", label = "GRAPHICS QUALITY", options = { { "auto", "AUTO" }, { "low", "LOW" }, { "med", "MEDIUM" }, { "high", "HIGH" } },
 			subFn = function()
@@ -615,6 +615,7 @@ tabs = {
 		section("OTHER PLAYERS")
 		switch({ key = "gfx.othersKill", label = "OTHER PLAYERS' KILL EFFECTS" })
 		switch({ key = "gfx.titles", label = "SHOW TITLES", sub = "card titles over players' heads" })
+		switch({ key = "gfx.rankFx", label = "RANK EFFECTS", sub = "shine and glow on high rank emblems" })
 		switch({ key = "gfx.othersSkin", label = "OTHER PLAYERS' SKIN EFFECTS", sub = "animated wraps and flames" })
 		switch({ key = "gfx.othersFinisher", label = "OTHER PLAYERS' FINISHERS" })
 		section("PERFORMANCE")

@@ -35,6 +35,7 @@ Settings.DEFAULTS = {
 	["gfx.othersKill"] = true, ["gfx.othersSkin"] = true,
 	["gfx.othersFinisher"] = true, -- (the finisher session's FinisherClient reads it: off skips finishers you only watch)
 	["gfx.titles"] = true, -- (card titles over players' heads: the cosmetics session's OverheadTitles.client)
+	["gfx.rankFx"] = true, -- (the shine, glow and sparkles on Gold-and-up rank emblems: Shared.RankedStyle)
 	["gfx.fps"] = false,
 	-- hud and gameplay
 	["hud.scale"] = 1, ["hud.dmg"] = true, ["hud.hits"] = true, ["hud.feed"] = true, ["hud.keys"] = false,

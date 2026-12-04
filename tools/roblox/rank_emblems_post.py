@@ -10,31 +10,58 @@ from PIL import Image, ImageFilter, ImageDraw, ImageFont
 D = sys.argv[1]
 SHEET = sys.argv[2] if len(sys.argv) > 2 else None
 INK = (22, 20, 30)
+# (round 10, next to Rivals' craft: the big pictures lose the heavy black sticker line: a thin dark-violet outline, faint part
+# lines. the small ones keep the heavy outline and the light keyline, for 32 px)
+INK_BIG = (34, 26, 50)
 # (round 1 critics: the outline was under 1 px at 32 and the part lines hairline and broken: 18 px and 6 px at 512 now)
 # (round 6: the thick outline filled the gaps between feathers and wings, so winged tiers went to blobs at 32 px; the
 # part lines want about half the outline's weight)
-OUTLINE_PX = 28     # at 1024: 14 px at 512, under 1 px at 32
-LINE_PX = 13        # the part lines at 1024, about half the outline
+OUTLINE_PX = 16     # at 1024: 10 px at 512, about 2% of the width (round 12 critic, next to Rivals' even line)
+LINE_PX = 7         # the part lines at 1024
 
 ORDER = ["iron", "bronze", "silver", "gold", "platinum", "diamond", "master", "apex",
          "napkin", "cardboard", "paperbag", "ducttape", "sheetmetal", "glass", "duck"]
 
 def grow(mask: Image.Image, px: int) -> Image.Image:
-    # a round dilation: max filters of odd size, repeated (keeps the outline even round corners)
-    m = mask
-    step = 5
-    done = 0
-    while done < px:
-        k = min(step, (px - done) * 2 + 1)
-        if k % 2 == 0: k += 1
-        m = m.filter(ImageFilter.MaxFilter(k))
-        done += k // 2
-    return m
+    # (round 12 critic: square max filters stair-stepped the outline) a near-round dilation: one pixel a step,
+    # alternating a cross and a square neighbourhood, which grows an octagon instead of a square
+    a = np.array(mask).astype(np.uint8)
+    for i in range(px):
+        b = a.copy()
+        np.maximum(b[1:, :], a[:-1, :], out=b[1:, :]); np.maximum(b[:-1, :], a[1:, :], out=b[:-1, :])
+        np.maximum(b[:, 1:], a[:, :-1], out=b[:, 1:]); np.maximum(b[:, :-1], a[:, 1:], out=b[:, :-1])
+        if i % 2:
+            np.maximum(b[1:, 1:], a[:-1, :-1], out=b[1:, 1:]); np.maximum(b[:-1, :-1], a[1:, 1:], out=b[:-1, :-1])
+            np.maximum(b[1:, :-1], a[:-1, 1:], out=b[1:, :-1]); np.maximum(b[:-1, 1:], a[1:, :-1], out=b[:-1, 1:])
+        a = b
+    return Image.fromarray(a)
 
-def emblem(tier, outline=None, suffix=""):
-    sh = Image.open(os.path.join(D, tier + "_shade.png")).convert("RGBA")
-    idp = Image.open(os.path.join(D, tier + "_id.png")).convert("RGBA")
+def padded(im, pad):
+    if pad <= 0: return im
+    W, H = im.size
+    c = Image.new(im.mode, (W + 2 * pad, H + 2 * pad), (0, 0, 0, 0))
+    c.paste(im, (pad, pad))
+    return c
+
+KEY = (190, 190, 206)  # the light keyline (the round-9 readability critic: the dark outline vanished on dark panels)
+
+def emblem(tier, outline=None, suffix="", keyline=0, pad=0, line_alpha=0.45, ink=None):
+    sh = padded(Image.open(os.path.join(D, tier + "_shade.png")).convert("RGBA"), pad)
     a = np.array(sh)[:, :, 3]
+    idf = os.path.join(D, tier + "_id.png")
+    if not os.path.exists(idf):
+        # (round 12: no part lines; the outline takes each emblem's own darkest shade, the critic's "Rivals inks in the
+        # tier's darkest tone, not one black")
+        if ink is None:
+            px = np.array(sh)[:, :, :3][a > 220].astype(np.float32)
+            if len(px):
+                lum = px @ np.array([0.3, 0.59, 0.11], np.float32)
+                dark = px[lum <= np.percentile(lum, 12)].mean(0)
+                ink = tuple(int(v) for v in np.clip(dark * 0.22 + np.array((14, 12, 20)) * 0.78, 0, 255))
+        line_alpha = 0
+        idp = Image.new("RGBA", sh.size, (0, 0, 0, 0))
+    else:
+        idp = padded(Image.open(idf).convert("RGBA"), pad)
     ida = np.array(idp)
     idc = ida[:, :, :3].astype(np.int32)
     key = idc[:, :, 0] * 65536 + idc[:, :, 1] * 256 + idc[:, :, 2]
@@ -48,15 +75,20 @@ def emblem(tier, outline=None, suffix=""):
     lines = lines.filter(ImageFilter.GaussianBlur(0.8))
     # the outline: the silhouette grown, soft edge kept
     sil = Image.fromarray(a)
-    out = grow(sil, outline or OUTLINE_PX).filter(ImageFilter.GaussianBlur(1.0))
+    out = grow(sil, outline or OUTLINE_PX).filter(ImageFilter.GaussianBlur(0.6))
     W, H = sh.size
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ink = Image.new("RGBA", (W, H), INK + (255,))
-    canvas.paste(ink, (0, 0), out)
+    if keyline > 0:
+        # a thin light line outside the dark one, so the badge holds on dark panels too
+        kl = grow(sil, (outline or OUTLINE_PX) + keyline).filter(ImageFilter.GaussianBlur(1.0))
+        kl = Image.fromarray((np.array(kl).astype(np.float32) * 0.8).astype(np.uint8))
+        canvas.paste(Image.new("RGBA", (W, H), KEY + (255,)), (0, 0), kl)
+    inkc = ink or INK_BIG
+    canvas.paste(Image.new("RGBA", (W, H), inkc + (255,)), (0, 0), out)
     canvas = Image.alpha_composite(canvas, sh)
-    la = np.array(lines).astype(np.float32) / 255 * (a.astype(np.float32) / 255)
+    la = np.array(lines).astype(np.float32) / 255 * (a.astype(np.float32) / 255) * line_alpha
     lmask = Image.fromarray((la * 255).astype(np.uint8))
-    canvas.paste(Image.new("RGBA", (W, H), INK + (255,)), (0, 0), lmask)
+    canvas.paste(Image.new("RGBA", (W, H), inkc + (255,)), (0, 0), lmask)
     # keep the alpha from the outline + emblem (paste above wrote full alpha inside)
     final = canvas.resize((512, 512), Image.LANCZOS)
     final.save(os.path.join(D, tier + suffix + ".png"))
@@ -114,6 +146,8 @@ for t in ORDER:
     if os.path.exists(os.path.join(D, t + "_shade.png")):
         pics[t] = emblem(t)
         # (round 8: a heavier outline for 48 px and under, about 2 px at 32: RankedStyle picks it for small badges)
-        SMALLS[t] = emblem(t, 56, "_small")
+        # (round 13: the light keyline down to under half a pixel at 32: the round-9 critic's light edge, the round-12
+        # critic's "drop the grey ring")
+        SMALLS[t] = emblem(t, 48, "_small", keyline=18, pad=110, line_alpha=0.35, ink=INK)
         print("emblem", t)
 if SHEET: sheet(pics, SHEET); print("sheet", SHEET)

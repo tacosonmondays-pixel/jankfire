@@ -166,17 +166,175 @@ DRAW.duck = function(b, s, c)
 end
 
 -- ------------------------------------------------------------------ the flat-3D emblems (3 Dec 2026)
--- the owner: "can the ranked icons be flat 3d? like the rivals ones?". every tier of both ladders has a picture: a
--- chunky low-poly emblem in flat colour bands with a rim light and a dark outline (tools/roblox/rank_emblems.py, our own
--- designs, no text in them). each climb adds to the silhouette: Iron a plain shield, Bronze a bar and studs, Silver
--- wings, Gold a crown point, Platinum gems, Diamond a crystal, Master horns and flames, Apex a crown and a halo; the
--- party ladder is what each tier is made of. the division stays live: 1 to 3 pips under the picture (III one, I three).
--- a tier with no picture, or USE_EMBLEMS = false, draws the frames below as before (and so do unranked and placements,
--- which carry live dots)
+-- the owner: "can the ranked icons be flat 3d? like the rivals ones?", then "face forward" and "they can be better"
+-- (4 Dec). every tier of both ladders has a picture: a front-facing emblem of bevelled, polished parts with a thin
+-- outline (tools/roblox/rank_emblems.py, our own designs, no text in them). each climb adds to the silhouette: Iron a
+-- riveted shield, Bronze a buckler, Silver a winged kite, Gold a crown and blades, Platinum a laurel crest, Diamond a
+-- crystal crown, Master horns and bat wings, Apex a crimson star on gold wings; one crosshair on them all, its metal
+-- climbing. the party ladder is what each tier is made of, on a medallion. the division stays live: 1 to 3 pips under
+-- the picture (III one, I three). a tier with no picture, or USE_EMBLEMS = false, draws the frames below as before (and
+-- so do unranked and placements, which carry live dots)
 RankedStyle.USE_EMBLEMS = true
 RankedStyle.EMBLEMS = {} :: { [string]: string }
 -- (48 px and under: the same picture with a heavier outline, about 2 px at 32, so it holds on any background)
 RankedStyle.EMBLEMS_SMALL = {} :: { [string]: string }
+
+-- ------------------------------------------------------------------ the higher tiers' effects (4 Dec 2026)
+-- the owner: "can the higher ones also have effects?". live UI layers over the still picture (it stays clean at 32 px):
+--   Gold a shine sweep; Platinum the shine and a pale glow; Diamond shine, glow and glints on its crystal tips; Master
+--   a slow purple glow pulse and embers drifting up; Apex a slowly turning ray burst, a crimson and gold glow pulse,
+--   glints and the shine; the party ladder's Glass a glint, the Duck a gold shine and glints
+-- painted textures only: the game's soft glow and four-point sparkle, the rays from the licensed VFX Designer library
+-- (holy_burst), the shine a white silhouette of the emblem under a moving gradient. full effects over 48 px; at 48 and
+-- under a faint still glow, no motion. tweens only, nothing written every frame: one slow loop per big badge starts the
+-- timed ones, holds while its screen is hidden, and ends with the badge. Settings > RANK EFFECTS (gfx.rankFx) or the
+-- particles slider at 0 turns them off
+RankedStyle.FX_ON = true
+RankedStyle.FX_TEX = { glow = "rbxassetid://107753175681578", sparkle = "rbxassetid://118739981349944", rays = "" }
+RankedStyle.SHINE = {} :: { [string]: string } -- (each effect tier's white silhouette: the shine's mask)
+local FX: { [string]: any } = {
+	gold = { shine = 3.8 },
+	platinum = { shine = 3.6, glow = Color3.fromRGB(196, 255, 232) },
+	diamond = { shine = 3.4, glow = Color3.fromRGB(110, 160, 255), glints = { Vector2.new(0.5, 0.12), Vector2.new(0.3, 0.28), Vector2.new(0.72, 0.28) } },
+	master = { glow = Color3.fromRGB(170, 90, 255), pulse = 2.6, embers = Color3.fromRGB(230, 180, 255) },
+	apex = { shine = 3.0, glow = Color3.fromRGB(255, 70, 70), glow2 = Color3.fromRGB(255, 196, 90), pulse = 2.2, rays = Color3.fromRGB(255, 196, 110),
+		glints = { Vector2.new(0.5, 0.2), Vector2.new(0.16, 0.6), Vector2.new(0.84, 0.6) } },
+	glass = { shine = 4.2, glints = { Vector2.new(0.66, 0.3) } },
+	duck = { shine = 3.6, glow = Color3.fromRGB(255, 214, 90), glints = { Vector2.new(0.66, 0.1), Vector2.new(0.3, 0.5) } },
+}
+RankedStyle.FX = FX
+local TweenService = game:GetService("TweenService")
+local settingsMod: any = false
+local function fxAllowed(): boolean
+	if not RankedStyle.FX_ON then return false end
+	if settingsMod == false then
+		settingsMod = nil
+		local lp = game:GetService("Players").LocalPlayer
+		local ps = lp and lp:FindFirstChild("PlayerScripts")
+		local j = ps and ps:FindFirstChild("Jankfire")
+		local m = j and j:FindFirstChild("Settings")
+		if m and m:IsA("ModuleScript") then local ok, r = pcall(require, m); if ok then settingsMod = r end end
+	end
+	if settingsMod and type(settingsMod.get) == "function" then
+		local ok1, on = pcall(settingsMod.get, "gfx.rankFx")
+		if ok1 and on == false then return false end
+		local ok2, pa = pcall(settingsMod.get, "gfx.particles")
+		if ok2 and type(pa) == "number" and pa <= 0 then return false end
+	end
+	return true
+end
+local function onScreen(o: GuiObject): boolean
+	local lc = o:FindFirstAncestorWhichIsA("LayerCollector")
+	if not lc or not o:IsDescendantOf(game) then return false end
+	if lc:IsA("ScreenGui") and not lc.Enabled then return false end
+	local p: Instance? = o
+	while p and p ~= lc do
+		if p:IsA("GuiObject") and not p.Visible then return false end
+		p = p.Parent
+	end
+	return true
+end
+local function addFx(holder: Frame, s: number, artH: number, v: any)
+	local fx = FX[v.tier]
+	if not fx then return end
+	local T = RankedStyle.FX_TEX
+	local mid = UDim2.fromOffset(s / 2, artH / 2)
+	local function img(name: string, tex: string, size: number, z: number, color: Color3, alpha: number): ImageLabel
+		return new("ImageLabel", { Name = name, BackgroundTransparency = 1, Image = tex, AnchorPoint = Vector2.new(0.5, 0.5), Position = mid,
+			Size = UDim2.fromOffset(size, size), ZIndex = z, ImageColor3 = color, ImageTransparency = alpha }, holder)
+	end
+	local glowC: Color3? = fx.glow or fx.glow2
+	if s <= 48 then
+		-- small: a faint still glow behind it, nothing moving (the party grid, the scoreboard rows)
+		if glowC and fxAllowed() then img("FxGlow", T.glow, s * 1.25, 0, glowC :: Color3, 0.72) end
+		return
+	end
+	if not fxAllowed() then return end
+	local rays = if fx.rays and T.rays ~= "" then img("FxRays", T.rays, s * 1.75, 0, fx.rays, 0.3) else nil
+	local glow = if glowC then img("FxGlow", T.glow, s * 1.45, 0, glowC :: Color3, 0.5) else nil
+	local glow2 = if fx.glow2 then img("FxGlow2", T.glow, s * 1.1, 0, fx.glow2, 0.65) else nil
+	local shineG: UIGradient? = nil
+	local mask = RankedStyle.SHINE[v.tier]
+	if fx.shine and type(mask) == "string" and mask ~= "" then
+		local sh = new("ImageLabel", { Name = "FxShine", BackgroundTransparency = 1, Image = mask, ScaleType = Enum.ScaleType.Fit,
+			Size = UDim2.fromOffset(s, artH), ZIndex = 3, ImageTransparency = 0.3 }, holder)
+		shineG = new("UIGradient", { Rotation = 24, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.5, 0.15),
+			NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) }) }, sh)
+	end
+	local glints: { ImageLabel } = {}
+	for i, at in fx.glints or {} do
+		glints[i] = new("ImageLabel", { Name = "FxGlint", BackgroundTransparency = 1, Image = T.sparkle, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(at.X * s, at.Y * artH), Size = UDim2.fromOffset(0, 0), ZIndex = 4 }, holder)
+	end
+	local embers: { ImageLabel } = {}
+	if fx.embers then
+		for i = 1, 4 do
+			embers[i] = new("ImageLabel", { Name = "FxEmber", BackgroundTransparency = 1, Image = T.glow, AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromOffset(s * 0.08, s * 0.08), ZIndex = 4, ImageColor3 = fx.embers, ImageTransparency = 1 }, holder)
+		end
+	end
+	-- the endless ones (the rays turning, the glow breathing) run while it's on screen; the timed ones (the shine, a
+	-- glint, an ember) start from one slow loop
+	local running: { Tween } = {}
+	local function startLoops()
+		if rays then table.insert(running, TweenService:Create(rays, TweenInfo.new(26, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 })) end
+		if glow and fx.pulse then
+			table.insert(running, TweenService:Create(glow, TweenInfo.new(fx.pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ ImageTransparency = 0.18, Size = UDim2.fromOffset(s * 1.65, s * 1.65) }))
+		end
+		if glow2 and fx.pulse then
+			table.insert(running, TweenService:Create(glow2, TweenInfo.new(fx.pulse * 1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ ImageTransparency = 0.35 }))
+		end
+		for _, t in running do t:Play() end
+	end
+	local function stopLoops()
+		for _, t in running do t:Cancel() end
+		table.clear(running)
+	end
+	task.spawn(function()
+		local on = false
+		local nextShine, nextGlint, nextEmber = os.clock() + 0.5, os.clock() + 1, os.clock()
+		while holder.Parent do
+			local show = onScreen(holder) and fxAllowed()
+			if show ~= on then
+				on = show
+				if on then startLoops() else stopLoops() end
+			end
+			if on then
+				local now = os.clock()
+				if shineG and now >= nextShine then
+					nextShine = now + fx.shine
+					local g = shineG :: UIGradient
+					g.Offset = Vector2.new(-1, 0)
+					TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Offset = Vector2.new(1, 0) }):Play()
+				end
+				if #glints > 0 and now >= nextGlint then
+					nextGlint = now + 1.1
+					local g = glints[math.random(1, #glints)]
+					local gs = s * 0.22
+					g.Rotation = math.random(0, 45)
+					local up = TweenService:Create(g, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(gs, gs) })
+					up.Completed:Once(function()
+						if g.Parent then TweenService:Create(g, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromOffset(0, 0) }):Play() end
+					end)
+					up:Play()
+				end
+				if #embers > 0 and now >= nextEmber then
+					nextEmber = now + 0.6
+					local e = embers[math.random(1, #embers)]
+					local x = s * (0.3 + math.random() * 0.4)
+					e.Position = UDim2.fromOffset(x, artH * 0.78); e.ImageTransparency = 0.15
+					TweenService:Create(e, TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+						{ Position = UDim2.fromOffset(x + (math.random() - 0.5) * s * 0.25, artH * 0.02), ImageTransparency = 1 }):Play()
+				end
+			end
+			task.wait(if on then 0.25 else 1)
+		end
+		stopLoops()
+	end)
+end
 
 local function emblem(parent: Instance, s: number, v: any): Frame?
 	if not RankedStyle.USE_EMBLEMS or unranked(v) or placing(v) then return nil end
@@ -187,6 +345,7 @@ local function emblem(parent: Instance, s: number, v: any): Frame?
 	local artH = if pips then math.floor(s * 0.86) else s
 	new("ImageLabel", { Name = "Emblem", BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit,
 		Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(s, artH), ZIndex = 1 }, holder)
+	addFx(holder, s, artH, v)
 	if pips then
 		local count = math.clamp(math.floor(v.div), 1, 3)
 		local c = if isParty(v) then (PARTY[v.tier] or PARTY.napkin).color else (metal[v.tier] or metal.iron).color
@@ -203,7 +362,8 @@ end
 task.defer(function()
 	if not game:GetService("RunService"):IsClient() then return end
 	local ids = {}
-	for _, t in { RankedStyle.EMBLEMS, RankedStyle.EMBLEMS_SMALL } do for _, id in t do table.insert(ids, id) end end
+	for _, t in { RankedStyle.EMBLEMS, RankedStyle.EMBLEMS_SMALL, RankedStyle.SHINE } do for _, id in t do table.insert(ids, id) end end
+	if RankedStyle.FX_TEX.rays ~= "" then table.insert(ids, RankedStyle.FX_TEX.rays) end
 	if #ids > 0 then pcall(function() game:GetService("ContentProvider"):PreloadAsync(ids) end) end
 end)
 
