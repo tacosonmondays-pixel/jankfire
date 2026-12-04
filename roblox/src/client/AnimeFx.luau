@@ -156,7 +156,8 @@ end
 
 -- the three layers of `sheet` at cf: size = the particle's Size (half its width in studs); rot in degrees
 -- o.push: the effect grows from 92 % to full over its first quarter (a slash's hold pushes forward instead of sitting)
-local function flipbook(sheet: string, cf: CFrame, size: number, rot: number, tint: Color3, o: { follow: ((Part) -> ())?, under: number?, push: boolean?, z: number? }?): Part?
+-- o.life: played in that many seconds instead of its kind's (4 Dec 2026: KickFx's backstab, a quicker, sharper cut)
+local function flipbook(sheet: string, cf: CFrame, size: number, rot: number, tint: Color3, o: { follow: ((Part) -> ())?, under: number?, push: boolean?, z: number?, life: number? }?): Part?
 	local s = SHEET[sheet]
 	if not s then return nil end
 	local p = holder(cf)
@@ -164,7 +165,7 @@ local function flipbook(sheet: string, cf: CFrame, size: number, rot: number, ti
 	local sz = if o and o.push then ns(0, size * 0.92, 0.31, size, 1, size) else NumberSequence.new(size) -- (0.13 s of 0.42)
 	-- (a warm tint is added at 0.45: red clips first, so orange turned lemon on a grey floor; the painted pass carries the hue)
 	local add = if tint.R > tint.B + 0.08 then 0.45 else 1
-	local life = LIFE_OF[string.match(sheet, "^(%a+)_") or ""] or LIFE
+	local life = (o and o.life) or LIFE_OF[string.match(sheet, "^(%a+)_") or ""] or LIFE
 	local z0 = (o and o.z) or 0
 	if s.painted then
 		-- (a white body that takes the weapon's tint, the white core and the ink, all painted: one opaque cel shape)
@@ -494,6 +495,14 @@ function AnimeFx.bodySweep(ch: Instance?, tint: Color3, dur: number): boolean
 	if not (mid and mid:IsA("Attachment") and tip and tip:IsA("Attachment")) then return false end
 	AnimeFx.sweep(mid, tip, tint, dur, false)
 	return true
+end
+-- (4 Dec 2026, KickFx's reel strike) is a sweep running on this blade already (tip: its Muzzle attachment)? nil asks
+-- about your own first-person blade (a sweep sampled in camera space)
+function AnimeFx.sweeping(tip: Attachment?): boolean
+	for _, s in sweeps do
+		if s.part.Parent and (if tip then s.tip == tip else s.cam) then return true end
+	end
+	return false
 end
 
 local function perp(tg: Vector3): Vector3

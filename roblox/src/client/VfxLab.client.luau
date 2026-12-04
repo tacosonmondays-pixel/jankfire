@@ -627,6 +627,470 @@ do
 	end)
 end
 
+-- KICKS (4 Dec 2026, main for the owner: "Can there be a small vfx when kicking?"): KickFx's three hits on a pair of
+-- copies of you, side-on 12 studs ahead, the hit travelling to the right. KICK: the left body flies in and plays the
+-- drop kick's mocap (Config.hook.kickAnims) on contact, as Move.client does; REEL STRIKE: it closes in with the katana
+-- and swings (the swing's sweep drawn as Arsenal draws anyone's, then the hit); BACKSTAB: it steps in behind with the
+-- knife. The right body is knocked as the server would. Tests: workspace KickLab = "<kind>#n" plays one; KickLabAt (a
+-- Vector3) and KickLabF (the camera's flat look) place the pair; KickLabOwn = true plays it as your own hit
+label("KICKS (KickFx)")
+do
+	local TweenService = game:GetService("TweenService")
+	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("Config")) :: any
+	local KickFx = require(script.Parent:WaitForChild("KickFx")) :: any
+	local kpair: { Model } = {}
+	local busy = false
+	local kloop = false
+	local swingN = 0
+	local function kbody(name: string, weapon: string?): Model?
+		local ch = me.Character
+		if not ch then return nil end
+		ch.Archivable = true
+		local m = ch:Clone()
+		ch.Archivable = false
+		for _, d in m:GetDescendants() do
+			if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then d:Destroy()
+			elseif d:IsA("BasePart") then d.Anchored = d.Name == "HumanoidRootPart"; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end
+		end
+		for _, n in { "TPGun", "TPGun2", "HeldWeapon" } do local g = m:FindFirstChild(n); if g then g:Destroy() end end
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+		m.Name = name
+		if weapon then m:SetAttribute("TPWeapon", weapon); CollectionService:AddTag(m, "TPRig") end
+		m.Parent = workspace
+		return m
+	end
+	local function removeK()
+		for _, m in kpair do m:Destroy() end
+		table.clear(kpair)
+	end
+	local function knock(r: BasePart, way: Vector3, dist: number, ka: number)
+		local c0 = r.CFrame
+		TweenService:Create(r, TweenInfo.new(0.22 / ka, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ CFrame = c0 + way * dist + Vector3.new(0, dist * 0.35, 0) }):Play()
+		task.delay(0.9 / ka, function()
+			if r.Parent then TweenService:Create(r, TweenInfo.new(0.3 / ka), { CFrame = c0 }):Play() end
+		end)
+	end
+	local function run(kind: string)
+		if busy then return end
+		busy = true
+		removeK()
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local cam = workspace.CurrentCamera
+		if not (root and cam) then busy = false; return end
+		local fA, aA = workspace:GetAttribute("KickLabF"), workspace:GetAttribute("KickLabAt")
+		local f = if typeof(fA) == "Vector3" then fA else Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+		f = if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+		local c = if typeof(aA) == "Vector3" then aA else root.Position + f * 12
+		local right = f:Cross(Vector3.yAxis)
+		local weapon = if kind == "reelstrike" then "katana" elseif kind == "backstab" then "knife" else nil
+		local A, B = kbody("VfxLabKicker", weapon), kbody("VfxLabKicked", nil)
+		if not (A and B) then busy = false; return end
+		kpair[1], kpair[2] = A, B
+		local bAt = c + right * 2.5
+		local gap = if kind == "kick" then Config.hook.kickContact elseif kind == "reelstrike" then 3.2 else 2.4
+		local from = bAt - right * (if kind == "backstab" then 5 else 9)
+		local to = bAt - right * gap
+		B:PivotTo(CFrame.lookAt(bAt, bAt + (if kind == "backstab" then right else -right)))
+		A:PivotTo(CFrame.lookAt(from, from + right))
+		task.wait(if weapon then 0.7 else 0.3) -- (ThirdPerson builds the blade)
+		local ka = math.max(AnimeFx.timeScale(), 0.02)
+		local ar = A:FindFirstChild("HumanoidRootPart") :: BasePart
+		local br = B:FindFirstChild("HumanoidRootPart") :: BasePart
+		local own = workspace:GetAttribute("KickLabOwn") == true
+		local tw = TweenService:Create(ar, TweenInfo.new((if kind == "kick" then 0.14 else 0.22) / ka, Enum.EasingStyle.Linear),
+			{ CFrame = CFrame.lookAt(to, to + right) })
+		tw:Play()
+		tw.Completed:Wait()
+		if kind == "kick" then
+			local ids = Config.hook.kickAnims and Config.hook.kickAnims.drop
+			local hum = A:FindFirstChildOfClass("Humanoid")
+			local an = hum and hum:FindFirstChildOfClass("Animator")
+			if ids and hum and an then
+				local a = Instance.new("Animation")
+				a.AnimationId = "rbxassetid://" .. tostring(if hum.RigType == Enum.HumanoidRigType.R6 then ids.r6 else ids.r15)
+				local ok, tr = pcall(function() return (an :: Animator):LoadAnimation(a) end)
+				if ok and tr then tr.Priority = Enum.AnimationPriority.Action4; tr.Looped = false; tr:Play(0.05, 1, ka) end
+			end
+			KickFx.play("kick", A, B, nil, right, { own = own })
+			task.delay(KickFx.FOOT_T / ka, function()
+				if br.Parent then knock(br, right, 2.6, ka) end
+				-- the kicker's bounce off them (Config.hook.kickBack / kickHop)
+				if ar.Parent then
+					local c0 = ar.CFrame
+					TweenService:Create(ar, TweenInfo.new(0.28 / ka, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+						{ CFrame = c0 - right * 1.4 + Vector3.new(0, 0.7, 0) }):Play()
+					task.delay(0.3 / ka, function()
+						if ar.Parent then TweenService:Create(ar, TweenInfo.new(0.25 / ka, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = c0 - right * 1.8 }):Play() end
+					end)
+				end
+			end)
+		else
+			local wid = weapon :: string
+			swingN += 1
+			A:SetAttribute("TPSwing", swingN)
+			local an = Anims["swing_" .. wid]
+			local t1 = if an and an.trail then an.trail[1] else 0.08
+			local dur = if an and an.trail then math.max(0.12, (an.trail[2] - an.trail[1]) * 1.3) else 0.18
+			task.delay(t1 / ka, function()
+				if A.Parent then AnimeFx.bodySweep(A, AnimeFx.tintFor(wid), dur) end -- (the swing's own, as Arsenal draws it)
+			end)
+			task.delay((t1 + dur * 0.5) / ka, function()
+				if not B.Parent then return end
+				KickFx.play(kind, A, B, nil, right, { own = own })
+				knock(br, right, if kind == "reelstrike" then 1.6 else 0.6, ka)
+			end)
+		end
+		task.delay(1.6 / ka, function() busy = false end)
+	end
+	local r = row()
+	button(r, "KICK", 62, function() task.spawn(run, "kick") end)
+	button(r, "REEL STRIKE", 104, function() task.spawn(run, "reelstrike") end)
+	button(r, "BACKSTAB", 92, function() task.spawn(run, "backstab") end)
+	local r2 = row()
+	button(r2, "LOOP ALL", 90, function(b)
+		kloop = not kloop
+		b.BackgroundColor3 = if kloop then Color3.fromRGB(70, 110, 170) else Color3.fromRGB(44, 46, 54)
+		if kloop then
+			task.spawn(function()
+				local kinds = { "kick", "reelstrike", "backstab" }
+				local i = 0
+				while kloop and gui.Parent do
+					i = i % 3 + 1
+					run(kinds[i])
+					local t = 0
+					while t < 2.4 and kloop do t += task.wait() * math.max(AnimeFx.timeScale(), 0.02) end
+				end
+			end)
+		end
+	end)
+	button(r2, "REMOVE", 76, function() kloop = false; removeK() end)
+	workspace:GetAttributeChangedSignal("KickLab"):Connect(function()
+		local v = workspace:GetAttribute("KickLab")
+		local kind = if type(v) == "string" then string.match(v, "^(%a+)") else nil
+		if kind == "kick" or kind == "reelstrike" or kind == "backstab" then task.spawn(run, kind)
+		elseif kind == "remove" then removeK() end
+	end)
+end
+
+-- REEL (4 Dec 2026, main for the owner: the super reel "to show real speed"): ReelFx's two views. SIDE: a copy of you
+-- reels along a rope to a point 40 studs off at the reel's speed, seen from where you stand (ReelFx.watch: the streaks,
+-- the trail, the taut rope's flutter, the sounds out in the world). FIRST PERSON: the camera flies the same reel from
+-- your eyes (ReelFx.start / update / stop: the focus lines, the FOV push, the rush, the thump; SpeedLines' own lines and
+-- FOV kick through its SpeedLinesTest, as the real speed draws them). PULL: the slower rope pull-in. Tests: workspace
+-- ReelLab = "side_super#n" / "fp_super#n" / "side_pull#n" / "fp_pull#n"; ReelLabAt / ReelLabF place the side view
+label("REEL (ReelFx)")
+do
+	local TweenService = game:GetService("TweenService")
+	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Jankfire"):WaitForChild("Config")) :: any
+	local ReelFx = require(script.Parent:WaitForChild("ReelFx")) :: any
+	local busy = false
+	local function speedOf(kind: string): number
+		return if kind == "super" then Config.hook.reelSpeed else Config.hook.reelSpeed * 0.45
+	end
+	local function side(kind: string)
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local cam = workspace.CurrentCamera
+		if not (root and cam and me.Character) then return end
+		local fA, aA = workspace:GetAttribute("ReelLabF"), workspace:GetAttribute("ReelLabAt")
+		local f = if typeof(fA) == "Vector3" then fA else Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+		f = if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+		local c = if typeof(aA) == "Vector3" then aA else root.Position + f * 16
+		local right = f:Cross(Vector3.yAxis)
+		local from, to = c - right * 20, c + right * 20 + Vector3.new(0, 5, 0)
+		local anchor = Instance.new("Part")
+		anchor.Name = "ReelLabAnchor"; anchor.Anchored = true; anchor.CanCollide = false; anchor.CanQuery = false
+		anchor.Size = Vector3.new(0.8, 0.8, 0.8); anchor.Color = Color3.fromRGB(90, 94, 102); anchor.CFrame = CFrame.new(to + right * 0.6)
+		anchor.Parent = workspace
+		local ch = me.Character :: Model
+		ch.Archivable = true
+		local m = ch:Clone()
+		ch.Archivable = false
+		for _, d in m:GetDescendants() do
+			if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then d:Destroy()
+			elseif d:IsA("BasePart") then d.Anchored = d.Name == "HumanoidRootPart"; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end
+		end
+		for _, n in { "TPGun", "TPGun2", "HeldWeapon" } do local g = m:FindFirstChild(n); if g then g:Destroy() end end
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+		m.Name = "ReelLabBody"
+		m:PivotTo(CFrame.lookAt(from, to))
+		m.Parent = workspace
+		local hand = (m:FindFirstChild("RightHand") or m:FindFirstChild("Right Arm")) :: BasePart?
+		local a0 = Instance.new("Attachment"); a0.Parent = hand or m:FindFirstChild("HumanoidRootPart")
+		local a1 = Instance.new("Attachment"); a1.Parent = anchor
+		local rope = Instance.new("Beam")
+		rope.Name = "ReelLabRope_ReelLabBody"; rope.Attachment0, rope.Attachment1 = a0, a1
+		rope.Width0, rope.Width1 = 0.25, 0.25; rope.FaceCamera = true; rope.Segments = 1
+		rope.Color = ColorSequence.new(Color3.fromRGB(236, 238, 242), Color3.fromRGB(176, 182, 192)); rope.LightEmission = 0.3
+		rope.Parent = workspace.Terrain
+		task.wait(0.35)
+		local ka = math.max(AnimeFx.timeScale(), 0.02)
+		ReelFx.watch(m, kind, to, 3 / ka)
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart
+		local d = (to - from).Magnitude - 2.5
+		local tw = TweenService:Create(r, TweenInfo.new(d / speedOf(kind) / ka, Enum.EasingStyle.Linear),
+			{ CFrame = CFrame.lookAt(from + (to - from).Unit * d, to) })
+		tw:Play()
+		tw.Completed:Wait()
+		ReelFx.unwatch(m, true)
+		rope:Destroy()
+		task.delay(1.2 / ka, function() m:Destroy(); anchor:Destroy() end)
+	end
+	local function fp(kind: string)
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local start = cam.CFrame
+		local look = start.LookVector
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { me.Character :: any }
+		local hit = workspace:Raycast(start.Position, look * 60, params)
+		local point = if hit and hit.Distance > 12 then hit.Position - look * 2 else start.Position + look * 45
+		local ka = math.max(AnimeFx.timeScale(), 0.02)
+		local spd = speedOf(kind)
+		local pos, v = start.Position, 0
+		local done = false
+		ReelFx.LAB_FP = true
+		ReelFx.start(kind, point)
+		RunService:BindToRenderStep("JankReelLabCam", Enum.RenderPriority.Last.Value + 5, function(dt: number)
+			local t = dt * ka
+			if not done then
+				v = math.min(spd, v + spd * t * 10)
+				local to = point - pos
+				if to.Magnitude <= 2.5 then
+					done = true
+					v = 0
+				else
+					pos += to.Unit * math.min(to.Magnitude - 2.5, v * t)
+				end
+				ReelFx.update(v, point)
+				if RunService:IsStudio() then me:SetAttribute("SpeedLinesTest", if v > 1 then v / 3 else nil) end
+			end
+			cam.CFrame = CFrame.new(pos) * start.Rotation
+		end)
+		while not done do task.wait() end
+		ReelFx.stop(true)
+		me:SetAttribute("SpeedLinesTest", nil)
+		local t = 0
+		while t < 0.7 do t += task.wait() * ka end
+		RunService:UnbindFromRenderStep("JankReelLabCam")
+		ReelFx.LAB_FP = false
+	end
+	local function go(view: string, kind: string)
+		if busy then return end
+		busy = true
+		local ok, err = pcall(if view == "fp" then fp else side, kind)
+		if not ok then warn("[jankfire] the lab's reel: " .. tostring(err)); pcall(function() RunService:UnbindFromRenderStep("JankReelLabCam") end); ReelFx.LAB_FP = false end
+		busy = false
+	end
+	local r = row()
+	button(r, "SIDE SUPER", 96, function() task.spawn(go, "side", "super") end)
+	button(r, "SIDE PULL", 90, function() task.spawn(go, "side", "pull") end)
+	local r2 = row()
+	button(r2, "1ST SUPER", 96, function() task.spawn(go, "fp", "super") end)
+	button(r2, "1ST PULL", 90, function() task.spawn(go, "fp", "pull") end)
+	workspace:GetAttributeChangedSignal("ReelLab"):Connect(function()
+		local v = workspace:GetAttribute("ReelLab")
+		local view, kind = nil, nil
+		if type(v) == "string" then view, kind = string.match(v, "^(%a+)_(%a+)") end
+		if (view == "side" or view == "fp") and (kind == "super" or kind == "pull") then task.spawn(go, view :: string, kind :: string) end
+	end)
+end
+
+-- ANGEL FEATHERS AND PETALS, before / after (4 Dec 2026; the owner: "For angel skins make the white with glow particles
+-- and angelic looking!!"; the art redrawn in our style from CC0 / public-domain pieces by
+-- tools/roblox/vfx/angel/feathers_petals.py). Lab only: no live effect changes until the owner has seen it.
+--   SERAPH: two bodies holding the Seraph Rifle as anyone sees it (its own idle effects, Fx.skinIdle); the RIGHT one's
+--     feathers are the new ones (the flutter sheet, a little glow) with soft white motes rising off the same points
+--   FEATHERS / PETALS: a column of the old code-drawn sprite (LEFT) beside the new set (RIGHT): feathers = the
+--     flutter + the variants, motes, a few sparkles and now and then the gold one; petals = the flutter + the variants
+-- Tests: workspace FeatherLab = "seraph#n" / "feathers#n" / "petals#n" / "remove"; FeatherLabAt / FeatherLabF place it;
+-- FeatherLabBoost = a number multiplies the Seraph's feather rate on both bodies (to see more of them at once)
+label("ANGEL FEATHERS + PETALS (before / after)")
+do
+	local OLD_FEATHER, OLD_PETAL = "rbxassetid://92745845385867", "rbxassetid://72396403976507"
+	local NEW = {
+		feather = "rbxassetid://80743277350823", feathers2 = "rbxassetid://127277551755708",
+		flutter = "rbxassetid://106944801967766", gold = "rbxassetid://90621841334920",
+		petal = "rbxassetid://111850237041226", petals2 = "rbxassetid://133472231764579",
+		petalFlutter = "rbxassetid://80930324137310",
+		glow = "rbxassetid://107753175681578", sparkle = "rbxassetid://118739981349944",
+	}
+	local made: { Instance } = {}
+	local function clearAll() for _, m in made do m:Destroy() end; table.clear(made) end
+	local function NS(...: number): NumberSequence
+		local a = { ... }
+		local k = {}
+		for i = 1, #a, 2 do table.insert(k, NumberSequenceKeypoint.new(a[i], a[i + 1])) end
+		return NumberSequence.new(k)
+	end
+	local function place()
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local cam = workspace.CurrentCamera
+		if not (root and cam) then return nil end
+		local fA, aA = workspace:GetAttribute("FeatherLabF"), workspace:GetAttribute("FeatherLabAt")
+		local f = if typeof(fA) == "Vector3" then fA else Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+		f = if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+		local c = if typeof(aA) == "Vector3" then aA else root.Position + f * 9
+		return c, f, f:Cross(Vector3.yAxis)
+	end
+	local function tag(at: Vector3, text: string)
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.Transparency = 1; p.Size = Vector3.new(0.2, 0.2, 0.2)
+		p.CFrame = CFrame.new(at); p.Parent = workspace
+		local g = Instance.new("BillboardGui")
+		g.Size = UDim2.fromOffset(120, 26); g.AlwaysOnTop = true; g.Parent = p
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 0.3; t.BackgroundColor3 = Color3.fromRGB(22, 23, 27)
+		t.TextColor3 = Color3.new(1, 1, 1); t.Font = Enum.Font.GothamBold; t.TextSize = 15; t.Text = text; t.Parent = g
+		table.insert(made, p)
+	end
+	local function column(at: Vector3): Part
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.Transparency = 1; p.Size = Vector3.new(2.6, 0.2, 2.6)
+		p.CFrame = CFrame.new(at); p.Parent = workspace
+		table.insert(made, p)
+		return p
+	end
+	local function em(parent: Instance, o: { [string]: any }): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.LightInfluence = 0.5; e.Brightness = 1; e.SpreadAngle = Vector2.new(180, 180); e.Drag = 2.5
+		for k, v in o do (e :: any)[k] = v end
+		pcall(function() (e :: any).FlipbookBlendFrames = false end)
+		e.Parent = parent
+		return e
+	end
+	local FALL = { Speed = NumberRange.new(0.3, 0.8), Acceleration = Vector3.new(0, -0.55, 0), Lifetime = NumberRange.new(3.2, 4.2),
+		Rotation = NumberRange.new(0, 360), Transparency = NS(0, 1, 0.12, 0.05, 0.8, 0.1, 1, 1) }
+	local function with(a: { [string]: any }, b: { [string]: any }): { [string]: any }
+		local o = table.clone(a)
+		for k, v in b do o[k] = v end
+		return o
+	end
+	local WHITE = ColorSequence.new(Color3.fromRGB(250, 246, 236))
+	local PINK = ColorSequence.new(Color3.fromRGB(233, 183, 195), Color3.fromRGB(246, 221, 227))
+	local function feathers()
+		clearAll()
+		local c, _, right = place()
+		if not c then return end
+		local L, R = column(c - right * 3.2 + Vector3.new(0, 5, 0)), column(c + right * 3.2 + Vector3.new(0, 5, 0))
+		tag(c - right * 3.2 + Vector3.new(0, 6.2, 0), "BEFORE"); tag(c + right * 3.2 + Vector3.new(0, 6.2, 0), "AFTER")
+		em(L, with(FALL, { Texture = OLD_FEATHER, Color = WHITE, Size = NumberSequence.new(0.6), LightInfluence = 0.6,
+			LightEmission = 0.15, RotSpeed = NumberRange.new(-90, 90), Rate = 9 }))
+		-- the new: the flutter (each one turning on its own clock) and the variants, a slow tumble, a little glow
+		em(R, with(FALL, { Texture = NEW.flutter, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(8, 13), FlipbookStartRandom = true,
+			Color = WHITE, Size = NumberSequence.new(0.6), LightInfluence = 0.4, LightEmission = 0.35, RotSpeed = NumberRange.new(-35, 35), Rate = 6 }))
+		em(R, with(FALL, { Texture = NEW.feathers2, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(0), FlipbookStartRandom = true,
+			Color = WHITE, Size = NumberSequence.new(0.6), LightInfluence = 0.4, LightEmission = 0.35, RotSpeed = NumberRange.new(-35, 35), Rate = 3 }))
+		em(R, with(FALL, { Texture = NEW.gold, Color = ColorSequence.new(Color3.new(1, 1, 1)), Size = NumberSequence.new(0.6),
+			LightInfluence = 0.3, LightEmission = 0.45, RotSpeed = NumberRange.new(-35, 35), Rate = 0.4 }))
+		-- the glow round them: soft motes drifting up and fading, and a few small sparkles
+		em(R, { Texture = NEW.glow, Color = ColorSequence.new(Color3.fromRGB(255, 242, 210)), LightInfluence = 0, LightEmission = 1,
+			Brightness = 2, Size = NS(0, 0, 0.25, 0.2, 0.8, 0.18, 1, 0), Transparency = NumberSequence.new(0.2),
+			Lifetime = NumberRange.new(1.6, 2.6), Speed = NumberRange.new(0.1, 0.4), Acceleration = Vector3.new(0, 0.35, 0), Rate = 10 })
+		em(R, { Texture = NEW.sparkle, Color = ColorSequence.new(Color3.fromRGB(255, 246, 226)), LightInfluence = 0, LightEmission = 1,
+			Brightness = 2, Size = NS(0, 0, 0.35, 0.22, 1, 0), Transparency = NumberSequence.new(0.1), Lifetime = NumberRange.new(0.5, 0.75),
+			Speed = NumberRange.new(0.05, 0.2), Acceleration = Vector3.new(0, 0.25, 0), Rotation = NumberRange.new(-15, 15),
+			RotSpeed = NumberRange.new(-40, 40), Rate = 3 })
+	end
+	local function petals()
+		clearAll()
+		local c, _, right = place()
+		if not c then return end
+		local L, R = column(c - right * 3.2 + Vector3.new(0, 5, 0)), column(c + right * 3.2 + Vector3.new(0, 5, 0))
+		tag(c - right * 3.2 + Vector3.new(0, 6.2, 0), "BEFORE"); tag(c + right * 3.2 + Vector3.new(0, 6.2, 0), "AFTER")
+		local P = with(FALL, { Acceleration = Vector3.new(0, -0.45, 0), Color = PINK, Size = NumberSequence.new(0.42),
+			LightInfluence = 0.7, LightEmission = 0.1, RotSpeed = NumberRange.new(-120, 120) })
+		em(L, with(P, { Texture = OLD_PETAL, Rate = 10 }))
+		em(R, with(P, { Texture = NEW.petalFlutter, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(10, 15), FlipbookStartRandom = true,
+			RotSpeed = NumberRange.new(-60, 60), Rate = 6 }))
+		em(R, with(P, { Texture = NEW.petals2, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(0), FlipbookStartRandom = true, Rate = 4 }))
+	end
+	-- the new feathers on a built Seraph: its feather emitters take the flutter sheet and a touch of glow; soft white
+	-- motes rise off the same points
+	local function angelise(gun: Instance)
+		for _, d in gun:GetDescendants() do
+			if d:IsA("ParticleEmitter") and d.Texture == OLD_FEATHER then
+				d.Texture = NEW.flutter
+				d.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+				d.FlipbookMode = Enum.ParticleFlipbookMode.Loop
+				d.FlipbookFramerate = NumberRange.new(8, 13)
+				d.FlipbookStartRandom = true
+				pcall(function() (d :: any).FlipbookBlendFrames = false end)
+				d.LightEmission = 0.35; d.LightInfluence = 0.4
+				d.RotSpeed = NumberRange.new(-35, 35)
+				local s = d.Size.Keypoints[1].Value
+				em(d.Parent :: Instance, { Texture = NEW.glow, Color = ColorSequence.new(Color3.fromRGB(255, 244, 222)), LightInfluence = 0,
+					LightEmission = 1, Brightness = 2, Size = NS(0, 0, 0.25, s * 0.35, 0.8, s * 0.3, 1, 0), Transparency = NumberSequence.new(0.2),
+					Lifetime = NumberRange.new(1.4, 2.2), Speed = NumberRange.new(0.02, 0.08), Acceleration = Vector3.new(0, 0.12, 0),
+					Drag = 1.5, Rate = d.Rate * 1.5, LockedToPart = d.LockedToPart })
+			end
+		end
+	end
+	local function seraph()
+		clearAll()
+		local c, f, right = place()
+		local ch = me.Character
+		if not (c and ch) then return end
+		local bodies = {}
+		for i, sx in { -1, 1 } do
+			ch.Archivable = true
+			local m = ch:Clone()
+			ch.Archivable = false
+			for _, d in m:GetDescendants() do
+				if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then d:Destroy()
+				elseif d:IsA("BasePart") then d.Anchored = d.Name == "HumanoidRootPart"; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end
+			end
+			for _, n in { "TPGun", "TPGun2", "HeldWeapon" } do local g = m:FindFirstChild(n); if g then g:Destroy() end end
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+			local at = c + right * sx * 2.6
+			m:PivotTo(CFrame.lookAt(at, at + right)) -- (side-on: the wings in profile)
+			m.Name = if i == 1 then "FeatherLabBefore" else "FeatherLabAfter"
+			m:SetAttribute("TPWeapon", "ar")
+			m:SetAttribute("Skin", "ar_seraph_tripo")
+			CollectionService:AddTag(m, "TPRig")
+			m.Parent = workspace
+			table.insert(made, m)
+			bodies[i] = m
+			tag(at + Vector3.new(0, 3.4, 0), if i == 1 then "BEFORE" else "AFTER")
+		end
+		-- (ThirdPerson builds the gun, WeaponModels' onBuilt hands it to Fx.skinIdle, deferred)
+		local t = 0
+		while t < 3 and not (bodies[1]:FindFirstChild("TPGun") and bodies[2]:FindFirstChild("TPGun")) do t += task.wait() end
+		task.wait(0.3)
+		local boost = tonumber(workspace:GetAttribute("FeatherLabBoost")) or 1
+		for i, m in bodies do
+			local g = m:FindFirstChild("TPGun")
+			if g then
+				if i == 2 then angelise(g) end
+				if boost ~= 1 then
+					for _, d in g:GetDescendants() do
+						if d:IsA("ParticleEmitter") and (d.Texture == OLD_FEATHER or d.Texture == NEW.flutter or d.Texture == NEW.glow) then d.Rate *= boost end
+					end
+				end
+			end
+		end
+	end
+	local r = row()
+	button(r, "SERAPH", 70, function() task.spawn(seraph) end)
+	button(r, "FEATHERS", 82, function() task.spawn(feathers) end)
+	button(r, "PETALS", 66, function() task.spawn(petals) end)
+	button(r, "REMOVE", 70, function() clearAll() end)
+	workspace:GetAttributeChangedSignal("FeatherLab"):Connect(function()
+		local v = workspace:GetAttribute("FeatherLab")
+		local what = if type(v) == "string" then string.match(v, "^(%a+)") else nil
+		if what == "seraph" then task.spawn(seraph) elseif what == "feathers" then task.spawn(feathers)
+		elseif what == "petals" then task.spawn(petals) elseif what == "remove" then clearAll() end
+	end)
+end
+
 local function toggle()
 	gui.Enabled = not gui.Enabled
 	AnimeFx.LAB = gui.Enabled

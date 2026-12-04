@@ -617,5 +617,65 @@
   "sha1": "dff6ec0147030f52ed92478bb1cc26f6389ab223",
   "what": "HOUSE HUNT push-off: 4x4 dust kick-up flipbook, white for tinting (VFX Designer 2.0 earth/dust_burst_sheet)",
   "uploaded": "2026-12-03 (alpha-bled)"
+ },
+ "vfx_kick_streak": {
+  "id": 86205495033017,
+  "sha1": "f000883d250a96f4d8e7460e5c6ebed0824a5c85",
+  "what": "KickFx foot streak: white speed streak strip for a Trail, crisp core band + wisps (VFX Designer 2.0 hits/trail_b, owner-licensed; vault only)",
+  "uploaded": "2026-12-04 (RGB white throughout, so no bleed needed)"
+ },
+ "vfx_kick_streak_v": {
+  "id": 75714021350021,
+  "sha1": "e87c18f0d24c64c54f69e083d7af84121719365c",
+  "what": "vfx_kick_streak turned upright (the line along the image height), for a Trail that lays the image along its length by rows",
+  "uploaded": "2026-12-04"
+ },
+ "vfx_reel_lines": {
+  "id": 93020724078686,
+  "sha1": "00206850f0d59d77ec382ecae7bf3fe59ae219ac",
+  "what": "ReelFx first-person focus lines: 110 white needles converging on the centre, clear middle, 1024 (drawn by tools/roblox/vfx/kick/reel_lines.py, ours)",
+  "uploaded": "2026-12-04"
+ },
+ "vfx_angel_feather": {
+  "id": 80743277350823,
+  "sha1": "9e58622e0a5ed4ea6c2e1150b9941eb29fc14f0b",
+  "what": "angel feather: soft painted white, faint warm-gold rim, baked soft halo; drop-in framing (tip up, 0.84), traced from F7 (duckling feather, CC0) (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_angel_feathers_2x2": {
+  "id": 127277551755708,
+  "sha1": "fa1a23dd27909d1fa40e372c3ad761796b5d9a06",
+  "what": "angel feathers, 2x2 random variants (F7, F1 + splits, F3 + splits, F5 plume), white, gold rim, halo (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_angel_feather_flutter_4x4": {
+  "id": 106944801967766,
+  "sha1": "3706c66a804fada708f42c2c0a31e57eca29c5d1",
+  "what": "angel feather turning about its shaft, 16 frames (Loop), back a shade darker (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_gold_feather": {
+  "id": 90621841334920,
+  "sha1": "bcc50a84fa4b5813e80f9166c8fa77e0478facd8",
+  "what": "gold feather: the F6 gold plume repainted in our gold ramp with a halo (rare / top tier) (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_sakura_petal": {
+  "id": 111850237041226,
+  "sha1": "a04ae18f4f0070ab0a2f218dec56b74c52e5c1bb",
+  "what": "sakura petal: flat near-white (tinted pink by emitters), base accent + faint veins, navy ink edge, soft highlight; drop-in framing (notch up, 0.8), traced from B1 (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_sakura_petals_2x2": {
+  "id": 133472231764579,
+  "sha1": "39e6ff23401091d58ec200b67c75981754a58336",
+  "what": "sakura petals, 2x2 random variants (B1 petal shapes at four angles) (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_sakura_petal_flutter_4x4": {
+  "id": 80930324137310,
+  "sha1": "3e220b1841aa9b53fc0bb59a76bf7bc84425b86e",
+  "what": "sakura petal turning, 16 frames (Loop), back a shade darker (tools/roblox/vfx/angel/feathers_petals.py, from the CC0 / public-domain art in the vault (References/textures-cc0))",
+  "uploaded": "2026-12-04 (alpha-bled)"
  }
 }

@@ -146,6 +146,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if on and kickOn then
 		want = math.min(35, hs * 0.3) + (if me:GetAttribute("Sprinting") == true then 6 else 0)
 			+ (if me:GetAttribute("OnRope") == true then 1.5 + math.min(2.5, hs * 0.08) else 0)
+			+ (tonumber(me:GetAttribute("ReelFov")) or 0) -- (4 Dec 2026: ReelFx's push on the super reel, eased here with the rest)
 	end
 	fovNow += (want - fovNow) * math.min(1, dt * 6)
 	if math.abs(fovNow - want) < 0.01 then fovNow = want end
