@@ -314,7 +314,7 @@ def leaf_crown(m, cx, cy, cz, r, seed=0, n=None, ry=0.85, core=CORE):
     leaf_cards(m, pts, seed=seed, size=sz, lift=(0.05, 0.35 + r * 0.04))
 
 
-def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core='1b271a', tint='f2f6ec', density=1.0, core_segs=10, kind='needle', core_k=0.14, card=1.45, fringe=0.3, tilt=30.0):
+def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core='1b271a', tint='f2f6ec', density=1.0, core_segs=10, kind='needle', core_k=0.14, card=1.45, fringe=0.3, tilt=30.0, tip=0, top_boost=1.0):
     """(4 Dec 2026, the Forest critic r1 4: "three or four solid faceted cones stacked into tiers, each with a hard rim")
     a conifer under the owner's foliage rule: a tapering trunk; per tier a dark cone core set inside a skin of leaf cards
     that stand out from its slope and hang over its rim, the tiers overlapping so no hard rim shows. (the Forest critic r2:
@@ -331,7 +331,7 @@ def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core=
         th = span * (0.5 - 0.12 * f) if tiers > 1 else span * 0.9
         r = r0 * (1.0 - 0.55 * f)
         cores.append(flathe([(0.0, -0.2), (r * 1.6 * core_k, th * 0.12), (r * core_k, th * 0.5), (0.0, th * 0.9)], x, y0, z, segs=core_segs))
-        n = int(density * (6 + 1.3 * r * th))
+        n = int(density * (6 + 1.3 * r * th) * (top_boost if (k == tiers - 1 and tiers > 1) else 1.0))   # (top_boost: the Forest critic r6, the top tier's few cards)
         for i in range(n):
             t = rr.random() ** 0.8
             a = rr.uniform(0, 2 * math.pi)
@@ -340,6 +340,12 @@ def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core=
         for i in range(max(2, int(n * fringe))):
             a = rr.uniform(0, 2 * math.pi)
             pts.append((Vector((x + math.cos(a) * r * 0.78, y0 + th * 0.06, z + math.sin(a) * r * 0.78)), Vector((math.cos(a) * 0.45, -0.9, math.sin(a) * 0.45)).normalized()))
+        if tip and k == tiers - 1:
+            # (4 Dec 2026, the Forest critic r6: "the tall band trees show a bare dark spine at the top": the last tier's
+            # core runs on above its few cards) a leader tuft: cards round the top of the core, pointing up and out
+            for i in range(tip):
+                a = rr.uniform(0, 2 * math.pi)
+                pts.append((Vector((x + math.cos(a) * r * 0.16, y0 + th * rr.uniform(0.55, 0.78), z + math.sin(a) * r * 0.16)), Vector((math.cos(a) * 0.9, 0.7, math.sin(a) * 0.9)).normalized()))   # (r7: part of the crown, not a sprig on it)
     fall(m, core, cores)
     leaf_cards(m, pts, seed=seed, size=(max(1.4, r0 * 0.3) * card, max(2.2, r0 * 0.5) * card), lift=(0.05, 0.3), tilt=tilt, tint=tint, kind=kind)   # (r3: bigger cards, a thinner core: the cards make the tree)
 
@@ -347,16 +353,18 @@ def leaf_conifer(m, x, y, z, ht, r0, trunk=None, mt=None, seed=0, tiers=3, core=
 def _shade(h, k):
     return ''.join('%02x' % max(0, min(255, int(int(h[i:i + 2], 16) * k))) for i in (0, 2, 4))
 
-def leaf_bush_light(m, x, y, z, r, seed=0, n=26, core='3f5a35', ry=0.65, segs=8, tint=None):
+def leaf_bush_light(m, x, y, z, r, seed=0, n=26, core='3f5a35', ry=0.65, segs=8, tint=None, core_r=0.6, core_k=0.62, fringe=True, floor=-0.95):
     """a light bush for big counts (a forest's edge, undergrowth): ONE dark core puff and a few leaf cards over it (a full
     leaf_crown is five lathed lobes: about 1,200 triangles a bush). (4 Dec 2026, the foliage sweep's critics: "the
     dark-green cores still show through the cards as smooth, shiny balls" / "cards only on the top, the lower half a bare
     ball") the core well inside the card shell and a deep shade of its colour; cards all round, under it too, and a
     fringe hanging from the rim"""
     rr = random.Random(seed)
-    fall(m, _shade(core, 0.62), [FK.lathe_solid(puff(r * 0.6), segs=segs, M=Tr(x, y, z) @ UP @ Matrix.Diagonal((1.0, 1.0, ry, 1.0)))])
-    pts = ellipsoid_points((x, y, z), r * 0.92, r * 0.92 * ry, r * 0.92, n, rr, top_bias=0.12, floor=-0.95)
-    for k in range(max(3, n // 5)):
+    # (core_r, core_k, fringe, floor: the Bazaar critic r3, "the core a smooth black ball", "flat cards lying on the sand":
+    # a smaller core nearer the leaves' colour, no cards hanging to the ground)
+    fall(m, _shade(core, core_k), [FK.lathe_solid(puff(r * core_r), segs=segs, M=Tr(x, y, z) @ UP @ Matrix.Diagonal((1.0, 1.0, ry, 1.0)))])
+    pts = ellipsoid_points((x, y, z), r * 0.92, r * 0.92 * ry, r * 0.92, n, rr, top_bias=0.12, floor=floor)
+    for k in range(max(3, n // 5) if fringe else 0):
         a = rr.uniform(0, 2 * math.pi); d_ = r * rr.uniform(0.45, 0.8)
         pts.append((Vector((x + math.cos(a) * d_, y - r * ry * rr.uniform(0.45, 0.7), z + math.sin(a) * d_)), Vector((math.cos(a) * 0.6, -1.0, math.sin(a) * 0.6)).normalized()))
     leaf_cards(m, pts, seed=seed, size=(max(1.2, r * 0.42), max(1.8, r * 0.7)), lift=(0.05, 0.3), tilt=45.0, tint=tint)

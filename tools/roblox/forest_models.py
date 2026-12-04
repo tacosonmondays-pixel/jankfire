@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from mathutils import Vector, Matrix
 import arenakit as K
+import onepiece as OP
+from onepiece import fz, fcarve, fall, fb, flathe, frod, FK
 from arenakit import B, Bc, cyl, cylx, cylz, lathe, blob, sphere, plate, light, Tr, Ry
 import forest_layout as L
 
@@ -30,13 +32,13 @@ S, D, C = K.S, L.D, L.COL
 # ---------------------------------------------------------------- palette (mid values: night light is dim)
 GROUND, GROUND2, TRAIL = '6f6953', '6f6953', '776e59'
 PINE = ['587752', '4f6c4b', '62805a']
-PINE_FAR = ['4c6449', '536b4e']
+PINE_FAR = ['2f4033', '34463a']      # (r5: the plain far cones read as light-green cones in clear view: dark silhouettes)
 BARK, BARK2, DEAD, BIRCH, BIRCHBAND, BIRCHLEAF = '6c5948', '614f42', '8e8a84', 'dcd8d0', '55524d', '7d905e'
 FERN, BUSH, BUSH2 = '5e7a4b', '587049', '62784f'
 LOG, LOGEND, PLANK, PLANK2 = '7b6047', 'b39572', '8a7056', '7d6550'
 ROOF, ROOF2 = '625e59', '6e6964'
 STONE, STONE2 = '8f8a82', '7f7a73'
-ROCK, MOSS = '87847b', '6f7a60'
+ROCK, MOSS = '87847b', '7b7b72'      # (4 Dec 2026, the Forest critic r2 1: the green 'mossy' boulders read as old bush lumps: grey stone)
 TOWER = '7c6b56'
 MUD, MUD2, BED = '5d5547', '544d41', '48463f'
 WARM, WARM2 = 'ffcf8c', 'ffb870'
@@ -107,7 +109,30 @@ def ground():
         sx, sz = (b['max'][0] - b['min'][0]), (b['max'][2] - b['min'][2])
         a = b.get('rot', 0.0)
         # (each a hair higher than the last, as the web does: where trails cross, no two share a plane)
-        Bc('fo_ground', TRAIL, L.lx(cx), 0.08 + (i % 9) * 0.025, L.lz(cz), sx * S, 0.04, sz * S, bev=0.0, yaw=a)
+        # (4 Dec 2026, the Forest critic r1 4: "thin black gap lines across the floor": the strips stood 0.1-0.3 proud on
+        # 0.04 sides) a deeper strip sunk into the ground, its top a hair over it, each a little higher where they cross
+        # (critic r2 2/15: "a crisp thin dark line" and "black triangles" where the strip's sides stood over a dip) a sheet
+        # laid on the shaped floor, 3-stud cells, no sides at all, its rim sunk into the floor
+        lay_trail(L.lx(cx), L.lz(cz), sx * S, sz * S, a, 0.09 + (i % 9) * 0.01)
+
+def lay_trail(cx, cz, w, l, yaw, lift):
+    M = Tr(cx, 0, cz) @ Ry(yaw)
+    nu, nv = max(2, int(math.ceil(w / 3.0))), max(2, int(math.ceil(l / 3.0)))
+    bm = bmesh.new()
+    vs = {}
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            p = M @ Vector((-w / 2 + w * i / nu, 0.0, -l / 2 + l * j / nv))
+            g = L.ground_y(p.x, p.z)
+            # (the outer ring dips under the floor: the sheet meets the ground with no step to cast a shadow line)
+            edge = i in (0, nu) or j in (0, nv)
+            vs[i, j] = bm.verts.new((p.x, (g if g is not None else 0.0) + (-0.08 if edge else lift), p.z))
+    for i in range(nu):
+        for j in range(nv):
+            f = bm.faces.new((vs[i, j], vs[i, j + 1], vs[i + 1, j + 1], vs[i + 1, j]))
+            if f.normal.y < 0: f.normal_flip()
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    K.put('fo_ground', 'plastic', TRAIL, bm)
 
 # ================================================================ the lake: a bed that shelves away, the far shore
 def lake():
@@ -120,6 +145,20 @@ def lake():
     # the far shore: a strip of forest floor, its woods (trees()) and the water up to it
     B(m, GROUND, 672, -1.0, -900, 900, 0.6, 900, bev=0.0, flat=True)
     B(m, MUD, 664, -3.0, -900, 676, -0.4, 900, bev=0.0, flat=True)
+    # (4 Dec 2026, the Forest critic r1-r3 "a guard rail lying on the sand": ray-cast, it was the sky through a slit: the
+    # shaped floor is a sheet ending at the shore, 0.7 over the first lake shelf, so a low camera saw under it) a bank
+    # sloping from the floor's edge down onto the shelf, the whole length of the shaped floor
+    bm = bmesh.new()
+    xe = L.lx(TX0 + TNX)
+    top, bot = [], []
+    for j in range(0, TNZ + 1, 2):
+        z = L.lz(TZ0 + j)
+        top.append(bm.verts.new((xe - 0.05, L.h2(TNX, j) * S + 0.02, z)))
+        bot.append(bm.verts.new((xe + 1.6, L.SHELVES[0][2] - 0.05, z)))
+    for k in range(len(top) - 1):
+        f = bm.faces.new((top[k], top[k + 1], bot[k + 1], bot[k]))
+        if f.normal.y < 0: f.normal_flip()
+    K.put('fo_lake', 'plastic', MUD, bm)
     # reeds along the shore (the web's)
     for b in D['deco']:
         if b['mat'] != 'reed': continue
@@ -127,10 +166,30 @@ def lake():
         h = (b['max'][1] - b['min'][1]) * S
         x, z = L.lx(cx), L.lz(cz)
         if abs(z) > 880: continue
-        for k in range(2):
-            a = rnd.random() * 6.28
-            ox, oz = 0.5 * math.cos(a), 0.5 * math.sin(a)
-            bar('fo_reeds', '7d7a5a', (x + ox, -1.2, z + oz), (x + ox * 1.6 + 0.3, -1.2 + h * (0.8 + 0.3 * rnd.random()), z + oz * 1.6), t=0.22)
+        # (4 Dec 2026, the Forest critic r2 3: "thin dark sticks scattered over the dry sand") only where the floor is under
+        # the water, and a clump of tapering blades fanned out from one root, not two poles
+        gy = L.ground_y(x, z)
+        if (gy is not None and gy > -0.4) or x < L.SHORE + 3.0: continue      # (critic r3: clumps on the dry strip)
+        reed_clump(x, -1.2, z, h, seed=int(abs(x * 7 + z * 11)))
+
+def reed_clump(x, y, z, h, seed=0):
+    rr = random.Random(seed)
+    bm = bmesh.new()
+    for k in range(7):
+        a = rr.uniform(0, 2 * math.pi)
+        lean = rr.uniform(0.12, 0.35)
+        hh = h * rr.uniform(0.7, 1.15)
+        w = rr.uniform(0.16, 0.24)
+        d = Vector((math.cos(a), 0.0, math.sin(a)))
+        side = Vector((-d.z, 0.0, d.x)) * w
+        root = Vector((x + d.x * 0.25, y, z + d.z * 0.25))
+        tip = root + Vector((d.x * hh * lean, hh, d.z * hh * lean))
+        mid = root + (tip - root) * 0.55 + d * 0.15
+        nrm = side.cross(tip - root).normalized() * 0.03
+        outline = [root - side, root + side, mid + side * 0.7, tip, mid - side * 0.7]
+        bm.faces.new([bm.verts.new(p_ + nrm) for p_ in outline])                  # (both faces: a blade seen from either side)
+        bm.faces.new([bm.verts.new(p_ - nrm) for p_ in outline[::-1]])
+    K.put('fo_reeds', 'plastic', '80804f', bm)
 
 # ================================================================ trees
 def pine(m, x, y, z, ht, r0, col, tiers=3, segs=7, trunk_r=0.9, tsegs=7, simple=False):
@@ -152,10 +211,20 @@ def birch(x, y, z, ht, yaw):
     ocyl(m, BIRCH, x, y - 1.0, z, 0.62, ht * 0.85 + 1.0, segs=8, r2=0.45)
     for k, hh in enumerate((0.26, 0.55)):
         ocyl(m, BIRCHBAND, x, y + ht * hh, z, 0.64, 0.4, segs=8)
-    for k in range(2):
-        a = yaw + k * 2.4
-        rr = 1.6 if k else 0.4
-        blob('fo_leaves', BIRCHLEAF, x + rr * math.cos(a), y + ht * (0.72 + 0.12 * k), z + rr * math.sin(a), 3.6 - k * 0.8, sy=0.7, sub=1)
+    # (critic r1 2: "two stacked flat green hexagonal slabs on a stick") a leaf-card crown; (r2 8: "one round ball on a tall
+    # white pole: a lollipop") two or three uneven clumps on short branches up the top third of the trunk
+    sd = int(abs(x * 5 + z * 3))
+    rr = random.Random(sd)
+    k_n = 3 if ht > 16 else 2
+    for k in range(k_n):
+        a = yaw + k * 2.3 + rr.uniform(-0.4, 0.4)
+        yb = y + ht * (0.6 + 0.12 * k)
+        ln = 1.6 + rr.uniform(0.0, 1.2) - 0.3 * k
+        tip = (x + ln * math.cos(a), yb + ln * 0.8, z + ln * math.sin(a))
+        bar(m, BIRCH, (x, yb, z), tip, t=0.34)
+        rad = 2.9 - 0.4 * k + rr.uniform(-0.3, 0.3)
+        OP.leaf_bush_light('fo_leaves', tip[0], tip[1] + rad * 0.3, tip[2], rad * rr.uniform(0.9, 1.15), seed=sd + k, n=24, ry=rr.uniform(0.55, 0.9), core='67804f', segs=8, tint='f2f6ea')   # (r3: "bowls with a dark core"; r4: "saucers along a pole": each clump its own height and roundness, cards hanging under it)
+    OP.leaf_bush_light('fo_leaves', x, y + ht * 0.88, z, 2.2, seed=sd + 7, n=14, ry=0.6, core='67804f', segs=8, tint='f2f6ea')
 
 def dead(x, y, z, ht, yaw, branches=True):
     m = 'fo_dead'
@@ -164,9 +233,11 @@ def dead(x, y, z, ht, yaw, branches=True):
         a = yaw + k * 1.7 + 0.3
         yy = y + ht * (0.45 + k * 0.12)
         ln = (3.6 + 2.0 * ((k * 7) % 3) / 2) * (1 - k * 0.12)
-        p0 = (x, yy, z); p1 = (x + ln * math.cos(a), yy + 0.8, z + ln * math.sin(a))
-        bar(m, DEAD, p0, p1, t=0.42)
-        bar(m, DEAD, p1, (p1[0], p1[1] + 2.2, p1[2]), t=0.34)
+        # (critic r1 3: "right-angle stick branches, a coat rack") branches rise at an angle and fork, thicker at the trunk
+        p0 = (x, yy, z); p1 = (x + ln * math.cos(a), yy + ln * 0.55, z + ln * math.sin(a))
+        bar(m, DEAD, p0, p1, t=0.85)     # (critic r2 14: "the branches are still thin")
+        p2 = (p1[0] + 1.2 * math.cos(a + 0.6), p1[1] + 1.6, p1[2] + 1.2 * math.sin(a + 0.6))
+        bar(m, DEAD, p1, p2, t=0.58)
 
 def trees():
     cleared = L.CLEARED
@@ -186,10 +257,17 @@ def trees():
         n[where] += 1
         if kind == 'pine':
             tw = 0.9
+            # (4 Dec 2026, the Forest critic r1 4 and the owner's foliage rule: "solid faceted cones stacked in tiers") the
+            # play area's and the band's pines are leaf-card conifers; the far ones stay plain cones in the fog
+            sd = int(abs(wx * 7 + wz * 3) * 10)
             if where == 'play':
-                pine('fo_trees', x, y, z, ht, r0, PINE[int(abs(wx * 7 + wz * 3)) % 3], tiers=3, segs=7, trunk_r=tw)
+                OP.leaf_conifer('fo_trees', x, y, z, ht, r0, trunk=BARK, mt='fo_trunks', seed=sd, tiers=3, density=0.28, core_segs=7, core_k=0.07, card=1.9)   # (a kit under 20 MB; r2 5: needle cards, kind 'needle')
             elif where == 'band':
-                pine('fo_trees', x, y, z, ht, r0, PINE[int(abs(wx * 7 + wz * 3)) % 3], tiers=2, segs=6, trunk_r=tw, tsegs=5)
+                OP.leaf_conifer('fo_trees', x, y, z, ht, r0, trunk=BARK, mt='fo_trunks', seed=sd, tiers=3, density=0.066, core_segs=6, core_k=0.22, card=1.9, core='26372a', tip=3, top_boost=1.5)   # (r7: three overlapping tiers, no bare trunk between crown and skirt)   # (r5: "bare poles across the road": a dark-green body the needles break up)
+                if n['band'] <= 3: print('BAND TREE %.1f %.1f %.1f ht %.1f r %.1f' % (x, y, z, ht, r0))
+            elif L.in_crop(wx, wz, 40):
+                # (critic r2 5: "in road_car the band across the road still has plain smooth cones in clear view") the next ring
+                OP.leaf_conifer('fo_trees', x, y, z, ht, r0, trunk=BARK, mt='fo_trunks', seed=sd, tiers=3, density=0.03, core_segs=5, core_k=0.24, card=1.9, core='26372a', tip=2, top_boost=1.5)
             else:
                 pine('fo_far', x, y, z, ht, r0, PINE_FAR[int(abs(wx + wz)) % 2], tiers=2, segs=6, trunk_r=0.8, tsegs=4, simple=True)
         elif kind == 'birch':
@@ -227,11 +305,10 @@ def undergrowth():
         a = p.get('y', 0.0)
         if p['id'] == 'fern':
             nf += 1
-            for k in range(3):
-                Bc('fo_brush', FERN, x, y + s * 0.18, z, s * 1.6, s * 0.4, 0.25, bev=0.0, yaw=a + k * 1.05)
+            OP.leaf_fern('fo_brush', x, y, z, s * 1.6, seed=int(abs(x * 7 + z * 3)))      # (critic r1 4: "a flat X-star of planks")
         else:
             nb += 1
-            blob('fo_brush', BUSH if nb % 2 else BUSH2, x, y + s * 0.35, z, s * 0.9, sy=0.62, sub=1)
+            OP.leaf_bush_light('fo_brush', x, y + s * 0.3, z, s * 0.85, seed=int(abs(x * 5 + z * 7)), n=26)     # (critic r1 2: lumps)
     print('UNDERGROWTH: ferns %d, bushes %d' % (nf, nb))
 
 # ================================================================ the web's boxes, dressed
@@ -244,11 +321,29 @@ def disc_or_log(m, col, b, endcol=None):
     if sy == big and sy > 2.5 * max(sx, sz):           # an upright post
         cyl(m, col, cx, y0, cz, max(sx, sz) / 2 * 1.05, sy, segs=8, bev=0.0); return
     if sx == big:
-        cylx(m, col, x0, x1, cy, cz, min(sy, sz) / 2, segs=10, bev=0.0)
+        if col == LOG: bark_log(m, col, 'x', x0, x1, cy, cz, min(sy, sz) / 2)     # (critic r2 16: "smooth barkless cylinders")
+        else: cylx(m, col, x0, x1, cy, cz, min(sy, sz) / 2, segs=10, bev=0.0)
+        if col == LOG:                     # (critic r1 6: "no end-grain rings") pale cut ends, a hair proud
+            for (a0, a1) in ((x0 - 0.04, x0 + 0.02), (x1 - 0.02, x1 + 0.04)): cylx(m, LOGEND, a0, a1, cy, cz, min(sy, sz) / 2 * 0.86, segs=10, bev=0.0)
     elif sz == big:
-        cylz(m, col, z0, z1, cx, cy, min(sx, sy) / 2, segs=10, bev=0.0)
+        if col == LOG: bark_log(m, col, 'z', z0, z1, cx, cy, min(sx, sy) / 2)
+        else: cylz(m, col, z0, z1, cx, cy, min(sx, sy) / 2, segs=10, bev=0.0)
+        if col == LOG:
+            for (a0, a1) in ((z0 - 0.04, z0 + 0.02), (z1 - 0.02, z1 + 0.04)): cylz(m, LOGEND, a0, a1, cx, cy, min(sx, sy) / 2 * 0.86, segs=10, bev=0.0)
     else:
         B(m, col, *b, bev=0.15)
+
+def bark_log(m, col, ax, a0, a1, c1, c2, r):
+    """a log with bark: its outline ridged (sixteen furrows, a little uneven), run the length of the log"""
+    rr = random.Random(int(abs(a0 * 13 + c1 * 7 + c2 * 3)))
+    n = 16
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        rk = r * (1.0 if k % 2 == 0 else 0.9) * rr.uniform(0.97, 1.03)
+        pts.append((rk * math.cos(a), rk * math.sin(a)))
+    if ax == 'x': plate(m, col, pts, a1 - a0, Tr(a0, c1, c2) @ Ry(math.pi / 2), bev=0.0)
+    else: plate(m, col, pts, a1 - a0, Tr(c1, c2, a0), bev=0.0)
 
 def thin_axis(b):
     s = (b[3] - b[0], b[4] - b[1], b[5] - b[2])
@@ -269,6 +364,7 @@ def logwall(b):
         if along_x: cylx(m, col, x0 - 0.5, x1 + 0.5, yy, (z0 + z1) / 2, r, segs=8, bev=0.0)
         else: cylz(m, col, z0 - 0.5, z1 + 0.5, (x0 + x1) / 2, yy, r, segs=8, bev=0.0)
 
+CL_POSTS = set()
 def chainlink(b):
     """a chain-link run: rails top and bottom, the mesh as a diamond lattice"""
     m = 'fo_fence'
@@ -277,6 +373,14 @@ def chainlink(b):
     c = (z0 + z1) / 2 if along_x else (x0 + x1) / 2
     a0, a1 = (x0, x1) if along_x else (z0, z1)
     P = lambda u, y: (u, y, c) if along_x else (c, y, u)
+    # (4 Dec 2026, the Forest critic r2 19: "gaps where panels meet at corners") a round post at each end of the run,
+    # one per spot where runs meet
+    for u_ in (a0, a1):
+        key_ = (round(P(u_, 0)[0] * 2), round(P(u_, 0)[2] * 2))
+        if key_ in CL_POSTS: continue
+        CL_POSTS.add(key_)
+        px_, _, pz_ = P(u_, 0)
+        fz(m, '8d9196', [flathe([(0.0, 0.0), (0.24, 0.0), (0.24, y1 - y0 + 0.15), (0.16, y1 - y0 + 0.3), (0.0, y1 - y0 + 0.32)], px_, y0 - 0.3, pz_, segs=10)], bevel=0.0)
     for yy in (y0 + 0.25, y1):
         bar(m, '8d9196', P(a0, yy), P(a1, yy), t=0.28)
     h = y1 - y0
@@ -308,15 +412,29 @@ def rock_mesh(b, seed, sub=2):
     x0, y0, z0, x1, y1, z1 = b
     sx, sy, sz = x1 - x0, y1 - y0, z1 - z0
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    # (4 Dec 2026, the Forest critic r2 1/4/17: "green eggs", "a lumpy faceted dome", "flat-shaded facets") one step finer
+    # than the hit hull's surface (forest_layout.rock_surface: a finer mesh sits further out, so the hulls stay inside),
+    # and a few flat chisel faces on its sides and top so it reads as split stone, not an egg; their depth stays inside
+    # the coarse mesh's own inset (sub 1: faces 0.795 of the way out; 2: 0.934)
+    bmesh.ops.create_icosphere(bm, subdivisions=sub + 1, radius=1.0)
     r = random.Random(seed)
     ph = [r.random() * 6.28 for _ in range(4)]
+    cut_k = 0.82 if sub < 2 else 0.89
+    planes = []
+    for _ in range(7 if seed >= 2000 else 6):
+        a_, e_ = r.uniform(0, 2 * math.pi), r.uniform(-0.1, 0.9)
+        planes.append(Vector((math.cos(a_) * math.cos(e_), math.sin(e_), math.sin(a_) * math.cos(e_))))
     for v in bm.verts:
         d = v.co.normalized()
         n = 0.09 * math.sin(3.1 * d.x + ph[0]) * math.cos(2.7 * d.z + ph[1]) + 0.06 * math.sin(5.3 * d.y + ph[2]) + 0.05 * math.cos(4.1 * (d.x + d.z) + ph[3])
         v.co = d * (1.0 + n)
+        for pn in planes:
+            t_ = v.co.dot(pn)
+            if t_ > cut_k: v.co = v.co - pn * (t_ - cut_k)
         v.co.x *= sx * 0.58; v.co.y *= sy * 0.62; v.co.z *= sz * 0.58
         if v.co.y < -sy * 0.3: v.co.y = -sy * 0.3 - (v.co.y + sy * 0.3) * 0.2     # (a flatter foot)
+    for e in bm.edges:                     # (the chisel faces keep a crisp edge: split stone, not a smooth egg)
+        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(28): e.smooth = False
     return bm, Tr((x0 + x1) / 2, y0 + sy * 0.42, (z0 + z1) / 2)
 
 def rocks(items):
@@ -346,6 +464,11 @@ def in_car(b):
     r = CAR_REGION
     return r[0] - 0.01 <= b[0] and b[3] <= r[3] + 0.01 and r[2] - 0.01 <= b[2] and b[5] <= r[5] + 0.01 and b[4] <= r[4]
 
+ROOFS = []
+FLIGHTS = {}
+TW_RAILS = []
+FOOT = []
+LANTERNS = [b for (b, mat, w) in L.KEPT if mat == 'lantern']
 def dress():
     tents = {}
     rocks_in = []
@@ -362,11 +485,27 @@ def dress():
             tents.setdefault(mat, []).append(b); continue
         if mat == 'logwall': logwall(b); continue
         if mat == 'chainlink': chainlink(b); continue
-        if mat in ('mastlight', 'hazard2', 'lantern'):
+        if mat == 'lantern':
+            # (critic r2 10: "a glowing cube") a hurricane lantern: a glowing globe in a wire guard between a base and a
+            # vented cap, a bail handle on top
+            r_ = min(sx, sz) / 2
+            cyl('fo_glow', col, cx, y0 + sy * 0.14, cz, r_ * 0.72, sy * 0.62, segs=12, bev=0.0, kind='neon')
+            fz('fo_camp', '2f2e2b', [flathe([(0.0, 0.0), (r_ * 1.05, 0.0), (r_ * 1.05, sy * 0.16), (0.0, sy * 0.16)], cx, y0, cz, segs=12)], bevel=0.04, segs=1)
+            fz('fo_camp', '2f2e2b', [flathe([(0.0, 0.0), (r_ * 1.08, 0.0), (r_ * 1.08, sy * 0.06), (r_ * 0.45, sy * 0.2), (r_ * 0.3, sy * 0.26), (0.0, sy * 0.26)], cx, y0 + sy * 0.74, cz, segs=12)], bevel=0.03, segs=1)
+            for k_ in range(4):
+                a_ = k_ * math.pi / 2 + math.pi / 4
+                gx_, gz_ = cx + math.cos(a_) * r_ * 0.86, cz + math.sin(a_) * r_ * 0.86
+                bar('fo_camp', '2f2e2b', (gx_, y0 + sy * 0.15, gz_), (gx_, y0 + sy * 0.76, gz_), t=0.07)
+            bar('fo_camp', '2f2e2b', (cx - r_ * 0.8, y0 + sy * 0.8, cz), (cx, y0 + sy * 1.15, cz), t=0.06)
+            bar('fo_camp', '2f2e2b', (cx, y0 + sy * 1.15, cz), (cx + r_ * 0.8, y0 + sy * 0.8, cz), t=0.06)
+            continue
+        if mat in ('mastlight', 'hazard2'):
             B('fo_glow', col, x0, y0, z0, x1, y1, z1, bev=min(0.15, min(sx, sy, sz) * 0.4), kind='neon')
             continue
         if mat in ('rockf', 'rockmoss'):
             rocks_in.append((b, mat)); continue
+        if mat == 'deadbark' and sy < 0.6 and y0 > 15 and 145 < cz < 162:
+            continue        # (the web's crossarm ran along the wires: road_extras draws one across them, with insulators)
         if mat in ('logside', 'logend', 'deadbark', 'bark', 'bark2', 'rootball', 'cable'):
             ax, s = thin_axis(b)
             if mat == 'rootball':
@@ -388,13 +527,42 @@ def dress():
             else: bar('fo_mast', '8f9398', (cx, cy, z0), (cx, cy, z1), t=0.34)
             continue
         if mat == 'metal' and sy > 2.0 and max(sx, sz) < 0.6:              # posts: round
-            cyl('fo_yard', '8d9196', cx, y0, cz, max(sx, sz) / 2 * 1.2, sy, segs=6, bev=0.0); continue
+            # (critic r1 3: "twig-thin posts") at least a hand's width, a cap on top
+            rp = max(0.4, max(sx, sz) / 2 * 1.2)        # (critic r2 10: "a twig-thin pole")
+            for lb in LANTERNS:                         # (a lantern on its top: the post stops under it)
+                if lb[0] - 0.1 <= cx <= lb[3] + 0.1 and lb[2] - 0.1 <= cz <= lb[5] + 0.1 and y0 < lb[1] < y1: sy = lb[1] - y0 - 0.2
+            fz('fo_yard', '8d9196', [flathe([(0.0, 0.0), (rp, 0.0), (rp, sy - 0.1), (rp + 0.12, sy - 0.05), (rp + 0.12, sy + 0.12), (0.0, sy + 0.18)], cx, y0, cz, segs=8)], bevel=0.0); continue
+        if mat == 'metal' and max(sx, sz) > 4.0 and sy < 0.6 and y0 <= 3.0:   # (critic r1 5: "a guard rail lying on the ground, no posts") a rail on posts
+            along_x = sx > sz
+            a0_, a1_ = (x0, x1) if along_x else (z0, z1)
+            # (critic r2 6: "still one long bar lying on the ground, no posts show") a W-section beam (two ridges) bolted
+            # to the face of round posts that stand behind it and rise 0.7 above it, each with a cap
+            parts = [fb(x0, y0, z0, x1, y1, z1)]
+            th_ = (z1 - z0) if along_x else (x1 - x0)
+            for f_ in (0.25, 0.75):
+                yy_ = y0 + (y1 - y0) * f_
+                parts.append(fb(x0, yy_ - 0.05, z0 - 0.06, x1, yy_ + 0.05, z1 + 0.06) if along_x else fb(x0 - 0.06, yy_ - 0.05, z0, x1 + 0.06, yy_ + 0.05, z1))
+            fall('fo_yard', '8d9196', parts)
+            n_ = max(1, int((a1_ - a0_) / 3.0))
+            off = th_ / 2 + 0.2
+            for k_ in range(n_ + 1):
+                u = a0_ + 0.25 + (a1_ - a0_ - 0.5) * k_ / n_
+                px_, pz_ = (u, cz + off) if along_x else (cx + off, u)
+                g_ = L.ground_y(px_, pz_)
+                g_ = min(y0, g_ if g_ is not None else 0.0) - 0.3
+                top_ = y1 + 0.7
+                fz('fo_yard', '7b7f84', [flathe([(0.0, 0.0), (0.2, 0.0), (0.2, top_ - g_ - 0.08), (0.27, top_ - g_ - 0.04), (0.27, top_ - g_ + 0.06), (0.0, top_ - g_ + 0.12)], px_, g_, pz_, segs=8)], bevel=0.0)
+            continue
         if mat == 'tire':
             ax, s = thin_axis(b)
             r = sy / 2
             if sx < sz: cylx('fo_road', C['tire'], x0, x1, cy, cz, r, segs=12, bev=0.05)
             else: cylz('fo_road', C['tire'], z0, z1, cx, cy, r, segs=12, bev=0.05)
             continue
+        if mat == 'towerwood' and sy <= 0.8 and max(sx, sz) > 2.0 and min(sx, sz) < 1.0:
+            TW_RAILS.append(b); continue                 # (the frame's rails: drawn after the flights, stopped at them)
+        if mat == 'towerwood' and abs(min(sx, sz) - 1.5) < 0.05 and sy > 1.0 and max(sx, sz) < 5.0:
+            FLIGHTS.setdefault((round(x0, 2), round(x1, 2), round(y0, 2)) if sx > sz else (round(z0, 2), round(z1, 2), round(y0, 2), 'x'), []).append(b); continue
         model = {'carrust': 'fo_road', 'glassdark': 'fo_road', 'chrome': 'fo_road', 'dirtroad': 'fo_ground',
                  'towerwood': 'fo_tower', 'cabinroof': 'fo_cabin', 'cabinroof2': 'fo_cabin', 'stonebase': 'fo_cabin',
                  'shedmetal': 'fo_yard', 'roofg': 'fo_yard', 'generator': 'fo_yard', 'concrete': 'fo_yard', 'gravel': 'fo_ground',
@@ -404,9 +572,54 @@ def dress():
         if mat == 'gravel':
             B('fo_ground', C['gravel'], x0, y0 - 0.3, z0, x1, y1 + 0.02, z1, bev=0.0, flat=True); continue
         if mat in ('cabinroof', 'cabinroof2'):
-            B(model, ROOF if mat == 'cabinroof' else ROOF2, x0 - 0.15, y0, z0 - 0.15, x1 + 0.15, y1, z1 + 0.15, bev=0.25, segs=1); continue
+            ROOFS.append(b); continue
         if mat == 'carrust':
             B(model, col, *b, bev=min(0.7, min(sx, sy, sz) * 0.4)); continue
+        if mat in ('crate', 'cooler'):
+            # (critic r1 3: "featureless green slabs"; 6: "a teal box with a separate white lid slab") ONE case: a lid seam let in
+            # round it, end handles and two latches
+            yl = y0 + sy * 0.72
+            # a raised lid band round it, fused with the body (grooves cut at the four corners threw a vertex: FUSE STRAY)
+            fz(model, col, [fb(*b), fb(x0 - 0.05, yl - 0.08, z0 - 0.05, x1 + 0.05, yl + 0.08, z1 + 0.05)], bevel=min(0.12, min(sx, sy, sz) * 0.25), segs=1)
+            along_x = sx >= sz
+            hw = []
+            for e in ((x0, x1) if along_x else (z0, z1)):
+                if along_x: hw.append(fb(e - 0.12 if e == x1 else e - 0.12, yl - 0.35, cz - 0.4, e + 0.12, yl - 0.15, cz + 0.4))
+                else: hw.append(fb(cx - 0.4, yl - 0.35, e - 0.12, cx + 0.4, yl - 0.15, e + 0.12))
+            for f in (0.3, 0.7):
+                if along_x: hw.append(fb(x0 + sx * f - 0.12, yl - 0.25, z0 - 0.08, x0 + sx * f + 0.12, yl + 0.2, z0 + 0.02))
+                else: hw.append(fb(x0 - 0.08, yl - 0.25, z0 + sz * f - 0.12, x0 + 0.02, yl + 0.2, z0 + sz * f + 0.12))
+            fall(model, '3a3c3e', hw); continue
+        if mat == 'shedmetal' and max(sx, sz) > 3.0 and sy > 2.0:
+            # (critic r1 4: "a plain grey box") corrugated sheet: ribs let into its long faces
+            along_x = sx >= sz
+            cuts = []
+            u = (x0 if along_x else z0) + 0.5
+            while u < (x1 if along_x else z1) - 0.4:
+                if along_x: cuts += [fb(u - 0.08, y0 + 0.2, z0 - 1, u + 0.08, y1 - 0.2, z0 + 0.06), fb(u - 0.08, y0 + 0.2, z1 - 0.06, u + 0.08, y1 - 0.2, z1 + 1)]
+                else: cuts += [fb(x0 - 1, y0 + 0.2, u - 0.08, x0 + 0.06, y1 - 0.2, u + 0.08), fb(x1 - 0.06, y0 + 0.2, u - 0.08, x1 + 1, y1 - 0.2, u + 0.08)]
+                u += 0.7
+            fcarve(model, col, [fb(*b)], cuts, bevel=0.08, segs=1, cut_bevel=0.02); continue
+        if mat == 'stonebase' and sy > 6.0:
+            # (critic r1 6: "the chimney is a plain grey box with no stones or cap") stones in staggered courses over a dark
+            # mortar core (laid, no boolean: a carve with every joint tore), a corbelled cap
+            B(model, '55524d', x0 + 0.06, y0, z0 + 0.06, x1 - 0.06, y1 - 0.6, z1 - 0.06, bev=0.0, flat=True)
+            stones = []
+            yy, k_ = y0, 0
+            while yy < y1 - 0.7:
+                y2 = min(yy + 1.0, y1 - 0.7)
+                for (fa, fb_, ca, cb, ax) in ((x0, x1, z0, z0 + 0.5, 'x'), (x0, x1, z1 - 0.5, z1, 'x'), (z0 + 0.5, z1 - 0.5, x0, x0 + 0.5, 'z'), (z0 + 0.5, z1 - 0.5, x1 - 0.5, x1, 'z')):
+                    u = fa + (0.0 if k_ % 2 else 0.7)
+                    first = True
+                    while u < fb_ - 0.05:
+                        u2 = min(fb_, u + (0.7 if first and k_ % 2 == 0 else 1.4))
+                        first = False
+                        if ax == 'x': stones.append(fb(max(fa, u) + 0.05, yy + 0.05, ca, u2 - 0.05, y2 - 0.05, cb))
+                        else: stones.append(fb(ca, yy + 0.05, max(fa, u) + 0.05, cb, y2 - 0.05, u2 - 0.05))
+                        u = u2
+                yy = y2; k_ += 1
+            fall(model, col, stones)
+            fz(model, '7d7972', [fb(x0 - 0.3, y1 - 0.7, z0 - 0.3, x1 + 0.3, y1, z1 + 0.3)], bevel=0.1, segs=1); continue
         if mat == 'planks' and sy < 0.9 and sx * sz > 20:                   # floors and decks: boards
             along_x = sx >= sz
             n = max(1, int((sz if along_x else sx) / 1.6))
@@ -416,16 +629,145 @@ def dress():
             continue
         B(model, col, *b, bev=min(0.3, min(sx, sy, sz) * 0.35), segs=1)
     rocks(rocks_in)
+    for key, st in FLIGHTS.items():
+        # (critic r1 4: "the stair flights are stacks of plank blocks, like books on a shelf") ONE stepped body under thin
+        # treads with a nosing, set in and dark (the space under a stair), and a sloped stringer board each side
+        along = 'z' if len(key) == 3 else 'x'
+        ax_ = along == 'x'
+        c0_ = min((b[2] if ax_ else b[0]) for b in st); c1_ = max((b[5] if ax_ else b[3]) for b in st)
+        # (critic r2 7: "each flight's solid body hangs under the landings as a dark triangle or box": no body; an open
+        # stair, treads between the two stringers)
+        for b in st:
+            B('fo_tower', C['towerwood'], b[0] - (0.08 if ax_ else 0.0), b[4] - 0.3, b[2] - (0.0 if ax_ else 0.08), b[3] + (0.08 if ax_ else 0.0), b[4], b[5] + (0.0 if ax_ else 0.08), bev=0.06, segs=1)
+        us = [((b[0] + b[3]) / 2 if ax_ else (b[2] + b[5]) / 2, b[4]) for b in st]
+        mu = sum(u for u, _ in us) / len(us); my = sum(y for _, y in us) / len(us)
+        sl = sum((u - mu) * (y - my) for u, y in us) / max(1e-6, sum((u - mu) ** 2 for u, _ in us))
+        fit = lambda u: my + sl * (u - mu)
+        ua = min((b[0] if ax_ else b[2]) for b in st); ub = max((b[3] if ax_ else b[5]) for b in st)
+        u_bot, u_top = (ua, ub) if sl > 0 else (ub, ua)
+        yg = st[0][1]
+        pts = [(u_bot, yg), (u_bot, fit(u_bot) + 0.35), (u_top, fit(u_top) + 0.35), (u_top, max(yg, fit(u_top) - 1.4))]
+        if fit(u_top) - 1.4 > yg + 0.2: pts.append((mu + (yg + 1.4 - my) / sl, yg))
+        for (f0, f1) in ((c0_ - 0.05, c0_ + 0.3), (c1_ - 0.3, c1_ + 0.05)):
+            fz('fo_tower', C['towerwood'], [OP.prism_z(pts, f0, f1) if ax_ else OP.prism_x(pts, f0, f1)], bevel=0.05, segs=1)
+        # (where it runs, for the frame's rails: along x?, its along range, its cross range, its slope line)
+        FOOT.append((ax_, ua, ub, c0_ - 0.1, c1_ + 0.1, mu, my, sl))
+    # (the Forest critic r3 3: "the frame's horizontal rails run straight through the stair stringers") each rail stops
+    # at the flights it crosses
+    for b in TW_RAILS:
+        x0, y0, z0, x1, y1, z1 = b
+        along_x = (x1 - x0) >= (z1 - z0)
+        segs_ = [(x0, x1) if along_x else (z0, z1)]
+        cr0, cr1 = (z0, z1) if along_x else (x0, x1)              # (the rail's cross range)
+        for (fax, ua, ub, fc0, fc1, mu, my, sl) in FOOT:
+            fit = lambda u: my + sl * (u - mu)
+            if fax == along_x:                                   # alongside: cut where a stringer's height meets the rail
+                if cr1 < fc0 or cr0 > fc1 or abs(sl) < 1e-6: continue
+                ua_, ub_ = mu + (y0 - 0.45 - my) / sl, mu + (y1 + 1.5 - my) / sl
+                c0, c1 = max(ua, min(ua_, ub_)), min(ub, max(ua_, ub_))
+                if c1 <= c0: continue
+            else:                                                # across: cut the flight's width if the stair is at its height
+                um = (cr0 + cr1) / 2
+                if not (ua - 0.2 <= um <= ub + 0.2): continue
+                if y1 < fit(um) - 1.6 or y0 > fit(um) + 0.5: continue
+                c0, c1 = fc0, fc1
+            nxt = []
+            for (a, b_) in segs_:
+                if b_ <= c0 or a >= c1: nxt.append((a, b_)); continue
+                if a < c0 - 0.3: nxt.append((a, c0))
+                if b_ > c1 + 0.3: nxt.append((c1, b_))
+            segs_ = nxt
+        for (a, b_) in segs_:
+            if along_x: B('fo_tower', C['towerwood'], a, y0, z0, b_, y1, z1, bev=min(0.3, min(y1 - y0, z1 - z0) * 0.35), segs=1)
+            else: B('fo_tower', C['towerwood'], x0, y0, a, x1, y1, b_, bev=min(0.3, min(y1 - y0, x1 - x0) * 0.35), segs=1)
+    groups_ = []
+    for b in ROOFS:                        # (one roof per building: the cabin's and the tower's are apart)
+        g = next((g for g in groups_ if any(o[0] - 1 < b[3] and b[0] - 1 < o[3] and o[2] - 1 < b[5] and b[2] - 1 < o[5] for o in g)), None)
+        if g is None: groups_.append([b])
+        else: g.append(b)
+    for G_ in groups_:
+        # (critic r1 6: "the roof is four flat dark slabs stacked in steps") ONE gable roof through the steps' outer top corners
+        rx0 = min(b[0] for b in G_); rx1 = max(b[3] for b in G_); rz0 = min(b[2] for b in G_); rz1 = max(b[5] for b in G_)
+        ry0 = min(b[1] for b in G_); ry1 = max(b[4] for b in G_)
+        along_x = (rx1 - rx0) >= (rz1 - rz0)
+        c0, c1 = (rz0, rz1) if along_x else (rx0, rx1)
+        cm = (c0 + c1) / 2
+        o = 0.6
+        prof = [(c0 - o, ry0 - 0.35), (c0 - o, ry0 + 0.1), (cm, ry1 + 0.25), (c1 + o, ry0 + 0.1), (c1 + o, ry0 - 0.35), (cm, ry1 - 0.35)]
+        if along_x: fz('fo_cabin', ROOF, [OP.prism_x([(c, y) for (c, y) in prof], rx0 - o, rx1 + o)], bevel=0.08, segs=1)
+        else: fz('fo_cabin', ROOF, [OP.prism_z([(c, y) for (c, y) in prof], rz0 - o, rz1 + o)], bevel=0.08, segs=1)
     # the tents: an A-frame over each one's stepped boxes, a dark door flap at its end (the flap's box is dressed above)
     for mat, bs in tents.items():
         x0 = min(b[0] for b in bs); x1 = max(b[3] for b in bs); z0 = min(b[2] for b in bs); z1 = max(b[5] for b in bs)
         y0 = min(b[1] for b in bs); y1 = max(b[4] for b in bs)
-        if (x1 - x0) >= (z1 - z0):
-            pts = [(-(z0 - 0.3), y0), (-(z0 + z1) / 2, y1 + 0.3), (-(z1 + 0.3), y0)]
-            plate('fo_camp', C[mat], pts, x1 - x0, Tr(x0, 0, 0) @ Ry(math.pi / 2), bev=0.12)
+        tent_canvas('fo_camp', C[mat], x0, x1, z0, z1, y0, y1, (x1 - x0) >= (z1 - z0))
+        # (critic r1 4: "plain trapezoid prisms with no door, poles, guy lines") a pole at each end, a guy line from each pole's
+        # top to a stake, a dark door panel on the front end
+        along_x = (x1 - x0) >= (z1 - z0)
+        mid = (z0 + z1) / 2 if along_x else (x0 + x1) / 2
+        for e, sg in (((x0, -1), (x1, 1)) if along_x else ((z0, -1), (z1, 1))):
+            top = (e + sg * 0.15, y1 + 0.55, mid) if along_x else (mid, y1 + 0.55, e + sg * 0.15)
+            base = (top[0], y0, top[2])
+            bar('fo_camp', '3b3a36', base, top, t=0.16)
+            stake = (e + sg * 2.4, y0 + 0.05, mid) if along_x else (mid, y0 + 0.05, e + sg * 2.4)
+            bar('fo_camp', 'cfc8b6', top, stake, t=0.06)
+        if along_x:
+            dpts = [(-(mid - 1.0), y0 + 0.02), (-mid, y0 + (y1 - y0) * 0.72), (-(mid + 1.0), y0 + 0.02)]
+            plate('fo_camp', '2c2a27', dpts, 0.06, Tr(x1 + 0.02, 0, 0) @ Ry(math.pi / 2), bev=0.0)
         else:
-            pts = [(x0 - 0.3, y0), ((x0 + x1) / 2, y1 + 0.3), (x1 + 0.3, y0)]
-            plate('fo_camp', C[mat], pts, z1 - z0, Tr(0, 0, z0), bev=0.12)
+            dpts = [(mid - 1.0, y0 + 0.02), (mid, y0 + (y1 - y0) * 0.72), (mid + 1.0, y0 + 0.02)]
+            plate('fo_camp', '2c2a27', dpts, 0.06, Tr(0, 0, z1 + 0.02), bev=0.0)
+
+def shade(h, k):
+    return ''.join('%02x' % max(0, min(255, int(int(h[i:i + 2], 16) * k))) for i in (0, 2, 4))
+
+def tent_canvas(m, col, x0, x1, z0, z1, y0, y1, along_x):
+    """(4 Dec 2026, the Forest critic r2 9: "a flat orange board between two sticks: one smooth slab, no ridge sag or
+    seams") the canvas as one piece: its ridge sagging between the poles, each slope a little hollow, a darker hem along
+    the foot, seams over it in thirds and a piping strip along the ridge"""
+    a0, a1 = (x0, x1) if along_x else (z0, z1)
+    c0, c1 = ((z0, z1) if along_x else (x0, x1))
+    c0, c1 = c0 - 0.3, c1 + 0.3
+    cm = (c0 + c1) / 2
+    top = y1 + 0.3
+    P = (lambda u, c, y: Vector((u, y, c))) if along_x else (lambda u, c, y: Vector((c, y, u)))
+    N = 12
+    def section(u):
+        t = (u - a0) / (a1 - a0)
+        ry = top - 0.38 * math.sin(math.pi * t)
+        hollow = 0.16 * math.sin(math.pi * t) + 0.05
+        ml = ((c0 + cm) / 2 + hollow * 0.6, (y0 + ry) / 2 - hollow)
+        mr = ((c1 + cm) / 2 - hollow * 0.6, (y0 + ry) / 2 - hollow)
+        return [(c0, y0), ml, (cm, ry), mr, (c1, y0)]
+    bm = bmesh.new()
+    rings = []
+    for k in range(N + 1):
+        u = a0 + (a1 - a0) * k / N
+        rings.append([bm.verts.new(P(u, c, y)) for (c, y) in section(u)])
+    for k in range(N):
+        A_, B_ = rings[k], rings[k + 1]
+        for i in range(5):
+            j = (i + 1) % 5
+            bm.faces.new((A_[i], A_[j], B_[j], B_[i]))
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.put(m, 'plastic', col, bm)
+    dk = shade(col, 0.72)
+    def on(u, c, y, out):
+        return P(u, c, y) + out
+    for f in (1 / 3, 2 / 3):
+        u = a0 + (a1 - a0) * f
+        sec = section(u)
+        for (i, j, sg) in ((0, 1, -1), (1, 2, -1), (2, 3, 1), (3, 4, 1)):
+            o = (P(0, sg * 0.04, 0.03) - P(0, 0, 0))
+            bar(m, dk, tuple(P(u, *sec[i]) + o), tuple(P(u, *sec[j]) + o), t=0.09)
+    for k in range(N):
+        ua, ub = a0 + (a1 - a0) * k / N, a0 + (a1 - a0) * (k + 1) / N
+        ra, rb = section(ua)[2], section(ub)[2]
+        bar(m, dk, tuple(P(ua, ra[0], ra[1] + 0.03)), tuple(P(ub, rb[0], rb[1] + 0.03)), t=0.1)
+    for c in (c0, c1):
+        sg = -1 if c == c0 else 1
+        bar(m, dk, tuple(P(a0, c + sg * 0.02, y0 + 0.12)), tuple(P(a1, c + sg * 0.02, y0 + 0.12)), t=0.2)
 
 # ================================================================ set pieces the boxes don't carry
 CAB = (L.lx(-50), L.lz(-24))
@@ -458,15 +800,21 @@ def cabin_extras():
 
 def camp_extras():
     cx, cz = L.lx(-30), L.lz(30)
-    # charcoal from the dead fire (the web's), the lantern's light
-    for b in D['deco']:
-        if b['mat'] != 'charcoal': continue
-        mx, mz = (b['min'][0] + b['max'][0]) / 2, (b['min'][2] + b['max'][2]) / 2
-        ln = (b['max'][0] - b['min'][0]) * S
-        a = b.get('rot', 0.0)
-        p0 = (L.lx(mx) - ln / 2 * math.cos(a), (b['min'][1] + b['max'][1]) / 2 * S, L.lz(mz) + ln / 2 * math.sin(a))
-        p1 = (L.lx(mx) + ln / 2 * math.cos(a), p0[1], L.lz(mz) - ln / 2 * math.sin(a))
-        bar('fo_camp', '3e3b38', p0, p1, t=0.55)
+    # charcoal from the dead fire (the web's), the lantern's light. (4 Dec 2026, the Forest critic r2 11: "pebbles and a
+    # black slab") an ash bed in the ring and the charred logs leaning in to the middle, their ends burnt pale
+    ch = [b for b in D['deco'] if b['mat'] == 'charcoal']
+    if ch:
+        fx = sum(L.lx((b['min'][0] + b['max'][0]) / 2) for b in ch) / len(ch)
+        fzz = sum(L.lz((b['min'][2] + b['max'][2]) / 2) for b in ch) / len(ch)
+        fy = min(b['min'][1] for b in ch) * S
+        fz('fo_camp', '6d6a64', [flathe([(0.0, -0.1), (1.7, -0.1), (1.55, 0.12), (0.6, 0.2), (0.0, 0.18)], fx, fy, fzz, segs=14)], bevel=0.0)
+        n_ = max(4, len(ch) + 2)
+        for k in range(n_):
+            a = 2 * math.pi * k / n_ + 0.3
+            p0 = (fx + math.cos(a) * 1.5, fy + 0.22, fzz + math.sin(a) * 1.5)
+            p1 = (fx + math.cos(a) * 0.22, fy + 1.75, fzz + math.sin(a) * 0.22)     # (r3: "lie flat in a star": lean in)
+            bar('fo_camp', '3e3b38', p0, p1, t=0.42)
+            bar('fo_camp', '8a8680', p1, (fx + math.cos(a) * 0.1, fy + 1.9, fzz + math.sin(a) * 0.1), t=0.3)
     light('point', L.lx(-33), 2.0 * S, L.lz(33.4), (0, -1, 0), 0.9, 24, 0, 'ffc27a')
 
 def tower_extras():
@@ -484,6 +832,7 @@ def mast_extras():
     sx, sz = L.lx(47), L.lz(3)
     light('point', sx, 2.4 * S, sz, (0, -1, 0), 0.5, 14, 0, 'e6ecff')
 
+WIRES = []
 def road_extras():
     # the car's hazards blink orange (their boxes are neon): a soft light front and back
     car = (L.lx(-8), L.lz(56.2))
@@ -496,6 +845,23 @@ def road_extras():
         z = (b['min'][2] + b['max'][2]) / 2 * S + L.OFFZ
         x0, x1 = max(L.lx(b['min'][0]), -420.0), L.lx(b['max'][0])
         bar('fo_road', '3b3c3f', (x0, y, z), (x1, y, z), t=0.18)
+        WIRES.append((y, z, x0, x1))
+    # (4 Dec 2026, the Forest critic r2 12: "no crossarm") on each pole under the wires: a crossarm, two braces, an
+    # insulator under each wire
+    for (b, mat, w) in L.KEPT:
+        if mat != 'deadbark': continue
+        sx, sy, sz = b[3] - b[0], b[4] - b[1], b[5] - b[2]
+        if not (sy > 8 and sy > 2.5 * max(sx, sz)): continue
+        px, pz = (b[0] + b[3]) / 2, (b[2] + b[5]) / 2
+        ws = [wr for wr in WIRES if wr[2] - 3 <= px <= wr[3] + 3 and abs(wr[1] - pz) < 6]
+        if not ws: continue
+        ya = min(wr[0] for wr in ws) - 0.5
+        za = min(min(wr[1] for wr in ws) - 0.9, pz - 1.4); zb = max(max(wr[1] for wr in ws) + 0.9, pz + 1.4)
+        B('fo_road', '6e5c4b', px - 0.26, ya - 0.5, za, px + 0.26, ya, zb, bev=0.08, segs=1)
+        for zz in (za + 0.5, zb - 0.5):
+            bar('fo_road', '6e5c4b', (px, ya - 2.0, pz), (px, ya - 0.45, zz), t=0.18)
+        for wr in ws:
+            fz('fo_road', 'a7aca4', [flathe([(0.0, 0.0), (0.18, 0.0), (0.18, 0.12), (0.26, 0.16), (0.26, 0.24), (0.14, 0.3), (0.14, wr[0] - ya - 0.05), (0.0, wr[0] - ya)], px, ya, wr[1], segs=8)], bevel=0.0)
 
 def broken_car():
     """the broken-down car on the road: the web game's own sedan (public/models/p_car_sedan.glb, every face one flat
@@ -616,7 +982,14 @@ def dock_extras():
         if mat == 'logside' and b[0] > L.SHORE - 15 and b[1] < 0 and (b[4] - b[1]) < 6:
             cx, cz = (b[0] + b[3]) / 2, (b[2] + b[5]) / 2
             bed = -14.0 if cx > L.SHORE + 42 else (-4.5 if cx > L.SHORE + 27 else -1.5)
-            cyl('fo_dock', LOG, cx, bed, cz, 0.42, b[1] - bed + 0.2, segs=8, bev=0.0)
+            cyl('fo_dock', LOG, cx, bed, cz, max(0.6, (b[3] - b[0]) / 2 * 1.1), b[1] - bed + 0.2, segs=10, bev=0.0)   # (critic r2 13: "spindly posts")
+    for (b, mat, w) in L.KEPT:
+        # (critic r2 13: "a thin deck") a stringer beam under each long edge of the deck's boards
+        if mat == 'planks' and b[0] > L.SHORE - 15 and (b[4] - b[1]) < 0.9 and (b[3] - b[0]) * (b[5] - b[2]) > 20:
+            along_x = (b[3] - b[0]) >= (b[5] - b[2])
+            for e in ((b[2], b[5]) if along_x else (b[0], b[3])):
+                if along_x: B('fo_dock', '5e4a38', b[0], b[1] - 0.7, e - 0.3, b[3], b[1] - 0.02, e + 0.3, bev=0.08, segs=1)
+                else: B('fo_dock', '5e4a38', e - 0.3, b[1] - 0.7, b[2], e + 0.3, b[1] - 0.02, b[5], bev=0.08, segs=1)
     x, z = L.lx(72 + 17.6), L.lz(-30.9)
     cyl('fo_dock', LOG, x, 0.9, z, 0.3, 7.0, segs=8, bev=0.05)
     B('fo_dock', '4a4b4d', x - 0.55, 7.6, z - 0.55, x + 0.55, 8.0, z + 0.55, bev=0.1)
@@ -653,7 +1026,7 @@ def edge():
             oz = 0 if a[0] == b[0] else (1 if z > 0 else -1)
             d = 4.0 + rnd.random() * 5
             if not (a[0] == b[0] and road[0] - 4 < z < road[1] + 4):
-                blob(m, BUSH if int(k) % 2 else BUSH2, x + ox * d, 1.2, z + oz * d, 3.6 + rnd.random() * 1.6, sy=0.6, sub=1)
+                OP.leaf_bush_light(m, x + ox * d, 1.2, z + oz * d, 3.6 + rnd.random() * 1.6, seed=int(abs(x) * 3 + abs(z) * 5 + k), n=22, ry=0.6, segs=7)
             k += 8.0 + rnd.random() * 4
     # the road's gate at the west edge: two posts, a timber bar and a brace across the road
     gx = -X
