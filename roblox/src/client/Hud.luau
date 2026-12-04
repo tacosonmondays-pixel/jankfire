@@ -183,6 +183,7 @@ end
 local KINDS: { { string } } = {
 	{ "SLIDE JUMP", "train" }, { "GRAPPLE JUMP", "train" }, { "BHOP x", "train" }, { "LEDGE LAUNCH", "train" },
 	{ "DROP KICK", "train" }, { "WALL KICK", "train" }, -- (3 Dec 2026, Move.client: the grapple's new moves)
+	{ "BACKSTAB", "big" }, -- (4 Dec 2026, grapple combat: a melee hit from behind on a tether, Combat.server)
 	{ "TOO FAR", "small" }, { "killed ", "small" }, { "PERFECT PARRY", "small" }, { "PARRY!", "small" }, { "PARRIED", "small" }, { "CRIT RETURN", "small" },
 	{ "BLOCKED", "small" }, { "CHAIN x", "small" }, { "* LINKED", "small" }, { "QUICK SCOPE", "small" },
 	{ "*: recharging", "small" }, { "REVERSED", "small" }, { "ROPE SNAPPED", "small" }, { "POP QUIZ FOR ", "small" },

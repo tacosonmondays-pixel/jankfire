@@ -327,6 +327,8 @@ local function scheduleRespawn(f: Fighter)
 	end)
 end
 
+Fight.hitKs = nil :: boolean? -- (4 Dec 2026, grapple combat: the hit being applied is a kick-shot, Combat's applyHitscan)
+
 -- a death: the body flies apart with the hit (jank), the feed, the katana, the score
 function Fight.died(info: Rules.KillInfo, vel: Vector3?)
 	local v = info.v
@@ -442,6 +444,7 @@ function Fight.hurt(t: Fighter, amt: number, by: Fighter?, wid: string, hs: bool
 		to = if t.kind == "player" then (t.ref :: Player).UserId else nil, model = Fight.model(t),
 		from = if by and by.kind == "player" then (by.ref :: Player).UserId else nil,
 		a = math.floor(math.min(amt, 999) + 0.5), w = wid, hs = hs, ko = info ~= nil, at = at,
+		ks = Fight.hitKs, -- (4 Dec 2026, grapple combat: a kick-shot, Combat's applyHitscan; the shooter's marker turns gold)
 	})
 	if info then Fight.died(info, if kb then kb else Vector3.new(0, 20, 0)) end
 	return done

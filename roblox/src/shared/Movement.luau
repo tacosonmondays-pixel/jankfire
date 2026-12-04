@@ -134,9 +134,17 @@ function Movement.slideStep(st: State, inp: Input, dt: number, hs: number, slipp
 end
 
 -- one tick of horizontal movement + the rope. gravity itself is the engine's (Workspace.Gravity): this only adds the
--- rope's lift. returns what happened this tick: "grappleJump" | "slideJump" | "slide" | "bhop" | nil
+-- rope's lift. returns what happened this tick: "grappleJump" | "tetherJump" | "slideJump" | "slide" | "bhop" | nil
 function Movement.step(st: State, inp: Input, dt: number, grav: number, chestX: number, chestY: number, chestZ: number): string?
 	local event: string? = nil
+	if inp.jumpPressed and st.hook and st.hook.tie and Config.hook.TETHER then
+		-- (4 Dec 2026, grapple combat) Jump on a tether lets go: a small hop (tetherHop), your run kept, no launch
+		st.hook = nil
+		st.vy = math.max(st.vy, Config.hook.tetherHop)
+		st.onGround = false
+		st.lift = 0
+		return "tetherJump"
+	end
 	if inp.jumpPressed and st.hook then -- grapple jump
 		st.hook = nil
 		st.vx, st.vy, st.vz = Movement.ropeJump(st.vx, st.vy, st.vz)

@@ -107,6 +107,29 @@ local Config = {
 		-- owner's "it already automatically reels in" was praise, relayed as a complaint; v1066 had it on)
 		TIE = false,
 		tieMin = 3.2 * S, tieK = 8, tieDrag = 20 * S,
+		-- GRAPPLE COMBAT (4 Dec 2026, main for the owner: "it stays connected until you jump that way you have a chance to
+		-- reel in or attack"; "reel in kick away and snipe"; "reel in and get behind an enemy to backstab"; "increase the
+		-- attack range of melee weapons as long as you're attached"). docs/GRAPPLE-MOVES.md "Grapple combat"
+		--   the TETHER: a rope on a person (E or X) doesn't let go when you get there: it ties at tetherLen and you follow
+		--   them (the tie above, which never shortens). it ends when you JUMP (a small hop, tetherHop), when your kick or
+		--   melee lands, after tetherMax s, out of sight bodyBlind s, or when they die. F reels the last bit to contact.
+		--   walls are as before (they let go when you get there)
+		TETHER = true, tetherLen = 2 * S, tetherMax = 2.5, tetherHop = 6 * S,
+		--   the finish at contact is the weapon's: a gun the drop kick (above), a melee weapon the REEL STRIKE (your swing
+		--   at them on its own, Melee.REEL_HIT's reach and damage, aimed at them)
+		--   the KICK-SHOT: a landed kick marks them kicked for kickShot.window s; your own gun hits on them do kickShot.mul
+		--   (a gold hit marker). ranked the same (this switch tunes it)
+		kickShot = { on = true, mul = 1.15, window = 1.2 },
+		--   the SLINGSHOT: holding left or right as you reach them (tethered or reeling) swings you sling.deg round their
+		--   body over sling.time s, landing behind them, facing their back
+		sling = { deg = 120, time = 0.35 },
+		--   the BACKSTAB: a melee hit from behind (within backstab.cone degrees of their back) while tethered (or just after)
+		--   does backstab.mul (a knife backstab.knife; a knife's own from-behind stab, w.backstab, when that's bigger), once
+		--   a tether. the BACKSTAB callout
+		backstab = { cone = 60, mul = 1.5, knife = 2 },
+		--   melee while attached: reach + tetherReach studs and the swing aimed at them, on the tether and tetherAfter s past
+		--   it; on the ground nothing changes
+		tetherReach = 3, tetherAfter = 0.8,
 	},
 	-- loot (server/Loot.luau, shared/LootTable.luau): LOOT_FREE = containers cost nothing and open even with none in
 	-- stock (while we test); LOOT_ROBUX = sell them through developer products (Shop.luau's product ids; receipts:

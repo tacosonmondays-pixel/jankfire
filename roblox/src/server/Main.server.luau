@@ -35,14 +35,20 @@ type Info = { hookTimes: { number }, rope: Beam?, anchor: Attachment?, last: Vec
 	body: Model?, bodyBlind: number, bodyNext: number, -- (body: the person the rope is tied to)
 	bornT: number, -- (when the body loaded: the spawn grace below)
 	lockT: number?, lockMelee: boolean?, reelT: number?, -- (26 Nov 2026: the lock-on's start on a person, a melee weapon out then; the last reel's start)
-	tieT: number?, tieAt: Vector3?, reelAt: Vector3? } -- (3 Dec 2026, the drop kick's check: when and where the rope went on a person, and where the last reel began)
+	tieT: number?, tieAt: Vector3?, reelAt: Vector3?, -- (3 Dec 2026, the drop kick's check: when and where the rope went on a person, and where the last reel began)
+	owner: Player?, tetherT: number? } -- (4 Dec 2026, grapple combat: whose this is; when the rope tied short on them, the TETHER)
 local info: { [Player]: Info } = {}
+-- (4 Dec 2026, grapple combat, Config.hook.TETHER) who is tethered to whom, for Combat: melee reach, the backstab, the
+-- kick-shot. Combat cuts the rope through GT.onCut when a melee hit lands (below)
+local GT = require(script.Parent:WaitForChild("GrappleTether"))
 
 local function dropRope(i: Info)
 	if i.rope then i.rope:Destroy(); i.rope = nil end
 	if i.anchor then i.anchor:Destroy(); i.anchor = nil end
 	i.body = nil
 	i.lockT, i.lockMelee = nil, nil
+	if i.tetherT and i.owner then GT.ended(i.owner) end
+	i.tetherT = nil
 end
 -- (26 Nov 2026) a swung weapon in their hands right now, the server's word (the lock-on's longer time: Config.hook)
 local Melee = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Melee"))
@@ -53,7 +59,7 @@ local function meleeOut(p: Player): boolean
 end
 
 Players.PlayerAdded:Connect(function(p: Player)
-	info[p] = { hookTimes = {}, lastT = 0, bodyBlind = 0, bodyNext = 0, bornT = 0 }
+	info[p] = { hookTimes = {}, lastT = 0, bodyBlind = 0, bodyNext = 0, bornT = 0, owner = p }
 	p.CharacterAdded:Connect(function()
 		local i = info[p]
 		-- a new body gets moved to its spawn (the hub, the arena) right after it loads: give the teleport check a moment
@@ -64,6 +70,7 @@ Players.PlayerRemoving:Connect(function(p: Player)
 	local i = info[p]
 	if i then dropRope(i) end
 	info[p] = nil
+	GT.clear(p)
 end)
 
 local function alive(p: Player): (Humanoid?, BasePart?)
@@ -210,12 +217,40 @@ end
 local function reeled(p: Player, i: Info)
 	local _, root = alive(p)
 	local tm = i.body
-	if not root or not tm or not i.reelT or os.clock() - i.reelT > Config.hook.reelMax + 0.6 then return end
+	-- (a reel a moment ago, or the tether: F's last bit and the contact finish, grapple combat)
+	local recent = i.reelT ~= nil and os.clock() - i.reelT <= Config.hook.reelMax + 0.6
+	if not root or not tm or not (recent or i.tetherT) then return end
 	local troot = tm:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not troot or (troot.Position - root.Position).Magnitude > Config.hook.reelBody + 12 then return end
 	local mf = Fight.byPlayer[p]
 	if mf then (mf :: any).reelHit = os.clock() + Melee.REEL_HIT.window + 0.35 end
 	i.reelT = nil
+end
+-- the TETHER (4 Dec 2026, grapple combat, Config.hook.TETHER; Move.client ties it when you reach them): the rope on a
+-- person stays on, short. the say-so: your rope is on them and they're close on the server's copy too (a little slack
+-- for lag). from now the heartbeat lets go after tetherMax (not the lock-on's time), and Combat knows (GrappleTether)
+local function tether(p: Player, i: Info)
+	local H = Config.hook
+	if not H.TETHER or i.tetherT then return end
+	local _, root = alive(p)
+	local tm = i.body
+	local troot = tm and tm:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not tm or not troot or (troot.Position - root.Position).Magnitude > H.bodyLet + 14 then return end
+	i.tetherT = os.clock()
+	GT.set(p, tm, os.clock() + H.tetherMax)
+end
+-- the SLINGSHOT (grapple combat): the client swings you round them; the anti-cheat is told (your rope is on, but the
+-- swing is quick and sideways)
+local function sling(p: Player, i: Info)
+	if not i.body and not GT.of(p, 0.3) then return end
+	p:SetAttribute("ACGrace", os.clock() + Config.hook.sling.time + 0.6)
+end
+-- Combat's word: a melee hit landed on the person you're tethered to: the rope goes
+GT.onCut = function(p: Player, why: string)
+	local i = info[p]
+	if not i or not i.body then return end
+	dropRope(i)
+	GrappleRemote:FireClient(p, "cut", why)
 end
 
 -- a hook the client fired at an opponent it wasn't aimed straight at. kind "lock": the AUTO GRAPPLE on X
@@ -301,6 +336,9 @@ local function kick(p: Player, i: Info)
 		Fight.knock(tf, kb, "grapple")
 	end
 	if tf.kind == "dummy" then pcall(Dummies.slip, tf) end
+	-- the KICK-SHOT (4 Dec 2026, grapple combat): they're kicked for kickShot.window s; your gun hits on them do more
+	-- (Combat reads it)
+	if H.kickShot and H.kickShot.on then GT.markKicked(tf, mf, os.clock() + H.kickShot.window) end
 	GrappleRemote:FireAllClients("kick", p.Character, tm)
 	dropRope(i)
 end
@@ -313,6 +351,8 @@ GrappleRemote.OnServerEvent:Connect(function(p: Player, what: unknown, point: un
 	if what == "kick" then kick(p, i); return end
 	if what == "reel" then reel(p, i); return end
 	if what == "reeled" then reeled(p, i); return end
+	if what == "tether" then tether(p, i); return end
+	if what == "sling" then sling(p, i); return end
 	if what ~= "hook" then return end
 	local function cut(why: string)
 		dropRope(i)
@@ -478,6 +518,12 @@ RunService.Heartbeat:Connect(function()
 				if i.bodyBlind > Config.hook.bodyBlind + 0.4 then
 					dropRope(i)
 					GrappleRemote:FireClient(p, "cut", "out of sight")
+				elseif i.tetherT then
+					-- (the tether: its own time from when it tied, grapple combat)
+					if now - i.tetherT > Config.hook.tetherMax + 0.4 then
+						dropRope(i)
+						GrappleRemote:FireClient(p, "cut", "time")
+					end
 				elseif i.lockT and now - i.lockT > lockFor + 0.4 then
 					dropRope(i)
 					GrappleRemote:FireClient(p, "cut", "time")

@@ -20,6 +20,10 @@ local Katana = require(script.Parent:WaitForChild("Katana")) -- (the katana's cr
 local Zones = require(script.Parent:WaitForChild("Zones")) -- (training: no guard cooldown)
 local Latency = require(script.Parent:WaitForChild("Latency")) -- (20 Nov 2026: each shooter's own lag window for headshots)
 local Melee = require(Shared:WaitForChild("Melee")) -- (26 Nov 2026: the forgiving swing, the first swing after a reel)
+-- (4 Dec 2026, grapple combat: docs/GRAPPLE-MOVES.md) who is tethered to whom (Main.server keeps it): melee reach and
+-- the backstab on a tether, the kick-shot after a drop kick
+local GT = require(script.Parent:WaitForChild("GrappleTether"))
+local HOOK = require(Shared:WaitForChild("Config")).hook
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 local function remote(n: string): RemoteEvent return Remotes:WaitForChild(n) :: RemoteEvent end
 local EquipR, FireR, ReloadR, SwingR, MeleeR, ParryR = remote("Equip"), remote("Fire"), remote("Reload"), remote("Swing"), remote("MeleeHit"), remote("Parry")
@@ -185,12 +189,18 @@ local function applyHitscan(f: Fighter, t: Fighter, wid: string, n: number, h: n
 		callout(f, "QUICK SCOPE", 0.9)
 	end
 	if f.kind == "dummy" then dmg *= 0.7 end -- bots hit softer (web botDmg)
+	-- the KICK-SHOT (4 Dec 2026, grapple combat): your drop kick landed on them a moment ago: your gun hits do more, and
+	-- your hit marker says so (Fight.hitKs: the Dmg event's ks)
+	local ks = HOOK.kickShot ~= nil and HOOK.kickShot.on and GT.kickedBy(t, f)
+	if ks then dmg *= HOOK.kickShot.mul end
 	if w.lethalHead and h > 0 and f.kind == "player" then dmg = math.max(dmg, t.hp) end -- the Sniper: a headshot always kills
 	local feet = Fight.feet(t) :: Vector3
 	local to = c - eye
 	local kb = if to.Magnitude > 1e-3 then Weapons.gunKb(w, n, to.Unit, extraKb) else nil
 	-- (a second form's hit is its weapon's: the Scythe's rifle kills with the Scythe, Weapons.base)
+	Fight.hitKs = if ks then true else nil
 	local done = Fight.hurt(t, dmg, f, Weapons.base(wid), h > 0, kb, if h > 0 then feet + Vector3.new(0, Weapons.BOX.bodyTop + 1, 0) else c)
+	Fight.hitKs = nil
 	-- a no-scope is a callout and nothing else: the hit landed, and the server's own clock says the scope was down
 	if done > 0 and w.noscope and x and x.ns and f.aimT == nil then
 		callout(f, ("NO SCOPE %dm"):format(math.floor(to.Magnitude / S + 0.5)), 1.0)
@@ -602,10 +612,14 @@ MeleeR.OnServerEvent:Connect(function(p: Player, wid: unknown, look: unknown, ta
 			end
 		end
 		local bonus = sw0 ~= nil and sw0.bonus == true
+		-- (4 Dec 2026, grapple combat) tethered to them, or a moment after: tetherReach more (not on top of the reel's)
+		local teth = GT.of(p, HOOK.tetherAfter)
+		local onTether = teth ~= nil and teth.target == Fight.model(t)
 		local why = Rules.meleeHit(f, t, wid, now(), {
 			dist = to.Magnitude, look = lk.Unit, to = to,
 			los = to.Magnitude < 0.5 or Fight.castMap(eye, to.Unit, to.Magnitude) == nil or Fight.sees(eye, t),
-			speedF = Fight.speed(f), speedT = Fight.speed(t), extra = if bonus then Melee.REEL_HIT.reach else nil,
+			speedF = Fight.speed(f), speedT = Fight.speed(t),
+			extra = if bonus or onTether then math.max(if bonus then Melee.REEL_HIT.reach else 0, if onTether then HOOK.tetherReach else 0) else nil,
 		})
 		if why then continue end
 		local pr = Rules.parryAt(t, fr.Position - tr.Position, Fight.facing(t), now())
@@ -628,10 +642,23 @@ MeleeR.OnServerEvent:Connect(function(p: Player, wid: unknown, look: unknown, ta
 		if sw and (sw :: any).bonus and not hv then dmg *= Melee.REEL_HIT.dmg end -- (26 Nov 2026: reeled in, the first swing)
 		if w.verdict then dmg *= Verdict.mult(f, t) end -- (the Scales of Justice: as hard as they deserve, Verdict.luau)
 		local hs = false
-		if w.backstab then
-			local face = Fight.facing(t)
-			local flatF, toT = Vector3.new(face.X, 0, face.Z), Vector3.new(tp.X - fr.Position.X, 0, tp.Z - fr.Position.Z)
-			if flatF.Magnitude > 1e-3 and toT.Magnitude > 1e-3 and flatF.Unit:Dot(toT.Unit) > 0.45 then dmg *= w.backstab; hs = true end
+		local face = Fight.facing(t)
+		local flatF, toT = Vector3.new(face.X, 0, face.Z), Vector3.new(tp.X - fr.Position.X, 0, tp.Z - fr.Position.Z)
+		local behind = if flatF.Magnitude > 1e-3 and toT.Magnitude > 1e-3 then flatF.Unit:Dot(toT.Unit) else -1
+		local own = if w.backstab and behind > 0.45 then w.backstab else 1
+		-- the BACKSTAB (4 Dec 2026, grapple combat): on a tether (or just after), from within backstab.cone degrees of their
+		-- back, an enemy: backstab.mul (a knife backstab.knife), once a tether. a knife's own from-behind stab (w.backstab)
+		-- counts instead when it's bigger: they never stack
+		local B = HOOK.backstab
+		local stab = 1
+		if onTether and teth and not teth.stabbed and B and Fight.allow(f, t) and behind > math.cos(math.rad(B.cone)) then
+			stab = if w.backstab then B.knife else B.mul
+			teth.stabbed = true
+		end
+		if own > 1 or stab > 1 then
+			dmg *= math.max(own, stab)
+			if own > 1 then hs = true end
+			if stab > 1 then callout(f, "BACKSTAB", 1.0) end
 		end
 		local kb = lk.Unit * (if hv then hv.kb else (w.kb or 0)) + Vector3.new(0, if hv then hv.kbUp else (w.kbUp or 0), 0)
 		-- (weapons batch A) the Hand Slapper: straight away from you along the server's own attacker -> victim line, its
@@ -640,6 +667,16 @@ MeleeR.OnServerEvent:Connect(function(p: Player, wid: unknown, look: unknown, ta
 		if w.radial and away.Magnitude > 1e-3 then kb = away.Unit * (w.kb or 0) + Vector3.new(0, w.kbUp or 0, 0) end
 		local done = Fight.hurt(t, dmg, f, wid, hs, if w.latch then nil else kb, tp) -- (a latch shoves after its beat)
 		if w.latch and done > 0 then table.insert(latched, t) end
+		-- (grapple combat) a melee hit on the one you're tethered to ends the tether: the rope goes. a backstab or a reel
+		-- strike (the swing a reel brought) tells everyone, for its effect (GrappleYank.client)
+		if done > 0 and (onTether or bonus) then
+			local GrappleR = Remotes:FindFirstChild("Grapple") :: RemoteEvent?
+			if GrappleR then
+				if stab > 1 then GrappleR:FireAllClients("backstab", Fight.model(f), Fight.model(t))
+				elseif bonus then GrappleR:FireAllClients("reelstrike", Fight.model(f), Fight.model(t)) end
+			end
+			if onTether then GT.cut(p, "landed") end
+		end
 		if done > 0 and w.slip and t.alive and now() - t.slipT >= Weapons.MSLIP.immune then -- (and onto their back: the marbles' slip. one at a time, the fling fix)
 			t.slipT = now()
 			if t.kind == "player" then SlipR:FireClient(t.ref :: Player, wid) else Dummies.slip(t) end

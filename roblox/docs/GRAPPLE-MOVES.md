@@ -90,6 +90,63 @@ the training area only.
   the left shoulder when that side is clearly freer, and back when the right clears.
 - The close fade starts a little further out (`fadeNear` 1.4, `fadeFar` 2.8).
 
+## Grapple combat (4 Dec 2026)
+The owner asked for a rope that "stays connected until you jump that way you have a chance to reel in or attack", for
+"reel in kick away and snipe", for getting behind someone to backstab, and for more melee reach while attached. Main's
+design, built behind switches in `Config.hook` (metres here; the game's studs are x3).
+- **The tether** (`TETHER` true). A rope on a person, from E or X, no longer lets go when you get there (within
+  `bodyLet` 3.2 m).
+  - It ties at `tetherLen` 2 m. Your speed at them is cut to theirs and you follow them. The tie holds that length: it
+    never gets longer, and it never shortens (the old creep-in trap). On the ground you walk as normal.
+  - It ends on:
+    - Jump: a small hop, `tetherHop` 6 m/s up, your run kept, no grapple-jump launch;
+    - your kick or melee hit landing;
+    - `tetherMax` 2.5 s (the ring round the crosshair shows it);
+    - 0.4 s out of sight (`bodyBlind`);
+    - them dying or leaving.
+  - E coming up no longer drops a rope on a person, only a rope on a wall. Walls are unchanged.
+  - The server owns it: `Main.server` "tether" checks your rope is on them and they're within `bodyLet` + 14 studs
+    (lag). From then its heartbeat cuts at `tetherMax` + 0.4 s instead of the lock-on's time. The anti-cheat already
+    relaxes on a rope (`Rope_<id>`); the slingshot adds `ACGrace`.
+  - `server/GrappleTether.luau` keeps who is tethered to whom, for Combat.
+- **F on a tether reels the last bit** to contact (`kickContact` 1.6 m x 0.8). It's a short pull with no server reel and
+  no reel cooldown, and it can't be cancelled by letting go of F. A reel from further out (hold F) also ends at contact.
+- **The weapon decides the finish at contact:**
+  - Gun out: the drop kick, as before. Its checks and numbers are unchanged. If it's recharging, or the target is a
+    teammate, the tether just stays. A plain hook no longer kicks on arrival by itself: the tether holds you 2 m off,
+    and F (or a reel) brings the contact. That's the owner's "reel in, kick away and snipe".
+  - Melee out: the REEL STRIKE. Your swing goes off on its own (`MeleeLunge.autoSwing`, Arsenal's own swing). It has
+    `Melee.REEL_HIT`'s +3 studs reach and x1.2 damage (the server's "reeled" also accepts a tether), and the camera
+    turns to face them.
+- **The kick-shot** (`kickShot` = { on, `mul` 1.15, `window` 1.2 s }). A landed drop kick marks them for 1.2 s. Your own
+  gun hits on them do x1.15 and your hit marker shows it: gold and a size up (the Dmg event's `ks`). There's no
+  auto-aim. Ranked plays the same; `kickShot.on` is the switch.
+- **The slingshot** (`sling` = { `deg` 120, `time` 0.35 s }). Holding A or D (a stick, the thumbstick) at contact
+  swings you round them that way before the finish.
+  - The arc goes to their back when it's 60-200 degrees round that side, else 120 degrees. It eases over 0.35 s at the
+    radius you reached them (at most 1.44 m), level with where you were on them, with the camera turning to face them.
+  - Then the finish runs: a melee weapon strikes their back, a gun kicks them away from you.
+- **The backstab** (`backstab` = { `cone` 60, `mul` 1.5, `knife` 2 }).
+  - The hit must be a melee hit on the person you're tethered to (or were, within `tetherAfter` 0.8 s), an enemy, from
+    within 60 degrees of their back. It does x1.5, or x2 with a knife, once a tether.
+  - The knife already has its own from-behind stab of x3, counted as a headshot (`w.backstab`). The two never stack:
+    the bigger one counts, so a knife's tether backstab does x3.
+  - The attacker gets the BACKSTAB callout (Hud KINDS, `big`). Everyone gets the "backstab" event for its effect.
+- **Melee while attached.** On a tether and `tetherAfter` 0.8 s past it, your swing reaches `tetherReach` 3 studs
+  further (not on top of the reel strike's +3) and goes at them when they're within it. The server checks its own copy
+  (Combat's MeleeHit: the tether's target only). On the ground nothing changes.
+- **The hints.** While your rope is on a person, the hook marker's brackets sit on them. Under the brackets are two key
+  caps, each with a drawn sign:
+  - the reel key, with two chevrons up into them (the finish);
+  - Jump, with an arrow off a line (let go).
+  - They're signs, not words. A pad shows its buttons (B, A); a phone shows the signs alone (its REEL / YANK and jump
+    buttons do the same).
+- **Effects.** The server sends "kick", "reelstrike" and "backstab" to everyone (`GrappleYank.client`). Each calls
+  `KickFx.play(kind, attacker, victim)` (the vfx session's module) when it's there; the kick's plain thud plays only
+  without it.
+- **One switch back:** `TETHER = false` restores the 3 Dec behaviour (a gun's auto kick on arrival, melee ties on for
+  the lock-on).
+
 ## Training
 - DROP KICK and WALL KICK are `train` callouts (Hud KINDS): their names show in the training area only.
 - The training grapple room's moves list shows WALL KICK: "SPACE BY A WALL, IN THE AIR".
@@ -103,5 +160,9 @@ the training area only.
   - the hook marker (ScreenGui `JankHookMark`);
   - the roll (`JankRopeRoll`, bound after the camera);
   - your own rope from the left hand.
-- `client/GrappleYank.client.luau`: the kick's thud for everyone.
+- `client/GrappleYank.client.luau`: the kick's thud for everyone; KickFx for the kick, reel strike and backstab.
+- Grapple combat: `server/GrappleTether.luau` (new); `Main.server` tether / sling / kick-shot mark; `Combat.server`
+  tether reach, backstab, kick-shot; `Fight.hurt`'s `ks`; `shared/Movement.luau` (`tetherJump`); `client/MeleeLunge.luau`
+  (`teth`, `autoSwing`); `client/Arsenal.client.luau` (the auto swing, aim and reach); `client/FightHud.luau` (the gold
+  marker).
 - `client/Hud.luau` (KINDS), `client/Settings.luau` / `SettingsUI.luau` (`cam.roll`), `shared/TutorialData.luau`.

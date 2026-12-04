@@ -814,6 +814,15 @@ local function swing(now: number, heavy: boolean?)
 	pending = { t = now + ((if hv then hv.hitT else w.hitT) :: number), w = held, heavy = hv ~= nil, t0 = now, bonus = bonus }
 end
 
+-- (4 Dec 2026, grapple combat) the REEL STRIKE: Move.client swings for you at contact with a melee weapon out
+MeleeX.autoSwing = function(): boolean
+	local w = W[held]
+	if not w or w.kind ~= "melee" or Body.stunned() then return false end
+	local was = pending
+	swing(os.clock())
+	return pending ~= nil and pending ~= was
+end
+
 local function resolveSwing()
 	local pd = pending :: any
 	pending = nil
@@ -825,7 +834,15 @@ local function resolveSwing()
 	if not w then return end
 	local hv = if pd and pd.heavy then w.heavy else nil
 	local reach = if hv then hv.range else Weapons.reach(w, kat())
-	if pd and pd.bonus then reach += MeleeX.REEL_HIT.reach end
+	-- (4 Dec 2026, grapple combat) tethered to someone (or just after): tetherReach more (not on top of a reel's), and the
+	-- swing goes at them when they're within it (the server checks its own copy: Combat's MeleeHit)
+	local tb = MeleeX.tetherBody()
+	reach += math.max(if pd and pd.bonus then MeleeX.REEL_HIT.reach else 0, if tb then MeleeX.tetherReach() else 0)
+	local tbr = tb and tb:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if tbr then
+		local to = tbr.Position - eye
+		if to.Magnitude > 0.5 and to.Magnitude <= reach + 3 then look = to.Unit end
+	end
 	local cone = (if hv then hv.cone else w.cone) :: number
 	local map = workspace:FindFirstChild("Map")
 	mapParams.FilterDescendantsInstances = { map :: Instance }
@@ -1086,7 +1103,7 @@ remote("Dmg").OnClientEvent:Connect(function(d: any)
 	local at = if typeof(d.at) == "Vector3" then d.at else nil
 	local amt = if type(d.a) == "number" then d.a else 0
 	if d.from == me.UserId then
-		H.hit(d.hs == true)
+		H.hit(d.hs == true, d.ks == true)
 		if d.hs then Sfx.play(if d.ko then "headshot_ko" else "headshot") else Sfx.play("hit") end
 		if at then H.dmgNum(at, amt, d.hs == true) end
 	end

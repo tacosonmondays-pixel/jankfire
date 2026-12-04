@@ -35,6 +35,20 @@ local function snow(): number return workspace:GetServerTimeNow() end
 
 local M = {}
 M.REEL_HIT = Melee.REEL_HIT -- (Move.client: the window after a reel onto someone)
+-- (4 Dec 2026, grapple combat, Config.hook.TETHER) the person your rope is tethered to (Move.client sets it; endedT: when
+-- it let go). Arsenal's swing reaches tetherReach further and aims at them while it's on and tetherAfter s after.
+-- autoSwing: Arsenal's swing, now (the REEL STRIKE: Move.client at contact with a melee weapon out); true = it swung
+local HOOK = require(Shared:WaitForChild("Config")).hook
+M.teth = nil :: { body: Model, endedT: number? }?
+M.autoSwing = nil :: (() -> boolean)?
+function M.tetherBody(): Model?
+	local t = M.teth
+	if not t then return nil end
+	if t.endedT and os.clock() - t.endedT > HOOK.tetherAfter then M.teth = nil; return nil end
+	if not t.body.Parent then return nil end
+	return t.body
+end
+function M.tetherReach(): number return HOOK.tetherReach or 0 end
 
 local function heldId(): string?
 	local ch = me.Character

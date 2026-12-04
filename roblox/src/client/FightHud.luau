@@ -73,13 +73,14 @@ for _, d in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vecto
 end
 
 local markTok = 0
-function H.hit(head: boolean)
+-- (ks: a kick-shot, 4 Dec 2026 grapple combat: your gun hit on someone your drop kick just sent flying, gold and a size up)
+function H.hit(head: boolean, ks: boolean?)
 	if Settings.get("hud.hits") == false then return end -- (Settings > HUD: HIT MARKERS)
 	markTok += 1
 	local my = markTok
-	local s = if head then 34 else 26
+	local s = (if head then 34 else 26) + (if ks then 6 else 0)
 	marker.Size = UDim2.fromOffset(s, s)
-	for _, t in ticks do t.BackgroundColor3 = if head then T.DANGER else WHITE end
+	for _, t in ticks do t.BackgroundColor3 = if head then T.DANGER elseif ks then T.ACCENT else WHITE end
 	marker.Visible = true
 	task.delay(0.18, function() if my == markTok then marker.Visible = false end end)
 end

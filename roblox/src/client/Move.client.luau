@@ -89,10 +89,18 @@ end
 -- (the reel, below tryYank: pulled along the rope while its key is held, until untilT. pullPress: a press of a key
 -- that's both the yank's and the reel's, waiting to see if it's a tap (the yank) or a hold (the reel). hookLock: the
 -- lock-on's time on a person, Config.hook.lockGun / lockMelee; melee: a melee weapon was out, so it ties on)
-local reel: { untilT: number }? = nil
+local reel: { untilT: number, close: boolean? }? = nil -- (close: F on a tether, the last bit: no server reel, no cooldown)
 local reelAsked, reelReady = 0, 0
 local pullPress: { t: number }? = nil
 local hookLock: { untilT: number, melee: boolean }? = nil
+-- (4 Dec 2026, grapple combat, Config.hook.TETHER; docs/GRAPPLE-MOVES.md "Grapple combat") teth: the rope on a person
+-- tied short when you got there, till untilT. slingS: the slingshot round them under way. faceBody: the camera turning
+-- to face them (the sling, the reel strike) till untilT. moveSide: A / D (a stick, the thumbstick) across your view
+-- this frame: -1 left, 1 right, 0 neither
+local teth: { untilT: number }? = nil
+local slingS: { t0: number, dur: number, a0: number, deg: number, r: number, dy: number, body: Model }? = nil
+local faceBody: { body: Model, untilT: number }? = nil
+local moveSide = 0
 local function lockShow(endT: number?, dur: number?, tether: boolean?)
 	-- (MeleeHud.client draws the ring from these: the server time it ends, how long it was, tied on)
 	player:SetAttribute("HookLockEnd", endT)
@@ -102,6 +110,8 @@ end
 local function releaseHook(tellServer: boolean)
 	reel = nil
 	pullPress = nil
+	if teth then teth = nil; if MeleeX.teth then MeleeX.teth.endedT = os.clock() end end -- (Arsenal's reach: tetherAfter more)
+	slingS = nil
 	if hookLock then hookLock = nil; lockShow(nil, nil, nil) end
 	if st.hook then st.hook = nil; st.lift = 1 end
 	if hookBody then hookBody = nil; player:SetAttribute("HookBody", nil) end -- (HookBody: the phone's YANK button shows)
@@ -189,6 +199,72 @@ local function tryKick(reeled: boolean?): boolean
 	Body.kick() -- (Move's fling guard: our own push)
 	Hud.callout("DROP KICK", 0.6)
 	playKick(if reeled then "side" else "drop")
+	return true
+end
+
+-- the TETHER (4 Dec 2026, grapple combat, Config.hook.TETHER; the owner: "it stays connected until you jump that way
+-- you have a chance to reel in or attack"): a rope on a person, there, ties short (tetherLen) and stays on: your speed
+-- at them goes and you follow them (Movement.ropeStep's tie: never further, never shortened). it ends on Jump (a small
+-- hop, Movement.step), your kick or melee hit landing, tetherMax, out of sight, or them gone. the server's say-so:
+-- "tether" (Main.server: its own time from now, GrappleTether for Combat)
+local function tieOn(tr: BasePart)
+	local H = Config.hook
+	local h = st.hook :: any
+	if not h or teth or not hookBody then return end
+	h.tie, h.len = true, H.tetherLen
+	teth = { untilT = os.clock() + H.tetherMax }
+	MeleeX.teth = { body = hookBody }
+	hookLock = nil
+	kickWaitT = nil
+	lockShow(workspace:GetServerTimeNow() + H.tetherMax, H.tetherMax, true) -- (the ring round the crosshair: the tether's time)
+	local tv = tr.AssemblyLinearVelocity
+	st.vx, st.vz = tv.X + (st.vx - tv.X) * 0.25, tv.Z + (st.vz - tv.Z) * 0.25
+	st.vy = math.min(st.vy, math.max(tv.Y, 0) + 4)
+	GrappleRemote:FireServer("tether")
+end
+-- the SLINGSHOT (grapple combat): A or D held as you reach them (the tether's F, or a reel) swings you round them, that
+-- way, over sling.time: to their back when it's 60-200 degrees round that side, else sling.deg; level with where you
+-- were on them, facing them all the way. then the finish (below). the server is told (the anti-cheat's grace)
+local function startSling(side: number): boolean
+	local H = Config.hook
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local tr = bodyRoot(hookBody)
+	if not root or not tr or not H.sling or not hookBody then return false end
+	local r = Vector3.new(root.Position.X - tr.Position.X, 0, root.Position.Z - tr.Position.Z)
+	if r.Magnitude < 0.5 then return false end
+	local a0 = math.atan2(r.X, r.Z) -- (round them: their feet + (sin a, cos a) x radius)
+	local lk = tr.CFrame.LookVector
+	local back = math.atan2(-lk.X, -lk.Z)
+	local d = ((back - a0) * side) % (2 * math.pi)
+	local deg = if d >= math.rad(60) and d <= math.rad(200) then d else math.rad(H.sling.deg)
+	slingS = { t0 = os.clock(), dur = H.sling.time, a0 = a0, deg = deg * side, r = math.clamp(r.Magnitude, 3.5, H.kickContact * 0.9),
+		dy = root.Position.Y - tr.Position.Y, body = hookBody :: Model }
+	faceBody = { body = hookBody :: Model, untilT = os.clock() + H.sling.time + 0.3 }
+	GrappleRemote:FireServer("sling")
+	Body.kick()
+	return true
+end
+-- the finish at contact (grapple combat): the weapon's. A or D held: the slingshot first, then this again. a melee
+-- weapon: the REEL STRIKE (your swing, at once, at them: Melee.REEL_HIT's reach and damage, the server's "reeled";
+-- Arsenal's MeleeX.autoSwing); a gun: the drop kick (tryKick). neither now (the kick recharging, a teammate): the
+-- tether stays
+local function finish(reeled: boolean, slung: boolean?)
+	if not st.hook or not hookBody then return end
+	if not slung and moveSide ~= 0 and startSling(moveSide) then return end
+	if MeleeX.meleeOut() and MeleeX.autoSwing then
+		GrappleRemote:FireServer("reeled")
+		player:SetAttribute("ReelHit", workspace:GetServerTimeNow() + MeleeX.REEL_HIT.window) -- (Arsenal's swing reads it)
+		faceBody = { body = hookBody :: Model, untilT = os.clock() + 0.25 }
+		MeleeX.autoSwing()
+	else
+		tryKick(reeled)
+	end
+end
+-- F on a tether: the last bit, to contact (the reel below, short; no server reel, no cooldown: the rope is the tether's)
+local function closeIn(): boolean
+	if not teth or reel or slingS then return false end
+	reel = { untilT = os.clock() + 0.6, close = true }
 	return true
 end
 
@@ -430,7 +506,8 @@ Keys.began(function(io: InputObject, gp: boolean)
 	-- ready, waits Config.hook.reelTap: let go sooner, the yank; held, the reel. on a wall (or the yank not ready) the reel
 	-- starts at once; a key that's only the yank's yanks at once, as before
 	local isYank, isReel = Binds.is("yank", io), Binds.is("reelin", io)
-	if isReel and st.hook then
+	if (isReel or isYank) and teth then closeIn() -- (grapple combat: on a tether, F reels the last bit to the finish)
+	elseif isReel and st.hook then
 		if isYank and yankReady() then pullPress = { t = os.clock() } else tryReel() end
 	elseif isYank then tryYank() end
 	-- (X: the AUTO GRAPPLE. a pad's D-Right is the emote wheel's outside a live match round: FlairClient)
@@ -447,12 +524,15 @@ Keys.ended(function(io: InputObject)
 	local isReel = Binds.is("reelin", io)
 	if isReel or Binds.is("yank", io) then
 		if pullPress then pullPress = nil; tryYank() -- (let go inside reelTap: a tap, the yank)
-		elseif reel and isReel then reel = nil end -- (let go: the rope stays, and so does your speed)
+		elseif reel and isReel and not reel.close then reel = nil end -- (let go: the rope stays, and so does your speed)
 	end
 	if Binds.is("sprint", io) then keys.sprint = Binds.press("sprint", false)
 	elseif Binds.is("crouch", io) then keys.crouch = Binds.press("crouch", false)
 	elseif k == Enum.KeyCode.Space or k == Enum.KeyCode.ButtonA then keys.jump = false
-	elseif Binds.is("grapple", io) then keys.hook = false; releaseHook(true)
+	elseif Binds.is("grapple", io) then
+		keys.hook = false
+		-- (grapple combat: a rope on a person stays when E comes up; Jump lets go)
+		if not (hookBody and Config.hook.TETHER) then releaseHook(true) end
 	end
 end)
 
@@ -606,6 +686,11 @@ RunService.PreSimulation:Connect(function(dt: number)
 		md = if os.clock() - lastInputT < 0.15 then lastInput else Vector3.zero
 	end
 	inputFresh = false
+	do -- (grapple combat: A / D across your view, for the slingshot)
+		local rv = camera.CFrame.RightVector
+		local sd = md.X * rv.X + md.Z * rv.Z
+		moveSide = if sd > 0.5 then 1 elseif sd < -0.5 then -1 else 0
+	end
 	local look = camera.CFrame.LookVector
 	local fw = Vector3.new(look.X, 0, look.Z)
 	local fwd = fw.Magnitude > 0 and md.Magnitude > 0 and md:Dot(fw.Unit) > 0.3
@@ -656,8 +741,12 @@ RunService.PreSimulation:Connect(function(dt: number)
 			local nowL = os.clock()
 			local lk = hookLock
 			local dist = (c - chest).Magnitude
-			if lk and nowL >= lk.untilT then
+			if teth then
+				if nowL >= teth.untilT then releaseHook(true) end -- (the tether's time is up: the server lets go too)
+			elseif lk and nowL >= lk.untilT then
 				releaseHook(true) -- (the lock-on's time is up)
+			elseif Config.hook.TETHER and not reel and dist < Config.hook.bodyLet then
+				tieOn(tr) -- (grapple combat: there, it ties short and stays. F: the last bit and the finish; Jump: let go)
 			elseif not h.tie and not reel and dist < Config.hook.bodyLet then
 				-- there: a gun lets go (your momentum carries you into them); a melee weapon ties on for the rest of the lock
 				-- (Movement.ropeStep's tie: no pull, you walk, they can't get further than the rope)
@@ -672,7 +761,9 @@ RunService.PreSimulation:Connect(function(dt: number)
 				else
 					releaseHook(true)
 				end
-			elseif nowL - hookLookT >= 0.1 then
+			end
+			-- out of sight too long, it lets go (each 0.1 s; a tether too)
+			if st.hook and hookBody and nowL - hookLookT >= 0.1 then
 				local eye = root.Position + Vector3.new(0, 1.5, 0)
 				bodyParams.FilterDescendantsInstances = { ch, hookBody :: Model }
 				hookBlind = if workspace:Raycast(eye, c - eye, bodyParams) then hookBlind + (nowL - hookLookT) else 0
@@ -770,22 +861,30 @@ RunService.PreSimulation:Connect(function(dt: number)
 		local to = if h then Vector3.new(h.ax, h.ay, h.az) else nil
 		local d = if to then to - chest else Vector3.zero
 		-- (a kick ready: the reel carries you to contact, not just near)
-		local arrive = if hookBody then (if kickReady() then Config.hook.kickContact * 0.8 else Config.hook.reelBody) else Config.hook.reelArrive
+		-- (grapple combat: onto a person, to contact, for the finish)
+		local arrive = if hookBody then (if kickReady() or Config.hook.TETHER then Config.hook.kickContact * 0.8 else Config.hook.reelBody) else Config.hook.reelArrive
 		if not to then
 			reel = nil
 		elseif d.Magnitude <= arrive then
 			reel = nil
 			st.vx, st.vy, st.vz = st.vx * Config.hook.reelKeep, st.vy * Config.hook.reelKeep, st.vz * Config.hook.reelKeep
 			local lk = hookLock
-			if hookBody then
-				GrappleRemote:FireServer("reeled")
-				player:SetAttribute("ReelHit", workspace:GetServerTimeNow() + MeleeX.REEL_HIT.window) -- (Arsenal's swing reads it)
-			end
-			if hookBody and lk and lk.melee then
-				h.tie, h.len = true, math.max(d.Magnitude, Config.hook.tieMin)
-				lockShow(player:GetAttribute("HookLockEnd") :: any, player:GetAttribute("HookLockDur") :: any, true)
-			elseif not (hookBody and tryKick(true)) then -- (3 Dec 2026: reeled into a person with a gun out, the drop kick)
-				releaseHook(true)
+			if hookBody and Config.hook.TETHER then
+				-- (grapple combat) there: the tether (if it wasn't on yet), and the weapon's finish (the sling first, A / D)
+				local tr = bodyRoot(hookBody)
+				if tr then tieOn(tr) end
+				finish(true)
+			else
+				if hookBody then
+					GrappleRemote:FireServer("reeled")
+					player:SetAttribute("ReelHit", workspace:GetServerTimeNow() + MeleeX.REEL_HIT.window) -- (Arsenal's swing reads it)
+				end
+				if hookBody and lk and lk.melee then
+					h.tie, h.len = true, math.max(d.Magnitude, Config.hook.tieMin)
+					lockShow(player:GetAttribute("HookLockEnd") :: any, player:GetAttribute("HookLockDur") :: any, true)
+				elseif not (hookBody and tryKick(true)) then -- (3 Dec 2026: reeled into a person with a gun out, the drop kick)
+					releaseHook(true)
+				end
 			end
 		elseif os.clock() > (reel :: any).untilT then
 			reel = nil
@@ -796,9 +895,36 @@ RunService.PreSimulation:Connect(function(dt: number)
 			Body.kick() -- (Move's fling guard: our own pull)
 		end
 	end
+	-- (grapple combat) the slingshot (startSling): round them on an arc at the radius you reached them, level with where
+	-- you were on them, eased over sling.time; then the finish
+	if slingS then
+		local s = slingS
+		local tr = bodyRoot(s.body)
+		if not tr or not st.hook then
+			slingS = nil
+		else
+			local k = math.clamp((os.clock() - s.t0) / s.dur, 0, 1)
+			local e = k * k * (3 - 2 * k)
+			local a = s.a0 + s.deg * e
+			local tp = tr.Position
+			local want = Vector3.new(tp.X + math.sin(a) * s.r, tp.Y + s.dy, tp.Z + math.cos(a) * s.r)
+			local sv = (want - chest) / math.max(dt, 1 / 240)
+			if sv.Magnitude > 60 * Config.S then sv = sv.Unit * 60 * Config.S end
+			st.vx, st.vy, st.vz = sv.X, sv.Y, sv.Z
+			Body.kick() -- (Move's fling guard: our own swing)
+			if k >= 1 then
+				slingS = nil
+				local tv = tr.AssemblyLinearVelocity
+				st.vx, st.vy, st.vz = tv.X, 0, tv.Z
+				finish(true, true)
+			end
+		end
+	end
 	-- (26 Nov 2026) the melee lunge: straight at the one you lunged at (MeleeLunge; its server say-so told the anti-cheat)
 	MeleeX.step(st, chest, dt, grounded)
-	if event == "grappleJump" then
+	if event == "tetherJump" then
+		releaseHook(true) -- (grapple combat: Jump on a tether lets go, a small hop)
+	elseif event == "grappleJump" then
 		dropRope(); GrappleRemote:FireServer("release")
 		Hud.callout("GRAPPLE JUMP", 0.6)
 	elseif event == "slideJump" then
@@ -930,6 +1056,44 @@ markKey.BackgroundColor3 = Color3.fromRGB(26, 27, 36); markKey.BackgroundTranspa
 markKey.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold); markKey.TextSize = 13
 markKey.Parent = markGui
 do local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 4); c.Parent = markKey end
+-- (4 Dec 2026, grapple combat) on a person (the rope on them): the brackets on them, and under them two key caps with a
+-- drawn sign each: the reel key (two chevrons up, into them: the finish) and Jump (an arrow off a line: let go). signs,
+-- no words; a pad shows its buttons, a phone the signs alone (its REEL and jump buttons)
+local hints = Instance.new("Frame")
+hints.Name = "Hints"; hints.AnchorPoint = Vector2.new(0.5, 0); hints.BackgroundTransparency = 1
+hints.AutomaticSize = Enum.AutomaticSize.XY; hints.Size = UDim2.fromOffset(0, 0); hints.Visible = false
+hints.Parent = markGui
+do
+	local l = Instance.new("UIListLayout"); l.FillDirection = Enum.FillDirection.Horizontal; l.Padding = UDim.new(0, 10)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center; l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = hints
+end
+local function hintStroke(parent: Instance, x: number, y: number, w: number, h: number, rot: number)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0; f.BackgroundColor3 = Color3.new(1, 1, 1); f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset(x, y); f.Size = UDim2.fromOffset(w, h); f.Rotation = rot; f.Parent = parent
+	local s = Instance.new("UIStroke"); s.Color = Color3.new(0, 0, 0); s.Transparency = 0.6; s.Thickness = 1; s.Parent = f
+end
+local function hintChevron(parent: Instance, cx: number, cy: number) -- (pointing up)
+	hintStroke(parent, cx - 2.5, cy, 8, 2, -45)
+	hintStroke(parent, cx + 2.5, cy, 8, 2, 45)
+end
+local function hintGroup(order: number, draw: (Frame) -> ()): TextLabel
+	local g = Instance.new("Frame")
+	g.BackgroundTransparency = 1; g.AutomaticSize = Enum.AutomaticSize.XY; g.Size = UDim2.fromOffset(0, 0); g.LayoutOrder = order; g.Parent = hints
+	local l = Instance.new("UIListLayout"); l.FillDirection = Enum.FillDirection.Horizontal; l.Padding = UDim.new(0, 4)
+	l.VerticalAlignment = Enum.VerticalAlignment.Center; l.SortOrder = Enum.SortOrder.LayoutOrder; l.Parent = g
+	local cap = markKey:Clone()
+	cap.Name = "Cap"; cap.AnchorPoint = Vector2.zero; cap.Position = UDim2.fromOffset(0, 0); cap.AutomaticSize = Enum.AutomaticSize.X
+	cap.LayoutOrder = 1; cap.Parent = g
+	local pd = Instance.new("UIPadding"); pd.PaddingLeft = UDim.new(0, 5); pd.PaddingRight = UDim.new(0, 5); pd.Parent = cap
+	local ic = Instance.new("Frame")
+	ic.Name = "Sign"; ic.BackgroundTransparency = 1; ic.Size = UDim2.fromOffset(14, 18); ic.LayoutOrder = 2; ic.Parent = g
+	draw(ic)
+	return cap
+end
+local capReel = hintGroup(1, function(ic) hintChevron(ic, 7, 6); hintChevron(ic, 7, 12) end)
+local capJump = hintGroup(2, function(ic) hintChevron(ic, 7, 4); hintStroke(ic, 7, 9, 2, 8, 0); hintStroke(ic, 7, 16, 12, 2, 0) end)
+local markOn = false -- (the brackets are on the person your rope is on: the hints, not X)
 local markBody: Model? = nil
 local markT = 0
 local function markReady(): boolean
@@ -945,11 +1109,17 @@ RunService.RenderStepped:Connect(function()
 	if now - markT >= 0.1 then
 		markT = now
 		markBody = nil
-		local ch, hum, root = character()
-		if ch and hum and root and markReady() then
-			markBody = autoTarget(root.Position + Vector3.new(0, 1.5, 0), ch, HC.LOCK.cone)
+		markOn = st.hook ~= nil and hookBody ~= nil and Config.hook.TETHER == true
+		if markOn then
+			markBody = hookBody
+		else
+			local ch, hum, root = character()
+			if ch and hum and root and markReady() then
+				markBody = autoTarget(root.Position + Vector3.new(0, 1.5, 0), ch, HC.LOCK.cone)
+			end
 		end
 	end
+	if markOn and not (st.hook and hookBody) then markBody = nil; markOn = false end -- (let go since)
 	local tr = markBody and bodyRoot(markBody)
 	if not tr then
 		if markGui.Enabled then markGui.Enabled = false end
@@ -974,6 +1144,20 @@ RunService.RenderStepped:Connect(function()
 		a.Size = UDim2.fromOffset(len, th); a.Position = UDim2.fromOffset(if c[3] > 0 then c[1] else c[1] - len, if c[4] > 0 then c[2] else c[2] - th)
 		b.Size = UDim2.fromOffset(th, len); b.Position = UDim2.fromOffset(if c[3] > 0 then c[1] else c[1] - th, if c[4] > 0 then c[2] else c[2] - len)
 	end
+	markKey.Visible = not markOn
+	hints.Visible = markOn
+	if markOn then
+		local last = UserInputService:GetLastInputType()
+		local touch = last == Enum.UserInputType.Touch
+		local pad = string.find(last.Name, "Gamepad") ~= nil
+		local kr = if touch then "" elseif pad then Binds.nameOf(Binds.get("reelin")[3]) else Binds.label("reelin")
+		local kj = if touch then "" elseif pad then "A" else "Space"
+		if capReel.Text ~= kr then capReel.Text = kr end
+		if capJump.Text ~= kj then capJump.Text = kj end
+		capReel.Visible, capJump.Visible = kr ~= "", kj ~= ""
+		hints.Position = UDim2.fromOffset(cx, y1 + 6)
+		return
+	end
 	local key = Binds.label("reel")
 	if markKey.Text ~= key then markKey.Text = key end
 	markKey.Position = UDim2.fromOffset(cx, y1 + 6)
@@ -996,4 +1180,22 @@ RunService:BindToRenderStep("JankRopeRoll", Enum.RenderPriority.Camera.Value + 1
 	end
 	roll += (want - roll) * math.min(1, dt * 6)
 	if math.abs(roll) > 1e-4 then camera.CFrame = camera.CFrame * CFrame.Angles(0, 0, roll) end
+	-- (4 Dec 2026, grapple combat) turning to face them: the slingshot, the reel strike (the camera scripts read the look
+	-- back each frame, so a turn here stays)
+	local fb = faceBody
+	if fb then
+		local tr = bodyRoot(fb.body)
+		if not tr or os.clock() > fb.untilT or camera.CameraType ~= Enum.CameraType.Custom then
+			faceBody = nil
+		else
+			local cf = camera.CFrame
+			local to = tr.Position - cf.Position
+			if Vector2.new(to.X, to.Z).Magnitude > 0.5 then
+				local lk = cf.LookVector
+				local da = math.atan2(-to.X, -to.Z) - math.atan2(-lk.X, -lk.Z)
+				da = (da + math.pi) % (2 * math.pi) - math.pi
+				camera.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, da * math.min(1, dt * 18), 0) * cf.Rotation
+			end
+		end
+	end
 end)

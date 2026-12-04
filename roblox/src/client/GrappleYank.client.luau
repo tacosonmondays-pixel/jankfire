@@ -79,12 +79,27 @@ local function snap(from: Model, to: Model, mate: boolean)
 	task.delay(trailT + tr.Lifetime + 0.1, function() tr:Destroy(); t0:Destroy(); t1:Destroy() end)
 end
 
+-- (4 Dec 2026, grapple combat) the hit's effect, everyone's copy: KickFx.play(kind, attacker, victim) (the vfx session's
+-- module beside this script: its own recorded hits too) when it's there. kind: "kick", "reelstrike", "backstab".
+-- true = it played
+local function kickFx(kind: string, from: Model?, to: Model): boolean
+	local m = script.Parent:FindFirstChild("KickFx")
+	if not m or not m:IsA("ModuleScript") then return false end
+	local ok, K = pcall(require, m)
+	if not ok or type(K) ~= "table" or type((K :: any).play) ~= "function" then return false end
+	local ok2, err = pcall((K :: any).play, kind, from, to)
+	if not ok2 then warn("[jankfire] KickFx: " .. tostring(err)) end
+	return ok2
+end
+
 GrappleRemote.OnClientEvent:Connect(function(what: unknown, from: unknown, to: unknown, mate: unknown)
 	-- (3 Dec 2026) the drop kick (Main.server's kick): the hit where it lands, the recorded melee thud
-	if what == "kick" then
+	if what == "kick" or what == "reelstrike" or what == "backstab" then
 		if typeof(to) ~= "Instance" or not (to :: Instance):IsA("Model") then return end
 		local troot = (to :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
-		if troot then
+		local fm = if typeof(from) == "Instance" and (from :: Instance):IsA("Model") then from :: Model else nil
+		-- (the kick's recorded thud when there's no KickFx to play its own)
+		if not kickFx(what :: string, fm, to :: Model) and troot and what == "kick" then
 			if from == me.Character then Sfx.play("bonk", nil, 1) else Sfx.play("bonk", troot.Position, 1) end
 		end
 		return
