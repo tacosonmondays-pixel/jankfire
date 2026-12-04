@@ -15,6 +15,7 @@ import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import arenakit as K
 from arenakit import B, Bc, cyl, cylx, cylz, ring, sphere, poly, plate, blob, light, Tr, Ry, Rx, Rz
+import platform_props as PP          # (3 Dec 2026, the batch 4 prop audit: the flagged props as dedicated one-piece models)
 
 OUT_DIR = K.ARGS[0] if K.ARGS else os.path.join(K.HERE, 'out_platform')
 PREVIEW = K.ARGS[1] if len(K.ARGS) > 1 else None
@@ -321,13 +322,14 @@ def dress_boxes():
         x0, y0, z0, x1, y1, z1 = sb(b)
         sx, sy, sz = x1 - x0, y1 - y0, z1 - z0
         mat = b['mat']
+        if PP.claimed(b): continue                 # (drawn by platform_props)
         if is_separator(b): continue
         # thin bars at hip height (handrails, the stairs' rails): chunky round rails on posts
         if mat in ('rigyellow', 'net') and sy <= 0.5 and min(sx, sz) <= 0.45 and max(sx, sz) > 0.9 and mat != 'net':
             rail_bar('pf_rails', x0, y0, z0, x1, y1, z1); continue
         if mat == 'truss': crane_boom('pf_cranes', b); continue
         if mat == 'lifeboat': lifeboat('pf_quarters', b); continue
-        if mat in CONT: container('pf_cargo', x0, y0, z0, x1, y1, z1, CONT[mat]); continue
+        if mat in CONT: PP.container('pf_cargo', x0, y0, z0, x1, y1, z1, CONT[mat]); continue   # (3 Dec: one body, its corrugations pressed in)
         if mat == 'crate': crate_box('pf_cargo', x0, y0, z0, x1, y1, z1); continue
         if mat == 'net':
             B('pf_quarters', DARK, x0, y0, z0, x1, y1, z1, bev=0.05); continue
@@ -393,6 +395,7 @@ def deco():
     for b in D['deco']:
         if b.get('fit') or b['mat'].startswith('ad') or b['mat'] in ('seanorth', 'oil', 'foam', 'tvstatic', 'radiopanel', 'grid', 'bedsheet', 'chrome', 'glass'):
             continue
+        if PP.claimed(b): continue                 # (drawn by platform_props)
         x0, y0, z0, x1, y1, z1 = sb(b)
         if min(x1 - x0, y1 - y0, z1 - z0) < 0.75: continue
         if y1 < -14 * S - 1: continue                                  # under the sea
@@ -447,7 +450,11 @@ VIEWS = [
 
 import bpy
 bpy.ops.wm.read_factory_settings(use_empty=True)
-dress_boxes(); separators(); derrick(); sea(); deco(); lamps()
+PP.windsock(); PP.chopper(); PP.flare(); PP.xmas_trees()        # (first: their claims keep the generic dressing off their boxes)
+PP.pig_launcher(); PP.cellar_pumps(); PP.cargo_baskets(); PP.gas_quad(); PP.pipe_stacks(); PP.mud_pumps(); PP.bop()
+PP.supply_boat(); PP.cranes(); PP.separators(); PP.pipe_rack()
+PP.doghouse(); PP.drawworks(); PP.mud_tanks(); PP.compressors(); PP.substructure()
+dress_boxes(); derrick(); sea(); deco(); lamps()                 # (the separators: platform_props, their shells still skipped by is_separator)
 if WEB_BOATS: lifeboats()
 solid, pads_, spawns, team = layout()
 K.write_layout(LAYOUT, INFO, solid, pads_, spawns, team, src='tools/roblox/platform_models.py')
