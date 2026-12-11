@@ -170,6 +170,11 @@ function T.guiInsets(gui: Instance): (number, number, number, number)
 	if me and typeof(me:GetAttribute("FakeScreen")) == "Vector2" then return l, t, r, b end
 	local A = probeAll :: ScreenGui
 	local gp, gs, ap, as = gui.AbsolutePosition, gui.AbsoluteSize, A.AbsolutePosition, A.AbsoluteSize
+	if gs.X < 10 then -- (not on the screen yet: go by what it will cover)
+		local ins = (gui :: ScreenGui).ScreenInsets
+		if ins == Enum.ScreenInsets.None then return l, t, r, b end
+		return 0, 0, 0, 0
+	end
 	return math.max(0, l - (gp.X - ap.X)), math.max(0, t - (gp.Y - ap.Y)),
 		math.max(0, r - ((ap.X + as.X) - (gp.X + gs.X))), math.max(0, b - ((ap.Y + as.Y) - (gp.Y + gs.Y)))
 end
@@ -197,6 +202,7 @@ function T.scaled(gui: Instance): Frame
 	if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
 	T.rescaled.Event:Connect(fit)
 	T.insetsChanged.Event:Connect(function() task.defer(fit) end)
+	if gui:IsA("ScreenGui") then gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(fit) end) end -- (put on the screen later)
 	return f
 end
 
