@@ -1,6 +1,6 @@
 --!strict
 -- The hub's top bar (28 Nov 2026, HubLook; 3 Dec: coins and tickets only, the owner's Rivals-structured counters):
--- the coins and tickets counters on a soft rounded trapezoid, and on a computer the settings gear, all live. On a
+-- the coins and tickets counters (on nothing since 11 Dec: the trapezoid read muddy), and on a computer the settings gear, all live. On a
 -- computer it sits top right; on a phone top left, without the gear (the touch row has SETTINGS). It takes the place of
 -- the LV chip (UnlockClient), the wallet (QuestClient) and the SETTINGS reminder (JankSettings): it sets the LocalPlayer
 -- attribute TopBar, and they hide while it's set. Until HubLook's art is uploaded it isn't built and the old ones stay.
@@ -73,8 +73,9 @@ else
 	-- (3 Dec, live critics: docked to the corner, its right end running off the screen; the gear is inside it, round 2)
 	hold.AnchorPoint = Vector2.new(1, 0); hold.Position = UDim2.new(1, 40, 0, 0)
 end
-local ts = Look.SLICES.trap
-Look.nine(hold, "trap", { Name = "Skin", Size = UDim2.fromScale(1, 1), SliceScale = TH / ts[2] }) -- (its slanted ends stay put as it widens)
+-- (11 Dec 2026, the owner: "where the coins and tickets are, can you just remove the gray like back thingy I think it
+-- just ends up looking muddy": no trapezoid behind the counters any more. Each counter keeps its opaque disc and its
+-- dark count bar, and the number its stroke, so they read on the bright sky without a panel)
 local row = T.new("Frame", { Name = "Row", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, TH - 4), ZIndex = 2 }, hold)
 T.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 16) }, row)
 T.new("UIPadding", { PaddingLeft = UDim.new(0, 46), PaddingRight = UDim.new(0, if phone then 46 else 46 + 40) }, row) -- (the 40 off the screen's edge on a computer)
