@@ -15,7 +15,8 @@
 #     strap from the front third, a thick round-tipped trigger;
 #   - the strap lug (node loop): a stamped D-tab, a split ring through it; on the ring the two tags (nodes tagL / tagR,
 #     the live pivot), 3 mm thick, faces turned 30 deg about the hang line toward the camera so they show in first
-#     person: tagL a pale disc in a black rubber silencer, tagR a brass rounded-square fob with a raised border.
+#     person (tagL the other way: the left gun is moved across the screen, not mirrored; the game shows tagL only on
+#     the left gun and tagR on every other): tagL a pale disc in a black rubber silencer, tagR a brass rounded-square fob with a raised border.
 #     (they are a different thickness: in renders with both, coplanar faces came out black)
 # Colours: sage and charcoal, rubber, parkerised grey (threads, rods, bolt, latch), silver only on the knob and the
 # ring, the tags pale and brass. Same key and spots as the live Lefty & Righty.
@@ -234,8 +235,11 @@ def mac():
     hole = lambda: lathe([(-0.01, 0), (-0.01, 0.0028), (0.01, 0.0028), (0.01, 0)], y=-0.0406, z=TZ, axis='x', sides=16)
     lugt = lambda t: slab(circle(TZ, -0.0406, 0.006, 24), 'zy', -t, t)
 
-    def turn(bm, a=math.radians(30)):
-        """the tag's face turned about its hang line toward the camera (behind, left; the left gun mirrors it)"""
+    A30 = math.radians(30)
+
+    def turn(bm, a=A30):
+        """the tag's face turned about its hang line toward the camera. The left gun is moved across the screen, not
+           mirrored (a Roblox mesh can't be), so tagL turns the other way (a < 0) to face the camera from the left hand"""
         c, sn = math.cos(a), math.sin(a)
         for v in bm.verts:
             x, mz, y = v.co
@@ -243,10 +247,10 @@ def mac():
             v.co = (x * c + dz * sn, -(TZ - x * sn + dz * c), y)
         return bm
     # (both faces flat-edged under the rim and border; the two tags a different thickness: coplanar faces render black)
-    add(g, 'tagL_wzN__tagl', turn(hs([slab(circle(TZ, -0.0615, 0.0165, 64), 'zy', -0.0013, 0.0013)], bevel=0.0, cb=0)))
-    add(g, 'tagL_wzN__tagl', turn(hs([lugt(0.0013)], cuts=[hole()], bevel=0.0006, cb=0.0004)))
+    add(g, 'tagL_wzN__tagl', turn(hs([slab(circle(TZ, -0.0615, 0.0165, 64), 'zy', -0.0013, 0.0013)], bevel=0.0, cb=0), -A30))
+    add(g, 'tagL_wzN__tagl', turn(hs([lugt(0.0013)], cuts=[hole()], bevel=0.0006, cb=0.0004), -A30))
     add(g, 'tagL_wzN__rubber', turn(hs([slab(circle(TZ, -0.0615, 0.018, 96), 'zy', -0.0024, 0.0024)],
-                                       cuts=[slab(circle(TZ, -0.0615, 0.0152, 96), 'zy', -0.005, 0.005)], bevel=0.0009, cb=0.0004)))
+                                       cuts=[slab(circle(TZ, -0.0615, 0.0152, 96), 'zy', -0.005, 0.005)], bevel=0.0009, cb=0.0004), -A30))
     fob = rr(TZ - 0.0175, TZ + 0.0175, -0.0815, -0.0448, 0.008, n=12)
     pocket = rr(TZ - 0.0143, TZ + 0.0143, -0.0783, -0.048, 0.0048)
     add(g, 'tagR_wzN__tagr', turn(hs([slab(fob, 'zy', -0.0026, 0.0026), lugt(0.0017)],
