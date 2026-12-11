@@ -72949,82 +72949,82 @@
   "pieces": [
    {
     "name": "bottle_wzN__glass",
-    "upload": "bottle_wzN__glass__gcc3d2e66",
-    "tris": 830,
+    "upload": "bottle_wzN__glass__g6f7f7a40",
+    "tris": 1632,
     "look": {
-     "color": "cc3d2e",
+     "color": "6f7f7a",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.04,
      "glow": 0.0,
-     "alpha": 0.4,
+     "alpha": 0.25,
      "tex": false
     },
     "lo": [
      -0.021,
      -0.021,
-     -0.1005
+     -0.1115
     ],
     "hi": [
      0.021,
      0.021,
      0.0895
     ],
-    "paint": "gcc3d2e66"
+    "paint": "g6f7f7a40"
    },
    {
     "name": "chili_wzN__chili",
     "upload": "chili_wzN__chili__pb8352a",
-    "tris": 484,
+    "tris": 764,
     "look": {
      "color": "b8352a",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.4,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0255,
-     -0.0105,
-     0.0115
+     -0.0218,
+     -0.0004,
+     0.0111
     ],
     "hi": [
-     0.0255,
-     0.0097,
-     0.0555
+     0.0218,
+     0.0162,
+     0.0499
     ],
     "paint": "pb8352a"
    },
    {
     "name": "chili_wzN__green",
-    "upload": "chili_wzN__green__p4a8a3c",
-    "tris": 336,
+    "upload": "chili_wzN__green__p4a7a3c",
+    "tris": 560,
     "look": {
-     "color": "4a8a3c",
+     "color": "4a7a3c",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.5,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0275,
-     -0.0045,
-     0.0045
+     -0.0215,
+     0.0048,
+     0.0048
     ],
     "hi": [
-     0.0275,
-     0.0118,
-     0.0175
+     0.0215,
+     0.0178,
+     0.017
     ],
-    "paint": "p4a8a3c"
+    "paint": "p4a7a3c"
    },
    {
     "name": "label_wzA__label",
-    "upload": "label_wzA__label__pddd4bc",
-    "tris": 768,
+    "upload": "label_wzA__label__pe3dac4",
+    "tris": 810,
     "look": {
-     "color": "ddd4bc",
+     "color": "e3dac4",
      "metal": 0.0,
      "rough": 0.75,
      "glow": 0.0,
@@ -73032,91 +73032,91 @@
      "tex": false
     },
     "lo": [
-     -0.0235,
-     -0.0235,
-     -0.0
+     -0.0213,
+     -0.0215,
+     -0.002
     ],
     "hi": [
-     0.0235,
-     0.0235,
-     0.06
+     0.0213,
+     0.0213,
+     0.062
     ],
-    "paint": "pddd4bc"
+    "paint": "pe3dac4"
    },
    {
     "name": "sauce_wzB__sauce",
-    "upload": "sauce_wzB__sauce__pa82219",
-    "tris": 446,
+    "upload": "sauce_wzB__sauce__pc43a1e",
+    "tris": 960,
     "look": {
-     "color": "a82219",
+     "color": "c43a1e",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.45,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0185,
-     -0.0185,
-     -0.0655
+     -0.0195,
+     -0.0195,
+     -0.087
     ],
     "hi": [
-     0.0185,
-     0.0185,
-     0.087
+     0.0195,
+     0.0195,
+     0.0845
     ],
-    "paint": "pa82219"
+    "paint": "pc43a1e"
    },
    {
-    "name": "tip_wzB__green",
-    "upload": "tip_wzB__green__p4a8a3c",
-    "tris": 1776,
+    "name": "tip_wzB__cap",
+    "upload": "tip_wzB__cap__p1e2024",
+    "tris": 896,
     "look": {
-     "color": "4a8a3c",
+     "color": "1e2024",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.5,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0132,
-     -0.0132,
+     -0.0128,
+     -0.0128,
      -0.118
     ],
     "hi": [
-     0.0132,
-     0.0158,
-     -0.0925
+     0.0128,
+     0.0128,
+     -0.104
     ],
-    "paint": "p4a8a3c"
+    "paint": "p1e2024"
    }
   ],
-  "tris": 4640,
+  "tris": 5622,
   "lo": [
-   -0.0275,
-   -0.0235,
+   -0.0218,
+   -0.0215,
    -0.118
   ],
   "hi": [
-   0.0275,
-   0.0235,
+   0.0218,
+   0.0213,
    0.0895
   ],
-  "bytes": 232248,
+  "bytes": 376048,
   "turned": true,
   "meta": {
    "kind": "weapon",
    "id": "cig",
    "set": "kit",
    "lo": [
-    -0.0275,
-    -0.0235,
+    -0.0218,
+    -0.0215,
     -0.118
    ],
    "hi": [
-    0.0275,
-    0.0235,
+    0.0218,
+    0.0213,
     0.0895
    ],
    "spots": {
@@ -73142,16 +73142,7 @@
      0.0,
      -0.118
     ]
-   },
-   "hatAt": [
-    [
-     0.0,
-     0.021,
-     -0.025
-    ],
-    0.04
-   ],
-   "hat_size": 0.04
+   }
   },
   "nodes": {
    "bottle_wzN": {

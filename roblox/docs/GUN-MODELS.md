@@ -1585,6 +1585,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   0.2 (as live), gun 0. One hub copy (the Ring's case). Checked in Play: the model and hat show in first and third
   person, and the R fist (at 0, -0.01, 0.03, size 0.9) grips the deeper underside without the body showing through
   the hand, so holds.json is unchanged. `remote_pad` is a parked loot skin ("no skin" is expected).
+- **Hot Sauce (v2005), wave 2 (key `cig`):** guns-exporter's bottle (`gun_hotsauce.cig`, 7799612d, asset
+  117455703987712, old 79741146687966), in `MIX` and byte-identical to the judged file. The glass is 'g' 6f7f7a at
+  alpha 0.25: WeaponImport turns that into Glass at Transparency 0.75 (its upper clamp), and the dark grey-green keeps
+  the sauce (c43a1e) red; a lighter glass washed it pink. In Play the sauce reads clearly red, so the glass is
+  unchanged. `tip` pivot as live; the cap is 14 mm (was 20). All five live nodes are kept. Same r 21 mm body, so the
+  fist hold is unchanged. Hat seat unchanged (ey/ey3 refreshed); hat_clip foot 1.0, body 0.1, gun 0 (as live).
+  Roblox's text filter shows the asset's display name as "#####" (it hides the word "cig"); only the name is
+  affected. One hub copy (the Ring's case).
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
