@@ -1630,6 +1630,16 @@ and part contract as before, so no game code changed for them. The realistic bui
   3 cm** to the flat top rib (GunHatData `at` y 0.104 -> 0.074; hat_spots.json z -0.207 needed no change);
   hat_clip foot 2.0, body 0, gun 0. One hub copy (the Ring's case). Checked in Play: the model and hat show in first and
   third person, and it fires.
+- **Shopping Cart Cannon (v2032), wave 2, the last (key `cart`):** guns-exporter's air cannon built from a shopping
+  cart (`gun_cart.cart`, 58465d75, asset 73885669423542, old 120131669855207; a first upload 72972136361478 raced the
+  file copy and is unused), in `MIX` and byte-identical to the judged file (bowling, banana and chicken re-checked
+  identical to their live src). 9,540 tris, 26 pieces (was 7,564 / 20). The load is live's own small cart, pivot
+  (0, 0, -0.66) as before, so `parts.refill` (node load) is unchanged. Hat seat up 7 mm onto the basket's top wire
+  (`hat_lines`: y 0.11813, ey 0.11849, ey3 0.11767; z -0.47 and pitch 2.2 kept, level on three uprights); `hat_clip`
+  foot 1.5-2.3, body 0, gun 0 over 30 rows. Ring case swapped (fit 0.00107, Box 26/26). Play at a phone frame: the
+  whole gun sits right of and below the crosshair (nearest corner 45 px from centre at 1548 px wide, the basket 53,
+  tank 90, gauge face 127), the hold is live's (holds.json untouched). The basket's wire reads as light ribs over the
+  dark recesses and stays steady while turning (no shimmer; frame-to-frame change under 1 of 255).
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,

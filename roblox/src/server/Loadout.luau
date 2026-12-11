@@ -578,7 +578,9 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if b ~= "none" and not free and not Loot.owns(p, "hat", b, a) then return false, notOwned("hat", b) end
 		local was = L.hats[a]
 		L.hats[a] = if b == "none" then nil else b
-		if was == L.hats[a] then return true, nil end
+		-- (11 Dec 2026) "none" counts as a save, so L is your saved loadout; a hat you only tried in training sits in the
+		-- try layer, and returning here left it on until your next pick. done() clears it from the try layer
+		if was == L.hats[a] and not (d.try and d.try.hats[a] ~= L.hats[a]) then return true, nil end
 		done()
 		-- on right away (it's only a look): what others see in your hand, and the Shredder
 		local f = Fight and Fight.byPlayer[p]
@@ -601,7 +603,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		local was = L.skins[a]
 		L.skins[a] = if b == "default" then nil else b
 		if not free and (d :: any).held then (d :: any).held[a] = nil end -- (a skin held from the save gives way to a pick)
-		if was == L.skins[a] then return true, nil end
+		if was == L.skins[a] and not (d.try and d.try.skins[a] ~= L.skins[a]) then return true, nil end -- (the same for a tried skin)
 		done()
 		-- on right away (it's only a look): what others see in your hand, and the Shredder
 		local f = Fight and Fight.byPlayer[p]
