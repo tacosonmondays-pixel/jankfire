@@ -53,7 +53,7 @@ function GW.build(K, parent, site, live)
 	-- wainscot with a brass cap rail
 	-- (critic round 8: the upper half a cold grey shell over a warm lower half) warm plaster and frames; the carpet lifted
 	-- off near black (it read as asphalt) on the carpet material
-	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "b9ad98", "6e4a2e", "a89b85", "b5a891", "4a2e1e", "6e5a4a", "5c4b3e"
+	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "b8ac94", "6e4a2e", "a89b85", "b5a891", "4a2e1e", "6e5a4a", "5c4b3e"
 	local STONE, BRASS = "847f77", "a8864e"
 	-- (turn 8 + critic round 4: the clubhouse rafters glowed orange cherry: one walnut for all the hall's wood)
 	local WOOD, WOOD2 = "5b4636", "4a392c"
@@ -104,11 +104,11 @@ function GW.build(K, parent, site, live)
 		local u = a0 - WT
 		table.sort(holes, function(p, q) return p[1] < q[1] end)
 		for _, hl in holes do
-			if hl[1] > u then plaster(bx(u, hl[1], 0, H, 0, -WT, WALL, MAT.Plaster)) end
-			plaster(bx(hl[1], hl[2], hl[3], H, 0, -WT, WALL, MAT.Plaster))
+			if hl[1] > u then plaster(bx(u, hl[1], 0, H, 0, -WT, WALL, MAT.SmoothPlastic)) end -- (round 11: the plaster grain read as concrete)
+			plaster(bx(hl[1], hl[2], hl[3], H, 0, -WT, WALL, MAT.SmoothPlastic))
 			u = hl[2]
 		end
-		if u < a1 + WT then plaster(bx(u, a1 + WT, 0, H, 0, -WT, WALL, MAT.Plaster)) end
+		if u < a1 + WT then plaster(bx(u, a1 + WT, 0, H, 0, -WT, WALL, MAT.SmoothPlastic)) end
 		-- the dado (proud of the plaster), round the same holes
 		u = a0
 		for _, hl in holes do
@@ -141,7 +141,7 @@ function GW.build(K, parent, site, live)
 					local open = true
 					for _, hl in holes do if p1 > hl[1] - 1 and p0 < hl[2] + 1 then open = false end end
 					if open and p1 - p0 > 3 then
-						bx(p0, p1, 5.6, 20.6, 0, 0.22, "4e6256", MAT.SmoothPlastic) -- (round 8: blank grey insets: a muted green; cloth read black; round 9 lighter; round 10 off the turf's olive)
+						bx(p0, p1, 5.6, 20.6, 0, 0.22, "687b74", MAT.SmoothPlastic) -- (round 8: blank grey insets: a muted green; cloth read black; round 9 lighter; round 10 off the turf's olive; round 11 a barcode against the pilasters: lighter, bluer)
 						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.SmoothPlastic)
 						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.SmoothPlastic)
 						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.SmoothPlastic)
@@ -149,7 +149,7 @@ function GW.build(K, parent, site, live)
 					end
 				end
 				-- (round 10: the concrete grain read as a basement: smooth, the pilasters lighter)
-				bx(c - 1.5, c + 1.5, 0, H - 3.4, 0, 1.4, "c6b9a0", MAT.SmoothPlastic)
+				bx(c - 1.5, c + 1.5, 0, H - 3.4, 0, 1.4, "cbbc9c", MAT.SmoothPlastic)
 				bx(c - 1.8, c + 1.8, 0, 1.2, 0, 1.7, CREAM2, MAT.SmoothPlastic)
 				-- a high light window between this pilaster and the next (the long walls)
 				if axis == "x" and k < n - 1 then
@@ -272,11 +272,12 @@ function GW.build(K, parent, site, live)
 			-- (critic round 2: plain square posts) round columns: a plinth, a torus-ish base ring, the shaft, a capital
 			local cx = mr[1] + 1.3
 			-- (up to the slab's underside at gy - 1: the old capital stopped 0.6 short)
-			K.box(F, "Scenery", "GalleryColumnPlinth", cx - 1.6, cx + 1.6, 0, 0.6, z - 1.6, z + 1.6, CREAM2, MAT.Concrete, { solid = true })
-			K.cyl(F, "Scenery", "GalleryColumnBase", cx, 0.6, 1.3, z, 3.0, CREAM2, MAT.Concrete, { solid = true })
-			K.cyl(F, "Shell", "GalleryColumn", cx, 1.3, gy - 1.6, z, 2.6, CREAM, MAT.Concrete)
-			K.cyl(F, "Scenery", "GalleryColumnNeck", cx, gy - 2.0, gy - 1.6, z, 3.0, CREAM2, MAT.Concrete, { ghost = true })
-			K.box(F, "Scenery", "GalleryColumnCap", cx - 1.6, cx + 1.6, gy - 1.6, gy - 1.0, z - 1.6, z + 1.6, CREAM2, MAT.Concrete, { ghost = true })
+			-- (round 11: grey concrete columns) walnut shafts with brass collars
+			K.box(F, "Scenery", "GalleryColumnPlinth", cx - 1.6, cx + 1.6, 0, 0.6, z - 1.6, z + 1.6, CREAM2, MAT.SmoothPlastic, { solid = true })
+			K.cyl(F, "Scenery", "GalleryColumnBase", cx, 0.6, 1.3, z, 3.0, "b08a4a", MAT.Metal, { solid = true })
+			K.cyl(F, "Shell", "GalleryColumn", cx, 1.3, gy - 1.6, z, 2.6, "5a3a26", MAT.Wood)
+			K.cyl(F, "Scenery", "GalleryColumnNeck", cx, gy - 2.0, gy - 1.6, z, 3.0, "b08a4a", MAT.Metal, { ghost = true })
+			K.box(F, "Scenery", "GalleryColumnCap", cx - 1.6, cx + 1.6, gy - 1.6, gy - 1.0, z - 1.6, z + 1.6, CREAM2, MAT.SmoothPlastic, { ghost = true })
 		end
 	end
 	-- the light under it
