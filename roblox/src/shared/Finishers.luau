@@ -30,6 +30,7 @@ export type Row = {
 	scene: string?, -- (optional) the match win plays this scene instead of the cut (client/FinisherScene.luau)
 	sceneLen: { full: number, short: number }?, -- the scene's lengths (s), for the server's end-screen wait
 	vip: boolean?,
+	keyNames: { [string]: string }?, -- (a finisher owned by wraps: each key's name on screen)
 	built: boolean, -- false = planned (a row the next pass builds), never chosen
 }
 
@@ -96,6 +97,20 @@ Finishers.LIST = {
 		colour = Color3.fromRGB(255, 231, 166), accent = Color3.fromRGB(255, 236, 196),
 		grade = { tint = Color3.fromRGB(205, 214, 255), sat = -0.15, con = 0.12, bright = -0.07 }, anim = "starpose",
 	},
+	deepspace = { -- Deep Space (11 Dec, the owner's animatic v10): the killer on the roof of his warship over a planet, the
+		-- victim cooking down there; the ring spins up, the beam lands, the planet comes apart (client/FinisherDeep.luau).
+		-- Owned by WRAPS, not a skin: any of the bundle's four wraps on its own weapon (main, 4 Dec: "keyed to wrap plus
+		-- weapon"). The key is "wrap:<weapon>:<wrap>" (FinisherServer's keyFor). In Studio only until the scene passes
+		-- its critics (built); the round-win world version is FinisherWorld's (none yet: FW.has is false for it)
+		name = "Deep Space", set = "bundle_deepspace", theme = "stars", order = 9,
+		skins = { "wrap:smg:nebula", "wrap:lmg:holo", "wrap:sniper:aurora", "wrap:redline:blackhole" },
+		keyNames = { ["wrap:smg:nebula"] = "Nebula", ["wrap:lmg:holo"] = "Holo", ["wrap:sniper:aurora"] = "Aurora",
+			["wrap:redline:blackhole"] = "Black Hole" },
+		built = game:GetService("RunService"):IsStudio(),
+		colour = Color3.fromRGB(232, 204, 150), accent = Color3.fromRGB(196, 178, 255),
+		grade = { tint = Color3.fromRGB(250, 246, 255), sat = -0.06, con = 0.08, bright = 0 },
+		scene = "deepspace", sceneLen = { full = 17.875, short = 3.875 },
+	},
 } :: { [string]: Row }
 
 -- the victim's reactions, made with Studio's prompt-to-animation (generate_animation, 4 takes each, the best kept,
@@ -161,7 +176,7 @@ end
 -- professional, so its scene is OFF and Inkfall plays its normal cut again. FinisherScene and its data stay in the
 -- place; true here brings the scene back (row.sceneOff keeps its id). (High Noon was held off for the zombies-fix publish,
 -- v1210, and came back on in v1212 with its sound and the eye shots fixed)
-Finishers.SCENE_ON = { inkfall = false, highnoon = true } :: { [string]: boolean }
+Finishers.SCENE_ON = { inkfall = false, highnoon = true, deepspace = true } :: { [string]: boolean }
 for id, row in Finishers.LIST do
 	if row.scene and Finishers.SCENE_ON[id] == false then
 		(row :: any).sceneOff = row.scene

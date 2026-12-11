@@ -37,6 +37,7 @@ local Jankfire = script.Parent
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Finishers = require(Shared:WaitForChild("Finishers")) :: any
 local GunSkins = require(Shared:WaitForChild("GunSkins")) :: any
+local WeaponModels = require(Shared:WaitForChild("WeaponModels")) :: any
 local Weapons = require(Shared:WaitForChild("Weapons")) :: any
 local Fight = require(Jankfire:WaitForChild("Fight")) :: any
 local Matches = require(Jankfire:WaitForChild("Matches")) :: any
@@ -179,10 +180,36 @@ local function playWorld(x: Kill, viewers: { Player }, fid: string, skin: string
 	return true, ("%s world to %d"):format(fid, #viewers)
 end
 
--- the finisher a killer's skin on that weapon owns
+-- the finisher key a player's weapon carries: its skin's, else (11 Dec, Deep Space) its wrap's, "wrap:<weapon>:<wrap>"
+-- (Finishers.LIST.deepspace's keys); otherwise the skin, as before
+local function keyFor(p: Player, wid: string): string?
+	local skin = GunSkins.skinFor(p, wid)
+	if skin and Finishers.forSkin(skin) then return skin end
+	local ok, wrap = pcall(WeaponModels.wrapFor, p, wid)
+	if ok and type(wrap) == "string" then
+		local key = ("wrap:%s:%s"):format(wid, wrap)
+		if Finishers.forSkin(key) then return key end
+	end
+	return skin
+end
+-- the weapons a player has dressed (a skin or a wrap on them)
+local function dressed(p: Player): { string }
+	local out, seen = {}, {}
+	for _, attr in { "Skins", "Wraps" } do
+		local s = p:GetAttribute(attr)
+		if type(s) == "string" then
+			for wid in string.gmatch(s, "([%w_]+)=[%w_]+") do
+				if not seen[wid] then seen[wid] = true; table.insert(out, wid) end
+			end
+		end
+	end
+	return out
+end
+
+-- the finisher a killer's skin (or wrap) on that weapon owns
 local function ownedFor(k: any, w: string): (string?, string?)
 	if k.kind ~= "player" then return nil, nil end
-	local skin = GunSkins.skinFor(k.ref :: Player, w)
+	local skin = keyFor(k.ref :: Player, w)
 	local fid = Finishers.forSkin(skin)
 	return fid, skin
 end
@@ -259,10 +286,8 @@ end
 local function scenesOf(m: any): { string }
 	local out, seen = {}, {}
 	for _, p in everyone(m) do
-		local s = p:GetAttribute("Skins")
-		if type(s) ~= "string" then continue end
-		for wid in string.gmatch(s, "([%w_]+)=[%w_]+") do
-			local _, row = Finishers.forSkin(GunSkins.skinFor(p, wid))
+		for _, wid in dressed(p) do
+			local _, row = Finishers.forSkin(keyFor(p, wid))
 			local sid = row and (row :: any).scene
 			if type(sid) == "string" and not seen[sid] then
 				seen[sid] = true
@@ -280,12 +305,10 @@ end
 
 -- ------------------------------------------------------------------ the victory scene's (server/FinisherVictory.luau)
 function FV.finisherOf(p: Player, m: any): any?
-	local s = p:GetAttribute("Skins")
-	if type(s) ~= "string" then return nil end
 	local counts = (m and killsBy[m] and killsBy[m][p]) or {}
 	local best, bestN = nil, -1
-	for wid in string.gmatch(s, "([%w_]+)=[%w_]+") do
-		local skin = GunSkins.skinFor(p, wid)
+	for _, wid in dressed(p) do
+		local skin = keyFor(p, wid)
 		local fid, row = Finishers.forSkin(skin)
 		local sid = row and (row :: any).scene
 		if fid and skin and type(sid) == "string" then
@@ -462,9 +485,11 @@ if RunService:IsStudio() then
 			local cand = FV.finisherOf(a, Matches.raw(a))
 			if type(c) == "string" then
 				local fid, row = Finishers.forSkin(c)
-				local wid = nil
-				for w in Weapons.list do
-					if string.sub(c, 1, #w + 1) == w .. "_" and (not wid or #w > #wid) then wid = w end
+				local wid = string.match(c, "^wrap:([%w_]+):") -- (a wrap's key carries its weapon)
+				if not wid then
+					for w in Weapons.list do
+						if string.sub(c, 1, #w + 1) == w .. "_" and (not wid or #w > #wid) then wid = w end
+					end
 				end
 				cand = if fid and row and (row :: any).scene and wid then { fid = fid, skin = c, w = wid, scene = (row :: any).scene } else nil
 			end

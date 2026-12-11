@@ -57,6 +57,16 @@ do
 		if ok then Pro = P end
 	end
 end
+-- (Deep Space, 11 Dec: the owner's animatic v10 played on its own sets - client/FinisherDeep.luau, its data in
+-- FinisherDeepData and FinisherDeepKitchen. The same hand-off as Pro's)
+local Deep: any = nil
+do
+	local m = script.Parent:FindFirstChild("FinisherDeep")
+	if m then
+		local ok, P = pcall(require, m)
+		if ok then Deep = P else warn("[jankfire] finisher deep: " .. tostring(P)) end
+	end
+end
 -- (the films' prewarm, client/CineKit.luau: everything the scene will draw or play, fetched in the lead-in)
 local CineKit: any = nil
 do
@@ -216,6 +226,7 @@ Scene.sidOf = sidOf
 function Scene.can(row: any, kind: string, kg: any, vg: any): boolean
 	local sid = sidOf(row)
 	if Pro and sid and Pro.has(sid) then return Pro.can(sid, kind, kg, vg) end
+	if Deep and sid and Deep.has(sid) then return Deep.can(sid, kind, kg, vg) end
 	if not row or type(row.scene) ~= "string" or not dataOf(row.scene) then return false end
 	if kind ~= "full" and kind ~= "short" then return false end
 	for _, g in { kg, vg } do
@@ -732,6 +743,7 @@ end
 -- (the scene's own colour grade this frame, when it has one: Finisher.luau's grade asks; nil = the finisher's own)
 function Scene.grade(s: any): { tint: Color3, sat: number, con: number, bright: number }?
 	if s.scene and s.scene.pro then return Pro.grade(s) end
+	if s.scene and s.scene.deep then return Deep.grade(s) end
 	local sc = s.scene
 	local g = sc and sc.ex and sc.ex.grade
 	if not g then return nil end
@@ -769,6 +781,7 @@ end
 -- (how long the letterbox bars take to come in, when a scene says: Finisher.luau's overlay asks)
 function Scene.barsIn(s: any): number?
 	if s.scene and s.scene.pro then return Pro.barsIn(s) end
+	if s.scene and s.scene.deep then return Deep.barsIn(s) end
 	local sc = s.scene
 	return sc and sc.ex and sc.ex.barsIn or nil
 end
@@ -1455,6 +1468,7 @@ local playing: string? = nil -- (the scene on screen now: no second set of it is
 
 function Scene.unwarm(sid: string?)
 	if Pro then Pro.unwarm(sid) end
+	if Deep then Deep.unwarm(sid) end
 	for id, w in warm do
 		if sid == nil or id == sid then
 			w.dead = true
@@ -1516,6 +1530,7 @@ end
 -- Scene.warm(sceneId) -> boolean   builds that scene's set ahead (true: built, on its way, or already there)
 function Scene.warm(sid: string): boolean
 	if Pro and Pro.has(sid) then return Pro.warm(sid) end
+	if Deep and Deep.has(sid) then return Deep.warm(sid) end
 	local d = dataOf(sid)
 	if not d or playing == sid then return false end
 	local ex = EXTRA[sid] or {}
@@ -1555,6 +1570,7 @@ end
 -- most 2.5 s)
 function Scene.ready(s: any): boolean
 	if s.scene and s.scene.pro then return Pro.ready(s) end
+	if s.scene and s.scene.deep then return Deep.ready(s) end
 	local sc = s.scene
 	return not (sc and sc.pre) or sc.pre.done == true
 end
@@ -1563,6 +1579,7 @@ end
 function Scene.start(s: any, kind: string): any
 	local psid = sidOf(s.row)
 	if Pro and psid and Pro.has(psid) then return Pro.start(s, kind, psid) end
+	if Deep and psid and Deep.has(psid) then return Deep.start(s, kind, psid) end
 	local d = dataOf(s.row.scene)
 	local ex = EXTRA[s.row.scene] or {}
 	local sc: any = { d = d, ex = ex, kind = kind, i0 = 1, i1 = #d.f, speed = 1, tracks = {}, cur = {}, hip = {}, pools = {}, cued = {}, orig = {},
@@ -1756,6 +1773,7 @@ end
 
 function Scene.step(s: any, w: number): (string, number, boolean)
 	if s.scene and s.scene.pro then return Pro.step(s, w) end
+	if s.scene and s.scene.deep then return Deep.step(s, w) end
 	local sc = s.scene
 	local d = sc.d
 	local i, a = frameAt(sc, w)
@@ -1973,6 +1991,7 @@ end
 
 function Scene.hitNow(s: any): boolean
 	if s.scene and s.scene.pro then return Pro.hitNow(s) end
+	if s.scene and s.scene.deep then return Deep.hitNow(s) end
 	return s.scene ~= nil and s.scene.hitOn == true
 end
 
@@ -1980,6 +1999,7 @@ function Scene.stop(s: any)
 	local sc = s.scene
 	if not sc then return end
 	if sc.pro then Pro.stop(s); return end
+	if sc.deep then Deep.stop(s); return end
 	s.scene = nil
 	playing = nil
 	for _, set in sc.tracks do for _, tr in set do pcall(function() tr:Stop(0) end) end end

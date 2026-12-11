@@ -570,7 +570,9 @@ function F.play(msg: any): boolean
 	-- the overlay and the rest of the game
 	nameT.Text = string.upper(row.name)
 	local srow = SkinSets.SKINS[msg.skin]
-	skinT.Text = if srow then string.upper(srow[1]) elseif type(msg.skin) == "string" then string.upper(string.gsub(string.match(msg.skin, "_(.+)$") or msg.skin, "_", " ")) else ""
+	-- (a finisher owned by wraps - Deep Space: its key "wrap:<weapon>:<wrap>" shows the wrap's name)
+	local kname = row.keyNames and type(msg.skin) == "string" and row.keyNames[msg.skin]
+	skinT.Text = if srow then string.upper(srow[1]) elseif kname then string.upper(kname) elseif type(msg.skin) == "string" then string.upper(string.gsub(string.match(msg.skin, "_(.+)$") or msg.skin, "_", " ")) else ""
 	skinT.TextColor3 = row.colour
 	rule.BackgroundColor3 = row.colour
 	nameT.TextTransparency = 1; skinT.TextTransparency = 1
