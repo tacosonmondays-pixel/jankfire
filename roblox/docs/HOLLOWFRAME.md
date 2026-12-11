@@ -17,6 +17,21 @@ The owner asked: "Can we try building this within jankfire? Same thing download 
 | 5 | Assembly screen, save and load, training arena | verified in Studio Play (11 Dec): pick, stat changes, paint, APPLY, save; MODES card is written but stays hidden while the flag is off |
 | 6 | 1v1 test, touch, gamepad, limits | checked in solo Studio Play (11 Dec): two starts, pad menu, touch drawn, sparring machine; a real phone, a real pad and two players still to test |
 
+### Paused (owner, 11 Dec 2026)
+
+The owner asked for the mechs to be built in Blender and judged by critics against Gundam and Super Mecha Champions, and said: "If we can't get solid mechs we'll pause this project and come back to it". The Blender medium mech (`tools/roblox/hollow_models.py`, commits 6efb4258 and 5396b28d) scored 6/10 from both critics in rounds 4, 5 and 7, against a GO of 8. The owner picked "Pause it".
+
+State at the pause:
+- `PlayConfig` flag OFF: the MODES card, the arena and the assembly screen stay hidden in live play.
+- In game the parts are still the placeholder blocks. No Blender mesh is uploaded or wired into `HollowRig` / `HollowParts`.
+- The touch-layout fix in `HollowClient.client.luau` (321efbf4) is in git but not yet synced into the Studio place.
+- Parked with the pause: main's "future tech" callout UI for the assembly screen, and the step 6 tests on a real phone, a real pad and with two players.
+
+To resume:
+- Start with a design-first pass: draw a deliberate silhouette (head sunk into a collar, one wedge backpack, weapons on the forearms where the game camera sees them), then model it.
+- The open critic list and every round's sheet are in the side-session notes folder, under `hollowframe-11dec/models/README.md`.
+- Build the light and heavy families only after the medium mech gets a GO.
+
 ## 1. Where it lives
 
 - **Switch:** `PlayConfig.HOLLOWFRAME`. It stays `false` until the owner OKs the slice. While it is off there is no MODES card and no way in. In Studio, the `ServerStorage.HollowTest` "open" call turns it on for one test.
