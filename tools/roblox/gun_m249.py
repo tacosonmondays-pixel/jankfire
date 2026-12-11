@@ -3,13 +3,14 @@
 # stock), made chunky and simple: thin parts 1.5-2x, the box, sights, hider and grip a touch big, the rivets, pins,
 # latches and fine ribs dropped, softer bevels with crisp edges; clean colour blocks: a gunmetal receiver, cover and
 # barrel, coyote polymer on the stock, handguard and ammo box, charcoal on the grip, guard, handle, bipod, sights and
-# links, brass on the rounds. Fitted to the live LMG's spots (muzzle -0.87, the bore 0.02, the eye line 0.1038 at the cover's back, the
-# grip spot 0.14, the fore spot under the handguard) at about 1.37 x real:
+# links, brass on the rounds. Fitted to the live LMG's spots (muzzle -0.87, the bore 0.02, the eye line 0.1038 at
+# the cover's back, the grip spot 0.14, the fore spot under the handguard) at about 1.37 x real. The aimed view (eye
+# on that line) sees the post's tip in the middle of the rear ring, the cover and the handle well under it:
 #   - the receiver (node "body", wrap A): a tall box with one broad panel a side, the port and the charging handle on
 #     the right, the feed tray on the left where the belt goes in;
 #   - the feed cover (node "cover", wrap A, it opens on the live hinge): one big flat lid with its latches at the back
-#     and the rear sight on top;
-#   - the chunky barrel (node "barrel") with its gas tube, gas block and the slotted flash hider; the chunky carry
+#     and the rear sight's ring on top;
+#   - the chunky barrel (node "barrel") with its gas tube, gas block and the pronged flash hider; the chunky carry
 #     handle with its rubber grip on the barrel just ahead of the receiver (node "handle"); the vented heat shield
 #     ahead of it (node "lmg_heat": the piece the game's barrel heat glows); the tall front sight (node "sight");
 #   - the grooved handguard under the barrel (node "fore", wrap B), the folded bipod under it (node "bipod");
@@ -46,7 +47,8 @@ def m249():
     MZ = g.spots['muzzle'][2]                                  # the muzzle -0.87
     RW, RT, RB = 0.04, 0.058, -0.086                           # the receiver's half width, top, bottom
     RF, RR = -0.205, 0.205                                     # its front and back
-    CT = 0.096                                                 # the feed cover's flat top
+    CT = 0.087                                                 # the feed cover's flat top (17 mm under the eye line,
+    #                                                            so the aimed view sees the post over it, v1957 note)
 
     # ---------------------------------------------------------------- THE RECEIVER (node body, zone A)
     XS = C([(-RW, RB), (RW, RB), (RW, RT - 0.01), (RW - 0.008, RT, 0, 's'), (-RW + 0.008, RT, 0, 's'), (-RW, RT - 0.01)])
@@ -71,11 +73,11 @@ def m249():
     for sx in (1, -1):                                         # (the latches at the back of the lid)
         lat = slab(C(rect(0.05, 0.084, RT - 0.004, CT - 0.016, 0.004)), 'zy', *sorted((sx * (RW - 0.002), sx * (RW + 0.008))))
         add(g, 'cover_wzN__dark', hs([lat], bevel=0.0025, segs=1))
-    rbase = slab(C([(0.046, CT - 0.004), (0.106, CT - 0.004), (0.098, SY - 0.006, 0.003), (0.058, SY - 0.006, 0.003)]),
+    rbase = slab(C([(0.046, CT - 0.004), (0.106, CT - 0.004), (0.098, SY - 0.012, 0.003), (0.058, SY - 0.012, 0.003)]),
                  'zy', -0.023, 0.023)
     ring = slab(C([(-0.021, SY - 0.014), (0.021, SY - 0.014), (0.021, SY + 0.008, 0.009), (0.0, SY + 0.0195, 0, 's'),
                    (-0.021, SY + 0.008, 0.009)]), 'xy', 0.069, 0.088)
-    hole = lathe([(0.06, 0), (0.06, 0.0088), (0.1, 0.0088), (0.1, 0)], y=SY, sides=20)
+    hole = lathe([(0.06, 0), (0.06, 0.008), (0.1, 0.008), (0.1, 0)], y=SY, sides=20)
     add(g, 'cover_wzN__dark', hs([rbase, ring], through=[hole], bevel=0.002, cb=0.0005))
     g.origins['cover'] = (0.0, 0.065, 0.08)
 
@@ -86,9 +88,12 @@ def m249():
     gblock = slab(C(rect(-0.034, 0.034, BY - 0.06, BY + 0.036, 0.01)), 'xy', -0.65, -0.598)
     add(g, 'barrel_wzN__dark', hs([gblock], bevel=0.004, segs=1))
     hider = lathe([(-0.796, 0), (-0.796, BR + 0.004), (MZ + 0.005, BR + 0.004), (MZ, BR), (MZ, 0)], y=BY, sides=28)
-    hcut = [slab(C(rect(-0.862, -0.816, -0.007, 0.007, 0.003)), 'zx', BY + 0.012, BY + 0.05),
-            slab(C(rect(-0.862, -0.816, BY - 0.007, BY + 0.007, 0.003)), 'zy', 0.012, 0.05),
-            slab(C(rect(-0.862, -0.816, BY - 0.007, BY + 0.007, 0.003)), 'zy', -0.05, -0.012)]
+    # (the slots open at the front, prongs: a slot closed all round leaves a face with a hole, which the export can
+    #  triangulate right across)
+    def prong(c):                                              # (a slot's outline, open past the muzzle)
+        return C([(-0.88, c - 0.007), (-0.816, c - 0.007, 0.003), (-0.816, c + 0.007, 0.003), (-0.88, c + 0.007)])
+    hcut = [slab(prong(0.0), 'zx', BY + 0.012, BY + 0.05), slab(prong(BY), 'zy', 0.012, 0.05),
+            slab(prong(BY), 'zy', -0.05, -0.012)]
     add(g, 'barrel_wzN__dark', hs([hider], cuts=hcut, bevel=0.003, cb=0.0008))
     add(g, 'barrel_wzN__void', lathe([(MZ - 0.0006, 0), (MZ - 0.0006, 0.015), (MZ + 0.004, 0.015), (MZ + 0.004, 0)],
                                      y=BY, sides=20))
@@ -99,18 +104,19 @@ def m249():
     add(g, 'lmg_heat_wzN__metal', hs([shield], cuts=vents, bevel=0.0035, cb=0.0008))
 
     # ---------------------------------------------------------------- THE CARRY HANDLE on the barrel (node handle)
-    loop = slab(C([(-0.344, BY + 0.016), (-0.344, 0.09, 0.014), (-0.208, 0.09, 0.014), (-0.208, BY + 0.016)]),
-                'zy', -0.016, 0.016)
-    gap = slab(C([(-0.316, BY + 0.02), (-0.236, BY + 0.02), (-0.236, 0.068, 0.008), (-0.316, 0.068, 0.008)]), 'zy', -0.03, 0.03)
+    loop = slab(C([(-0.344, BY + 0.016), (-0.344, 0.0855, 0.014), (-0.208, 0.0855, 0.014), (-0.208, BY + 0.016)]),
+                'zy', -0.016, 0.016)                                   # (its top under the post in the aimed view)
+    gap = slab(C([(-0.316, BY + 0.012), (-0.236, BY + 0.012), (-0.236, 0.064, 0.0075), (-0.316, 0.064, 0.0075)]), 'zy',
+               -0.031, 0.031)          # (open at the foot, inside the barrel: a hole in a side face can triangulate across)
     add(g, 'handle_wzN__dark', hs([loop], through=[gap], bevel=0.005, segs=1, cb=0.001))
-    add(g, 'handle_wzN__rubber', lathe([(-0.31, 0), (-0.31, 0.0155), (-0.242, 0.0155), (-0.242, 0)], y=0.0815, sides=20))
+    add(g, 'handle_wzN__rubber', lathe([(-0.31, 0), (-0.31, 0.0155), (-0.242, 0.0155), (-0.242, 0)], y=0.077, sides=20))
 
     # ---------------------------------------------------------------- THE FRONT SIGHT (node sight): a tall post
     fs = slab(C([(-0.81, BY + 0.016), (-0.74, BY + 0.016), (-0.762, SY - 0.022, 0.005), (-0.79, SY - 0.022, 0.005)]),
               'zy', -0.0195, 0.0195)
     add(g, 'sight_wzN__dark', hs([fs], bevel=0.0025))
-    post = slab(C([(-0.006, SY - 0.026), (0.006, SY - 0.026), (0.006, SY - 0.004), (0.0, SY - 0.0008, 0, 's'),
-                   (-0.006, SY - 0.004)]), 'xy', -0.783, -0.769)
+    post = slab(C([(-0.008, SY - 0.026), (0.008, SY - 0.026), (0.008, SY - 0.004), (0.0, SY + 0.0006, 0, 's'),
+                   (-0.008, SY - 0.004)]), 'xy', -0.783, -0.769)        # (its tip on the eye line, the ring's middle)
     add(g, 'sight_wzN__dark', hs([post], bevel=0.0012))
 
     # ---------------------------------------------------------------- THE HANDGUARD (node fore, zone B) AND THE BIPOD
