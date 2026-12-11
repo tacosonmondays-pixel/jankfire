@@ -1557,6 +1557,20 @@ and part contract as before, so no game code changed for them. The realistic bui
   `taser@taser_zapper` doesn't arm ("no skin"): it is one of the owner's parked loot skins, not a gap. The AIM
   button doesn't bring the taser to the centre: holds.json has no `ads` row for it, which was already so before
   this swap.
+- **Redline tilted tach pod (v2002):** guns-exporter turned the pod 40 degrees about the vertical toward the eye, on a
+  swivel 1 cm lower, and gave the needle a dark edge piece (17ee2aed, asset 123664012738918, old 77866234372926). The
+  rebuild is byte-identical. **The needle hub is per model now:** `WeaponModels.NEEDLE_HUB` gives the kit `w_redline`
+  `Pivot` (-0.0625, 0.0177, -0.04992) and `PivotTilt` (0, 0.6981317, 0) radians, which Viewmodel's hub already turns.
+  It checks `Set == "kit"`, so skins (`redline_hotrod` still has the flat pod) and the web models keep the old Pivot
+  and no tilt. fitImported names every `needle*` piece "needle", so the red blade and its dark edge each get a driven
+  weld. Checked in Play, driving HP through the player's `Hp` attribute (the needle reads that, not
+  `Humanoid.Health`): both pieces swing together (they stay within 1 mm of each other). The swing is 2.30 rad at
+  Hp 100 and 2.07 at Hp 5, about the axis (0.766, 0, -0.643), which passes through `Pivot` x k (k 2.7 in first
+  person). The hotrod's needle keeps the old values. 4 copies swapped (three training niches, the Ring case). The
+  right thumb sits just under the pod's lower rear rim and the rim passes in front of the back of the hand; nothing
+  shows through the dial. Each needle piece carries two Welds to Root in the viewmodel: a plain rest weld and the
+  driven one. Hotrod's single needle has the same pair, so this was already so before this change, and the driven
+  one wins.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,

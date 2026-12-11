@@ -328,6 +328,14 @@ local function partsBox(tmpl: Model): (CFrame, Vector3)
 	return pcf * CFrame.new((lo + hi) / 2), hi - lo
 end
 
+-- (11 Dec 2026) the Redline's needle hub per model, where it isn't the flat pod's (-0.03186, 0.0277, -0.04992).
+-- The mix base's tach pod sits on a swivel turned 40 degrees about the vertical toward the eye, so its needle swings
+-- about the turned hub (all the needle's pieces: the red blade and its dark edge). Skins (redline_hotrod...) and the
+-- web models (Set "web", one switch away) keep the flat pod.
+local NEEDLE_HUB: { [string]: { pivot: Vector3, tilt: Vector3 } } = {
+	w_redline = { pivot = Vector3.new(-0.0625, 0.0177, -0.04992), tilt = Vector3.new(0, 0.6981317, 0) },
+}
+
 local function fitImported(b: Builder, tmpl: Model, file: { lo: Vector3, hi: Vector3 })
 	local tcf, tsize = partsBox(tmpl)
 	local fsz = file.hi - file.lo
@@ -353,7 +361,10 @@ local function fitImported(b: Builder, tmpl: Model, file: { lo: Vector3, hi: Vec
 			if string.find(n, "kat_blade", 1, true) then d.Name = "blade"
 			elseif string.find(n, "needle", 1, true) then
 				d.Name = "needle"
-				d:SetAttribute("Pivot", Vector3.new(-0.03186, 0.0277, -0.04992)) -- the needle node's origin in the file
+				-- the needle node's origin in the file (and, on a tilted dial, its turn: Viewmodel's PivotTilt)
+				local hub = if tmpl:GetAttribute("Set") == "kit" then NEEDLE_HUB[tmpl.Name] else nil
+				d:SetAttribute("Pivot", if hub then hub.pivot else Vector3.new(-0.03186, 0.0277, -0.04992))
+				if hub then d:SetAttribute("PivotTilt", hub.tilt) end
 			elseif string.find(n, "_jar", 1, true) then d.Transparency = 0.6; d.Material = Enum.Material.Glass
 			elseif string.find(n, "vent", 1, true) then d.Name = "vent" end
 			d.Parent = b.model
