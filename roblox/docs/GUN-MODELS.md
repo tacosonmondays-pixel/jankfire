@@ -1577,6 +1577,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   0.05 mm (y 0.10995); hat_clip foot 2.0, body 0, gun 0. One hub copy (the Ring's case). Checked in Play: the
   model and hat show in first and third person, and a 2 s blow pushes the player 28 studs back. In first person the
   avatar's arms cover most of it (the heavy low hold); only the nozzle and the intake grille show.
+- **TV Remote (v2004), wave 2:** guns-exporter's remote (`gun_remote.remote`, c5574776, asset 88140401392898, old
+  129796382406402), in `MIX` and byte-identical to the judged file. It is a little chunkier than before: 1.8 mm
+  wider each side, 3.2 mm deeper under the battery bulge, and the keys stand 5 mm higher. The `ir` pivot is kept, and
+  the live node `grip` isn't used (PART CONTRACT ok). New plain 'p' slots shell, plate, window, lens and red (the
+  power key); the keys are 'r'. The hat seat rises to the taller keys (y 0.0092 -> 0.0135); hat_clip foot 1.0, body
+  0.2 (as live), gun 0. One hub copy (the Ring's case). Checked in Play: the model and hat show in first and third
+  person, and the R fist (at 0, -0.01, 0.03, size 0.9) grips the deeper underside without the body showing through
+  the hand, so holds.json is unchanged. `remote_pad` is a parked loot skin ("no skin" is expected).
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
