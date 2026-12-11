@@ -385,7 +385,7 @@ normal and reverse, first person, and a hat on its seat. Four judges had to agre
 | shotgun | 870 | `gun_870.r870` | 7240f55a | 4,148 |
 | sniper | AW-type bolt gun | `gun_awm.awm` | 01b4e81d | 5,753 |
 | burst | KRISS Vector | `gun_vector.vector` | d6fe5271 | 4,992 |
-| lmg | M249 | `gun_m249.m249` | 87259d4d | 6,300 |
+| lmg | M249 | `gun_m249.m249` | 8273aa7d | 6,128 |
 | revolver | Colt Python-type | `gun_python.python` | c770e205 | 3,708 |
 
 The first four went live at v1951. The hand-off notes for all eight (game parts, skin notes, gun_set lines) are in
@@ -412,6 +412,13 @@ the side-session notes, `mix-handoff.md`.
 - Finger grooves drawn coarse look like bites. Draw the grip at `K.CURVE_TOL = 0.0004`, with fewer, softer grooves.
 - Round loops (guards, handles) need the finer curve too, and about 10 mm of stock, or they look thin and faceted.
 - The vents in a heat shield, rib or shroud read best cut right through, with the barrel showing inside.
+- Check the aimed view, not only the sheet. Render it the way `Viewmodel.adsPos` places the gun: the eye on the
+  Sight spot's line, `(0.17 + aimZ) x unzoom` metres back, divided by `vm.s x Holds._size`. The M249's cover sat
+  8 mm under the eye line and filled the rear ring's lower third. Keep anything between the eye and the front sight
+  under the line from the eye to the foot of the post, and put the post's tip on the eye line.
+- A hole right inside one flat face (a through gap, a slot closed all round) can be triangulated across itself at
+  export, and then it renders as a plate. Leave such holes open at one edge (a U, prongs), or bury that edge inside
+  another part. `holescan.py` (side-session notes, `tools/`) lists the faces that cover a hole.
 - Booleans: unions inside one `hs()` multiply tris. Add overlapping clean bodies separately. Cut a body alone, then
   add its plate as its own body: cutting a union can drop a body (the AWM's mag lost its floorplate that way).
 
