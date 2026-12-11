@@ -1593,6 +1593,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   fist hold is unchanged. Hat seat unchanged (ey/ey3 refreshed); hat_clip foot 1.0, body 0.1, gun 0 (as live).
   Roblox's text filter shows the asset's display name as "#####" (it hides the word "cig"); only the name is
   affected. One hub copy (the Ring's case).
+- **Big Laser Pointer (v2007), wave 2:** guns-exporter's torch-style laser (`gun_laser.laser`, 2f2382ed, asset
+  78972590948619, old 73742511188419), in `MIX` and byte-identical to the judged file. All 18 live nodes are kept
+  with the same pivots. The thumb button is plain aluminium now ('s'); only the emitter's centre and the five meter
+  LEDs glow ('n'). The tail cap is plum (wrap A); the head is wrap N. The head is 9.5 mm longer (bezel face z -0.4195)
+  with the lens recessed in it. That doesn't matter for the beam: HoldClient draws it from the character's hand
+  (`handOf`) to the far point, never from the model's emitter, so in first person you see it almost end-on as a green
+  glow at the target. Hat seat unchanged (ey/ey3 refreshed); hat_clip foot 2.0, body 0, gun 0 (as live). One hub
+  copy (the Ring's case).
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
