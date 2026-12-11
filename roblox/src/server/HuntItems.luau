@@ -20,6 +20,7 @@ local CollectionService = game:GetService("CollectionService")
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
 local SH = HC.SHOP -- (29 Nov: up here, before buildTables and HuntItems.lobby use it: further down it was a nil global to them, and the lobby's tables failed with the shop on)
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
+local HuntWounds = require(script.Parent:WaitForChild("HuntWounds")) :: any -- (10 Dec: the bleeding a bandage or a medkit stops)
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 local Remote = Remotes:WaitForChild("Hunt") :: RemoteEvent
 local SlipR = Remotes:FindFirstChild("Slip") :: RemoteEvent?
@@ -32,7 +33,7 @@ local TRAP: { [string]: any } = {}
 for _, t in HC.TRAPS do TRAP[t.id] = t end
 
 type St = { points: number, items: { { id: string, uses: number, plus: boolean? } }, weapon: string?, nextAlive: number, prop: Model?,
-	picked: string?, healing: { untilT: number, rate: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any, breakSpeed: number? }?, nextUse: number?, flash: Model?, itemCd: number? }
+	picked: string?, healing: { untilT: number, rate: number }?, applying: { untilT: number, heal: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any, breakSpeed: number? }?, nextUse: number?, flash: Model?, itemCd: number? }
 local st: { [Player]: St } = {}
 local world: { any } = {} -- (the live traps in the map: bear traps, spills, decoys, clouds)
 local spots: { BasePart } = {}
@@ -256,11 +257,25 @@ local function heal(p: Player, amt: number)
 	f.hp = math.max(f.hp, math.min(cap, f.hp + amt))
 	Fight.syncHp(f)
 end
+-- (10 Dec, the owner: "We need animations for bandage application") the apply clip on your body (every screen sees
+-- it; yours in first person too: HuntWounds.client)
+local function applyFx(p: Player, kind: string, secs: number)
+	Remote:FireClient(p, "apply", kind, secs)
+end
 USE.bandage = function(p, root, _look, T)
 	local s = st[p]
 	if s and s.nextUse and os.clock() < s.nextUse then return false end
-	if s then s.nextUse = os.clock() + 0.8 end
-	heal(p, T.heal)
+	if s and s.applying then return false end
+	local secs = T.time or 1.6
+	if s then
+		s.nextUse = os.clock() + secs + 0.3
+		-- (10 Dec) it takes its time to put on, then heals and stops the bleeding; a hit meanwhile spoils it
+		s.applying = { untilT = os.clock() + secs, heal = T.heal }
+	else
+		heal(p, T.heal)
+		HuntWounds.treat(p)
+	end
+	applyFx(p, "bandage", secs)
 	sfx("hunt_cloth", root, 0.8)
 	return true
 end
@@ -270,6 +285,8 @@ USE.medkit = function(p, root, _look, T)
 	local f = fighterOf(p)
 	local cap = (f and f.maxHp) or HC.ROUND.hiderHp
 	s.healing = { untilT = os.clock() + T.time, rate = cap / T.time }
+	HuntWounds.treat(p) -- (10 Dec: the bleeding stops as it goes on)
+	applyFx(p, "medkit", T.time)
 	sfx("hunt_cloth", root, 1)
 	return true
 end
@@ -522,6 +539,7 @@ Fight.onHurt(function(v: any)
 		local s = st[p]
 		if s then
 			s.healing = nil
+			if s.applying then s.applying = nil; Remote:FireClient(p, "apply", nil, 0) end -- (a bandage half on: spoilt)
 			if s.disguise then HuntItems.unprop(p) end
 		end
 	end
@@ -1147,6 +1165,12 @@ function HuntItems.tick(g: any, dt: number)
 			if t >= s.healing.untilT then s.healing = nil
 			else heal(p, s.healing.rate * dt) end
 		end
+		if s.applying and t >= s.applying.untilT then -- (10 Dec: the bandage is on)
+			local a = s.applying
+			s.applying = nil
+			heal(p, a.heal)
+			HuntWounds.treat(p)
+		end
 		if s.disguise then
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local v = root and root.AssemblyLinearVelocity
@@ -1233,7 +1257,7 @@ function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 		end
 		if fn and fn(p, root, look, T0) then
 			local T = T0
-			flashHeld(p, it.id, if it.id == "medkit" and T and T.time then T.time else 0.9)
+			flashHeld(p, it.id, if (it.id == "medkit" or it.id == "bandage") and T and T.time then T.time else 0.9)
 			it.uses -= 1 -- (3 Dec: one use; it stays on the hotbar, greyed)
 			s.itemCd = workspace:GetServerTimeNow() + (HC.ITEMCD or 3)
 			publish(p)

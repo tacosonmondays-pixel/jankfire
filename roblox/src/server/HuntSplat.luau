@@ -23,6 +23,7 @@ local CollectionService = game:GetService("CollectionService")
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
 local HuntRound = require(script.Parent:WaitForChild("HuntRound")) :: any
+local HuntWounds = require(script.Parent:WaitForChild("HuntWounds")) :: any -- (10 Dec: a treated wound drips no more)
 local Remote = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Hunt") :: RemoteEvent
 
 local SP = HC.SPLAT or {}
@@ -103,7 +104,7 @@ RunService.Heartbeat:Connect(function()
 		local f = m.f
 		if m.role ~= "hider" or not m.alive or not f.alive then last[f] = nil; still[f] = nil; continue end
 		local hp, max = f.hp or 0, f.maxHp or 100
-		if hp <= 0 or hp / math.max(1, max) >= BELOW then last[f] = nil; still[f] = nil; continue end
+		if hp <= 0 or hp / math.max(1, max) >= BELOW or HuntWounds.treated(f) then last[f] = nil; still[f] = nil; continue end
 		local md = Fight.model(f)
 		if md then want[md] = true end
 		local root = Fight.root(f)

@@ -337,10 +337,19 @@ H.TRAPS = {
 	{ id = "marbles", name = "MARBLES", cost = 15, say = "a spill he slips on, 10 s", radius = 7, time = 10 },
 	{ id = "decoy", name = "DECOY", cost = 20, say = "footsteps that walk away from it, 10 s", time = 10 },
 	-- the tables' own (not in the trap menu): shop = false
-	{ id = "bandage", name = "BANDAGES", cost = 0, say = "+35 health", heal = 35, shop = false }, -- (3 Dec: one use, +35 so it's still worth a slot)
-	{ id = "medkit", name = "MEDKIT", cost = 40, say = "back to full health over 2.5 s", heal = 100, time = 2.5, shop = false },
+	-- (10 Dec: a bandage takes `time` s to put on, the apply clip, then heals; both stop the bleeding: HuntWounds)
+	{ id = "bandage", name = "BANDAGES", cost = 0, say = "+35 health, stops bleeding", heal = 35, time = 1.6, shop = false }, -- (3 Dec: one use, +35 so it's still worth a slot)
+	{ id = "medkit", name = "MEDKIT", cost = 40, say = "back to full health over 2.5 s, stops bleeding", heal = 100, time = 2.5, shop = false },
 	{ id = "propgun", name = "PROP GUN", cost = 40, say = "aim at furniture: become it; moving fast, attacking or a hit breaks it", range = 30, breakSpeed = 9, shop = false },
 }
+-- (10 Dec 2026, the owner after a phone play: "If you're shot in house hunt, you move slower"; "You slowly bleed out to
+-- death once a certain point unless you have bandage or medkit"; "We need animations for bandage application")
+-- server/HuntWounds + client/HuntWounds.client: a survivor runs at 1 - slowMax x the share of health gone; under
+-- SPLAT.trailBelow they lose bleedRate health a second in the hunt till a bandage or a medkit treats it (till the next
+-- hit). anims = the apply clips (mocap, upper body; the vault's object-examine takes for now: the owner's Mixamo
+-- picks to come), played to fit the item's time; label = the word on your screen while you bleed
+H.WOUNDS = { slowMax = 0.35, bleedRate = 1.0, label = "BLEEDING",
+	anims = { bandage = { R15 = 70711655469801, R6 = 118267716992724 }, medkit = { R15 = 124650658623680, R6 = 139270711908273 } } }
 -- the item tables (owner, 27 Nov): outside by the garage (a map's `tables` = { x, y, z, yaw }; else its first hider spot),
 -- every survivor starts in front of them and takes ONE before the hunter is let out (the hide). Paid ones cost the
 -- round's cash (POINTS.start buys exactly one); never coins, never Robux (THE ROBUX RULE). `weapon` = held in the hand

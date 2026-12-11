@@ -31,7 +31,8 @@ local HuntProps = require(script.Parent:WaitForChild("HuntProps")) :: any
 local HuntItems = require(script.Parent:WaitForChild("HuntItems")) :: any
 local HuntFun = require(script.Parent:WaitForChild("HuntFun")) :: any -- (28 Nov: the fun props)
 local HuntHide = require(script.Parent:WaitForChild("HuntHide")) :: any -- (3 Dec: the hiding spots)
-require(script.Parent:WaitForChild("HuntSplat")) -- (4 Dec: the pink tiles under hit and wounded survivors)
+require(script.Parent:WaitForChild("HuntSplat"))
+require(script.Parent:WaitForChild("HuntWounds")) -- (10 Dec: slower when hurt, the bleed-out) -- (4 Dec: the pink tiles under hit and wounded survivors)
 local rate: { [Player]: { t: number, n: number } } = {}
 ;(remote :: RemoteEvent).OnServerEvent:Connect(function(p: Player, op: any, a: any, b: any)
 	if type(op) ~= "string" then return end

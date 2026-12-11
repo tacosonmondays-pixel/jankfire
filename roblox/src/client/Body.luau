@@ -29,6 +29,9 @@ Body.flying = false
 -- (10 Dec 2026, HOUSE HUNT: "push and super push doesn't really work on other players") knocked limp by a shove
 -- (HuntMoves.client): Move lets go of the body (its LinearVelocity off, no fling guard) till it's back up
 Body.limp = false
+-- (10 Dec 2026, HOUSE HUNT: "If you're shot in house hunt, you move slower") the run speed x this while hurt in a round
+-- (HuntWounds.client, from the server's HuntWound attribute); 1 otherwise
+Body.wound = 1
 -- how fast you run right now, x the usual (Arsenal sets it: the gun in your hands, and slower down the sights)
 Body.speedMul = 1
 -- (19 Nov 2026) a hub mini-game's own pace on top: the boxing ring's guard (MiniBoxUI sets it, puts back 1 on leaving)
