@@ -123,8 +123,8 @@ function GW.build(K, parent, site, live)
 			u = hl[2]
 		end
 		if u < a1 then bx(u, a1, 4.8, 5.1, 0, 0.55, BRASS, MAT.Metal) end
-		bx(a0, a1, H - 3.4, H - 2, 0, 1.1, CREAM, MAT.Concrete)
-		bx(a0, a1, H - 2, H, 0, 0.6, CREAM2, MAT.Concrete)
+		bx(a0, a1, H - 3.4, H - 2, 0, 1.1, CREAM, MAT.SmoothPlastic)
+		bx(a0, a1, H - 2, H, 0, 0.6, CREAM2, MAT.SmoothPlastic)
 		-- pilasters every 12 (not across a hole)
 		local n = math.floor((a1 - a0) / 12)
 		for k = 1, n - 1 do
@@ -141,24 +141,25 @@ function GW.build(K, parent, site, live)
 					local open = true
 					for _, hl in holes do if p1 > hl[1] - 1 and p0 < hl[2] + 1 then open = false end end
 					if open and p1 - p0 > 3 then
-						bx(p0, p1, 5.6, 20.6, 0, 0.22, "6e7d64", MAT.SmoothPlastic) -- (round 8: blank grey insets: a muted green; cloth read black; round 9 lighter)
-						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.Concrete)
-						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.Concrete)
-						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
-						bx(p1, p1 + 0.35, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
+						bx(p0, p1, 5.6, 20.6, 0, 0.22, "4e6256", MAT.SmoothPlastic) -- (round 8: blank grey insets: a muted green; cloth read black; round 9 lighter; round 10 off the turf's olive)
+						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.SmoothPlastic)
+						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.SmoothPlastic)
+						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.SmoothPlastic)
+						bx(p1, p1 + 0.35, 5.6, 20.6, 0, 0.4, CREAM, MAT.SmoothPlastic)
 					end
 				end
-				bx(c - 1.5, c + 1.5, 0, H - 3.4, 0, 1.4, CREAM, MAT.Concrete)
-				bx(c - 1.8, c + 1.8, 0, 1.2, 0, 1.7, CREAM2, MAT.Concrete)
+				-- (round 10: the concrete grain read as a basement: smooth, the pilasters lighter)
+				bx(c - 1.5, c + 1.5, 0, H - 3.4, 0, 1.4, "c6b9a0", MAT.SmoothPlastic)
+				bx(c - 1.8, c + 1.8, 0, 1.2, 0, 1.7, CREAM2, MAT.SmoothPlastic)
 				-- a high light window between this pilaster and the next (the long walls)
 				if axis == "x" and k < n - 1 then
 					local c2 = a0 + (k + 1) * (a1 - a0) / n
 					local w0, w1 = c + 2.6, c2 - 2.6
-					bx(w0 - 0.4, w1 + 0.4, 22.6, 31.4, 0, 0.5, CREAM, MAT.Concrete)
+					bx(w0 - 0.4, w1 + 0.4, 22.6, 31.4, 0, 0.5, CREAM, MAT.SmoothPlastic)
 					-- (critic round 4: blown-out white blanks) a frosted grey pane set back, deep mullions and a transom
 					local pane = bx(w0, w1, 23, 31, 0.3, 0.42, "aab3b8", MAT.SmoothPlastic, { ghost = true, noshadow = true })
-					for _, m in { w0 + (w1 - w0) / 3, w0 + 2 * (w1 - w0) / 3 } do bx(m - 0.3, m + 0.3, 23, 31, 0.3, 1.0, CREAM, MAT.Concrete) end
-					bx(w0, w1, 28.2, 28.7, 0.3, 1.0, CREAM, MAT.Concrete)
+					for _, m in { w0 + (w1 - w0) / 3, w0 + 2 * (w1 - w0) / 3 } do bx(m - 0.3, m + 0.3, 23, 31, 0.3, 1.0, CREAM, MAT.SmoothPlastic) end
+					bx(w0, w1, 28.2, 28.7, 0.3, 1.0, CREAM, MAT.SmoothPlastic)
 					K.light(pane, 26, 0.35, "eef3f6", { kind = "SurfaceLight", face = if inward > 0 then Enum.NormalId.Front else Enum.NormalId.Back, angle = 120 })
 				end
 			end
@@ -178,7 +179,7 @@ function GW.build(K, parent, site, live)
 	-- (critic round 4: the fields between the beams read as a black void round hot panels: a mid grey)
 	-- (critic round 9: the ceiling a black hole with cream rectangles pasted on) warm boards, walnut beams, the panels in
 	-- walnut housings, and each pendant throws a pool up onto it
-	K.box(F, "Shell", "Roof", X0 - WT, X1 + WT, H, H + 1.5, Z0 - WT, Z1 + WT, "7a6a56", MAT.Wood)
+	K.box(F, "Shell", "Roof", X0 - WT, X1 + WT, H, H + 1.5, Z0 - WT, Z1 + WT, "a27a50", MAT.Wood)
 	local nb = 9
 	for k = 0, nb do
 		local z = Z0 + k * (Z1 - Z0) / nb
@@ -194,7 +195,9 @@ function GW.build(K, parent, site, live)
 		for _, x in { -40, -12, 16, 44 } do
 			local overGallery = x > C.mezz.rect[1] and z < C.mezz.rect[4]
 			-- (turn 11: 0.9 flooded the floor pale; tuned live under the hotel look, 0.37 (x 1.5 = 0.55) reads clean)
-			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.45 else 0.28, hex = "e8d6b0", lightHex = "f6f1e8" })
+			local pn = K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.45 else 0.28, hex = "e8d6b0", lightHex = "f6f1e8" })
+			-- (round 10: the panels floated on a black void) a warm halo round each on the boards
+			K.light(pn, 12, 0.8, "ffd6a0")
 		end
 	end
 
@@ -288,11 +291,11 @@ function GW.build(K, parent, site, live)
 		for k = 0, n - 1 do
 			local y1 = gy - k * rise
 			local z1 = za + k * run
-			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then "4a2e1e" else "523424", MAT.Wood) -- (round 9: bare grey treads)
-			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.02, z1 + run - 0.25, z1 + run, CREAM, MAT.Concrete, { ghost = true })
+			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then "946640" else "8c603c", MAT.Wood) -- (round 9: bare grey treads; round 10: a black mass: lighter oak)
+			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.04, z1 + run - 0.25, z1 + run + 0.02, "c9a25e", MAT.Metal, { ghost = true })
 			-- (critic round 3: a maroon sawtooth stringer with spindles) a closed cream-stone side up from the floor, a
 			-- step of cap on it
-			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, "6b5440", MAT.Wood, { solid = true }) -- (round 4: darker than the wall)
+			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, "86684a", MAT.Wood, { solid = true }) -- (round 4: darker than the wall)
 			K.box(F, "Scenery", "StairSideCap", x0 - 1.35, x0 + 0.15, y1 + 0.7, y1 + 0.95, z1, z1 + run, CREAM2, MAT.Concrete, { ghost = true })
 		end
 		-- the handrail: posts on the stringer every few steps, a round rail along the slope (the course rails' colour)

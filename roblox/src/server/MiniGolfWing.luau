@@ -22,16 +22,19 @@ local C = {
 	bed = Color3.fromRGB(91, 70, 54), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(74, 52, 36), stone = Color3.fromRGB(150, 143, 132),
 	-- (critic round 7: the cream rails read as pool noodles, the courses melted into the room) dark walnut rails, each hole a
 	-- billiard-style table
-	sand = Color3.fromRGB(194, 168, 120), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
+	sand = Color3.fromRGB(168, 148, 114), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
 	-- (critic round 6: red bumpers broke the quiet palette) walnut drums with brass tops
 	-- (round 7: honey oak off the walnut rails; round 8: too much amber, the flags lost their pop: a mid oak, a dull brass)
 	-- (round 9: everything the same walnut, the play pieces melted into the rails: pale bodies, walnut caps)
-	bumper = Color3.fromRGB(216, 200, 168), bumperCap = Color3.fromRGB(74, 46, 30), bumperBase = Color3.fromRGB(70, 74, 82),
+	-- (round 10: the cream read as raw lumber, louder than the flags: a smooth softer cream, flat walnut slab caps)
+	bumper = Color3.fromRGB(210, 190, 152), bumperCap = Color3.fromRGB(90, 54, 32), bumperBase = Color3.fromRGB(74, 52, 36),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
-	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(216, 200, 168), spinTip = Color3.fromRGB(226, 172, 72),
-	gate = Color3.fromRGB(216, 200, 168), pocket = Color3.fromRGB(216, 200, 168), -- (round 7: the cream gates read as raw boxes) -- (round 6: rail-coloured pockets read as loose rail offcuts)
+	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(210, 190, 152), spinTip = Color3.fromRGB(226, 172, 72),
+	-- (round 6: rail-coloured pockets read as loose rail offcuts; round 7: cream gates raw boxes; round 10: cream pockets
+	-- marshmallows: a dark walnut housing with a round end, the smooth cream gate sliding out of it)
+	gate = Color3.fromRGB(210, 190, 152), pocket = Color3.fromRGB(90, 54, 32),
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
@@ -383,10 +386,10 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	for _, bp in h.bumpers or {} do
 		local x, z, r = bp[1], bp[2], bp[3]
 		local y = yAt(x, z)
-		disc(f, "BumperBase", at(K, x, y + 0.15, z), r + 0.45, 0.3, C.bumperBase)
+		disc(f, "BumperBase", at(K, x, y + 0.15, z), r + 0.45, 0.3, C.bumperBase, { Material = Wood })
 		local body = disc(f, "Bumper", at(K, x, y + 1.25, z), r, 1.9, C.bumper, { CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.2, 0.9, 1, 100), CanTouch = true })
 		body:SetAttribute("GolfBouncer", true)
-		disc(f, "BumperCap", at(K, x, y + 2.3, z), r - 0.25, 0.25, C.bumperCap, { CanCollide = false, Material = Wood })
+		disc(f, "BumperCap", at(K, x, y + 2.45, z), r + 0.3, 0.5, C.bumperCap, { CanCollide = false, Material = Wood })
 		table.insert(run.bumpers, { hole = i, x = x, z = z, r = r, y = y, part = body, t = 0 })
 	end
 	-- belts: a dark rubber strip at the lawn's level between two rollers, amber chevrons pointing the way it runs (the
@@ -435,7 +438,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local x, z, len, w, ph = s[1], s[2], s[3], s[4], s[5]
 		local y = yAt(x, z)
 		disc(f, "SpinHub", at(K, x, y + 1.6, z), 0.75, 3.2, C.spinHub)
-		local bar = mk(f, "SpinBar", at(K, x, y + 1.05, z), Vector3.new(len, 0.9, 0.9), C.spinBar, { Material = Wood, CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.5, 1, 10) })
+		local bar = mk(f, "SpinBar", at(K, x, y + 1.05, z), Vector3.new(len, 0.9, 0.9), C.spinBar, { CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.5, 1, 10) })
 		for _, e in { -1, 1 } do
 			local tip = mk(f, "SpinTip", at(K, x + e * (len / 2 - 0.5), y + 1.05, z), Vector3.new(1.0, 0.95, 0.95), C.spinTip, { CanCollide = false })
 			local wl = Instance.new("WeldConstraint"); wl.Part0 = bar; wl.Part1 = tip; wl.Parent = tip
@@ -454,14 +457,17 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local zc = (r[3] + r[4]) / 2
 		local segs = {}
 		for _, e in { -1, 1 } do
-			local seg = box(K, f, "Gate", x - 0.6, x + 0.6, y - 0.05, y + 2.6, -hw, hw, C.gate, { Material = Wood, CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.4, 1, 10) })
+			local seg = box(K, f, "Gate", x - 0.6, x + 0.6, y - 0.05, y + 2.6, -hw, hw, C.gate, { CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.4, 1, 10) })
 			table.insert(segs, { part = seg, e = e })
 			-- the pocket it runs into, outside the rail
 			local za, zb = zc + e * (hw + RAIL_OUT + 0.6), zc + e * (2 * hw + trav + gap / 2 + 0.8)
 			-- (critic round 5: plain concrete slabs) the rails' colour, a round top like the rails'
 			-- (the half-round cap hides the gate's top inside it: 0.85 wide at the gate's 2.6; the whole no taller than before)
-			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 1.9, math.min(za, zb), math.max(za, zb), C.pocket, { Material = Wood })
-			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, zb)), P(K, x, y + 1.9, math.max(za, zb)), 1.1, C.rail, { CanCollide = false, Material = Wood })
+			local ze = zb - e * 1.1 -- (round 10: the outer end rounded, a capsule, not a sawn block)
+			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 1.9, math.min(za, ze), math.max(za, ze), C.pocket, { Material = Wood })
+			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, ze)), P(K, x, y + 1.9, math.max(za, ze)), 1.1, C.pocket, { CanCollide = false, Material = Wood })
+			disc(f, "GatePocketEnd", at(K, x, y + 0.85, ze), 1.1, 2.1, C.pocket, { CanCollide = false, Material = Wood })
+			mk(f, "GatePocketKnob", at(K, x, y + 1.9, ze), Vector3.new(2.2, 2.2, 2.2), C.pocket, { CanCollide = false, Material = Wood, Shape = Enum.PartType.Ball })
 		end
 		table.insert(run.sliders, { hole = i, x = x, y = y, zc = zc, hw = hw, gap = gap, trav = trav, per = per, ph = ph, segs = segs })
 	end
@@ -505,7 +511,10 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		-- where the dummy comes in) and a stone ring round its top, below the gallery's lip
 		local STONE = C.rail -- (round 9: the pale stone rings and bands read as leftovers: walnut, brass caps)
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
-			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, Color3.fromRGB(217, 199, 160), { Material = SP, Transparency = 0.55, Reflectance = 0, CastShadow = false })
+			-- (round 10: an empty glass tower) a walnut kick panel with a brass band, a cool grey-green glass above it
+			box(K, f, "VentGlass", r[1], r[2], 2.7, gh, zz - 0.15, zz + 0.15, Color3.fromRGB(169, 189, 180), { Material = SP, Transparency = 0.55, Reflectance = 0, CastShadow = false })
+			box(K, f, "VentKick", r[1], r[2], 0, 2.4, zz - 0.2, zz + 0.2, C.rail, { Material = Wood })
+			box(K, f, "VentKickBand", r[1], r[2], 2.4, 2.7, zz - 0.25, zz + 0.25, C.cupRim, { Material = Enum.Material.Metal })
 			local e = if zz < r[3] then -1 else 1 -- (outward: nothing of the frame stands inside the column)
 			local zp = zz + e * 0.4
 			for _, xx in { r[1], r[2] } do
@@ -525,6 +534,11 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		end
 		box(K, f, "VentRing", r[1] - 0.6, r[1] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Wood, CanCollide = false })
 		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
+		-- (round 10) a warm lamp in its top, shining down the column so the tower glows
+		local vl = box(K, f, "VentLamp", r[1] + 0.5, r[2] - 0.5, gh + 0.3, gh + 0.5, r[3] + 0.5, r[4] - 0.5, C.rail, { Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
+		local sl = Instance.new("SurfaceLight")
+		sl.Face = Enum.NormalId.Bottom; sl.Range = 18; sl.Brightness = 1.2; sl.Angle = 90; sl.Color = Color3.fromRGB(255, 217, 166); sl.Shadows = false
+		sl.Parent = vl
 		-- the wind: streaks rising off the grille (on while a round runs)
 		local em = mk(f, "Wind", at(K, (r[1] + r[2]) / 2, yg + 0.3, (r[3] + r[4]) / 2), Vector3.new(r[2] - r[1] - 1, 0.2, r[4] - r[3] - 1), C.streamer,
 			{ Transparency = 1, CanCollide = false, CanQuery = false })
@@ -826,8 +840,8 @@ function Wing.showBoard(T: any, rows: { any })
 		local d = r.d or 0
 		table.insert(lines, ("%d   %s   %d   (%s)"):format(k, string.upper(tostring(r.n)), r.s, if d == 0 then "E" elseif d > 0 then "+" .. d else tostring(d)))
 	end
-	-- (no words on signs: an empty board shows its places with dashes)
-	body.Text = if #lines > 0 then table.concat(lines, "\n") else "1   -\n2   -\n3   -"
+	-- (no words on signs; round 10: the empty board's dashes read as debug output: blank until someone scores)
+	body.Text = if #lines > 0 then table.concat(lines, "\n") else ""
 end
 
 return Wing
