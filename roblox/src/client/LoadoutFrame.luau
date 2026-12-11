@@ -50,10 +50,10 @@ local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE"
 
 -- the two canvases: a desktop's 1080 tall, a phone's 560 (its words and buttons a size up for a thumb)
 local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 430, RW = 430, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
-	BARH = 122, RB = 88, SP = 124, name = 54, line = 17, desc = 21, rowTxt = 22, cap = 16, hdr = 18, word = 18, prof = 26, lvl = 17,
+	BARH = 136, RB = 96, SP = 128, name = 54, line = 17, desc = 21, rowTxt = 28, cap = 17, hdr = 22, word = 22, prof = 26, lvl = 17,
 	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 18, key = 30 }
 local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 296, RW = 296, PROF = 66, AV = 50, SEARCH = 64, ROW = 66, HDR = 30,
-	BARH = 92, RB = 64, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 19, cap = 18, hdr = 18, word = 18, prof = 20, lvl = 18,
+	BARH = 96, RB = 66, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 21, cap = 18, hdr = 19, word = 19, prof = 20, lvl = 18,
 	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 18, key = 24 }
 -- (a phone's canvas shows at about 0.73: 60 points = a thumb's 44 px, 16 points = 12 px, the smallest words it has)
 
@@ -127,18 +127,18 @@ end
 -- the item's rarity tile and its name, a white pill under it with one short line (its rarity and kind, where it's from)
 local function pillBuild(stage: Instance)
 	local p = new("Frame", { Name = "ItemPill", BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 60), ZIndex = 8, Visible = false }, stage)
+		AnchorPoint = Vector2.new(0.5, 0), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 66), ZIndex = 8, Visible = false }, stage)
 	corner(p, 14)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 20) }, p)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, p)
-	local sw = new("Frame", { Name = "Swatch", BorderSizePixel = 0, Size = UDim2.fromOffset(42, 42), ZIndex = 9, LayoutOrder = 1 }, p)
+	local sw = new("Frame", { Name = "Swatch", BorderSizePixel = 0, Size = UDim2.fromOffset(46, 46), ZIndex = 9, LayoutOrder = 1 }, p)
 	corner(sw, 8)
-	local nm = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 48),
-		FontFace = HEAVY, TextSize = 38, TextColor3 = C.white, Text = "", ZIndex = 9, LayoutOrder = 2 }, p)
+	local nm = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 54),
+		FontFace = HEAVY, TextSize = 46, TextColor3 = C.white, Text = "", ZIndex = 9, LayoutOrder = 2 }, p)
 	ink(nm)
 	local sub = new("TextLabel", { Name = "ItemLine", BackgroundColor3 = C.white, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0),
-		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34), FontFace = HEAVY, TextSize = 20, TextColor3 = C.ink,
+		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 40), FontFace = HEAVY, TextSize = 25, TextColor3 = C.ink,
 		Text = "", ZIndex = 8, Visible = false }, stage)
 	corner(sub, 9)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, sub)
@@ -284,12 +284,17 @@ local function roundButton(id: string, i: number)
 		BackgroundColor3 = C.row, BorderSizePixel = 0, ZIndex = 7, Selectable = true }, barRoot)
 	corner(btn, 1)
 	local ring = new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
+	-- (11 Dec: a button with some body, as the reference's: lighter at the top, darker at the foot, a hard shadow under it)
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 158)) }, btn)
+	local shade = new("Frame", { Name = "Shade_" .. id, BackgroundColor3 = C.ink, BackgroundTransparency = 0.3, BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6 }, barRoot)
+	corner(shade, 1)
 	local thumb = new("Frame", { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, btn)
 	local grow = new("UIScale", {}, btn)
 	local word = text(barRoot, "Word_" .. id, WORD[id], BOLD, C.white, Enum.TextXAlignment.Center)
 	word.ZIndex = 10; word.AnchorPoint = Vector2.new(0.5, 0)
 	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.15 }, word)
-	local b = { id = id, btn = btn, ring = ring, thumb = thumb, word = word, key = "", grow = grow, i = i }
+	local b = { id = id, btn = btn, ring = ring, thumb = thumb, word = word, key = "", grow = grow, i = i, shade = shade }
 	rb[id] = b
 	if id == "back" then
 		-- (a chevron pointing back, white on the charcoal)
@@ -599,7 +604,7 @@ local function place()
 		r.name.TextSize = d.rowTxt
 		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(14, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -picW - 22, 0, d.ROW * 0.28)
 		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -picW - 10, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
-		r.pic.Position = UDim2.new(1, -2, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW + 12)
+		r.pic.Position = UDim2.new(1, -2, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW + 2)
 		r.looks = "" -- (framed again at the new size)
 		rowText(r)
 	end
@@ -690,12 +695,12 @@ local function place()
 	end
 	for _, row in X.statRows do
 		local f = row.name.Parent :: Frame
-		f.Size = UDim2.new(1, 0, 0, if S.phone then 34 else 50)
+		f.Size = UDim2.new(1, 0, 0, if S.phone then 36 else 54)
 		row.name.FontFace = BOLD; row.name.TextSize = d.actS; row.name.TextColor3 = C.grey
 		row.name.Position = UDim2.fromOffset(0, 2); row.name.Size = UDim2.new(0.6, 0, 0, d.actS + 6)
 		row.val.FontFace = HEAVY; row.val.TextSize = d.actT + 2; row.val.Position = UDim2.new(0.4, 0, 0, 0); row.val.Size = UDim2.new(0.6, 0, 0, d.actT + 6)
 		local track = row.fill.Parent :: Frame
-		track.BackgroundColor3 = Color3.fromRGB(52, 52, 57); track.Position = UDim2.fromOffset(0, if S.phone then 22 else 34); track.Size = UDim2.new(1, 0, 0, if S.phone then 5 else 8)
+		track.BackgroundColor3 = Color3.fromRGB(40, 40, 45); track.Position = UDim2.fromOffset(0, if S.phone then 22 else 34); track.Size = UDim2.new(1, 0, 0, if S.phone then 8 else 12)
 		corner(track, 1); corner(row.fill, 1)
 		row.fill.BackgroundColor3 = C.white
 	end
@@ -718,6 +723,7 @@ local function place()
 		local b = rb[id]
 		local x = 8 + sp * (b.i - 0.5) + (if id == "back" then 0 else apart)
 		b.btn.Size = UDim2.fromOffset(rbD, rbD); b.btn.Position = UDim2.fromOffset(x, rbD / 2)
+		b.shade.Size = UDim2.fromOffset(rbD, rbD); b.shade.Position = UDim2.fromOffset(x, rbD / 2 + (if S.phone then 3 else 5))
 		b.word.Position = UDim2.fromOffset(x, rbD + (if S.phone then 4 else 7)); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word
 		if TRAYS[id] then
 			local dot = X.News.tabDots and X.News.tabDots[TRAYS[id]]
@@ -779,7 +785,7 @@ local function place()
 	local ix0, ix1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
 	if S.pill then -- (the shown item's pill: the top of the room between the columns, over the weapon; a desktop's)
 		S.pill.p.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 2)
-		S.pill.sub.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 70)
+		S.pill.sub.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 76)
 		if not tray or S.phone then S.pill.p.Visible = false; S.pill.sub.Visible = false end
 		for _, hv in S.hdr or {} do hv.Visible = S.phone == true end -- (a strip's own name line: the pill says it)
 	end
@@ -909,9 +915,14 @@ function F.refresh()
 	end
 	-- (EQUIP with nothing to do - it's on already, or can't be: outlined, quiet)
 	local off = not X.equipBtn.enabled
-	if off then X.equipBtn.base = C.panel; X.equipBtn.face.BackgroundColor3 = C.panel; X.equipBtn.face.TextColor3 = C.grey end
+	-- (11 Dec: on already = a filled dark button with a tick, not an empty outline that reads as broken)
+	if off then
+		X.equipBtn.base = C.rowHi; X.equipBtn.face.BackgroundColor3 = C.rowHi; X.equipBtn.face.TextColor3 = C.white
+		local f = X.equipBtn.face
+		if string.sub(f.Text, 1, 8) == "EQUIPPED" then f.Text = "\u{2713}  " .. f.Text end
+	end
 	local offLine = X.equipBtn.face:FindFirstChild("Off") :: UIStroke?
-	if offLine then offLine.Transparency = if off then 0.55 else 1 end
+	if offLine then offLine.Transparency = 1 end
 	card.mast.Visible = card.mbox ~= nil and card.mbox.Visible
 	card.ruleM.Visible = card.mast.Visible
 	-- (the name big: on two lines if it needs them, a size down only past that)
@@ -1206,9 +1217,9 @@ function F.build(ctx: any)
 				end
 				if string.sub(d.Text, 1, 8) == "Mastery " then d.Text = string.sub(d.Text, 9) end
 				if d.Text == "\u{2713}" then
-					d.BackgroundColor3 = C.accent; d.BackgroundTransparency = 0; corner(d, 1)
-					d.TextSize = 15; d.TextStrokeTransparency = 1; d.FontFace = HEAVY
-					d.Position = UDim2.fromOffset(5, 5); d.Size = UDim2.fromOffset(22, 22)
+					d.BackgroundColor3 = C.white; d.BackgroundTransparency = 0; corner(d, 1); d.TextColor3 = C.ink
+					d.TextSize = 18; d.TextStrokeTransparency = 1; d.FontFace = HEAVY
+					d.AnchorPoint = Vector2.new(1, 0); d.Position = UDim2.new(1, -5, 0, 5); d.Size = UDim2.fromOffset(26, 26); d.ZIndex = 12
 				elseif d.Text == "OG" and t == "wraps" then
 					d.Visible = false
 					local chip = d.Parent :: GuiObject
@@ -1252,7 +1263,10 @@ function F.build(ctx: any)
 		local P = S.pill
 		if not P or X.getTab() ~= kind or S.phone then return end -- (a phone's strip says the name in its own header)
 		P.nm.Text = name
-		X.News.KS.tile(P.sw, if rar then X.News.KS.RARITY[rar] or "grey" else "dark")
+		P.sw.Visible = rar ~= nil -- (a default has no rarity: no empty square)
+		local pd = P.p:FindFirstChildOfClass("UIPadding")
+		if pd then pd.PaddingLeft = UDim.new(0, if rar then 10 else 20) end
+		if rar then X.News.KS.tile(P.sw, X.News.KS.RARITY[rar] or "grey") end
 		P.sub.Text = line
 		P.p.Visible = true; P.sub.Visible = line ~= ""
 	end

@@ -186,7 +186,7 @@ function K.tile(o: GuiObject, color: string)
 	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 7); rc.Parent = rim
 	local rs = Instance.new("UIStroke")
 	rs.Color = if color == "dark" then Color3.fromRGB(92, 92, 100) else c.top:Lerp(c.bottom, 0.35)
-	rs.Thickness = 2.5; rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rs.Thickness = 3; rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	rs.Parent = rim
 	rim.Parent = o
 end
@@ -209,13 +209,13 @@ function K.sheet(o: GuiObject, color: string, paint: (Frame) -> ()): Frame
 	local function slab(name: string): Frame
 		local f = Instance.new("Frame")
 		f.Name = name; f.BorderSizePixel = 0; f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.41); f.Size = UDim2.fromScale(0.74, 0.54); f.Rotation = -8; f.ZIndex = z
+		f.Position = UDim2.fromScale(0.5, 0.4); f.Size = UDim2.fromScale(0.8, 0.58); f.Rotation = -8; f.ZIndex = z
 		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 5); c.Parent = f
 		f.Parent = o
 		return f
 	end
 	local sh = slab("SheetShadow")
-	sh.BackgroundColor3 = INKY; sh.BackgroundTransparency = 0.45; sh.Position = UDim2.new(0.5, 3, 0.41, 5)
+	sh.BackgroundColor3 = INKY; sh.BackgroundTransparency = 0.45; sh.Position = UDim2.new(0.5, 3, 0.4, 6)
 	local f = slab("Sheet")
 	f.BackgroundColor3 = Color3.new(1, 1, 1); f.ZIndex = z + 1
 	paint(f)
@@ -239,8 +239,16 @@ function K.tileName(t: TextLabel, size: number?)
 		if w <= 0 then return end
 		local ts = max
 		while ts > 9 and TS:GetTextSize(t.Text, ts, Enum.Font.FredokaOne, Vector2.new(4000, 200)).X > w do ts -= 1 end
+		-- (shrunk past three quarters of its size, a name of two or more words goes on two lines instead, if that's bigger)
+		local two = false
+		if ts < max * 0.75 and string.find(t.Text, " ", 1, true) then
+			local h = t.AbsoluteSize.Y
+			local t2 = max
+			while t2 > 9 and TS:GetTextSize(t.Text, t2, Enum.Font.FredokaOne, Vector2.new(w, 4000)).Y > h do t2 -= 1 end
+			if t2 > ts then ts = t2; two = true end
+		end
 		if t.TextScaled then t.TextScaled = false end
-		if t.TextWrapped then t.TextWrapped = false end
+		if t.TextWrapped ~= two then t.TextWrapped = two end
 		if t.TextTruncate ~= Enum.TextTruncate.None then t.TextTruncate = Enum.TextTruncate.None end
 		if t.TextSize ~= ts then t.TextSize = ts end
 	end

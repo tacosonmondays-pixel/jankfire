@@ -1197,9 +1197,9 @@ for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
 	-- etc". the rarity and the name are what a wrap says)
 	local tick = label(chip, "✓", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local nm = label(chip, wr.name, 16, UDim2.new(0, 3, 1, -20), UDim2.new(1, -6, 0, 24), TEXT, Enum.TextXAlignment.Center)
+	local nm = label(chip, wr.name, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10
-	News.KS.tileName(nm, 16)
+	News.KS.tileName(nm, 20)
 	chip.MouseEnter:Connect(function() onHover(wr.id) end)
 	chip.MouseLeave:Connect(function() onHover(nil) end)
 	chip.SelectionGained:Connect(function() onHover(wr.id) end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1613,9 +1613,9 @@ for i, hid in GunHats.ORDER do
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local nm = label(chip, h.name, 16, UDim2.new(0, 3, 1, -20), UDim2.new(1, -6, 0, 24), TEXT, Enum.TextXAlignment.Center)
+	local nm = label(chip, h.name, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
-	News.KS.tileName(nm, 16) -- (a long name on a narrow tile shrinks to fit)
+	News.KS.tileName(nm, 20) -- (a long name on a narrow tile shrinks to fit)
 	chip.MouseEnter:Connect(function() state.hatHover = hid; if state.open then refresh() end end)
 	chip.MouseLeave:Connect(function() if state.hatHover == hid then state.hatHover = nil end; if state.open then refresh() end end)
 	chip.SelectionGained:Connect(function() state.hatHover = hid; if state.open then refresh() end end) -- (a controller's pick tries it on)
@@ -1703,9 +1703,9 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	local rr = Roster.RARITY[rarity] or Roster.RARITY.common
 	local line = new("Frame", { BackgroundColor3 = rr.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4, Visible = false }, holder) -- (the card is the rarity's colour now)
 	T.corner(line, 2)
-	local nm = label(chip, name, 16, UDim2.new(0, 3, 1, -20), UDim2.new(1, -6, 0, 24), TEXT, Enum.TextXAlignment.Center)
+	local nm = label(chip, name, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
-	News.KS.tileName(nm, 16) -- (a long name shrinks to fit)
+	News.KS.tileName(nm, 20) -- (a long name shrinks to fit)
 	chip.MouseEnter:Connect(function() state.skinHover = sid; if state.open then refresh() end end)
 	chip.MouseLeave:Connect(function() if state.skinHover == sid then state.skinHover = nil end; if state.open then refresh() end end)
 	chip.SelectionGained:Connect(function() state.skinHover = sid; if state.open then refresh() end end) -- (a controller's pick tries it on)
