@@ -343,7 +343,10 @@ local function garage(open: boolean)
 end
 Garage.onClose = function()
 	Drive.hold = false
-	if driving then Touch.start(Drive, Arms) end
+	if driving then
+		Touch.start(Drive, Arms)
+		Hud.touchLayout(Touch.wanted())
+	end
 end
 Hud.onGarage = function() garage(not Garage.isOpen()) end
 Garage.onApply = function(b, paint)

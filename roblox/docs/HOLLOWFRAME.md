@@ -15,7 +15,7 @@ The owner asked: "Can we try building this within jankfire? Same thing download 
 | 3 | Movement, camera, energy and heat | verified in Studio Play (11 Dec): medium and all-heavy builds measured |
 | 4 | Assault rifle and missile pod, lock-on, damage, stagger | verified in Studio Play (11 Dec): rifle, salvo, lock, targets, sparring machine |
 | 5 | Assembly screen, save and load, training arena | verified in Studio Play (11 Dec): pick, stat changes, paint, APPLY, save; MODES card is written but stays hidden while the flag is off |
-| 6 | 1v1 test, touch, gamepad, limits | started: touch controls drawn (desktop test); bot 1v1 runs; a real phone, a pad and two players still to test |
+| 6 | 1v1 test, touch, gamepad, limits | checked in solo Studio Play (11 Dec): two starts, pad menu, touch drawn, sparring machine; a real phone, a real pad and two players still to test |
 
 ## 1. Where it lives
 
@@ -246,6 +246,13 @@ G (pad Y), or the ASSEMBLY button, opens the assembly screen (`client/HollowGara
 **Pad**: the sticks walk and aim. LB boosts, A lifts, B descends, RT and LT fire, X reloads, RB toggles the lock, Y opens the assembly screen. The assembly screen is a menu for PadNav: the D-pad steps its buttons, A presses, B closes. It also has LEAVE THE ARENA, because the HUD's LEAVE needs a cursor.
 
 **Two pilots**: each pilot starts on the training start, or the first corner spawn with no machine within 40 studs of it, so two pilots never start inside each other. Respawns and rebuilds pick a mark the same way. The other pilot's machine is moved by Roblox's physics replication: the pilot's client owns its machine's root. The aim pose and the boost bits travel at 10 Hz, unreliable.
+
+### Step 6 results (Studio Play, 11 Dec, solo)
+- Two starts: with a target machine standing on the training start, a rebuild put the pilot on the first corner spawn (-470, -470).
+- The assembly screen's CLOSE button now frees the machine: right after it, the machine walked at 30, quick boosted to 189 and boosted at 88. Before, it stayed held.
+- Pad: Y (sent as a pad key) opened the assembly screen. PadNav's B (its test hook) closed it and gave the machine back. Selection highlighting needs a real pad: simulated keys don't count as pad input.
+- Touch: the buttons draw and work as a desktop test. The weapon lines only moved up when touch was detected on the way in; turning `TouchForce` on mid-drive left them down, so the screen's close now also applies the layout.
+- Thruster sound: the loop plays on the machine and rises to about 0.2 volume on a quick boost or boost, then fades out about 0.5 s after.
 
 ### Known limits (milestone 1)
 - No match yet: the arena is training only (still targets and a sparring machine), with no score, no rounds and no queue. Two players who both enter can fight each other.
