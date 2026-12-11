@@ -51,7 +51,9 @@ function GW.build(K, parent, site, live)
 	-- (critic round 7: the floors blended into the walls, the walnut dado read as a black strip) a dark warm carpet over the
 	-- hall floor (pools of lamp light on the greens over a darker room), the stone kept for the stair; a lighter walnut
 	-- wainscot with a brass cap rail
-	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "6e4a2e", "b3aea4", "c4bfb5", "8f8a80", "5a5047", "4a423b"
+	-- (critic round 8: the upper half a cold grey shell over a warm lower half) warm plaster and frames; the carpet lifted
+	-- off near black (it read as asphalt) on the carpet material
+	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "b9ad98", "6e4a2e", "a89b85", "b5a891", "8f8a80", "6e5a4a", "5c4b3e"
 	local STONE, BRASS = "847f77", "a8864e"
 	-- (turn 8 + critic round 4: the clubhouse rafters glowed orange cherry: one walnut for all the hall's wood)
 	local WOOD, WOOD2 = "5b4636", "4a392c"
@@ -73,14 +75,14 @@ function GW.build(K, parent, site, live)
 	end
 	-- a planter: a round concrete pot, a clipped moss topiary in it (a rounded pill, no grass texture)
 	local function planter(x, z, y)
-		K.cyl(F, "Shell", "Planter", x, y, y + 2.2, z, 2.8, CREAM, MAT.Concrete)
-		K.cyl(F, "Scenery", "PlanterRim", x, y + 2.2, y + 2.5, z, 3.1, CREAM2, MAT.Concrete)
-		K.cyl(F, "Scenery", "PlanterHedge", x, y + 2.4, y + 3.6, z, 2.6, MOSS, nil, { ghost = true })
-		K.ball(F, "Scenery", "PlanterHedgeTop", x, y + 3.6, z, 2.6, MOSS, nil, { ghost = true })
+		K.cyl(F, "Shell", "Planter", x, y, y + 2.2, z, 2.8, WALNUT, MAT.Wood) -- (round 8: a walnut planter, a darker clipped box)
+		K.cyl(F, "Scenery", "PlanterRim", x, y + 2.2, y + 2.5, z, 3.1, BRASS, MAT.Metal)
+		K.cyl(F, "Scenery", "PlanterHedge", x, y + 2.4, y + 3.6, z, 2.6, "3e5a34", MAT.Grass, { ghost = true })
+		K.ball(F, "Scenery", "PlanterHedgeTop", x, y + 3.6, z, 2.6, "3e5a34", MAT.Grass, { ghost = true })
 	end
 
 	-- ---------------------------------------------------------------- the floor
-	K.box(F, "Shell", "Floor", X0 - WT, X1 + WT, -1, 0, Z0 - WT, Z1 + WT, FLOOR, MAT.Fabric)
+	K.box(F, "Shell", "Floor", X0 - WT, X1 + WT, -1, 0, Z0 - WT, Z1 + WT, FLOOR, MAT.Carpet)
 	-- (a darker border a step in from the walls: the room's edge reads)
 	for _, r in { { X0, X1, Z0, Z0 + 1.6 }, { X0, X1, Z1 - 1.6, Z1 }, { X0, X0 + 1.6, Z0 + 1.6, Z1 - 1.6 }, { X1 - 1.6, X1, Z0 + 1.6, Z1 - 1.6 } } do
 		K.box(F, "Scenery", "FloorBorder", r[1], r[2], 0, 0.04, r[3], r[4], FLOOR2, MAT.Concrete, { ghost = true })
@@ -139,7 +141,7 @@ function GW.build(K, parent, site, live)
 					local open = true
 					for _, hl in holes do if p1 > hl[1] - 1 and p0 < hl[2] + 1 then open = false end end
 					if open and p1 - p0 > 3 then
-						bx(p0, p1, 5.6, 20.6, 0, 0.22, "bab5ab", MAT.Plaster)
+						bx(p0, p1, 5.6, 20.6, 0, 0.22, "323b2f", MAT.Fabric) -- (round 8: blank grey insets: a deep green cloth)
 						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.Concrete)
 						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.Concrete)
 						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
@@ -209,7 +211,7 @@ function GW.build(K, parent, site, live)
 			{ mr[1], g[1], g[3], g[4] }, { g[2], mr[2], g[3], g[4] },
 		}
 		-- the gap's sides: low parapets (people on the gallery, not the dummy's way)
-		for _, x in { g[1] - 1, g[2] } do K.box(F, "Scenery", "GapParapet", x, x + 1, gy, gy + 1.4, g[3], g[4], CREAM, MAT.Concrete, { solid = true }) end
+		for _, x in { g[1] - 1, g[2] } do K.box(F, "Scenery", "GapParapet", x, x + 1, gy, gy + 1.4, g[3], g[4], WALNUT, MAT.Wood, { solid = true }) end
 		-- the gap's own lip: the slab's cut faces in cream
 		K.box(F, "Scenery", "GapLip", g[1], g[2], gy - 1.1, gy, g[3] - 0.3, g[3], CREAM, MAT.Concrete)
 		K.box(F, "Scenery", "GapLip", g[1], g[2], gy - 1.1, gy, g[4], g[4] + 0.3, CREAM, MAT.Concrete)
@@ -246,10 +248,11 @@ function GW.build(K, parent, site, live)
 	end
 	for _, sp in spans do
 		if sp[2] - sp[1] > 1 then
-			K.box(F, "Scenery", "GalleryParapet", mr[1], mr[1] + 0.9, gy, gy + 3.2, sp[1], sp[2], WALL, MAT.Plaster, { solid = true })
-			K.box(F, "Scenery", "GalleryParapetCap", mr[1] - 0.15, mr[1] + 1.05, gy + 3.2, gy + 3.6, sp[1] - 0.1, sp[2] + 0.1, CREAM, MAT.Concrete)
+			-- (critic round 8: the plaster parapet read as a jersey barrier) walnut panels, a brass cap, a walnut roll
+			K.box(F, "Scenery", "GalleryParapet", mr[1], mr[1] + 0.9, gy, gy + 3.2, sp[1], sp[2], "4a2f1e", MAT.Wood, { solid = true })
+			K.box(F, "Scenery", "GalleryParapetCap", mr[1] - 0.15, mr[1] + 1.05, gy + 3.2, gy + 3.6, sp[1] - 0.1, sp[2] + 0.1, BRASS, MAT.Metal)
 			-- (critic round 3: a rounded top edge, like the course's rails)
-			K.rod(F, "Scenery", "GalleryParapetRoll", Vector3.new(mr[1] + 0.45, gy + 3.6, sp[1] - 0.1), Vector3.new(mr[1] + 0.45, gy + 3.6, sp[2] + 0.1), 1.0, CREAM, MAT.Concrete, { ghost = true })
+			K.rod(F, "Scenery", "GalleryParapetRoll", Vector3.new(mr[1] + 0.45, gy + 3.6, sp[1] - 0.1), Vector3.new(mr[1] + 0.45, gy + 3.6, sp[2] + 0.1), 1.0, WALNUT, MAT.Wood, { ghost = true })
 		end
 	end
 	-- columns under its edge (clear of the vents' column and the jump's pool)
@@ -331,6 +334,8 @@ function GW.build(K, parent, site, live)
 		end
 		K.box(F, "Scenery", "ClubBeam", x1 - 1.4, x1, 11, 12.2, z0, z1, WOOD2, MAT.Wood)
 		for z = z0 + 2, z1 - 2, 4 do K.box(F, "Scenery", "ClubRafter", x0, x1 - 0.2, 11.3, 12, z - 0.35, z + 0.35, WOOD, MAT.Wood) end
+		-- (critic round 8: black gaps between the rafters) a dark boarded ceiling over them
+		K.box(F, "Scenery", "ClubCeiling", x0, x1, 12.2, 12.45, z0, z1, "2b1b12", MAT.Wood, { ghost = true })
 		for z = z0 + 6, z1 - 6, 12 do
 			-- (critic round 2: the neon block blew out white) a cream glass in a dark bronze frame; the light kept
 			local cx = (x0 + x1) / 2
@@ -349,10 +354,10 @@ function GW.build(K, parent, site, live)
 	if C.seats then
 		local s = C.seats
 		local x0, x1, z0, z1 = s[1], s[2], s[3], s[4]
-		K.box(F, "Shell", "SeatsDeck", x0, x1, 0, 0.6, z0, z1, "4b3f35", MAT.Fabric) -- (round 7: a carpet, the stone blended in)
+		K.box(F, "Shell", "SeatsDeck", x0, x1, 0, 0.6, z0, z1, "675547", MAT.Carpet) -- (round 7: a carpet, the stone blended in)
 		for k, z in { z0 + 3, z0 + 8, z0 + 13 } do
 			local y = 0.6 + (k - 1) * 0.9 -- (rows stepping up toward the back)
-			if k > 1 then K.box(F, "Shell", "SeatsTier", x0, x1, 0.6, y, z - 2.5, z1, "433830", MAT.Fabric) end
+			if k > 1 then K.box(F, "Shell", "SeatsTier", x0, x1, 0.6, y, z - 2.5, z1, "5e4d40", MAT.Carpet) end
 			for x = x0 + 4, x1 - 7, 9 do bench(x, x + 6.6, y, z, -1) end
 		end
 		-- (planters at the front row's ends, clear of its benches: the old hedge cube sat over the first bench)
@@ -376,13 +381,14 @@ function GW.build(K, parent, site, live)
 		-- cubes cluttered) a smaller pendant 20 over its green with a tighter warm pool; the numbers are on the flags and posts
 		local ly = y + 20
 		K.cyl(F, "Scenery", "LampRod", cx, ly + 1.8, H - 0.5, cz, 0.2, "3a3f47", MAT.Metal, { ghost = true })
-		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, CREAM2, MAT.Metal, { ghost = true })
+		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, "3a2a1e", MAT.Metal, { ghost = true }) -- (round 8: grey "paint buckets")
 		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 3.8, BRASS, MAT.Metal, { ghost = true })
 		-- (critic round 7: the lamps looked switched off) a warm glowing lens, a brighter, tighter pool
 		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "c9a676", MAT.Neon, { ghost = true, noshadow = true })
 		-- (turn 13: K.cyl turns local X up, so the lens's Bottom face pointed sideways (+X): the spots lit the walls, never
 		-- the greens, all along. Left = straight down)
-		K.light(lens, 28, if y > 6 then 1.8 else 4.0, "ffd9a6", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 55 })
+		-- (round 8: the pools bleached the greens and the sand white) a quarter softer, wider
+		K.light(lens, 28, if y > 6 then 1.4 else 3.0, "ffd9a6", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 65 })
 		drum.CastShadow = false
 	end
 

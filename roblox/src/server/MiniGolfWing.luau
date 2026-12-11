@@ -16,29 +16,32 @@ local Wing = {}
 
 -- ------------------------------------------------------------------ the look: a quiet base, colour only on features
 local C = {
-	lawnA = Color3.fromRGB(124, 146, 108), lawnB = Color3.fromRGB(117, 139, 102), -- (sage, the mown stripes barely there: the critic, 4 Dec)
+	-- (sage, the mown stripes barely there: the critic, 4 Dec; round 8: deeper, the lamps' pools bleached the pale sage white)
+	lawnA = Color3.fromRGB(100, 134, 82), lawnB = Color3.fromRGB(94, 128, 78),
 	-- (critic round 6: tan beds, tan rails, tan floor: the trays melted into the floor) walnut beds, the courses read as furniture
 	bed = Color3.fromRGB(91, 70, 54), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(74, 52, 36), stone = Color3.fromRGB(150, 143, 132),
 	-- (critic round 7: the cream rails read as pool noodles, the courses melted into the room) dark walnut rails, each hole a
 	-- billiard-style table
-	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
+	sand = Color3.fromRGB(196, 176, 134), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
 	-- (critic round 6: red bumpers broke the quiet palette) walnut drums with brass tops
-	-- (round 7: honey oak off the walnut rails, a duller brass)
-	bumper = Color3.fromRGB(156, 113, 70), bumperCap = Color3.fromRGB(168, 134, 78), bumperBase = Color3.fromRGB(70, 74, 82),
+	-- (round 7: honey oak off the walnut rails; round 8: too much amber, the flags lost their pop: a mid oak, a dull brass)
+	bumper = Color3.fromRGB(107, 74, 48), bumperCap = Color3.fromRGB(126, 106, 69), bumperBase = Color3.fromRGB(70, 74, 82),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
 	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(70, 50, 36), spinTip = Color3.fromRGB(226, 172, 72),
-	gate = Color3.fromRGB(156, 113, 70), pocket = Color3.fromRGB(110, 80, 56), -- (round 7: the cream gates read as raw boxes) -- (round 6: rail-coloured pockets read as loose rail offcuts)
+	gate = Color3.fromRGB(107, 74, 48), pocket = Color3.fromRGB(110, 80, 56), -- (round 7: the cream gates read as raw boxes) -- (round 6: rail-coloured pockets read as loose rail offcuts)
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
-	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(168, 134, 78), -- (round 7: the cups read as stickers: a brass ring)
+	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(126, 106, 69), -- (round 7: the cups read as stickers: a brass ring; round 8 duller)
 	ramp = Color3.fromRGB(110, 130, 96),
-	-- (round 7: the tee a beige oval sticker: a darker turf mat)
-	tee = Color3.fromRGB(79, 107, 60), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
+	-- (round 7: the tee a beige oval sticker: a darker turf mat; round 8: the dark ovals read as more holes: a raised
+	-- turf mat on a walnut edge)
+	tee = Color3.fromRGB(52, 78, 46), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(26, 29, 32),
 	flag = Color3.fromRGB(255, 196, 61), plaque = Color3.fromRGB(46, 50, 58), plaqueText = Color3.fromRGB(240, 236, 228),
-	post = Color3.fromRGB(204, 196, 180), postText = Color3.fromRGB(52, 46, 40), postPar = Color3.fromRGB(122, 92, 52),
+	-- (round 8: the grey PAR posts read as tombstones) walnut posts, cream numbers
+	post = Color3.fromRGB(91, 70, 54), postText = Color3.fromRGB(232, 223, 200), postPar = Color3.fromRGB(122, 92, 52),
 	tele = { Color3.fromRGB(124, 102, 168), Color3.fromRGB(78, 142, 136), Color3.fromRGB(186, 116, 94) }, -- (matte, one colour a pair: no neon bars)
 }
 local SP, Glass, Neon, Metal, Wood, Sand = Enum.Material.SmoothPlastic, Enum.Material.Glass, Enum.Material.Neon,
@@ -206,7 +209,13 @@ end
 -- the hole's tee mat (its Aim attribute: the way the hole starts), the cup and its flag, the number plaque at the tee
 local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3)
 	local t, c = h.tee, h.cup
-	local tee = disc(f, "Tee", at(K, t[1], t[2] + 0.03, t[3]), 1.8, 0.06, C.tee, { CanCollide = false, CanQuery = false })
+	-- (critic round 8: flat dark ovals read as more holes) a raised turf mat, long along the hole's start, on a walnut edge
+	local flat = Vector3.new(aimDir.X, 0, aimDir.Z)
+	if flat.Magnitude < 0.01 then flat = Vector3.new(0, 0, 1) end
+	local tp = Vector3.new(t[1], t[2] + 0.075, t[3])
+	local tcf = K.cf * CFrame.lookAt(tp, tp + flat.Unit)
+	mk(f, "TeeEdge", tcf * CFrame.new(0, -0.025, 0), Vector3.new(3.4, 0.1, 4.4), C.rail, { CanCollide = false, CanQuery = false, Material = Wood })
+	local tee = mk(f, "Tee", tcf, Vector3.new(3, 0.15, 4), C.tee, { CanCollide = false, CanQuery = false })
 	tee:SetAttribute("Aim", K.cf:VectorToWorldSpace(aimDir))
 	-- (what the camera frames with the dummy when the cup is out of reach of one view: the first via point, e.g. the
 	-- teleport hole's gates; MiniGolfUI)
@@ -215,6 +224,7 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	end
 	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.cupRim, { CanCollide = false, CanQuery = false, Material = Enum.Material.Metal })
 	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
+	disc(f, "CupInner", at(K, c[1], c[2] + 0.05, c[3]), 1.9, 0.08, Color3.fromRGB(5, 6, 7), { CanCollide = false, CanQuery = false }) -- (round 8: depth)
 	disc(f, "FlagPole", at(K, c[1], c[2] + 3.8, c[3]), 0.15, 7.6, C.rim, { CanCollide = false, CanQuery = false })
 	-- (critic round 4: flags all faced one way, so some showed edge-on from their own tee) each faces its tee, flying
 	-- to the right as the tee sees it
@@ -237,11 +247,11 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	-- (critic round 3: the black boxes stood on the green in the shot's line: a low cream-stone post, dark numbers)
 	pcf = pcf * CFrame.new(0, -0.3, 0)
 	-- (critic round 5: PAR couldn't be read) larger, PAR in the numbers' dark
-	local plaque = mk(f, "Plaque", pcf * CFrame.new(0, 0.2, 0) * CFrame.Angles(math.rad(-14), 0, 0), Vector3.new(2.3, 1.8, 0.5), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
+	local plaque = mk(f, "Plaque", pcf * CFrame.new(0, 0.2, 0) * CFrame.Angles(math.rad(-14), 0, 0), Vector3.new(2.3, 1.8, 0.5), C.post, { CanCollide = false, Material = Wood })
 	local g = gui(plaque, Enum.NormalId.Back, 50)
 	label(g, tostring(i), C.postText, UDim2.fromScale(0.1, 0.02), UDim2.fromScale(0.8, 0.58))
 	label(g, "PAR " .. h.par, C.postText, UDim2.fromScale(0.08, 0.6), UDim2.fromScale(0.84, 0.36), Enum.Font.GothamBlack)
-	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(2.5, 0.4, 1.0), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
+	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(2.5, 0.4, 1.0), C.post, { CanCollide = false, Material = Wood })
 end
 
 -- the path the auto aim follows: the tee, the via points, the cup (x, z)
@@ -494,11 +504,12 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		-- where the dummy comes in) and a stone ring round its top, below the gallery's lip
 		local STONE = C.bedTop
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
-			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = SP, Transparency = 0.38, Reflectance = 0, CastShadow = false })
+			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, Color3.fromRGB(217, 199, 160), { Material = SP, Transparency = 0.55, Reflectance = 0, CastShadow = false })
 			local e = if zz < r[3] then -1 else 1 -- (outward: nothing of the frame stands inside the column)
 			local zp = zz + e * 0.4
 			for _, xx in { r[1], r[2] } do
-				box(K, f, "VentPillar", xx - 0.7, xx + 0.7, 0, gh + 1.2, zp - 0.7, zp + 0.7, STONE, { Material = Enum.Material.Concrete })
+				-- (round 8: grey posts and milky glass read as a shower cubicle) walnut posts, a warm glass
+				box(K, f, "VentPillar", xx - 0.7, xx + 0.7, 0, gh + 1.2, zp - 0.7, zp + 0.7, C.rail, { Material = Wood })
 				disc(f, "VentPillarCap", at(K, xx, gh + 1.35, zp), 0.95, 0.3, C.bedTop, { CanCollide = false })
 			end
 			box(K, f, "VentCollar", r[1], r[2], 0, 0.9, math.min(zz + e * 0.15, zz + e * 1.0), math.max(zz + e * 0.15, zz + e * 1.0), STONE, { Material = Enum.Material.Concrete })
