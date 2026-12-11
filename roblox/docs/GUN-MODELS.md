@@ -1144,6 +1144,66 @@ a pink glow.
 
 Checks: no flicker pairs. `gun_check` reports the two arms as two separate groups, which they are by design.
 
+## Facets and inside-out skins, fixed in place (11 December 2026)
+
+The first-person audit of every live gun (guns-exporter, notes `solid-guns-11dec.md`) found three faults for the live
+kit. All three are fixed at the source, and the live pieces were swapped in place.
+- **Octagon sights.** The rear peep (`gun_sights.rifle_rear`) and the front hood (`rifle_front`) were eight-sided
+  with crisp facets: the most visible facets in first person, on 20-odd guns and skins. Both default to 32 sides now.
+  The corner stays on top, so a ring's bounds are the octagon's (the aim line, the hat seats and the part sizes don't
+  move).
+- **Octagon scopes.** `scope_slim` in the flat-faceted look A (the sniper family) gets 24 sides. In the smooth looks
+  (B, C) an eight-sided tube is already turned round by gunkit (`round_sides`: 12 to 16), so 8 stays there. 24
+  everywhere would have doubled the Classic skins' 4.3k-triangle scopes past the 10k budget. The Marble Shotgun's
+  bell, its lip and the bore trim are 32 (`gun_models_c2.marbles`; they were the kit's 16).
+- **Inside-out fused skins.** `sdf_kit._piece` turned its open patches with `recalc_face_normals`, which guesses
+  outside from the patch alone. On a concave patch it guessed wrong: the base banana's bananas (9,285 of 9,342
+  corners) and the kangaroo scales' cuff were wound inward under outward custom normals. Roblox culls by winding, so
+  they drew see-through. `_outward` now turns each island to face out of the field (its gradient is the true outside).
+  The bunch and every other fused piece were already right and come out unchanged.
+- **Rubber.** `weapon_paint.web_code`: a matte slot at 0.9 roughness or more (curvekit's `r` slots) exports as `r`
+  (Roblox Plastic), not SmoothPlastic's gloss. No live piece was at 0.9, so no live paint code changed. WeaponImport's
+  finish check accepts Plastic.
+
+**How it went in (the WeaponReUV way, nothing re-imported):** every live key was rebuilt with the new code and exported
+(`export_weapons --kit`), then compared with its live upload piece by piece (positions, and winding). The builders
+reproduce the live files exactly except the pieces above, so only those went into ONE pack upload: `<key>~<piece>` (new)
+and `<key>~<piece>~old` (the live upload's, read for size and centre). `studio-tools/WeaponPieceFix.luau` `F.run(id)`
+ApplyMesh's each new piece onto the live parts. That covers the kit set, the templates and the skins, and then every
+copy in the place still wearing the old mesh. Where a piece's bounds grew (scopes, the bell), it moves the part's
+Size and CFrame to the builder's place. Attributes, children, hat seats and paint stay.
+- `assets.json` and the tracked `w_<key>.glb` files are the old uploads, as after the 27 Nov re-UV. A full re-import
+  from the book (`W.kit()`) would bring back the octagons and the old UVs; a fresh build from the builders gives the
+  fixed pieces.
+- The pack is asset 94126782235079: 28 guns, 37 pieces (all 169 live keys were rebuilt; the Slapper's hand differs
+  by 0.18 mm of float noise at most and stayed out; the Toy Blaster stayed out because the M4 below replaces it whole).
+  In place v1932 it reached 99 template parts and 62 copies (60 on the hub's racks).
+- The sweep also gave the Marble Shotgun's cauldron skin the base gun's round bore trim (the two shared one mesh). The
+  cauldron copies the base bell, so its bell, lip and trim are 32-sided now too (`gun_sets_halloween.py`, 9,268
+  triangles), in a second pack, asset 74957704803193.
+- The kangaroo scales and the Clog slipper are in the book and the loot table but not in the place, so nothing live
+  changed. Their book rows now point at fixed full uploads (136378703267175 and 101819620696061), so a later
+  `W.kit` import does not bring the inside-out pieces back.
+- Hats: a hat's foot (`sp.at`) is measured offline by `hat_spots.py`, so a gun whose top moves needs its line again.
+  Of the 28 guns only the sniper and the Golden sniper moved (their round scopes stand 1.6 and 2.0 mm taller). Their
+  `GunHatData.luau` lines were recomputed with `hat_spots.py`'s own formula and only those lines were replaced (a full
+  run would also have written other sessions' unfinished `hat_spots.json` seats). `hat_solve.py` finds both seats
+  clip-free.
+
+## The Toy Blaster is an M4 (11 December 2026)
+
+The teal rifle skin `ar@ar_toy` is now guns-exporter's hard-surface M4 (`tools/roblox/gun_m4test.py`, curvekit's
+SolidGun, 17 pieces, 8,694 triangles): a seam between upper and lower, chamfers, a satin teal (`s`: Metal with
+Reflectance 0.1), gunmetal `m`, black polymer `p` and a rubber butt pad `r`. Same key, spots, moving nodes (charge,
+mag) and hat key as the old toy. `gun_set.py` registers it after the z-fight pass, so full rebuilds and `hat_spots.py`
+see the M4 (the build is byte-identical to the hand-off file).
+- Upload 86146765009114 (`assets.json`, the WeaponKit row). Its piece set differs from the old toy's 22 pieces, so it
+  went in whole: `W.kit({ "ar@ar_toy" })`, then the kit model cloned to `JankfireSkins.ar_toy` (Weapon = ar, Set = kit),
+  like `W.skins` does for one skin.
+- It is the first kit gun with Metal pieces; WeaponImport's finish check accepts Metal and Plastic now, and wraps
+  remember and restore a part's material and reflectance.
+- Its hat drops 2.5 cm onto the rail (z -0.11, the same spot): `hat_solve.py` finds 0.0 mm of clip there.
+
 ## How it was judged
 
 An independent judge (a separate agent that saw only the pictures and the style notes) scored every weapon against

@@ -466,11 +466,12 @@ def marbles_cauldron():
     BY = 0.012
     GZ = -0.06
     # the barrel (iron): eight-sided breech, round ahead of the band; the bell, its ivory lip, the dark bore
+    # (the bell, lip and bore 32-sided since 11 Dec 2026, as the base Marble Shotgun's: the first-person audit)
     g.cyl('barrel_wzB__iron', 0.022, (0, BY, -0.135), (0, BY, 0.03), sides=8, bev=0.003, smooth=False)
     g.cyl('barrel_wzB__iron', 0.026, (0, BY, -0.29), (0, BY, -0.13), sides=8, bev=0.003, r2=0.022)
-    g.cyl('barrel_wzA__iron', 0.058, (0, BY, -0.364), (0, BY, -0.272), sides=8, bev=0.006, r2=0.027, hole=(0.046, 0.03))
-    g.ring('barrel_wzN__ivory', 0.066, 0.05, (0, BY, -0.372), (0, BY, -0.354), sides=8, bev=0.003)
-    g.cylz('trim_wzN__black', 0.0462, -0.337, -0.332, y=BY, sides=8, bev=0)
+    g.cyl('barrel_wzA__iron', 0.058, (0, BY, -0.364), (0, BY, -0.272), sides=32, bev=0.006, r2=0.027, hole=(0.046, 0.03))
+    g.ring('barrel_wzN__ivory', 0.066, 0.05, (0, BY, -0.372), (0, BY, -0.354), sides=32, bev=0.003)
+    g.cylz('trim_wzN__black', 0.0462, -0.337, -0.332, y=BY, sides=32, bev=0)
     # the full stock (purple), its ivory cap
     g.prism('stock_wzA__wood', [(-0.275, 0.014), (0.0, 0.014), (0.05, 0.034), (0.085, 0.022), (0.15, -0.09), (0.172, -0.145),
                                  (0.1, -0.16), (0.075, -0.115), (0.045, -0.072), (0.0, -0.05), (-0.26, -0.046), (-0.275, -0.03)], 0.056, bev=0.01)

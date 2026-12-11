@@ -289,11 +289,14 @@ function W.kit(only)
 				d:SetAttribute("WrapUV", if g.uv and not lit then true else nil)
 			end
 		end
-		-- the kit's finish, checked: flat colour, smooth plastic (or the one glowing / glass piece), no picture
+		-- the kit's finish, checked: flat colour, smooth plastic (or the one glowing / glass piece, a matte rubber
+		-- piece: paint code "r", Plastic, or the hard-surface guns' metal since 11 Dec 2026: codes "m" / "s", Metal),
+		-- no picture
 		for _, d in m:GetDescendants() do
 			if not d:IsA("MeshPart") then continue end
 			local ok = d.TextureID == "" and not d:FindFirstChildOfClass("SurfaceAppearance")
-				and (d.Material == Enum.Material.SmoothPlastic or d.Material == Enum.Material.Neon or d.Material == Enum.Material.Glass)
+				and (d.Material == Enum.Material.SmoothPlastic or d.Material == Enum.Material.Neon or d.Material == Enum.Material.Glass
+					or d.Material == Enum.Material.Plastic or d.Material == Enum.Material.Metal)
 			if not ok then table.insert(bad, m.Name .. "." .. d.Name) end
 		end
 	end

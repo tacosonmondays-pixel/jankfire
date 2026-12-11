@@ -59,7 +59,7 @@ D.SPOTS = {
 	burst = { at = Vector3.new(0, 0.135, -0.1), s = 0.9, yaw = 0, pitch = 0, ey = 0.13244, ey3 = 0.12579 },  -- on the carry handle, ahead of its three squares
 	lmg = { at = Vector3.new(0, 0.093, -0.03), s = 1, yaw = 0, pitch = 0, ey = 0.0926, ey3 = 0.08679 },  -- on the feed cover (it rides the cover when it opens)
 	dmr = { at = Vector3.new(0, 0.1393, 0.11), s = 0.95, yaw = 0, pitch = 0, saddle = 0.004, ey = 0.13267, ey3 = 0.12393 },  -- on the rear of the box optic's flat top, on a saddle (round 5: brims sank into the optic)
-	sniper = { at = Vector3.new(0, 0.14325, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.13585, ey3 = 0.12666 },  -- on the rear third of the scope, on a saddle tall enough to clear the eyepiece's rise (round 9: 9 mm cut 4 mm into it)
+	sniper = { at = Vector3.new(0, 0.14484, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.13692, ey3 = 0.1289 },  -- on the rear third of the scope, on a saddle tall enough to clear the eyepiece's rise (round 9: 9 mm cut 4 mm into it)
 	lever = { at = Vector3.new(0, 0.049, -0.09), s = 0.8, yaw = 0, pitch = 0, ey = 0.04633, ey3 = 0.03993 },  -- on the receiver between the barrel rib and the sight rib (round 4: at -0.06 the sight rib ran through the crown)
 	shotgun = { at = Vector3.new(0, 0.062, -0.36), s = 0.9, yaw = 0, pitch = 0, ey = 0.06274, ey3 = 0.06143 },  -- on the slotted barrel shield (round 4: at -0.11 the rear sight block crowded it)
 	autoshot = { at = Vector3.new(0, 0.066, 0), s = 1, yaw = 0, pitch = 0, ey = 0.06171, ey3 = 0.05341 },  -- on the receiver, its whole spin clear of the mower deck ahead and the rear sight behind
@@ -96,7 +96,7 @@ D.SPOTS = {
 	snowball = { at = Vector3.new(0, 0.086, -0.08), s = 0.5, yaw = 0, pitch = 0, ey = 0.0861, ey3 = 0.0842 },  -- batch C: the guns session's seat
 	["ar@ar_bullpup"] = { at = Vector3.new(0, 0.06, -0.05), s = 1, yaw = 0, pitch = 0, ey = 0.05911, ey3 = 0.05257 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["ar@ar_keytar"] = { at = Vector3.new(0, 0.093, -0.06), s = 1, yaw = 0, pitch = 0, ey = 0.0936, ey3 = 0.09011 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
-	["ar@ar_toy"] = { at = Vector3.new(0, 0.08972, -0.11), s = 1, yaw = 0, pitch = 0, ey = 0.09098, ey3 = 0.08377 },  -- solved by hat_solve.py: worst clip 0.5 mm (third person), 0.5 mm (first)
+	["ar@ar_toy"] = { at = Vector3.new(0, 0.065, -0.11), s = 1, yaw = 0, pitch = 0, ey = 0.0611, ey3 = 0.05183 },  -- solved by hat_solve.py: worst clip 0.5 mm (third person), 0.5 mm (first)
 	["ar@cardboard"] = { at = Vector3.new(0, 0.09324, 0.06), s = 0.8, yaw = 0, pitch = 0, saddle = 0.003, ey = 0.09412, ey3 = 0.09178 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["autoshot@autoshot_trimmer"] = { at = Vector3.new(0, 0.071, -0.07), s = 1, yaw = 0, pitch = 0, ey = 0.0716, ey3 = 0.06867 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["burst@burst_ticket"] = { at = Vector3.new(0, 0.11868, -0.1), s = 0.9, yaw = 0, pitch = 0, ey = 0.11888, ey3 = 0.11408 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
@@ -118,7 +118,7 @@ D.SPOTS = {
 	["smg@smg_label"] = { at = Vector3.new(0, 0.044, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04178, ey3 = 0.03831 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["smg@smg_uzi"] = { at = Vector3.new(0, 0.04826, -0.1), s = 0.85, yaw = 0, pitch = 0, saddle = 0.006, ey = 0.05216, ey3 = 0.04886 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["sniper@sniper_cue"] = { at = Vector3.new(0, 0.14086, 0.019), s = 1, yaw = 0, pitch = 0, ey = 0.13232, ey3 = 0.12343 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
-	["sniper@sniper_golden"] = { at = Vector3.new(0, 0.1487, 0.119), s = 1, yaw = 0, pitch = 0, ey = 0.14313, ey3 = 0.13437 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
+	["sniper@sniper_golden"] = { at = Vector3.new(0, 0.15069, 0.119), s = 1, yaw = 0, pitch = 0, ey = 0.14382, ey3 = 0.13653 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["sniper@sniper_musket"] = { at = Vector3.new(0, 0.14184, 0.039), s = 1, yaw = 0, pitch = 0, ey = 0.13343, ey3 = 0.12467 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	["katana@katana_neon"] = { at = Vector3.new(0, 0.03139, 0.08), s = 0.6, yaw = 0, pitch = 0, ey = 0.03113, ey3 = 0.02692 },  -- upright on top of the handle near its end (the pommel has a cord hanging off it); 1 cm in after the guns z-fight fix, solved by hat_solve.py: worst clip 0.0 mm
 	["ar@ar_seraph"] = { at = Vector3.new(0, 0.086, -0.14), s = 1, yaw = 0, pitch = 0, ey = 0.07012, ey3 = 0.06073 },  -- on the receiver rib ahead of the halo sight (solved onto the halo itself, 6 cm over the gun; moved by hand): worst clip 0.0 mm

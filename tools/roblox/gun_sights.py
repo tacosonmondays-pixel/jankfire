@@ -6,8 +6,10 @@
 #     above it only thin ring walls and post tips);
 #   - one sight type per gun: a ring rifle (rifle_rear + rifle_front), a notch gun (notch + blade), an optic gun
 #     (red_dot / holo), a scope gun (scope_slim), a bead shotgun (bead), or none;
-#   - eight-sided rings with a corner on top and a chamfer round the hole (a pale line catches the light there),
-#     square ears with one chamfer on top, pointed post tips; never a tube, never a box round a ring;
+#   - round rings (32 sides since 11 Dec 2026; they were eight-sided, and the first-person audit found the octagon
+#     peep and hood the most visible facets on 20-odd guns) with a corner on top, so their bounds are the octagon's,
+#     and a chamfer round the hole (a pale line catches the light there), square ears with one chamfer on top,
+#     pointed post tips; never a tube, never a box round a ring;
 #   - the gun's near-black, never its colour block (a skin may make them gold, never put ornament round the hole).
 # The gun bodies stay chunky: only the sights got slim.
 #
@@ -134,8 +136,8 @@ def ring8(g, piece, ro, ri, c, depth, sides=8, bev=CHAMFER):
 
 # --------------------------------------------------------------------------------------------- iron sights
 def rifle_rear(g, piece, z, sy, base, w=0.036, wall=RING, depth=0.009, ears=True, stem_w=None, stem_z=None, ear_z=None,
-               ear_base=None, sides=8, stem_piece=None):
-    """a ring rifle's rear sight: a thin eight-sided washer (outside width w, wall `wall`, `depth` along the barrel,
+               ear_base=None, sides=32, stem_piece=None):
+    """a ring rifle's rear sight: a thin round washer (outside width w, wall `wall`, `depth` along the barrel,
        z = its middle) round the aim line (sy), on a narrow stem (stem_w wide, about 0.45 of the ring) down to the top
        at `base`. stem_z = (z0, z1): run the stem further along the barrel (to reach the receiver when the ring stands
        behind it). ears: two small square ears either side, their tops level with the ring's bottom, standing straight
@@ -166,8 +168,8 @@ def rifle_rear(g, piece, z, sy, base, w=0.036, wall=RING, depth=0.009, ears=True
                 xsolid(g, piece, pts, ez - depth / 2, ez + depth / 2, bev=0.0006)
 
 
-def rifle_front(g, piece, z, sy, base, w=0.032, wall=RING, depth=0.008, dot_piece=None, stem_w=None, sides=8):
-    """a ring rifle's front sight: a thin eight-sided hood (outside width w, wall `wall`) with a narrow pointed post
+def rifle_front(g, piece, z, sy, base, w=0.032, wall=RING, depth=0.008, dot_piece=None, stem_w=None, sides=32):
+    """a ring rifle's front sight: a thin round hood (outside width w, wall `wall`) with a narrow pointed post
        inside whose tip is the aim point (a third of the way up the hood's opening), on a narrow stem down to the top
        at `base` (the gas block / the receiver's front end). dot_piece: a small glowing bead on the tip instead"""
     ro, ri = w / 2, w / 2 - wall
@@ -279,7 +281,7 @@ def _arc_band(r0, r1, a0, a1, n=6):
 
 def scope_slim(g, piece, z0, z1, sy, r=0.019, bell=None, eye=None, lens_piece=None, rim_piece=None, glint_piece=None,
                mounts=(), mount_piece=None, turret=True, turret_piece=None, band_piece=None, band_z=None, x=0.0,
-               bell_len=0.05, eye_len=0.058, sides=8):
+               bell_len=0.05, eye_len=0.058, sides=None):
     """a slim scope on the aim line (its axis at (x, sy)) from the objective's front z0 to the eyepiece's back z1
        (z0 < z1): an eight-sided tube r, a bell at each end about 1.3 times it (bell, eye), a lens (lens_piece: a glass
        slot) sunk in each end inside a rim (rim_piece: a thin lip round each end; default the tube's own look),
@@ -288,6 +290,10 @@ def scope_slim(g, piece, z0, z1, sy, r=0.019, bell=None, eye=None, lens_piece=No
        [(z, base)]: a thin ring round the tube at z on a narrow leg straight down into the top at base (mount_piece;
        default the tube's own look). A rim or a mount ring in another look than the tube would lie a few mm over it:
        gun_zfix would push it about, so keep those in the tube's look"""
+    # sides (11 Dec 2026, the first-person audit: the sniper family's objective read as an octagon): in the smooth
+    # looks (B, C) an eight-sided tube is already turned round by gunkit (round_sides: 12-16), so 8 stays there; the
+    # flat-faceted look A gets 24. (24 everywhere would double the Classic skins' 4.3k-triangle scopes past the budget)
+    if sides is None: sides = 8 if gunkit.SMOOTH_CYL else 24
     bell = bell or round(r * 1.3, 4)
     eye = eye or round(r * 1.25, 4)
     rp = rim_piece or piece  # (the tube's own look unless a skin wants a trim there)

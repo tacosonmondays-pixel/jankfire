@@ -145,6 +145,9 @@ def web_code(look):
     elif look.get('alpha', 1) < 0.95: code = 'g' + col + '%02x' % max(0, min(255, round(look['alpha'] * 255)))
     elif look.get('metal', 0) > 0.5:
         code = ('m' if max(hex_rgb(col)) < 0.4 else 's') + col
+    # (rubber, 11 Dec 2026: a matte slot at 0.9 roughness or more, e.g. a butt pad (curvekit's 'r' slots are 0.9), is
+    # Roblox Plastic, not SmoothPlastic's gloss; no live kit piece was at 0.9 when this came in, so no live code changed)
+    elif look.get('rough', 0) >= 0.9: code = 'r' + col
     else: code = 'p' + col
     return code + ('+' if look.get('tex') else '')
 

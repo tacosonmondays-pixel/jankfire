@@ -307,6 +307,34 @@ def nearest(*comps, bias=None):
     return cls
 
 
+def _outward(bm, f, h):
+    """turn each island of an open patch to face out of the field (11 Dec 2026). recalc_face_normals guesses outside
+       from the patch alone, and a concave open patch (the base banana's fused bananas, the kangaroo glove's cuff)
+       came out wound inside out under outward custom normals: Roblox culls by winding, so it drew see-through.
+       The field's gradient is the true outside, so each island whose area-weighted faces disagree with it is
+       reversed (before the custom normals are set, which are the field's anyway)"""
+    bm.normal_update()
+    bm.faces.index_update()
+    seen, flip = set(), []
+    for start in bm.faces:
+        if start.index in seen: continue
+        isl, stack = [], [start]
+        seen.add(start.index)
+        while stack:
+            fc = stack.pop(); isl.append(fc)
+            for e in fc.edges:
+                for o in e.link_faces:
+                    if o.index not in seen: seen.add(o.index); stack.append(o)
+        cs = _W(np.array([tuple(fc.calc_center_median()) for fc in isl]))
+        ns = _W(np.array([tuple(fc.normal * fc.calc_area()) for fc in isl]))
+        g = _grad(f, cs, h * 0.25)
+        if (ns * g).sum() < 0: flip += isl
+    if flip:
+        bmesh.ops.reverse_faces(bm, faces=flip)
+        bm.normal_update()
+    return len(flip)
+
+
 def _piece(f, v, q, budget, h, name, relax_steps, hold=()):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(c) for c in _P(v)], [], [tuple(int(i) for i in r) for r in q])
@@ -334,6 +362,7 @@ def _piece(f, v, q, budget, h, name, relax_steps, hold=()):
     bmesh.ops.triangulate(bm, faces=[fc for fc in bm.faces if len(fc.verts) > 3])
     relax(bm, f, h, steps=relax_steps, fixed=lambda vt: vt.is_boundary)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    _outward(bm, f, h)
     # the field's normals as custom normals (through a mesh: bmesh keeps them)
     bm.verts.index_update()
     co = _W(np.array([tuple(vt.co) for vt in bm.verts]))

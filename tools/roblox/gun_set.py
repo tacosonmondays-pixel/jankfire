@@ -301,6 +301,16 @@ if not os.environ.get('JF_NOZFIX'):
     BUILD = {k: _zfixed(f) for k, f in BUILD.items()}
     SKINS = {k: _zfixed(f) for k, f in SKINS.items()}
 
+# THE TOY BLASTER IS AN M4 SINCE 11 DEC 2026 (the owner, of the test: "New gun looks so much better you have no idea"):
+# guns-exporter's hard-surface rebuild, tools/roblox/gun_m4test.py (its own curvekit SolidGun, same key, spots, moving
+# nodes and hat key). Registered after the z-fight pass on purpose: its pieces are exact unions with no coplanar faces
+# of two looks, and gun_zfix expects gunkit's Gun. hat_spots.py and full rebuilds now see the M4, not the old toy.
+try:
+    import gun_m4test
+    SKINS['ar@ar_toy'] = gun_m4test.m4
+except ImportError as e:
+    if 'gun_m4test' not in str(e): raise
+
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     if argv:

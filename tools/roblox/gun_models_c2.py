@@ -315,10 +315,11 @@ def marbles():
     # the barrel: octagonal at the breech (flats showing), round and widening a little ahead of the band
     g.cyl('barrel_wzB__frame', 0.022, (0, BY, -0.135), (0, BY, 0.03), sides=8, bev=0.003, smooth=False)
     g.cyl('barrel_wzB__frame', 0.026, (0, BY, -0.29), (0, BY, -0.13), sides=8, bev=0.003, r2=0.022)
-    # the bell (brass) and its lip, the dark bore
-    g.cyl('barrel_wzA__body', 0.058, (0, BY, -0.364), (0, BY, -0.272), sides=8, bev=0.006, r2=0.027, hole=(0.046, 0.03))
-    g.ring('barrel_wzA__body', 0.066, 0.05, (0, BY, -0.372), (0, BY, -0.354), sides=8, bev=0.003)
-    g.cylz('trim_wzN__black', 0.0462, -0.337, -0.332, y=BY, sides=8, bev=0)
+    # the bell (brass) and its lip, the dark bore: 32 sides (11 Dec 2026, the first-person audit: at 16, the kit's
+    # round_sides for its size, the big bell still showed its facets)
+    g.cyl('barrel_wzA__body', 0.058, (0, BY, -0.364), (0, BY, -0.272), sides=32, bev=0.006, r2=0.027, hole=(0.046, 0.03))
+    g.ring('barrel_wzA__body', 0.066, 0.05, (0, BY, -0.372), (0, BY, -0.354), sides=32, bev=0.003)
+    g.cylz('trim_wzN__black', 0.0462, -0.337, -0.332, y=BY, sides=32, bev=0)
     # the full stock (wood): under the barrel to the bell, the wrist, the butt curling down; a brass cap on its end
     g.prism('stock_wzA__wood', [(-0.275, 0.014), (0.0, 0.014), (0.05, 0.034), (0.085, 0.022), (0.15, -0.09), (0.172, -0.145),
                                  (0.1, -0.16), (0.075, -0.115), (0.045, -0.072), (0.0, -0.05), (-0.26, -0.046), (-0.275, -0.03)], 0.056, bev=0.01)
