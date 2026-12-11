@@ -399,6 +399,7 @@ function WeaponModels.build(id: string, k: number, skin: string?, hand: string?)
 	root.Parent = m
 	m.PrimaryPart = root
 	m:SetAttribute("K", k) -- (studs per web metre: client/WrapAnim sizes a moving wrap's overlay by it)
+	m:SetAttribute("Gun", look) -- (the template it is built from: GunInk.client finds this gun's ink by it; a skin also sets Skin)
 	local b: Builder = { model = m, root = root, k = k }
 	if fn then fn(b) else buildPlain(b, mdl, row.color) end
 	-- (a bare weapon: the Zombie Claw, the Blood Cross. your own hands hold nothing, so only the spots stay, for the

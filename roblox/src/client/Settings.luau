@@ -32,6 +32,7 @@ Settings.DEFAULTS = {
 	["gfx.preset"] = "auto", ["gfx.shadows"] = true, ["gfx.particles"] = 1, ["gfx.bloom"] = true, ["gfx.colour"] = true,
 	["gfx.speedLines"] = true, -- (fov.kick and gfx.speedLines: the VFX session's SpeedLines.client reads them, nil = on)
 	["gfx.hitFlash"] = true, -- (HitPop: the body you hit flashes red; off for anyone who'd rather no flashing, 4 Dec 2026)
+	["gfx.inkLine"] = true, ["gfx.inkShade"] = true, -- (GunInk.client: the guns' comic ink line and dot shading, each on its own; 11 Dec 2026)
 	["gfx.view"] = "normal", ["gfx.shake"] = true, ["gfx.recoil"] = 1, -- (recoil: visual only, Arsenal scales the gun tilt and view punch)
 	["gfx.othersKill"] = true, ["gfx.othersSkin"] = true,
 	["gfx.othersFinisher"] = true, -- (the finisher session's FinisherClient reads it: off skips finishers you only watch)

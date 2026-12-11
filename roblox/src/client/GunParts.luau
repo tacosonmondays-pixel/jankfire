@@ -91,6 +91,7 @@ function GunParts.attach(m: Model, root: BasePart, k: number, parts: { [string]:
 		local wc = c:FindFirstChildOfClass("WeldConstraint")
 		if wc then wc:Destroy() end
 		local rest = root.CFrame:ToObjectSpace(c.CFrame)
+		c:SetAttribute("InkRest", rest) -- (GunInk.client hangs the comic ink off moving pieces from this rest pose)
 		local wd = Instance.new("Weld")
 		wd.Part0 = root; wd.Part1 = c; wd.C0 = rest; wd.Parent = c
 		local piece: Piece = { part = c, weld = wd, rest = rest, node = nodeOf(c.Name), last = nil, hidden = false }

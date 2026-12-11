@@ -596,7 +596,7 @@ tabs = {
 		switch({ key = "snd.kill", label = "KILL SOUND" })
 		switch({ key = "snd.emoteMusic", label = "OTHERS' EMOTE MUSIC" })
 	end },
-	{ id = "graphics", title = "GRAPHICS", reset = { "gfx.preset", "gfx.shadows", "gfx.particles", "gfx.bloom", "gfx.colour", "gfx.view", "gfx.othersKill", "gfx.othersSkin", "gfx.othersFinisher", "gfx.speedLines", "gfx.titles", "gfx.rankFx", "gfx.fps" }, build = function()
+	{ id = "graphics", title = "GRAPHICS", reset = { "gfx.preset", "gfx.shadows", "gfx.particles", "gfx.bloom", "gfx.colour", "gfx.view", "gfx.othersKill", "gfx.othersSkin", "gfx.othersFinisher", "gfx.speedLines", "gfx.titles", "gfx.rankFx", "gfx.inkLine", "gfx.inkShade", "gfx.fps" }, build = function()
 		local NAMES = { low = "LOW", med = "MEDIUM", high = "HIGH" }
 		choice({ key = "gfx.preset", label = "GRAPHICS QUALITY", options = { { "auto", "AUTO" }, { "low", "LOW" }, { "med", "MEDIUM" }, { "high", "HIGH" } },
 			subFn = function()
@@ -612,6 +612,8 @@ tabs = {
 		switch({ key = "gfx.colour", label = "COLOR CORRECTION" })
 		switch({ key = "gfx.speedLines", label = "SPEED LINES", sub = "streaks and wind at speed" })
 		switch({ key = "gfx.hitFlash", label = "HIT FLASH", sub = "the body you hit flashes red" }) -- (4 Dec 2026, HitPop)
+		switch({ key = "gfx.inkLine", label = "GUN OUTLINE", sub = "an ink line round every gun" }) -- (11 Dec 2026, GunInk.client)
+		switch({ key = "gfx.inkShade", label = "GUN SHADING", sub = "dot shading on every gun" })
 		choice({ key = "gfx.view", label = "RENDER DISTANCE", options = { { "near", "NEAR" }, { "normal", "NORMAL" }, { "far", "FAR" } }, marks = "gfx.preset" })
 		section("OTHER PLAYERS")
 		switch({ key = "gfx.othersKill", label = "OTHER PLAYERS' KILL EFFECTS" })

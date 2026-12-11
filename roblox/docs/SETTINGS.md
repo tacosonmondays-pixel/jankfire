@@ -56,7 +56,9 @@ player loses a setting).
   - OTHERS' EMOTE MUSIC (`snd.emoteMusic`, default on) turns other players' emote music off. Your own still plays.
   - There is no voice audio anywhere.
 - **GRAPHICS.** GRAPHICS QUALITY AUTO / LOW / MEDIUM / HIGH (AUTO follows Roblox's own level), SHADOWS, PARTICLE DETAIL,
-  BLOOM, COLOR CORRECTION, SPEED LINES (`gfx.speedLines`: streaks, wind and its sound, SpeedLines.client), RENDER
+  BLOOM, COLOR CORRECTION, SPEED LINES (`gfx.speedLines`: streaks, wind and its sound, SpeedLines.client), GUN
+  OUTLINE and GUN SHADING (`gfx.inkLine`, `gfx.inkShade`, both on: the guns' comic ink line and dot shading, each on
+  its own, on every gun you see; GunInk.client, roblox/docs/GUN-INK.md), RENDER
   DISTANCE (ZoneCull), OTHER PLAYERS' KILL EFFECTS, SHOW TITLES (`gfx.titles`, OverheadTitles.client), OTHER
   PLAYERS' SKIN EFFECTS, OTHER PLAYERS' FINISHERS (`gfx.othersFinisher`, FinisherClient: off skips finishers you only
   watch), SHOW FPS (and ping). No motion blur: the game has none.
