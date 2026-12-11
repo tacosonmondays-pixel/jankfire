@@ -996,7 +996,9 @@ function VM.set(wid: string, kat: number)
 		local pivot = if typeof(pv) == "Vector3" then pv * k else Vector3.new(-0.041, 0.03, -0.05) * k
 		local wc = n:FindFirstChildOfClass("WeldConstraint")
 		if wc then wc:Destroy() end
-		hubCF = CFrame.new(pivot)
+		-- (a dial tilted toward the eye: the needle part's PivotTilt, radians, turns the hub so it sweeps the face)
+		local tilt = n:GetAttribute("PivotTilt")
+		hubCF = CFrame.new(pivot) * (if typeof(tilt) == "Vector3" then CFrame.Angles(tilt.X, tilt.Y, tilt.Z) else CFrame.identity)
 		local rel = hubCF:ToObjectSpace(root.CFrame:ToObjectSpace(n.CFrame))
 		local wd = Instance.new("Weld")
 		wd.Part0 = root; wd.Part1 = n; wd.C0 = hubCF; wd.C1 = rel:Inverse(); wd.Parent = n

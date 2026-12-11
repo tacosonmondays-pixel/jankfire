@@ -1490,6 +1490,16 @@ and part contract as before, so no game code changed for them. The realistic bui
   comes home on the reload, the charging handle runs back 75 mm on the shot and returns, and aimed, the front post's
   tip sits on the screen centre inside the peep ring. The trimmer and classic skins arm with hats in first and third
   person. (The touch reload command is `ammo`, not `tap:ammo`.)
+- **The Redline (v1979):** guns-exporter's 3-gun race AR with a clamped-on tach pod (`gun_redline.redline`, 2ad1c949,
+  asset 77866234372926, old 89096932302453), in `MIX` and byte-identical to the judged file. The rubber pad needed
+  `KIT_KIND` `w_redline` rubber 'r'. The hat seat dropped 10.5 mm onto the new rail (y 0.0455); every hat is clean.
+  Four hub copies (three training niches and the Ring's case). The needle keeps the live pivot and is drawn
+  straight up, the scale's middle. Its angle comes from the player's `Hp` attribute (not the Humanoid): -2.3 rad at
+  full HP, 0 at 50, 1.38 at 20 (where the red band starts), 2.07 at 5. It turns about x toward the stock, the side
+  the red band is on (band centre 1.88 rad), and stays on the dial plane. Viewmodel's needle hub now also takes
+  an optional Vector3 `PivotTilt` (radians) on the needle part, for a dial tilted toward the eye; this dial faces
+  sideways, so there is none and nothing changes. A kit needle's attributes are set in WeaponModels (the line that
+  renames it `needle` and sets `Pivot`), because Roblox imports carry no glTF custom properties.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,

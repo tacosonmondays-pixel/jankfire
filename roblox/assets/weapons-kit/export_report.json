@@ -6008,465 +6008,655 @@
  "w_redline": {
   "pieces": [
    {
-    "name": "arc_wzN__body",
-    "upload": "arc_wzN__body__p9c2626",
-    "tris": 132,
+    "name": "arc_wzN__red",
+    "upload": "arc_wzN__red__pb0302a",
+    "tris": 36,
     "look": {
-     "color": "9c2626",
+     "color": "b0302a",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.45,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0605,
-     0.0003,
-     -0.0207
+     -0.0521,
+     -0.0088,
+     -0.0212
     ],
     "hi": [
-     -0.0505,
-     0.0322,
-     -0.0021
+     -0.0511,
+     0.0378,
+     0.0031
     ],
-    "paint": "p9c2626"
+    "paint": "pb0302a"
    },
    {
     "name": "barrel_wzB__dark",
-    "upload": "barrel_wzB__dark__p353840",
-    "tris": 152,
+    "upload": "barrel_wzB__dark__m1c1e21",
+    "tris": 584,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "1c1e21",
+     "metal": 1.0,
+     "rough": 0.4,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0355,
-     -0.0255,
+     -0.0178,
+     -0.0074,
      -0.47
     ],
     "hi": [
-     0.0355,
-     0.0455,
-     -0.41
+     0.0178,
+     0.0274,
+     -0.398
     ],
-    "paint": "p353840"
+    "paint": "m1c1e21"
+   },
+   {
+    "name": "barrel_wzN__void",
+    "upload": "barrel_wzN__void__m060708",
+    "tris": 32,
+    "look": {
+     "color": "060708",
+     "metal": 1.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0065,
+     0.0035,
+     -0.4706
+    ],
+    "hi": [
+     0.0065,
+     0.0165,
+     -0.466
+    ],
+    "paint": "m060708"
    },
    {
     "name": "body_wzB__frame",
-    "upload": "body_wzB__frame__p444851",
-    "tris": 56,
+    "upload": "body_wzB__frame__m383d44",
+    "tris": 838,
     "look": {
-     "color": "444851",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "383d44",
+     "metal": 1.0,
+     "rough": 0.58,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
+     -0.0345,
+     -0.1191,
+     -0.2
+    ],
+    "hi": [
+     0.0345,
+     0.036,
+     0.125
+    ],
+    "paint": "m383d44"
+   },
+   {
+    "name": "body_wzN__bolt",
+    "upload": "body_wzN__bolt__s6b727b",
+    "tris": 184,
+    "look": {
+     "color": "6b727b",
+     "metal": 1.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     0.0215,
+     -0.001,
+     -0.098
+    ],
+    "hi": [
+     0.0249,
+     0.02,
+     -0.0321
+    ],
+    "paint": "s6b727b"
+   },
+   {
+    "name": "body_wzN__dark",
+    "upload": "body_wzN__dark__m1c1e21",
+    "tris": 466,
+    "look": {
+     "color": "1c1e21",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0315,
+     -0.0362,
+     -0.1002
+    ],
+    "hi": [
+     0.0325,
+     0.0367,
+     0.138
+    ],
+    "paint": "m1c1e21"
+   },
+   {
+    "name": "body_wzN__steel",
+    "upload": "body_wzN__steel__s9aa1aa",
+    "tris": 192,
+    "look": {
+     "color": "9aa1aa",
+     "metal": 1.0,
+     "rough": 0.35,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0292,
+     -0.0375,
+     -0.1919
+    ],
+    "hi": [
+     0.0292,
+     -0.0175,
+     0.1169
+    ],
+    "paint": "s9aa1aa"
+   },
+   {
+    "name": "charge_wzN__dark",
+    "upload": "charge_wzN__dark__m1c1e21",
+    "tris": 92,
+    "look": {
+     "color": "1c1e21",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     0.0225,
+     0.0065,
+     0.06
+    ],
+    "hi": [
+     0.043,
+     0.0175,
+     0.082
+    ],
+    "paint": "m1c1e21"
+   },
+   {
+    "name": "charge_wzN__red",
+    "upload": "charge_wzN__red__pb0302a",
+    "tris": 60,
+    "look": {
+     "color": "b0302a",
+     "metal": 0.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     0.041,
+     0.0025,
+     0.062
+    ],
+    "hi": [
+     0.0545,
+     0.0215,
+     0.08
+    ],
+    "paint": "pb0302a"
+   },
+   {
+    "name": "gauge_wzN__poly",
+    "upload": "gauge_wzN__poly__p232529",
+    "tris": 384,
+    "look": {
+     "color": "232529",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0505,
+     -0.0328,
+     -0.1104
+    ],
+    "hi": [
      -0.034,
-     -0.045,
-     -0.2
+     0.0882,
+     0.0106
     ],
-    "hi": [
-     0.034,
-     0.03,
-     0.125
-    ],
-    "paint": "p444851"
+    "paint": "p232529"
    },
    {
-    "name": "charge_wzB__dark",
-    "upload": "charge_wzB__dark__p353840",
-    "tris": 44,
+    "name": "gauge_wzN__steel",
+    "upload": "gauge_wzN__steel__s9aa1aa",
+    "tris": 864,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "9aa1aa",
+     "metal": 1.0,
+     "rough": 0.35,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     0.032,
-     0.002,
-     0.05
+     -0.0562,
+     -0.043,
+     -0.1129
     ],
     "hi": [
-     0.06,
-     0.022,
-     0.094
+     -0.043,
+     0.0907,
+     0.0131
     ],
-    "paint": "p353840"
+    "paint": "s9aa1aa"
    },
    {
-    "name": "cover_wzA__deck",
-    "upload": "cover_wzA__deck__p676d78",
-    "tris": 100,
+    "name": "gauge_wzN__face",
+    "upload": "gauge_wzN__face__pd8d4c8",
+    "tris": 192,
     "look": {
-     "color": "676d78",
+     "color": "d8d4c8",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.5,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0357,
-     0.026,
-     -0.2
+     -0.0515,
+     -0.0258,
+     -0.1034
     ],
     "hi": [
-     0.0357,
-     0.068,
-     0.125
+     -0.0498,
+     0.0812,
+     0.0036
     ],
-    "paint": "p676d78"
+    "paint": "pd8d4c8"
    },
    {
     "name": "gauge_wzN__dark",
-    "upload": "gauge_wzN__dark__p353840",
-    "tris": 360,
+    "upload": "gauge_wzN__dark__m1c1e21",
+    "tris": 608,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "1c1e21",
+     "metal": 1.0,
+     "rough": 0.4,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0605,
-     -0.0351,
-     -0.1062
+     -0.0526,
+     -0.0464,
+     -0.1003
     ],
     "hi": [
-     0.037,
-     0.084,
-     0.0951
+     0.0135,
+     0.0783,
+     -0.0027
     ],
-    "paint": "p353840"
+    "paint": "m1c1e21"
    },
    {
-    "name": "gauge_wzN__white",
-    "upload": "gauge_wzN__white__pbdbbb2",
-    "tris": 28,
+    "name": "grip_wzB__poly",
+    "upload": "grip_wzB__poly__p232529",
+    "tris": 212,
     "look": {
-     "color": "bdbbb2",
+     "color": "232529",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.6,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0552,
-     -0.018,
-     -0.0956
+     -0.0168,
+     -0.1737,
+     0.0057
     ],
     "hi": [
-     -0.0453,
-     0.0734,
-     -0.0042
+     0.0168,
+     -0.044,
+     0.1186
     ],
-    "paint": "pbdbbb2"
+    "paint": "p232529"
    },
    {
-    "name": "grip_wzB__dark",
-    "upload": "grip_wzB__dark__p353840",
-    "tris": 220,
+    "name": "grip_wzB__frame",
+    "upload": "grip_wzB__frame__m383d44",
+    "tris": 188,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "383d44",
+     "metal": 1.0,
+     "rough": 0.58,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.025,
-     -0.1726,
-     -0.064
+     -0.0095,
+     -0.0748,
+     -0.0469
     ],
     "hi": [
-     0.025,
-     -0.0129,
-     0.1388
+     0.0095,
+     -0.042,
+     0.027
     ],
-    "paint": "p353840"
+    "paint": "m383d44"
    },
    {
-    "name": "guard_wzB__frame",
-    "upload": "guard_wzB__frame__p444851",
-    "tris": 68,
+    "name": "grip_wzN__red",
+    "upload": "grip_wzN__red__pb0302a",
+    "tris": 72,
     "look": {
-     "color": "444851",
+     "color": "b0302a",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.45,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0407,
-     -0.032,
-     -0.44
+     -0.0065,
+     -0.0585,
+     -0.013
     ],
     "hi": [
-     0.0407,
-     0.054,
-     -0.2
+     0.0065,
+     -0.042,
+     -0.0
     ],
-    "paint": "p444851"
+    "paint": "pb0302a"
    },
    {
-    "name": "mag_wzB__dark",
-    "upload": "mag_wzB__dark__p353840",
-    "tris": 176,
+    "name": "guard_wzA__mid",
+    "upload": "guard_wzA__mid__s5a616b",
+    "tris": 472,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "5a616b",
+     "metal": 1.0,
+     "rough": 0.45,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.027,
-     -0.2613,
-     -0.2507
+     -0.029,
+     -0.02,
+     -0.405
     ],
     "hi": [
-     0.027,
+     0.029,
+     0.036,
+     -0.197
+    ],
+    "paint": "s5a616b"
+   },
+   {
+    "name": "guard_wzN__steel",
+    "upload": "guard_wzN__steel__s9aa1aa",
+    "tris": 96,
+    "look": {
+     "color": "9aa1aa",
+     "metal": 1.0,
+     "rough": 0.35,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0306,
+     0.0024,
+     -0.2056
+    ],
+    "hi": [
+     0.0306,
+     0.0256,
+     -0.1994
+    ],
+    "paint": "s9aa1aa"
+   },
+   {
+    "name": "mag_wzB__poly",
+    "upload": "mag_wzB__poly__p232529",
+    "tris": 352,
+    "look": {
+     "color": "232529",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0165,
+     -0.2818,
+     -0.2517
+    ],
+    "hi": [
+     0.0165,
      -0.04,
-     -0.0905
+     -0.115
     ],
-    "paint": "p353840"
-   },
-   {
-    "name": "mag_wzN__dark",
-    "upload": "mag_wzN__dark__p353840",
-    "tris": 44,
-    "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
-     "glow": 0.0,
-     "alpha": 1.0,
-     "tex": false
-    },
-    "lo": [
-     -0.027,
-     -0.2835,
-     -0.2673
-    ],
-    "hi": [
-     0.027,
-     -0.2365,
-     -0.1467
-    ],
-    "paint": "p353840"
+    "paint": "p232529"
    },
    {
     "name": "needle_wzN__red",
-    "upload": "needle_wzN__red__nff2a2a",
-    "tris": 44,
+    "upload": "needle_wzN__red__pb0302a",
+    "tris": 228,
     "look": {
-     "color": "ff2a2a",
+     "color": "b0302a",
      "metal": 0.0,
-     "rough": 0.75,
-     "glow": 2.0,
+     "rough": 0.45,
+     "glow": 0.0,
      "alpha": 1.0,
-     "tex": false,
-     "glowColor": "ff2a2a"
+     "tex": false
     },
     "lo": [
-     -0.0605,
-     0.0277,
-     -0.0537
+     -0.0545,
+     0.0167,
+     -0.0561
     ],
     "hi": [
-     -0.052,
-     0.0691,
-     -0.0461
+     -0.0512,
+     0.0762,
+     -0.0437
     ],
-    "paint": "nff2a2a"
+    "paint": "pb0302a"
+   },
+   {
+    "name": "rail_wzN__frame",
+    "upload": "rail_wzN__frame__m383d44",
+    "tris": 488,
+    "look": {
+     "color": "383d44",
+     "metal": 1.0,
+     "rough": 0.58,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0138,
+     0.035,
+     -0.405
+    ],
+    "hi": [
+     0.0138,
+     0.0475,
+     0.125
+    ],
+    "paint": "m383d44"
    },
    {
     "name": "redline_vents_wzN__vent",
-    "upload": "redline_vents_wzN__vent__na81f1f",
-    "tris": 352,
+    "upload": "redline_vents_wzN__vent__p7a1414",
+    "tris": 48,
     "look": {
      "color": "7a1414",
      "metal": 0.0,
-     "rough": 0.75,
-     "glow": 1.0,
+     "rough": 0.5,
+     "glow": 0.0,
      "alpha": 1.0,
-     "tex": false,
-     "glowColor": "a81f1f"
+     "tex": false
     },
     "lo": [
-     -0.046,
-     -0.008,
-     -0.407
+     -0.0262,
+     -0.0162,
+     -0.398
     ],
     "hi": [
-     0.046,
-     0.0592,
-     -0.223
+     0.0262,
+     0.0362,
+     -0.204
     ],
-    "paint": "na81f1f"
+    "paint": "p7a1414"
    },
    {
     "name": "sight_wzN__dark",
-    "upload": "sight_wzN__dark__p353840",
-    "tris": 488,
+    "upload": "sight_wzN__dark__m1c1e21",
+    "tris": 1076,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "1c1e21",
+     "metal": 1.0,
+     "rough": 0.4,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0203,
-     0.051,
-     -0.42
+     -0.0135,
+     0.0435,
+     -0.398
     ],
     "hi": [
-     0.0203,
-     0.091,
-     0.1123
+     0.0135,
+     0.0832,
+     0.1168
     ],
-    "paint": "p353840"
+    "paint": "m1c1e21"
    },
    {
-    "name": "stock_wzA__frame",
-    "upload": "stock_wzA__frame__p444851",
-    "tris": 68,
+    "name": "stock_wzA__midp",
+    "upload": "stock_wzA__midp__p555b64",
+    "tris": 780,
     "look": {
-     "color": "444851",
+     "color": "555b64",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.6,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.026,
+     -0.0235,
      -0.11,
-     0.115
+     0.2
     ],
     "hi": [
-     0.026,
-     0.042,
-     0.37
+     0.0235,
+     0.0466,
+     0.38
     ],
-    "paint": "p444851"
-   },
-   {
-    "name": "stock_wzB__dark",
-    "upload": "stock_wzB__dark__p353840",
-    "tris": 44,
-    "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
-     "glow": 0.0,
-     "alpha": 1.0,
-     "tex": false
-    },
-    "lo": [
-     -0.029,
-     -0.118,
-     0.362
-    ],
-    "hi": [
-     0.029,
-     0.048,
-     0.395
-    ],
-    "paint": "p353840"
+    "paint": "p555b64"
    },
    {
     "name": "stock_wzN__dark",
-    "upload": "stock_wzN__dark__p353840",
-    "tris": 44,
+    "upload": "stock_wzN__dark__m1c1e21",
+    "tris": 1004,
     "look": {
-     "color": "353840",
-     "metal": 0.0,
-     "rough": 0.75,
+     "color": "1c1e21",
+     "metal": 1.0,
+     "rough": 0.4,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.029,
-     -0.03,
-     0.15
+     -0.0225,
+     -0.021,
+     0.12
     ],
     "hi": [
-     0.029,
-     0.02,
-     0.25
+     0.0225,
+     0.0305,
+     0.34
     ],
-    "paint": "p353840"
+    "paint": "m1c1e21"
    },
    {
-    "name": "trim_wzN__black",
-    "upload": "trim_wzN__black__p16171b",
-    "tris": 72,
+    "name": "stock_wzN__rubber",
+    "upload": "stock_wzN__rubber__p16171a",
+    "tris": 108,
     "look": {
-     "color": "16171b",
+     "color": "16171a",
      "metal": 0.0,
-     "rough": 0.75,
+     "rough": 0.8,
      "glow": 0.0,
      "alpha": 1.0,
      "tex": false
     },
     "lo": [
-     -0.0125,
-     -0.0025,
-     -0.4552
+     -0.0205,
+     -0.1148,
+     0.378
     ],
     "hi": [
-     0.0395,
-     0.026,
-     -0.02
+     0.0205,
+     0.0438,
+     0.395
     ],
-    "paint": "p16171b"
+    "paint": "r16171a"
    }
   ],
-  "tris": 2492,
+  "tris": 9656,
   "lo": [
-   -0.0605,
-   -0.2835,
-   -0.47
+   -0.0562,
+   -0.2818,
+   -0.4706
   ],
   "hi": [
-   0.06,
-   0.091,
+   0.0545,
+   0.0907,
    0.395
   ],
-  "bytes": 270516,
+  "bytes": 806992,
   "turned": true,
   "meta": {
    "kind": "weapon",
    "id": "redline",
    "set": "kit",
    "lo": [
-    -0.0605,
-    -0.2835,
-    -0.47
+    -0.0562,
+    -0.2818,
+    -0.4706
    ],
    "hi": [
-    0.06,
-    0.091,
+    0.0545,
+    0.0907,
     0.395
    ],
    "spots": {
@@ -6495,6 +6685,18 @@
      -0.03,
      -0.22
     ]
+   },
+   "pivots": {
+    "mag": [
+     0.0,
+     -0.04,
+     -0.15
+    ],
+    "needle": [
+     -0.03186,
+     0.0277,
+     -0.04992
+    ]
    }
   },
   "nodes": {
@@ -6514,6 +6716,14 @@
     ],
     "turned": false
    },
+   "barrel_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
    "body_wzB": {
     "at": [
      0.0,
@@ -6522,7 +6732,7 @@
     ],
     "turned": false
    },
-   "charge_wzB": {
+   "body_wzN": {
     "at": [
      0.0,
      0.0,
@@ -6530,7 +6740,7 @@
     ],
     "turned": false
    },
-   "cover_wzA": {
+   "charge_wzN": {
     "at": [
      0.0,
      0.0,
@@ -6554,7 +6764,23 @@
     ],
     "turned": false
    },
-   "guard_wzB": {
+   "grip_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "guard_wzA": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "guard_wzN": {
     "at": [
      0.0,
      0.0,
@@ -6565,20 +6791,20 @@
    "mag_wzB": {
     "at": [
      0.0,
-     0.0,
-     0.0
-    ],
-    "turned": false
-   },
-   "mag_wzN": {
-    "at": [
-     0.0,
-     0.0,
-     0.0
+     -0.04,
+     -0.15
     ],
     "turned": false
    },
    "needle_wzN": {
+    "at": [
+     -0.03186,
+     0.0277,
+     -0.04992
+    ],
+    "turned": false
+   },
+   "rail_wzN": {
     "at": [
      0.0,
      0.0,
@@ -6610,23 +6836,7 @@
     ],
     "turned": false
    },
-   "stock_wzB": {
-    "at": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "turned": false
-   },
    "stock_wzN": {
-    "at": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "turned": false
-   },
-   "trim_wzN": {
     "at": [
      0.0,
      0.0,
