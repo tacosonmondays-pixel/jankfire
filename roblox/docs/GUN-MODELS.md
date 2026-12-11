@@ -1456,6 +1456,9 @@ and part contract as before, so no game code changed for them. The realistic bui
   (`hat_clip`, every hat clean). Checked in Play: three shots turn the cylinder 60 degrees each, the reload swings it
   39 mm out and home, the hammer cocks 31 degrees and returns; the aim has the post in the notch (its top 1 mm under
   the rear sight's); third person in default, candle, ducky, star and dust. All eight base guns are mixes now.
+  - **Sight polish (v1961):** guns-exporter's de2e3589 (asset 122062133068206) puts the front ramp's top and the rear
+    sight's top both on the eye line (0.0833), and drops the hammer spur 6.5 mm under the sight line (it rose into the
+    rear notch in the aimed view and hid most of the blade). Pivots, spots and the hat seat are unchanged.
 - **Traps:** a side camera for third-person checks must bind after every camera mover
   (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
   range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:
