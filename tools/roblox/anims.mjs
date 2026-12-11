@@ -301,7 +301,7 @@ const A = {
   // the classic modes' melee (17 Nov 2026): the knife's slashes and draw from public/js/bladefeel.js (the re-felt versions
   // that replace anim.js's; the toss and finger channels aren't ported: the hand holds it throughout), its heavy stab
   // and the zombie claw's swipes from public/js/anim.js. offsets from the weapon's rest pose (Weapons vm)
-  swing_knife: { hit: 0.1, slerp: [1.1672, 0.3036, -1.4908], trail: [0.07, 0.16], keys: [
+  swing_knife: { hit: 0.1, slerp: [1.1672, 0.3036, -1.4908], trail: [0.07, 0.16], tp: 81732543809639, tpDur: 0.34, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.0024, [-0.01, 0, 0.001], [-0.067, -0.01, 0.059], 'linear'),
     K(0.0048, [-0.004, 0.005, -0.002], [-0.139, -0.03, 0.124], 'linear'),
@@ -341,7 +341,7 @@ const A = {
     K(0.365, [-0.041, -0.012, -0.019], [-0.013, -0.025, -0.038], 'linear'),
     K(0.4, [0, 0, 0], [0, 0, 0], 'smooth'),
   ], events: [[0.06, 'whoosh']] },
-  swing_knife2: { hit: 0.1, slerp: [1.1672, 0.3036, -1.4908], trail: [0.07, 0.15], keys: [
+  swing_knife2: { hit: 0.1, slerp: [1.1672, 0.3036, -1.4908], trail: [0.07, 0.15], tp: 97523882361402, tpDur: 0.42, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.0113, [-0.031, 0.011, -0.051], [-0.18, -0.085, 0.237], 'linear'),
     K(0.0226, [-0.269, 0.025, -0.243], [-0.494, -0.477, 0.767], 'linear'),
@@ -376,7 +376,7 @@ const A = {
     K(0.388, [0.001, -0.015, -0.009], [-0.008, -0.014, 0.015], 'linear'),
     K(0.4, [0, 0, 0], [0, 0, 0], 'smooth'),
   ], events: [[0.06, 'whoosh']] },
-  stab_knife: { hit: 0.29, slerp: [1.1672, 0.3036, -1.4908], trail: [0.24, 0.34], keys: [
+  stab_knife: { hit: 0.29, slerp: [1.1672, 0.3036, -1.4908], trail: [0.24, 0.34], tp: 104088907463460, tpDur: 0.85, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.0251, [0.156, 0.101, -0.003], [0.023, 0.007, 0.027], 'linear'),
     K(0.0501, [0.457, 0.356, -0.017], [0.074, 0.044, 0.12], 'linear'),
@@ -435,7 +435,7 @@ const A = {
   // ---- (gun-models, 10 Dec 2026; the owner: "karambit doesn't have proper attack animations!") the Karambit's own
   // moves from mocap (the vault's Mixamo boxing clips: hook, uppercut, body hook, long straight), tools/roblox/mocap_hold.py
   // --skin knife_karambit --eyefix (scratch recipe in the commit); tp = the same windows as R15 upper-body uploads
-  swing_knife_karambit: { hit: 0.1, slerp: [1.53895, -0.15193, -1.78227], trail: [0.07, 0.15], tp: 90153030831150, tpDur: 0.42, keys: [
+  swing_knife_karambit: { hit: 0.1, slerp: [1.53895, -0.15193, -1.78227], trail: [0.07, 0.15], tp: 122259682871259, tpDur: 0.42, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.015, [0.075, 0.008, -0.051], [-0.065, 0.043, 0.043], 'linear'),
     K(0.03, [0.181, 0.023, -0.138], [-0.224, 0.112, 0.164], 'linear'),
@@ -471,7 +471,7 @@ const A = {
     K(0.3889, [-0.001, -0.006, -0.005], [-0.009, -0.004, -0.006], 'linear'),
     K(0.4, [0, 0, 0], [0, 0, 0], 'smooth'),
   ], events: [[0.06, 'whoosh']] },
-  swing_knife_karambit2: { hit: 0.1, slerp: [1.53895, -0.15193, -1.78227], trail: [0.07, 0.15], tp: 99636324442903, tpDur: 0.42, keys: [
+  swing_knife_karambit2: { hit: 0.1, slerp: [1.53895, -0.15193, -1.78227], trail: [0.07, 0.15], tp: 91283195234274, tpDur: 0.42, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.0113, [-0.03, 0.008, -0.045], [-0.082, 0.017, 0.246], 'linear'),
     K(0.0226, [-0.231, 0.014, -0.199], [-0.271, -0.045, 0.909], 'linear'),
@@ -506,7 +506,7 @@ const A = {
     K(0.388, [0.001, -0.011, -0.008], [0, -0.008, 0.018], 'linear'),
     K(0.4, [0, 0, 0], [0, 0, 0], 'smooth'),
   ], events: [[0.06, 'whoosh']] },
-  swing_knife_karambit3: { hit: 0.1, slerp: [1.53895, -0.15193, -1.78227], trail: [0.07, 0.16], tp: 95126135246820, tpDur: 0.42, keys: [
+  swing_knife_karambit3: { hit: 0.1, slerp: [1.53895, -0.15193, -1.78227], trail: [0.07, 0.16], tp: 96561212960501, tpDur: 0.42, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.0037, [0.008, 0.005, -0.004], [0.008, 0.01, 0.033], 'linear'),
     K(0.0073, [0.03, 0.019, -0.016], [0.026, 0.041, 0.121], 'linear'),
@@ -548,7 +548,7 @@ const A = {
     K(0.3667, [-0.106, -0.044, -0.039], [-0.032, -0.052, -0.31], 'linear'),
     K(0.4, [0, 0, 0], [0, 0, 0], 'smooth'),
   ], events: [[0.06, 'whoosh']] },
-  stab_knife_karambit: { hit: 0.29, slerp: [1.53895, -0.15193, -1.78227], trail: [0.24, 0.34], tp: 87989020615694, tpDur: 0.85, keys: [
+  stab_knife_karambit: { hit: 0.29, slerp: [1.53895, -0.15193, -1.78227], trail: [0.24, 0.34], tp: 103208242797154, tpDur: 0.85, keys: [
     K(0, [0, 0, 0], [0, 0, 0], 'smooth'),
     K(0.0251, [0.027, 0.024, -0.102], [0.034, 0.017, 0.022], 'linear'),
     K(0.0501, [0.132, 0.154, -0.29], [0.127, 0.085, 0.088], 'linear'),

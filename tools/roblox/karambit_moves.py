@@ -18,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BLENDER = r'D:\SteamLibrary\steamapps\common\Blender\blender.exe'
 FPS = 30.0
+# (superseded 11 Dec 2026: the karambit's moves now come from knife_feel_moves.py, first and third person; these
+# are the 10 Dec boxing takes and their uploads, kept to swap back)
 # name: (clip, mirror, eye/rest frame s, window s, warp [(source s, clip s)], dur, tp id)
 MOVES = {
     'swing_knife_karambit': ('06_hook_back_hand', False, 0.47, (0.47, 1.05),

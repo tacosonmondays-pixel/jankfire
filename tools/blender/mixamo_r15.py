@@ -261,6 +261,12 @@ looped_already = len(raw) > 2 and same(raw[0], raw[-1], pos=KEEP_DRIFT)
 if LOOP and looped_already:
     raw = raw[:-1]; frames = frames[:-1]
 poses = [(joint_poses(W), off) for W, off in raw]
+# (11 Dec 2026, the knives' third person) --damp Part:k,Part:k scales those joints' turns by k (a slerp from the rest:
+# UpperTorso:0.6 keeps a knife slash's waist from bowing the body, and its head hit box, as far as the mocap swings)
+DAMP = { kv.split(':')[0]: float(kv.split(':')[1]) for kv in opt('--damp', '').split(',') if kv }
+if DAMP:
+    _I = Quaternion()
+    poses = [({ p: (_I.slerp(m.to_quaternion(), DAMP[p]).to_matrix() if p in DAMP else m) for p, m in r.items() }, off) for r, off in poses]
 # the hips' sideways drift out (x and z): the first-to-last line, then the middle
 if not KEEP_DRIFT and len(poses) > 1:
     a, b = poses[0][1], poses[-1][1]

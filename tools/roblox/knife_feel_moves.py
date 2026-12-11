@@ -99,6 +99,27 @@ MOVES = {
                     '--bump', '0.31,0.57,0.04,-0.5,0', '--rbump', '0.20,0.40,-0.9,0,0']),
 }
 
+# Third person (11 Dec 2026, the owner on the before/after clips: "After better and yes third person rebuilt"): each move
+# as an R15 upper-body upload (tools/blender/mixamo_r15.py --upper: the legs keep walking) from the SAME clip as its
+# first person, at the clip's whole travel (first person damps it: posk/yk), with the same warp up to the strike so it
+# crosses on the knife's hit time. The first-person layers (drops, pushes away from the lens, rolls) are viewmodel-only
+# and stay out; the waist and neck turn at 0.6 (--damp: the whole-body clips bowed the body up to 83 deg, which
+# reads floppy and moves the head hit box). Each runs on past the first-person window into the clip's own return,
+# and ThirdPerson fades the body back over the last 0.14 s of tpDur. name: (window s, warp [(source s, clip s)], tpDur s, tp id: uploaded 11 Dec;
+# the karambit's replace its 10 Dec boxing uploads 90153030831150 / 99636324442903 / 95126135246820 / 87989020615694,
+# the knife had none: its clip played round the grip)
+TP = {
+    'swing_knife_karambit': ((0.0, 1.10), MOVES['swing_knife_karambit'][5], 0.42, 122259682871259),
+    'swing_knife_karambit2': ((0.0, 1.067), BACK_WARP, 0.42, 91283195234274),
+    'swing_knife_karambit3': ((0.0, 1.733), MOVES['swing_knife_karambit3'][5] + [(1.733, 0.4)], 0.42, 96561212960501),
+    'stab_knife_karambit': ((0.0, 1.333), HEAVY_WARP, 0.85, 103208242797154),
+    # (the axe's sweep ends at its far side, 0.967 s: after it the haft turns over, so the body holds the follow-through
+    # a little longer and fades back)
+    'swing_knife': ((0.0, 0.967), [(0, 0), (0.70, 0.05), (0.80, 0.065), (0.867, 0.078), (0.919, 0.1), (0.967, 0.2)], 0.34, 81732543809639),
+    'swing_knife2': ((0.0, 1.067), BACK_WARP, 0.42, 97523882361402),
+    'stab_knife': ((0.0, 1.333), HEAVY_WARP, 0.85, 104088907463460),
+}
+
 if __name__ == '__main__':
     mode, src = sys.argv[1:3]
     if mode == 'sample':
@@ -110,6 +131,22 @@ if __name__ == '__main__':
         sys.exit(0)
     out = sys.argv[3]
     only = sys.argv[4:]
+    if mode == 'tp':  # py knife_feel_moves.py tp <samples dir> <out dir> [names]: the .rbxm uploads (then ids into TP)
+        import json
+        for name, ((a, e), warp, tpdur, _) in TP.items():
+            if only and name not in only: continue
+            clip, mir = MOVES[name][0], MOVES[name][1]
+            path, extra = SAMPLES[clip]
+            sm = json.load(open(os.path.join(src, clip + '.json')))
+            f0 = sm['f0'] + int(round(a * sm['fps']))
+            f1 = sm['f0'] + int(round(e * sm['fps']))
+            cmd = [BLENDER, '-b', '--factory-startup', '-P', os.path.join(ROOT, 'tools', 'blender', 'mixamo_r15.py'), '--',
+                   path, os.path.join(out, 'kf_%s.rbxm' % name), '--name', 'kf_' + name, '--priority', 'action', '--no-loop',
+                   '--upper', '--damp', 'UpperTorso:0.6,Head:0.6', '--from', str(f0), '--to', str(f1), '--warp', ','.join('%.4f:%.4f' % (s0 - a, t) for s0, t in warp)] + \
+                  extra + (['--mirror'] if mir else [])
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            print(name, r.returncode, [l for l in r.stdout.splitlines() if 'length' in l or 'Error' in l or 'rror' in l][-1:][0][:300] if r.stdout else r.stderr[-300:])
+        sys.exit(0)
     for name, (clip, mir, skin, ref, (a, e), warp, dur, blend, level, extra) in MOVES.items():
         if only and name not in only: continue
         cmd = ['py', os.path.join(HERE, 'mocap_hold.py'), os.path.join(src, clip + '.json'), name, '--wid', 'knife',
