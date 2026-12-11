@@ -16,6 +16,14 @@
 --   KitStyle.COLORS[name] = { top, bottom }, KitStyle.PANEL_TOP / PANEL_BOTTOM, KitStyle.PANEL_T (see-through)
 local K = {}
 
+-- ROUND 4 (11 Dec 2026): the comic look (Round4.luau) on LOADOUT, the PLAY page, the dock, the top bar and the HUD.
+-- OFF: players keep today's look until the owner sets this true and publishes. A Play test turns it on without a save:
+-- ReplicatedStorage attribute UiRound4 = true (set it on the server; false takes it off again)
+K.ROUND4 = false
+function K.round4(): boolean
+	return K.ROUND4 == true or game:GetService("ReplicatedStorage"):GetAttribute("UiRound4") == true
+end
+
 -- the colours: each a top (lighter, glossy) and a bottom (darker). purple is the kit's (#6332C8 to #B58AFF), its top
 -- lifted a step for the shine; gold, green, pink (Exotic) and blue the other kit fills, the same way
 K.COLORS = {

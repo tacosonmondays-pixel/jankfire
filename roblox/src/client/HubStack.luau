@@ -46,12 +46,26 @@ local function colDims(): (number, number, number, number, number, number, numbe
 	if Look.dock() then return 40, 32, 46, 37, 5, 4, 58 end
 	return 57, 46, 74, 59, 7, #HubStack.COL_ORDER, 92
 end
+-- (11 Dec 2026, round 4: the row closes up over HUBS while it's hidden, one hub only: even gaps)
+local function dockOrder(): { string }
+	if require(script.Parent:WaitForChild("KitStyle")).round4() then
+		local rem = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
+		local n = rem and rem:GetAttribute("HubCount")
+		if type(n) == "number" and n <= 1 then
+			local out = {}
+			for _, id in HubStack.DOCK_ORDER do if id ~= "Hubs" then table.insert(out, id) end end
+			return out
+		end
+	end
+	return HubStack.DOCK_ORDER
+end
 local function dockPos(id: string): UDim2
 	-- (centred; every tile's foot `foot` over the screen's bottom, its word under it)
 	local tw, th, pw, ph, gap, foot = dims()
-	local total = (#HubStack.DOCK_ORDER - 1) * tw + pw + (#HubStack.DOCK_ORDER - 1) * gap
+	local order = dockOrder()
+	local total = (#order - 1) * tw + pw + (#order - 1) * gap
 	local x = -total / 2
-	for _, n in HubStack.DOCK_ORDER do
+	for _, n in order do
 		local w = if n == "Play" then pw else tw
 		local h = if n == "Play" then ph else th
 		if n == id then return UDim2.new(0.5, x, 1, -foot - h) end
@@ -396,6 +410,7 @@ local function tuckButton(me: Player): ScreenGui
 	return gui
 end
 
+local PLAY_ROUND = 0.26 -- (PLAY's plate: its corners' radius, a share of its height)
 local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 	if not barStarted then -- (once, with the first button: the top bar, and the dock's zone watch)
 		barStarted = true
@@ -456,24 +471,67 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 	face.TextStrokeTransparency = 1
 	local z = face.ZIndex
 	local isPlay = id == "Play"
-	-- (the dark plate; PLAY's purple one with its glow round it, drawn bigger than the button by the glow's margin)
-	local skin = Look.cell(face, if isPlay then "plate_play" else "plate", { Name = "Skin", ZIndex = z, ScaleType = Enum.ScaleType.Stretch,
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = if isPlay then UDim2.fromScale(Look.PLAY_GLOW.X, Look.PLAY_GLOW.Y) else UDim2.fromScale(1, 1) })
-	if Look.ICON[id] then
+	-- (the dark plate. PLAY: 11 Dec 2026, the owner: "id rather it look like the youtube button": a rounded red plate,
+	-- upright, with the kit's white play triangle; drawn from frames, no logo picture)
+	local skin: any
+	if isPlay then
+		local f = Instance.new("Frame")
+		f.Name = "Skin"; f.BorderSizePixel = 0; f.BackgroundColor3 = Color3.new(1, 1, 1); f.ZIndex = z
+		f.AnchorPoint = Vector2.new(0.5, 0.5); f.Position = UDim2.fromScale(0.5, 0.5); f.Size = UDim2.fromScale(1, 1)
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(PLAY_ROUND, 0); c.Parent = f
+		local g = Instance.new("UIGradient"); g.Rotation = 90
+		g.Color = ColorSequence.new(Color3.fromRGB(242, 44, 44), Color3.fromRGB(198, 16, 24)); g.Parent = f
+		f.Parent = face
+		skin = f
+	else
+		skin = Look.cell(face, "plate", { Name = "Skin", ZIndex = z, ScaleType = Enum.ScaleType.Stretch,
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1) })
+	end
+	if isPlay then
+		-- (a pure white triangle, half the plate's height, its point to the right: a CanvasGroup cut by two gradient
+		-- edges (above the lower side, below the upper side), the left side the white square's own edge. no picture)
+		local icon = Instance.new("Frame")
+		icon.Name = "Icon"; icon.BackgroundTransparency = 1; icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5); icon.Size = UDim2.fromScale(0.5, 0.5); icon.ZIndex = z + 1
+		local tri = Instance.new("Frame")
+		tri.Name = "Tri"; tri.BackgroundTransparency = 1; tri.AnchorPoint = Vector2.new(0.5, 0.5)
+		tri.Position = UDim2.fromScale(0.5, 0.5); tri.Size = UDim2.fromScale(1, 1); tri.ZIndex = z + 1
+		local ar = Instance.new("UIAspectRatioConstraint"); ar.AspectRatio = 1; ar.Parent = tri
+		tri.Parent = icon
+		-- in the square: (0.097,0), (0.097,1), (0.963,0.5); each cut's box is square and centred on its side's line
+		local function step(): NumberSequence
+			return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.492, 1),
+				NumberSequenceKeypoint.new(0.508, 0), NumberSequenceKeypoint.new(1, 0) })
+		end
+		local cg = Instance.new("CanvasGroup")
+		cg.Name = "Cut"; cg.BackgroundTransparency = 1; cg.AnchorPoint = Vector2.new(0.5, 0.5)
+		cg.Position = UDim2.fromScale(0.53, 0.75); cg.Size = UDim2.fromScale(1.6, 1.6); cg.ZIndex = z + 1
+		local g1 = Instance.new("UIGradient"); g1.Rotation = 240; g1.Transparency = step(); g1.Parent = cg
+		local fill = Instance.new("Frame")
+		fill.Name = "Fill"; fill.BorderSizePixel = 0; fill.BackgroundColor3 = Color3.new(1, 1, 1); fill.AnchorPoint = Vector2.new(0.5, 0.5)
+		fill.Position = UDim2.fromScale(0.6356, 0.2656); fill.Size = UDim2.fromScale(0.8125, 0.8125); fill.ZIndex = z + 1
+		local g2 = Instance.new("UIGradient"); g2.Rotation = 120; g2.Transparency = step(); g2.Parent = fill
+		fill.Parent = cg
+		cg.Parent = tri
+		icon.Parent = face
+	elseif Look.ICON[id] then
 		-- (fitted into 70% of the tile each way: the owner scaled them up to their 29 Nov picture, then "Actually make the icons smaller a bit")
-		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if isPlay then 0.53 else 0.5, 0.5),
-			Size = UDim2.fromScale(0.66, 0.66), ZIndex = z + 1 }) -- (3 Dec, round 2: inset a step more from the slanted edges; PLAY's triangle centred by eye)
+		Look.cell(face, Look.ICON[id], { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.66, 0.66), ZIndex = z + 1 }) -- (3 Dec, round 2: inset a step more from the slanted edges)
 	end
 	local sweepNow: (() -> ())? = nil -- (PLAY: one sweep of its shine at once, on hover)
 	if isPlay then
 		-- (29 Nov 2026, the owner: "For the play can it have shine go across the button?" a white cut of the plate's own
 		-- shape over the plate and its icon, seen only through a narrow slanted band (a UIGradient) that sweeps left to
 		-- right every few seconds: the light stays on the plate, never on the glow round it)
-		local shine = Look.cell(face, "shine", { Name = "Shine", ScaleType = Enum.ScaleType.Stretch, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = z + 2 })
+		-- (11 Dec: the plate's own rounded shape in white, the band showing through it)
+		local shine = Instance.new("Frame")
+		shine.Name = "Shine"; shine.BorderSizePixel = 0; shine.BackgroundColor3 = Color3.new(1, 1, 1); shine.ZIndex = z + 2
+		shine.AnchorPoint = Vector2.new(0.5, 0.5); shine.Position = UDim2.fromScale(0.5, 0.5); shine.Size = UDim2.fromScale(1, 1)
+		local sc = Instance.new("UICorner"); sc.CornerRadius = UDim.new(PLAY_ROUND, 0); sc.Parent = shine
+		shine.Parent = face
 		local g = Instance.new("UIGradient")
-		g.Rotation = 18 -- (the band leans like the plate's sides)
+		g.Rotation = 18 -- (the band leans)
 		g.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.46, 0.62),
 			NumberSequenceKeypoint.new(0.49, 0.3), NumberSequenceKeypoint.new(0.52, 0.62), NumberSequenceKeypoint.new(0.56, 1),
@@ -523,18 +581,47 @@ local function dockStyle(face: TextButton, id: string, sized: GuiObject?)
 	-- lit: the plate and its icon grow ~10% round their centre (3 Dec 2026, the owner: "also when you hover over an icon
 	-- for the menu the button gets larger?"; HubLook.hoverable: the pointer, a pad's pick, a finger's pop, a press's
 	-- squash), the gloss brighter: the lit plate, or PLAY's shine sweeping at once. not while it's flying (the tuck)
-	local icon = face:FindFirstChild("Icon") :: ImageLabel?
+	local icon = face:FindFirstChild("Icon") :: GuiObject?
 	local function lit(on: boolean)
 		if not isPlay then Look.setCell(skin, if on then "plate_lit" else "plate")
 		elseif on and sweepNow then sweepNow() end
 	end
-	-- (a pad's selection: the plate's own slanted ring, not Roblox's upright box)
-	local ring = Instance.new("ImageLabel")
-	ring.Name = "SelectRing"; ring.BackgroundTransparency = 1; ring.ScaleType = Enum.ScaleType.Stretch
-	ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(0.5, 0.5); ring.Size = UDim2.fromScale(Look.OUTLINE.X, Look.OUTLINE.Y)
-	Look.setCell(ring, "outline")
+	-- (a pad's selection: the plate's own slanted ring, not Roblox's upright box; PLAY's a rounded one round its plate)
+	local ring: GuiObject
+	if isPlay then
+		local r = Instance.new("Frame")
+		r.Name = "SelectRing"; r.BackgroundTransparency = 1; r.AnchorPoint = Vector2.new(0.5, 0.5); r.Position = UDim2.fromScale(0.5, 0.5)
+		r.Size = UDim2.new(1, 12, 1, 12)
+		local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(PLAY_ROUND, 0); rc.Parent = r
+		local rs = Instance.new("UIStroke"); rs.Color = Color3.new(1, 1, 1); rs.Thickness = 3; rs.Parent = r
+		ring = r
+	else
+		local r = Instance.new("ImageLabel")
+		r.Name = "SelectRing"; r.BackgroundTransparency = 1; r.ScaleType = Enum.ScaleType.Stretch
+		r.AnchorPoint = Vector2.new(0.5, 0.5); r.Position = UDim2.fromScale(0.5, 0.5); r.Size = UDim2.fromScale(Look.OUTLINE.X, Look.OUTLINE.Y)
+		Look.setCell(r, "outline")
+		ring = r
+	end
 	face.SelectionImageObject = ring
 	Look.hoverable(face, { skin, icon, face:FindFirstChild("Shine") :: GuiObject? }, lit, function() return not (box.Parent and Fly.hide[box.Parent]) end)
+	-- (11 Dec 2026, round 4: the comic tiles, Round4.dockTile; the row placed again when the look or the hub count changes)
+	task.defer(function()
+		local R4 = require(script.Parent:WaitForChild("Round4")) :: any
+		R4.dockTile(face, id)
+		if not Fly.r4 then
+			Fly.r4 = true
+			local function again()
+				for _, b in docked do
+					local bid = Fly.ids[b]
+					if bid and Fly.mode[b] ~= "col" then b.Position = dockPos(bid) end
+				end
+			end
+			R4.changed.Event:Connect(again)
+			local rem = game:GetService("ReplicatedStorage"):WaitForChild("JankfireRemotes")
+			rem:GetAttributeChangedSignal("HubCount"):Connect(again)
+			again()
+		end
+	end)
 end
 
 -- the look of one button (A). `sized` is what carries the size when the face fills a holder (LoadoutUI's button)

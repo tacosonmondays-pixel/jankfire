@@ -24,6 +24,7 @@ local PlayConfig = require(Shared:WaitForChild("PlayConfig")) :: any
 local Ranked = require(Shared:WaitForChild("Ranked")) :: any
 local RankedStyle = require(Shared:WaitForChild("RankedStyle")) :: any
 local MapCards = require(Shared:WaitForChild("MapCards")) :: any
+local R4 = require(script.Parent:WaitForChild("Round4")) :: any -- (11 Dec 2026, round 4: the comic look, KitStyle.round4())
 
 local me = Players.LocalPlayer
 local PlayCards = {}
@@ -123,6 +124,8 @@ function PlayCards.draw(ctx: any): Frame
 	local R = root :: Frame
 	R.Visible = true
 	R:ClearAllChildren()
+	local r4 = R4.on()
+	PlayCards.ctx = ctx
 	playBtn = nil
 	-- a dark floor under the cards and a faint one under the top bar, the lineup clear between them
 	local floor = new("Frame", { Name = "Floor", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(10, 9, 16), ZIndex = 5,
@@ -243,7 +246,7 @@ function PlayCards.draw(ctx: any): Frame
 	bl.Size = UDim2.fromScale(1, 1)
 	back.MouseButton1Click:Connect(function() task.spawn(ctx.ask, "leave") end)
 	local x = pad + (if c then barH else 104) + 12
-	if not c then
+	if not c and not r4 then -- (round 4: one PLAY per screen, the big word)
 		local t = lbl(R, "Title", "PLAY", 22, WHITE, T.FONT_HEAVY); t.ZIndex = 6
 		t.Position = UDim2.fromOffset(x, pad); t.Size = UDim2.fromOffset(200, barH)
 		if K then K.shadow(t) end
@@ -286,7 +289,8 @@ function PlayCards.draw(ctx: any): Frame
 		FontFace = T.FONT_HEAVY, TextSize = if c then 12 else 13, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(invW, barH - 10) }, party)
 	corner(inv, 6)
-	if K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
+	if r4 then inv.BackgroundTransparency = 0; inv.BackgroundColor3 = R4.CHAR2 -- (round 4: dark like MORE; red is PLAY's)
+	elseif K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
 	-- (the box's gradient tints the button's own text too: the label is a child, white)
 	inv.Text = ""
 	local il = lbl(inv, "Label", "INVITE", if c then 12 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
@@ -385,7 +389,7 @@ function PlayCards.draw(ctx: any): Frame
 		local col, row = (i - 1) % cols, (i - 1) // cols
 		local on = card == cd.id
 		local dim = (cd.id == "zombies" and not zombiesOpen) or (cd.id == "hunt" and not huntRemote)
-		local b = new("TextButton", { Name = "Card_" .. cd.id, AutoButtonColor = false, BorderSizePixel = 0, Text = "", ZIndex = 6, ClipsDescendants = true,
+		local b = new("TextButton", { Name = "Card_" .. cd.id, AutoButtonColor = false, BorderSizePixel = 0, Text = "", ZIndex = 6, ClipsDescendants = not r4,
 			BackgroundColor3 = Color3.fromRGB(20, 19, 28), Position = UDim2.fromOffset(gx + col * (cw + gap), gy + row * (ch + gap)), Size = UDim2.fromOffset(cw, ch) }, R)
 		corner(b, 8)
 		local art = PlayCards.ART[cd.id]
@@ -566,8 +570,9 @@ function PlayCards.draw(ctx: any): Frame
 			end)
 		end
 		if tail then divider(); (tail :: any)(row, nextOrder, chipH) end
-		row.AnchorPoint = if c then Vector2.new(0, 0) else Vector2.new(0.5, 0)
-		row.Position = if c then UDim2.fromOffset(gx, optY) else UDim2.fromOffset(math.floor(W / 2), optY)
+		row.AnchorPoint = if c or r4 then Vector2.new(0, 0) else Vector2.new(0.5, 0)
+		-- (round 4: the team bar starts at the cards' left edge, its lean clear of it)
+		row.Position = if c then UDim2.fromOffset(gx, optY) elseif r4 then UDim2.fromOffset(gx + 14, optY) else UDim2.fromOffset(math.floor(W / 2), optY)
 	else
 		optY = gy
 	end
@@ -634,6 +639,25 @@ function PlayCards.draw(ctx: any): Frame
 		t.ZIndex = 12; t.Size = UDim2.new(1, -16, 0.6, 0); t.Position = UDim2.fromOffset(8, 0); t.TextTruncate = Enum.TextTruncate.AtEnd
 		local s2 = lbl(box, "What", what, small, SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 		s2.ZIndex = 12; s2.Position = UDim2.fromScale(0, 0.56); s2.Size = UDim2.new(1, 0, 0.36, 0); s2.TextTruncate = Enum.TextTruncate.AtEnd
+	elseif r4 then
+		-- (round 4: the PLAY word alone, the comic face with a hard red shadow, no box, no subtext (the owner). a phone:
+		-- fitted to its zone, on the card grid's bottom line; a desktop: at the end of the card row, on the team bar's line)
+		box.BackgroundTransparency = 1
+		local t = lbl(box, "Big", "PLAY", big, INK, italic, Enum.TextXAlignment.Center)
+		t.ZIndex = 12; t.Size = UDim2.fromScale(1, 1); t.TextYAlignment = Enum.TextYAlignment.Bottom
+		local size: number
+		if c then
+			size = math.floor(math.min(pw * 0.9 / 2.75, ph * 0.9 / 0.95))
+		else
+			size = 86
+			local bw, bh = math.floor(size * 3.1), math.floor(size * 1.2)
+			box.AnchorPoint = Vector2.new(1, 1)
+			box.Position = UDim2.fromOffset(W - pad, optY + optH + math.floor(size * 0.2))
+			box.Size = UDim2.fromOffset(bw, bh)
+			t.TextXAlignment = Enum.TextXAlignment.Right
+		end
+		R4.playWord(box, t, size)
+		box.MouseButton1Click:Connect(start)
 	else
 		if K then K.box(box, "gold") else box.BackgroundColor3 = Color3.fromRGB(255, 200, 80) end
 		local t = lbl(box, "Big", "PLAY", big, INK, italic, Enum.TextXAlignment.Center)
@@ -650,8 +674,17 @@ function PlayCards.draw(ctx: any): Frame
 	end
 	local fl = new("Frame", { Name = "Flash", BorderSizePixel = 0, ZIndex = 14, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, box)
 	corner(fl, 12)
+	if r4 and not (pt and (pt.found or pt.queue)) and (lead or card == "hunt") then fl.Visible = false end -- (round 4: the word has no box to flash)
 	playBtn = box
 	if S.flashNext then S.flashNext = false; task.defer(flash) end
+	if r4 then
+		if not PlayCards.r4wired then
+			PlayCards.r4wired = true
+			R4.changed.Event:Connect(function() if root and root.Visible and PlayCards.ctx then PlayCards.ctx.refresh() end end)
+		end
+		R4.watch("play", R, R4.play)
+		R4.queue("play")
+	end
 	return R
 end
 
