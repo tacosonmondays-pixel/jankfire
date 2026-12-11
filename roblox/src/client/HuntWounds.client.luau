@@ -3,8 +3,9 @@
 --   * slower when hurt: the server's HuntWound attribute (1 - a share of your missing health) is your run speed's
 --     multiplier (Body.wound: Move multiplies it in, the crouch and the crawl too); 1 outside a round
 --   * "apply" from the server (a bandage or a medkit going on, HuntItems): the apply clip (HuntConfig WOUNDS.anims: mocap,
---     upper body) plays on your body, stretched to the item's time, so every screen sees it; in first person your own
---     arms show while it plays (HuntMoveFx, HuntMv = "bandage" / "medkit"). ("apply", nil) stops it: a hit spoilt it
+--     upper body) plays on your body, stretched to the item's time, so every screen sees it; in first person copies of
+--     your own hands and the item show, small and low like an item viewmodel. ("apply", nil) stops it: a hit spoilt it
+--   * "wrap" (anyone's bandage): a white band winds up their left forearm, a strip running from the roll (every screen)
 --   * while you bleed (the attribute HuntBleeding): the word BLEEDING over your health, so you know to use the bandage
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
