@@ -462,7 +462,7 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	-- the planet: a dark world, its sunrise limb, the towns on the night side
 	local pl = Instance.new("Model")
 	pl.Name = "Planet"
-	local ball, bm = bigBall(2 * pr, Color3.fromRGB(52, 46, 48), Enum.Material.SmoothPlastic, pl)
+	local ball, bm = bigBall(2 * pr, Color3.fromRGB(126, 124, 134), Enum.Material.SmoothPlastic, pl)
 	ball.CFrame = STAGE * CFrame.new(pc)
 	-- (the limb: Roblox's sphere is faceted at this size - its edge a polygon - so the bright edge is drawn on the true
 	-- silhouette instead, each frame from the lens: a thin line and its glow outside it, warm where the sun is coming up)
@@ -701,7 +701,8 @@ local LOOK_KEYS = { "ClockTime", "GeographicLatitude", "Brightness", "OutdoorAmb
 -- the space shots: the key from v10's sun (night lighting: Roblox's moon is the light, the sky stays black and starry);
 -- the kitchen: warm and low, the gold of the ring coming in at the window
 local LOOKS: { [string]: any } = {
-	space = { Brightness = 2.6, Ambient = Color3.fromRGB(14, 12, 20), OutdoorAmbient = Color3.fromRGB(30, 26, 44),
+	-- (v10's shadows are lifted - its planet's night side reads dark slate, not black: a grey-violet fill)
+	space = { Brightness = 2.6, Ambient = Color3.fromRGB(14, 12, 20), OutdoorAmbient = Color3.fromRGB(78, 74, 94),
 		ColorShift_Top = Color3.fromRGB(255, 232, 206), ColorShift_Bottom = Color3.fromRGB(20, 24, 44), EnvironmentDiffuseScale = 0.25,
 		EnvironmentSpecularScale = 0.8, ShadowSoftness = 0.12, ExposureCompensation = 0.1, GlobalShadows = true, FogEnd = 1e6, FogStart = 1e6 },
 	kitchen = { Brightness = 0.6, Ambient = Color3.fromRGB(40, 33, 28), OutdoorAmbient = Color3.fromRGB(46, 40, 52),
@@ -715,15 +716,16 @@ local function solveLight(key: string, want: Vector3): { number }
 	local L = game:GetService("Lighting")
 	local ct0, lat0 = L.ClockTime, L.GeographicLatitude
 	local best, bt, bl = -2, 0, 0
+	-- (deep night only: with the sun just under the horizon Roblox's sky goes dawn-blue, v10's stays dark - the
+	-- lean's light is ~7 deg off v10's for it)
 	local function try(t: number, l: number)
 		L.ClockTime = t
 		L.GeographicLatitude = l
-		local night = L:GetSunDirection().Y < -0.02
-		local d = if night then L:GetMoonDirection() else L:GetSunDirection()
-		local s = d:Dot(want) + (if night then 0.002 else 0)
+		if L:GetSunDirection().Y > -0.45 then return end
+		local s = L:GetMoonDirection():Dot(want)
 		if s > best then best, bt, bl = s, t, l end
 	end
-	for t = 0, 23.5, 0.5 do for l = -90, 90, 7.5 do try(t, l) end end
+	for t = 0, 23.75, 0.25 do for l = -90, 90, 5 do try(t, l) end end
 	for _, st in { { 0.25, 3 }, { 0.08, 1 }, { 0.02, 0.25 } } do
 		local t0, l0 = bt, bl
 		for dt = -4, 4 do for dl = -4, 4 do try((t0 + dt * st[1]) % 24, math.clamp(l0 + dl * st[2], -90, 90)) end end
