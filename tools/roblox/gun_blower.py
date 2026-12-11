@@ -1,15 +1,18 @@
 # THE LEAF BLOWER MIX (key 'blower'). Owner, 11 Dec 2026: "Do the joke guns in the mix look too" (main: wave 2, the
 # gag launchers, each a believable mechanical object in the base guns' recipe). A handheld two-stroke leaf blower:
-#   - the power head: an orange engine shroud over a charcoal lower housing (a ledge where they meet), a milky fuel
-#     tank under the back with its cap, a primer bulb, an air filter cover with its knob on the right;
+#   - the power head: an orange engine shroud with round edges, four cooling louvres across its top under the handle and
+#     the air filter's cover moulded out of its right side (a fluted knob), over a charcoal lower housing (a ledge where
+#     they meet); the light grey fuel tank under the back with a fluted cap; a mid-grey primer bulb;
 #   - the fan housing on the left (the side first person sees): a volute "snail" that grows round the fan and runs
-#     forward along the bottom into the outlet, its round intake let in with a guard (two rings and six spokes) and
-#     the light impeller's backward-curved blades turning behind it;
-#   - the recoil starter on the right: a domed cover, a steel grommet, the T handle on its cord;
-#   - the top loop handle with a rubber grip sleeve, the throttle trigger under it and an orange stop switch on its
-#     left post;
-#   - the blower tube: a charcoal twist collar, two light grey tube sections (the front one pushed into the back one's
-#     socket), a ribbed rubber fore grip, and an orange concentrator nozzle that flattens to a wide slot.
+#     forward along the bottom into the outlet, its round intake let in with a moulded guard (two rings and six spokes,
+#     the rings a little prouder so no crossing shares a face) and behind it the impeller: a dark backplate, fourteen
+#     short backward-curved mid-grey blades, the pale domed hub;
+#   - the recoil starter on the right: a domed cover with a centre boss and three screws, the fat orange T grip resting
+#     across the steel grommet at the top of its rim where the cord leaves;
+#   - the top loop handle on two moulded feet, a rubber grip sleeve, the throttle trigger under it and an orange stop
+#     switch rocker on its front post;
+#   - the blower tube: a charcoal twist collar, two satin light grey tube sections (the front one pushed into the back
+#     one's socket), a ribbed rubber fore grip, and an orange concentrator nozzle that flattens to a wide slot.
 # Colours: two tones (charcoal, light grey) and the blower's burnt orange on the shroud, the nozzle, the starter grip and
 # the stop switch; the impeller mid and dark grey; rubber black; steel only on the grommet and screws. No text or logos. Same key, spots, nodes and hat seat as the live model.
 # Wrap zones: A (normal) = the shroud, handle and nozzle; B (reverse) = the housings, starter cover, outlet and tubes;
