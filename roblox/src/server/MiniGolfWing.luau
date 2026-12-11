@@ -18,21 +18,25 @@ local Wing = {}
 local C = {
 	lawnA = Color3.fromRGB(124, 146, 108), lawnB = Color3.fromRGB(117, 139, 102), -- (sage, the mown stripes barely there: the critic, 4 Dec)
 	-- (critic round 6: tan beds, tan rails, tan floor: the trays melted into the floor) walnut beds, the courses read as furniture
-	bed = Color3.fromRGB(91, 70, 54), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 143, 132), -- (rails a quiet warm grey: colour only on the features)
+	bed = Color3.fromRGB(91, 70, 54), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(74, 52, 36), stone = Color3.fromRGB(150, 143, 132),
+	-- (critic round 7: the cream rails read as pool noodles, the courses melted into the room) dark walnut rails, each hole a
+	-- billiard-style table
 	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
 	-- (critic round 6: red bumpers broke the quiet palette) walnut drums with brass tops
-	bumper = Color3.fromRGB(96, 74, 56), bumperCap = Color3.fromRGB(184, 145, 63), bumperBase = Color3.fromRGB(70, 74, 82),
+	-- (round 7: honey oak off the walnut rails, a duller brass)
+	bumper = Color3.fromRGB(156, 113, 70), bumperCap = Color3.fromRGB(168, 134, 78), bumperBase = Color3.fromRGB(70, 74, 82),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
 	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(70, 50, 36), spinTip = Color3.fromRGB(226, 172, 72),
-	gate = Color3.fromRGB(214, 204, 186), pocket = Color3.fromRGB(91, 70, 54), -- (round 6: rail-coloured pockets read as loose rail offcuts)
+	gate = Color3.fromRGB(156, 113, 70), pocket = Color3.fromRGB(110, 80, 56), -- (round 7: the cream gates read as raw boxes) -- (round 6: rail-coloured pockets read as loose rail offcuts)
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
-	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(178, 168, 150),
+	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(168, 134, 78), -- (round 7: the cups read as stickers: a brass ring)
 	ramp = Color3.fromRGB(110, 130, 96),
-	tee = Color3.fromRGB(176, 168, 154), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
+	-- (round 7: the tee a beige oval sticker: a darker turf mat)
+	tee = Color3.fromRGB(79, 107, 60), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
 	flag = Color3.fromRGB(255, 196, 61), plaque = Color3.fromRGB(46, 50, 58), plaqueText = Color3.fromRGB(240, 236, 228),
 	post = Color3.fromRGB(204, 196, 180), postText = Color3.fromRGB(52, 46, 40), postPar = Color3.fromRGB(122, 92, 52),
 	tele = { Color3.fromRGB(124, 102, 168), Color3.fromRGB(78, 142, 136), Color3.fromRGB(186, 116, 94) }, -- (matte, one colour a pair: no neon bars)
@@ -140,7 +144,7 @@ end
 local function rail(K: Ctx, f: Instance, a: Vector3, b: Vector3, y: number)
 	if (b - a).Magnitude < 0.3 then return end
 	local A, B = P(K, a.X, y + 0.45, a.Z), P(K, b.X, y + 0.45, b.Z)
-	cyl(f, "Rail", A, B, 0.55, C.rail)
+	cyl(f, "Rail", A, B, 0.55, C.rail, { Material = Wood })
 	local mid = (A + B) / 2
 	local bx = mk(f, "RailBox", CFrame.lookAt(mid, B) * CFrame.new(0, 0.9, 0), Vector3.new(1.1, 3.2, (B - A).Magnitude + 1.1), C.rail,
 		{ Transparency = 1, CanQuery = false, CanTouch = true, CastShadow = false })
@@ -209,7 +213,7 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	if h.via and h.via[1] then
 		tee:SetAttribute("Frame", K.cf:PointToWorldSpace(Vector3.new(h.via[1][1], t[2], h.via[1][2])))
 	end
-	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.cupRim, { CanCollide = false, CanQuery = false })
+	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.cupRim, { CanCollide = false, CanQuery = false, Material = Enum.Material.Metal })
 	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
 	disc(f, "FlagPole", at(K, c[1], c[2] + 3.8, c[3]), 0.15, 7.6, C.rim, { CanCollide = false, CanQuery = false })
 	-- (critic round 4: flags all faced one way, so some showed edge-on from their own tee) each faces its tee, flying
@@ -318,7 +322,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	end
 	-- walls (the bank's divider)
 	for _, w in h.walls or {} do
-		box(K, f, "Divider", w[1], w[2], w[5] - 0.2, w[5] + w[6], w[3], w[4], C.rail)
+		box(K, f, "Divider", w[1], w[2], w[5] - 0.2, w[5] + w[6], w[3], w[4], C.rail, { Material = Wood })
 		-- (critic round 3: where a divider met a rail two round ends pinched into a bow tie: a round post on each end)
 		local alongX = math.abs(w[2] - w[1]) >= math.abs(w[4] - w[3])
 		local th = if alongX then math.abs(w[4] - w[3]) else math.abs(w[2] - w[1])
@@ -333,7 +337,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 				if not alongX and (math.abs(pz - lr[3]) < 0.6 or math.abs(pz - lr[4]) < 0.6) then onEdge = true end
 			end
 			-- (critic round 4: a knob over the rail) a round cap the divider's own width, its height
-			if onEdge then disc(f, "DividerPost", at(K, px, w[5] + w[6] / 2 - 0.1, pz), th / 2, w[6] + 0.2, C.rail) end
+			if onEdge then disc(f, "DividerPost", at(K, px, w[5] + w[6] / 2 - 0.1, pz), th / 2, w[6] + 0.2, C.rail, { Material = Wood }) end
 		end
 	end
 	-- the banked bowl: a flat half-disc, then a ring of wedges rising to its rim, a rail round the top
@@ -371,7 +375,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		disc(f, "BumperBase", at(K, x, y + 0.15, z), r + 0.45, 0.3, C.bumperBase)
 		local body = disc(f, "Bumper", at(K, x, y + 1.25, z), r, 1.9, C.bumper, { CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.2, 0.9, 1, 100), CanTouch = true })
 		body:SetAttribute("GolfBouncer", true)
-		disc(f, "BumperCap", at(K, x, y + 2.3, z), r - 0.25, 0.25, C.bumperCap, { CanCollide = false })
+		disc(f, "BumperCap", at(K, x, y + 2.3, z), r - 0.25, 0.25, C.bumperCap, { CanCollide = false, Material = Enum.Material.Metal })
 		table.insert(run.bumpers, { hole = i, x = x, z = z, r = r, y = y, part = body, t = 0 })
 	end
 	-- belts: a dark rubber strip at the lawn's level between two rollers, amber chevrons pointing the way it runs (the
@@ -439,7 +443,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local zc = (r[3] + r[4]) / 2
 		local segs = {}
 		for _, e in { -1, 1 } do
-			local seg = box(K, f, "Gate", x - 0.6, x + 0.6, y - 0.05, y + 2.6, -hw, hw, C.gate, { CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.4, 1, 10) })
+			local seg = box(K, f, "Gate", x - 0.6, x + 0.6, y - 0.05, y + 2.6, -hw, hw, C.gate, { Material = Wood, CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.4, 1, 10) })
 			table.insert(segs, { part = seg, e = e })
 			-- the pocket it runs into, outside the rail
 			local za, zb = zc + e * (hw + RAIL_OUT + 0.6), zc + e * (2 * hw + trav + gap / 2 + 0.8)
@@ -546,7 +550,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		for _, which in { "i", "o" } do
 			local p = tp[which]
 			-- (critic round 2: the near-white rings read as neon halos under the lamps: the pad's own tint on the bed's stone)
-			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.rail:Lerp(col, 0.3), { CanCollide = false, CanQuery = false })
+			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.stone:Lerp(col, 0.3), { CanCollide = false, CanQuery = false })
 			local glow = disc(f, if which == "i" then "GateInGlow" else "GateOutGlow", at(K, p[1], p[2] + 0.05, p[3]), 2.1, 0.08, col,
 				{ Transparency = if which == "i" then 0 else 0.3, CanCollide = false, CanQuery = false })
 			glow:SetAttribute("Pair", k)

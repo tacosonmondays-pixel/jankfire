@@ -48,7 +48,11 @@ function GW.build(K, parent, site, live)
 	local function plaster(p) if PLASTER then p.MaterialVariant = PLASTER end; return p end
 	-- (critic round 5: a dark slate floor read as a basement) a warm stone grey floor
 	-- (critic round 6: the navy dado read as a parking garage) a walnut dado, the trays' and benches' wood
-	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "4a392c", "b3aea4", "c4bfb5", "8f8a80", "847f77", "736e67"
+	-- (critic round 7: the floors blended into the walls, the walnut dado read as a black strip) a dark warm carpet over the
+	-- hall floor (pools of lamp light on the greens over a darker room), the stone kept for the stair; a lighter walnut
+	-- wainscot with a brass cap rail
+	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "6e4a2e", "b3aea4", "c4bfb5", "8f8a80", "5a5047", "4a423b"
+	local STONE, BRASS = "847f77", "a8864e"
 	-- (turn 8 + critic round 4: the clubhouse rafters glowed orange cherry: one walnut for all the hall's wood)
 	local WOOD, WOOD2 = "5b4636", "4a392c"
 	-- (11 Dec, critic round 2: the benches' orange planks were the loudest thing in the room; lit faces blew out white)
@@ -76,7 +80,7 @@ function GW.build(K, parent, site, live)
 	end
 
 	-- ---------------------------------------------------------------- the floor
-	K.box(F, "Shell", "Floor", X0 - WT, X1 + WT, -1, 0, Z0 - WT, Z1 + WT, FLOOR, MAT.Concrete)
+	K.box(F, "Shell", "Floor", X0 - WT, X1 + WT, -1, 0, Z0 - WT, Z1 + WT, FLOOR, MAT.Fabric)
 	-- (a darker border a step in from the walls: the room's edge reads)
 	for _, r in { { X0, X1, Z0, Z0 + 1.6 }, { X0, X1, Z1 - 1.6, Z1 }, { X0, X0 + 1.6, Z0 + 1.6, Z1 - 1.6 }, { X1 - 1.6, X1, Z0 + 1.6, Z1 - 1.6 } } do
 		K.box(F, "Scenery", "FloorBorder", r[1], r[2], 0, 0.04, r[3], r[4], FLOOR2, MAT.Concrete, { ghost = true })
@@ -106,17 +110,17 @@ function GW.build(K, parent, site, live)
 		-- the dado (proud of the plaster), round the same holes
 		u = a0
 		for _, hl in holes do
-			if hl[1] > u then bx(u, hl[1], 0, 4, 0, 0.35, DADO, MAT.Wood) end
+			if hl[1] > u then bx(u, hl[1], 0, 4.8, 0, 0.35, DADO, MAT.Wood) end
 			u = hl[2]
 		end
-		if u < a1 then bx(u, a1, 0, 4, 0, 0.35, DADO, MAT.Wood) end
+		if u < a1 then bx(u, a1, 0, 4.8, 0, 0.35, DADO, MAT.Wood) end
 		-- the dado's cap and the cornice
 		u = a0
 		for _, hl in holes do
-			if hl[1] > u then bx(u, hl[1], 4, 4.4, 0, 0.55, CREAM, MAT.Concrete) end
+			if hl[1] > u then bx(u, hl[1], 4.8, 5.1, 0, 0.55, BRASS, MAT.Metal) end
 			u = hl[2]
 		end
-		if u < a1 then bx(u, a1, 4, 4.4, 0, 0.55, CREAM, MAT.Concrete) end
+		if u < a1 then bx(u, a1, 4.8, 5.1, 0, 0.55, BRASS, MAT.Metal) end
 		bx(a0, a1, H - 3.4, H - 2, 0, 1.1, CREAM, MAT.Concrete)
 		bx(a0, a1, H - 2, H, 0, 0.6, CREAM2, MAT.Concrete)
 		-- pilasters every 12 (not across a hole)
@@ -186,7 +190,7 @@ function GW.build(K, parent, site, live)
 		for _, x in { -40, -12, 16, 44 } do
 			local overGallery = x > C.mezz.rect[1] and z < C.mezz.rect[4]
 			-- (turn 11: 0.9 flooded the floor pale; tuned live under the hotel look, 0.37 (x 1.5 = 0.55) reads clean)
-			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.6 else 0.37, hex = "dccfb6", lightHex = "f6f1e8" })
+			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.45 else 0.28, hex = "b9ad97", lightHex = "f6f1e8" })
 		end
 	end
 
@@ -219,7 +223,7 @@ function GW.build(K, parent, site, live)
 		end
 	end
 	-- (critic round 4: still a plank on sticks) a deep beam along the edge, 3 down, then the two-step moulding
-	K.box(F, "Scenery", "GalleryFascia", mr[1] - 1.0, mr[1], gy - 3.0, gy + 0.3, mr[3], mr[4], CREAM, MAT.Concrete)
+	K.box(F, "Scenery", "GalleryFascia", mr[1] - 1.0, mr[1], gy - 3.0, gy + 0.3, mr[3], mr[4], WALNUT, MAT.Wood) -- (round 7: a walnut band)
 	K.box(F, "Scenery", "GalleryMould", mr[1] - 1.4, mr[1] - 1.0, gy - 1.25, gy - 0.35, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
 	K.box(F, "Scenery", "GalleryMould2", mr[1] - 1.2, mr[1] - 1.0, gy - 3.35, gy - 3.0, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
 	-- the parapet along the gallery's open edge, where no hole's lawn reaches it
@@ -279,7 +283,7 @@ function GW.build(K, parent, site, live)
 		for k = 0, n - 1 do
 			local y1 = gy - k * rise
 			local z1 = za + k * run
-			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then FLOOR else "7d786f", MAT.Concrete)
+			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then STONE else "7d786f", MAT.Concrete)
 			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.02, z1 + run - 0.25, z1 + run, CREAM, MAT.Concrete, { ghost = true })
 			-- (critic round 3: a maroon sawtooth stringer with spindles) a closed cream-stone side up from the floor, a
 			-- step of cap on it
@@ -345,10 +349,10 @@ function GW.build(K, parent, site, live)
 	if C.seats then
 		local s = C.seats
 		local x0, x1, z0, z1 = s[1], s[2], s[3], s[4]
-		K.box(F, "Shell", "SeatsDeck", x0, x1, 0, 0.6, z0, z1, FLOOR, MAT.Concrete) -- (round 6: warm stone, the slate read blue)
+		K.box(F, "Shell", "SeatsDeck", x0, x1, 0, 0.6, z0, z1, "4b3f35", MAT.Fabric) -- (round 7: a carpet, the stone blended in)
 		for k, z in { z0 + 3, z0 + 8, z0 + 13 } do
 			local y = 0.6 + (k - 1) * 0.9 -- (rows stepping up toward the back)
-			if k > 1 then K.box(F, "Shell", "SeatsTier", x0, x1, 0.6, y, z - 2.5, z1, "7d786f", MAT.Concrete) end
+			if k > 1 then K.box(F, "Shell", "SeatsTier", x0, x1, 0.6, y, z - 2.5, z1, "433830", MAT.Fabric) end
 			for x = x0 + 4, x1 - 7, 9 do bench(x, x + 6.6, y, z, -1) end
 		end
 		-- (planters at the front row's ends, clear of its benches: the old hedge cube sat over the first bench)
@@ -373,18 +377,19 @@ function GW.build(K, parent, site, live)
 		local ly = y + 20
 		K.cyl(F, "Scenery", "LampRod", cx, ly + 1.8, H - 0.5, cz, 0.2, "3a3f47", MAT.Metal, { ghost = true })
 		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, CREAM2, MAT.Metal, { ghost = true })
-		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 3.8, "b8913f", MAT.Metal, { ghost = true })
-		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, LIT, nil, { ghost = true, noshadow = true })
+		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 3.8, BRASS, MAT.Metal, { ghost = true })
+		-- (critic round 7: the lamps looked switched off) a warm glowing lens, a brighter, tighter pool
+		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "c9a676", MAT.Neon, { ghost = true, noshadow = true })
 		-- (turn 13: K.cyl turns local X up, so the lens's Bottom face pointed sideways (+X): the spots lit the walls, never
 		-- the greens, all along. Left = straight down)
-		K.light(lens, 30, if y > 6 then 1.0 else 2.2, "ffdcb0", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 70 })
+		K.light(lens, 28, if y > 6 then 1.8 else 4.0, "ffd9a6", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 55 })
 		drum.CastShadow = false
 	end
 
 	-- (4 Dec, the critic: the roof's light panels bloomed into white glows: their faces plain white, their lights kept)
 	for _, d in f:GetDescendants() do
 		-- (11 Dec, round 2: still clipped white under the room's light: cream, a touch darker; round 6: an office grid, warmer)
-		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex("dccfb6") end
+		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex("b9ad97") end
 	end
 	-- ---------------------------------------------------------------- the game's marker, the look zone
 	local door3 = Vector3.new(X0, 0, (door.z[1] + door.z[2]) / 2)
