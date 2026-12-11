@@ -1172,6 +1172,7 @@ RunService.Heartbeat:Connect(function()
 			if f then
 				local w = W[l[i]]
 				f.Text = if w then string.upper(w.name) else ""
+				f.Visible = w ~= nil -- (11 Dec 2026: a one-gun kit, HOUSE HUNT's gunman, showed two empty dark chips beside it)
 				local on = l[i] == held
 				f.BackgroundColor3 = T.BG
 				f.BackgroundTransparency = if on then 0.1 else 1 - 0.72 * S.alpha

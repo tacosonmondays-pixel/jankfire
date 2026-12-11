@@ -156,8 +156,7 @@ end
 
 local function screenSize(): Vector2
 	if fake then return fake :: Vector2 end
-	local cam = workspace.CurrentCamera
-	return if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	return T.view() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 end
 local function measure()
 	local vs = screenSize()

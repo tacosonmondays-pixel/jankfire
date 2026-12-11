@@ -91,8 +91,7 @@ local function touch(): boolean
 end
 local function small(): boolean
 	if touch() then return true end
-	local cam = workspace.CurrentCamera
-	local sz = if cam then cam.ViewportSize / T.scaleNow() else Vector2.new(1280, 720)
+	local sz = T.view() / T.scaleNow() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 	return sz.Y < 560 or sz.X < 900
 end
 local function current(slot: string): string?
@@ -388,8 +387,7 @@ local function build(slot: string)
 	-- (the room left under the slots, the foot's line kept clear; past that it scrolls)
 	local content = G.up + rows * G.cw + (rows - 1) * (G.gap + G.up) + 6
 	local sc = scaled:FindFirstChildOfClass("UIScale")
-	local cam = workspace.CurrentCamera
-	local H = if S.fake then S.fake.Y else (if cam then cam.ViewportSize.Y else 720) / (if sc and sc.Scale > 0 then sc.Scale else 1)
+	local H = if S.fake then S.fake.Y else T.view().Y / (if sc and sc.Scale > 0 then sc.Scale else 1) -- (11 Dec 2026: the safe area)
 	local room = math.max(G.cw + G.up, H - deck.Position.Y.Offset - (if S.small then 30 else 40))
 	deck.CanvasSize = UDim2.fromOffset(0, content)
 	deck.Size = UDim2.fromOffset(gridWidth() + 2 * G.px, math.min(content, room))

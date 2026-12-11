@@ -859,8 +859,7 @@ function UI.build(gui)
 		drawPreview()
 	end)
 	local function fit()
-		local cam = workspace.CurrentCamera
-		local vs = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+		local vs = T.view() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 		scale.Scale = math.min(T.scaleNow(), vs.X * 0.96 / W, vs.Y * 0.92 / H)
 	end
 	UI.fit = fit

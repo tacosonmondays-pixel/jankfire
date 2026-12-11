@@ -166,9 +166,7 @@ UI.notice = notice
 local L: any = { compact = false, W = 1280, H = 720 }
 local function screenSize(): Vector2
 	if S.fake then return S.fake end
-	local cam = workspace.CurrentCamera
-	local s = T.scaleNow()
-	return if cam then cam.ViewportSize / s else Vector2.new(1280, 720)
+	return T.view() / T.scaleNow() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 end
 
 local function fit()

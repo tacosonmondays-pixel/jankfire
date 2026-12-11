@@ -137,8 +137,7 @@ local seasonL: TextLabel? = nil
 function Board.refresh()
 	for _, c in panel:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 	-- fits the screen (a phone in landscape is short: the list scrolls)
-	local cam = workspace.CurrentCamera
-	local view = S.fake or (if cam then cam.ViewportSize else Vector2.new(1280, 720))
+	local view = S.fake or T.view() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 	local sc = T.scaleNow()
 	local W = math.floor(math.min(560, view.X / sc - 24))
 	local H = math.floor(math.min(600, view.Y / sc - 24))

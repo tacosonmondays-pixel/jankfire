@@ -299,7 +299,7 @@ local catcher = new("TextButton", { Text = "", AutoButtonColor = false, Backgrou
 local stage = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1920, 1080) }, gui)
 local uiScale = new("UIScale", {}, stage)
 local function fit()
-	local v = (workspace.CurrentCamera :: Camera).ViewportSize
+	local v = T.view() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 	uiScale.Scale = math.min(v.X / 1920, v.Y / 1080)
 end
 
@@ -2325,8 +2325,8 @@ local function phoneLayout()
 	end
 	local function screen(): Vector2
 		local f = me:GetAttribute("FakeScreen")
-		if typeof(f) == "Vector2" then return f end
-		return (workspace.CurrentCamera :: Camera).ViewportSize
+		if typeof(f) == "Vector2" then return T.view() end -- (11 Dec 2026: a test's box less its fake strips)
+		return T.view() -- (the safe area)
 	end
 	local function phone(): boolean
 		local v = screen()

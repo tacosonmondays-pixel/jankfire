@@ -378,8 +378,7 @@ end
 function PartyUI.refresh()
 	if not S.open then return end
 	for _, c in root:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-	local cam = workspace.CurrentCamera
-	local sz = S.fake or (if cam then cam.ViewportSize / T.scaleNow() else Vector2.new(1280, 720))
+	local sz = S.fake or T.view() / T.scaleNow() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 	local narrow = sz.X < 900
 	local W = math.min(980, sz.X - 32)
 	local H = math.min(600, sz.Y - 40)

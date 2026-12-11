@@ -288,8 +288,7 @@ function TradeUI.refresh()
 	for _, c in panel:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 	if not S.open or not S.view then return end
 	local v = S.view
-	local cam = workspace.CurrentCamera
-	local sz = S.fake or (if cam then cam.ViewportSize / T.scaleNow() else Vector2.new(1280, 720))
+	local sz = S.fake or T.view() / T.scaleNow() -- (11 Dec 2026: the safe area, clear of a phone's notch and home bar)
 	local compact = sz.X < 760
 	local W = math.min(880, sz.X - 16)
 	local H = math.min(560, sz.Y - 16)
@@ -499,8 +498,7 @@ local function names(items: any, stock: any): string
 end
 local function drawHistory()
 	for _, c in hPanel:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-	local cam = workspace.CurrentCamera
-	local sz = S.fake or (if cam then cam.ViewportSize / T.scaleNow() else Vector2.new(1280, 720))
+	local sz = S.fake or T.view() / T.scaleNow() -- (11 Dec 2026: the safe area)
 	local W = math.min(560, sz.X - 16)
 	local H = math.min(520, sz.Y - 16)
 	hPanel.Size = UDim2.fromOffset(W, H)
