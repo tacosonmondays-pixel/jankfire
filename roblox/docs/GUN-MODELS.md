@@ -1516,6 +1516,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   case). Checked in Play: the barrels spin about z in place (0.3 mm drift of their centre), and the can with its throat
   and chute drops 0.5 m and comes back on the reload. **The Old Gatling skin (`minigun_gatling`, asset 102641212775759
   in assets.json) has no model in Studio's JankfireSkins**, so JankTest can't arm it. That predates this install.
+- **The Nail Gun (v1993):** guns-exporter's pneumatic stick framing nailer (`gun_framer.framer`, 4a7c6430, asset
+  117695063164235, old 84960341833541), in `MIX` and byte-identical to the judged file. Its rubber exports 'r' with no
+  `KIT_KIND` line. The hat seat drops 0.5 mm onto the drum (`body_wzA__paint`, y 0.1565). One hub copy (the Ring's
+  case). Checked in Play: the nail stick (`mag`) drops 0.365 m, hides and comes back while the aluminium track stays,
+  and the aimed view looks down the cap's sight tab at the target. **The Office Stapler skin (`nailgun_staple`) has no
+  model in Studio either.** It is one of the 24 loot skins built and uploaded on 18 Nov (93129ac9, batches 2-4; their
+  ids are in assets.json) whose place install never happened. `LootTable` hides skins with no model (`skinsLive`), so
+  players never see them.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,

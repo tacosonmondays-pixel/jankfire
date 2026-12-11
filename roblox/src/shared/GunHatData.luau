@@ -72,7 +72,7 @@ D.SPOTS = {
 	shredder = { at = Vector3.new(0, 0.179, -0.04), s = 1.3, yaw = 0, pitch = 0, ey = 0.16709, ey3 = 0.15511 },  -- on top of the body behind the bell
 	minigun = { at = Vector3.new(0, 0.148, 0.036), s = 1.15, yaw = 0, pitch = 0, ey = 0.1339, ey3 = 0.12081 },  -- batch A (17 Nov 2026): on the carry handle's bar over the receiver, clear of the spinning barrels (the guns session's seat; the web's size)
 	water = { at = Vector3.new(0, 0.115, -0.09), s = 0.6, yaw = 0, pitch = 0, ey = 0.11611, ey3 = 0.11461 },  -- batch A: on the clear tank's top between the sights, as on the web gun (behind the notch the brims hit the rear sight; it hides while you aim)
-	nailgun = { at = Vector3.new(0, 0.157, -0.06), s = 0.75, yaw = 0, pitch = 0, ey = 0.15745, ey3 = 0.15613 },  -- batch A: on the housing's flat top between the sights (the guns session's seat)
+	nailgun = { at = Vector3.new(0, 0.1565, -0.06), s = 0.75, yaw = 0, pitch = 0, ey = 0.15465, ey3 = 0.15159 },  -- batch A: on the housing's flat top between the sights (the guns session's seat)
 	bread = { at = Vector3.new(0, 0.0887, -0.45), s = 1.35, yaw = 0, pitch = 0, ey = 0.08636, ey3 = 0.08148 },  -- batch A: on the dome's crest behind the last slash (at -0.39 the slope sank the feet 4 mm; the web's size)
 	slapper = { at = Vector3.new(-0.008, 0.09309, -0.51), s = 0.6, yaw = 0, pitch = 0, ey = 0.09245, ey3 = 0.08962 },  -- batch A: on the thumb's tip (on the hand's top edge the brims cut into the thumb; it rides the hand when it slaps)
 	akimbo = { at = Vector3.new(0, 0.068, 0.02), s = 0.6, yaw = 0, pitch = 0, ey = 0.06916, ey3 = 0.06866 },  -- batch B (17 Nov 2026): on the flat top behind the cocking knob's slot, clear of its 3 cm kick back (the guns session's seat; the pistol's size)
