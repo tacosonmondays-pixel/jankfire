@@ -1500,6 +1500,15 @@ and part contract as before, so no game code changed for them. The realistic bui
   an optional Vector3 `PivotTilt` (radians) on the needle part, for a dial tilted toward the eye; this dial faces
   sideways, so there is none and nothing changes. A kit needle's attributes are set in WeaponModels (the line that
   renames it `needle` and sets `Pivot`), because Roblox imports carry no glTF custom properties.
+- **The Marble Shotgun (v1985):** guns-exporter's flintlock blunderbuss pistol with the jar as a glass gravity hopper
+  (`gun_blunder.blunder`, 64298918, asset 131568728372588, old 131239752880525), in `MIX` and byte-identical to the
+  judged file. The walnut stock needed `KIT_KIND` `w_marbles` wood 'r'. The hat seat dropped 8.8 mm onto the new lid
+  (y 0.1532). The duck in first person touches the lid by 0.1 mm; every other row is clean. One hub copy (the Ring's
+  case). This gun and the Redline are built in WeaponModels (BUILD.marbles / the tacho) with the Blender pieces
+  fitted on top. The fit uses the template's own `FileLo`/`FileHi` (W.kit writes them from the book row), not the
+  old `WeaponModels.FILES` box, so a new bounding box needs nothing more. Checked in Play: the jar is Glass at 0.6,
+  the 14 marbles go 14, 9, 0 over the two shots and refill to 14 with the pour, and the lid flips 109 degrees
+  (1.9 rad) on its front hinge and closes. The cauldron and gumball skins arm with hats, each with its 14 marbles.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,

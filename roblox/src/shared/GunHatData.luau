@@ -67,7 +67,7 @@ D.SPOTS = {
 	pistol = { at = Vector3.new(0, 0.04711, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.04595, ey3 = 0.04229 },  -- on the slide, back from the front sight (it rides the slide)
 	revolver = { at = Vector3.new(0, 0.065, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.06602, ey3 = 0.06397 },  -- on the top strap over the cylinder
 	redline = { at = Vector3.new(0, 0.0455, -0.17), s = 0.7, yaw = 0, pitch = 0, ey = 0.04361, ey3 = 0.03824 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
-	marbles = { at = Vector3.new(0, 0.162, -0.06), s = 0.65, yaw = 0, pitch = 0, ey = 0.16309, ey3 = 0.16264 },  -- on the marble jar's lid (it steps away while the reload pours marbles in: GunHats.HIDE_CLIPS); round 9: behind the jar it sat on the lock beside the hammer
+	marbles = { at = Vector3.new(0, 0.1532, -0.06), s = 0.65, yaw = 0, pitch = 0, ey = 0.15429, ey3 = 0.15303 },  -- on the marble jar's lid (it steps away while the reload pours marbles in: GunHats.HIDE_CLIPS); round 9: behind the jar it sat on the lock beside the hammer
 	katana = { at = Vector3.new(0, 0, 0.128), s = 0.6, yaw = 0, pitch = 90, ey = 0.03116, ey3 = 0.0294, ez = 0.0888 },  -- on the pommel, standing off the end of the handle (round 4: on the blade it floated beside the edge)
 	shredder = { at = Vector3.new(0, 0.179, -0.04), s = 1.3, yaw = 0, pitch = 0, ey = 0.16709, ey3 = 0.15511 },  -- on top of the body behind the bell
 	minigun = { at = Vector3.new(0, 0.148, 0.036), s = 1.15, yaw = 0, pitch = 0, ey = 0.13885, ey3 = 0.12825 },  -- batch A (17 Nov 2026): on the carry handle's bar over the receiver, clear of the spinning barrels (the guns session's seat; the web's size)
