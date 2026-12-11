@@ -46,14 +46,15 @@ local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE"
 
 -- the two canvases: a desktop's 1080 tall, a phone's 560 (its words and buttons a size up for a thumb)
 local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 420, RW = 440, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
-	BARH = 62, RB = 92, SP = 128, name = 40, line = 15, desc = 17, rowTxt = 22, cap = 14, hdr = 18, word = 17, prof = 26, lvl = 15,
-	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 64, actT = 18, actS = 14, actB = 96 }
-local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 292, RW = 300, PROF = 66, AV = 50, SEARCH = 46, ROW = 60, HDR = 30,
-	BARH = 46, RB = 66, SP = 88, name = 28, line = 13, desc = 14, rowTxt = 18, cap = 13, hdr = 15, word = 16, prof = 19, lvl = 13,
-	search = 17, card = 11, EQ = 62, eqTxt = 21, act = 68, actT = 16, actS = 12, actB = 84 } -- (a thumb's 44 px: act - 8 >= 60 at k 0.73)
+	BARH = 122, RB = 88, SP = 124, name = 54, line = 17, desc = 19, rowTxt = 22, cap = 15, hdr = 18, word = 18, prof = 26, lvl = 16,
+	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 15, key = 30 }
+local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 292, RW = 300, PROF = 66, AV = 50, SEARCH = 60, ROW = 60, HDR = 30,
+	BARH = 92, RB = 64, SP = 84, name = 34, line = 16, desc = 16, rowTxt = 19, cap = 16, hdr = 16, word = 16, prof = 20, lvl = 16,
+	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 16, key = 24 }
+-- (a phone's canvas shows at about 0.73: 60 points = a thumb's 44 px, 16 points = 12 px, the smallest words it has)
 
 local X: any = nil -- (LoadoutUI's pieces and helpers: F.build's argument)
-local S = { W = 0, H = 0, phone = false, top = 0, tab = "", stats = false, built = false }
+local S: any = { W = 0, H = 0, phone = false, top = 0, tab = "", stats = false, built = false, iw = {} }
 
 local function new(class: string, props: { [string]: any }, parent: Instance?): any
 	local o = Instance.new(class)
@@ -232,7 +233,7 @@ local function glyphX(parent: Instance, color: Color3, k: number, z: number)
 end
 local function roundButton(id: string, i: number)
 	local btn = new("TextButton", { Name = "Round_" .. id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = if id == "back" then C.red else C.row, BorderSizePixel = 0, ZIndex = 7, Selectable = true }, barRoot)
+		BackgroundColor3 = C.row, BorderSizePixel = 0, ZIndex = 7, Selectable = true }, barRoot)
 	corner(btn, 1)
 	local ring = new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 	local thumb = new("Frame", { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, btn)
@@ -242,12 +243,16 @@ local function roundButton(id: string, i: number)
 	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.35 }, word)
 	local b = { id = id, btn = btn, ring = ring, thumb = thumb, word = word, key = "", grow = grow, i = i }
 	rb[id] = b
-	if id == "back" then glyphX(thumb, C.white, 1, 9)
+	if id == "back" then
+		-- (a chevron pointing back, white on the charcoal)
+		bar(thumb, "C1", C.white, UDim2.fromScale(0.3, 0.085), -45, UDim2.fromScale(0.46, 0.405), 9)
+		bar(thumb, "C2", C.white, UDim2.fromScale(0.3, 0.085), 45, UDim2.fromScale(0.46, 0.595), 9)
 	elseif id == "effects" then
-		for k = 0, 3 do bar(thumb, "Ray" .. k, C.white, UDim2.fromScale(0.46, 0.09), k * 45, nil, 9) end
-		new("Frame", { Name = "Core", BackgroundColor3 = C.row, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.16), ZIndex = 10 }, thumb)
-		corner(thumb:FindFirstChild("Core"), 1)
+		-- (a burst: two squares a turn apart, a small one off its shoulder)
+		for k, q in { { 0.3, 0, 0.47, 0.55 }, { 0.3, 45, 0.47, 0.55 }, { 0.13, 45, 0.71, 0.3 } } do
+			local f = bar(thumb, "Burst" .. k, C.white, UDim2.fromScale(q[1], q[1]), q[2], UDim2.fromScale(q[3], q[4]), 9)
+			corner(f, 2)
+		end
 	end
 	local function hov(on: boolean) tween(grow, 0.12, { Scale = if on then 1.08 else 1 }) end
 	btn.MouseEnter:Connect(function() hov(true) end)
@@ -285,7 +290,9 @@ local function thumbs(e: any)
 			Size = UDim2.fromScale(0.6, 0.6), BackgroundColor3 = C.row, ZIndex = 9 }, wr.thumb)
 		corner(disc, 1)
 		if wid == "default" then
-			new("UIStroke", { Color = C.grey, Thickness = 3 }, disc)
+			-- (factory paint: a plain steel disc)
+			disc.BackgroundColor3 = Color3.fromRGB(128, 132, 146)
+			new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 0.3 }, disc)
 		else
 			X.News.guard("wrap button", function()
 				X.News.MUI.paint(disc, wid)
@@ -304,8 +311,9 @@ local function thumbs(e: any)
 		ht.key = hid
 		for _, d in ht.thumb:GetChildren() do d:Destroy() end
 		if hid == "none" then
-			bar(ht.thumb, "P1", C.grey, UDim2.fromScale(0.36, 0.08), 0, nil, 9)
-			bar(ht.thumb, "P2", C.grey, UDim2.fromScale(0.36, 0.08), 90, nil, 9)
+			-- (no hat on it: a plain hat's shape, crown and brim, in grey)
+			corner(bar(ht.thumb, "Crown", C.grey, UDim2.fromScale(0.3, 0.22), 0, UDim2.fromScale(0.5, 0.47), 9), 6)
+			corner(bar(ht.thumb, "Brim", C.grey, UDim2.fromScale(0.52, 0.075), 0, UDim2.fromScale(0.5, 0.6), 9), 1)
 		else
 			X.News.guard("hat button", function()
 				local hv, hcam = X.viewport(ht.thumb, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 9, Ambient = Color3.fromRGB(170, 173, 182) })
@@ -331,13 +339,14 @@ local function thumbs(e: any)
 	dim(rb.skin, not live)
 	dim(rb.wrap, not live)
 	dim(rb.hat, not live or e.slot == "utility")
-	-- the open strip's button: a white ring
+	-- the open strip's button: a purple ring
 	local tab = X.getTab()
 	for id, b in rb do
 		local on = TRAYS[id] ~= nil and TRAYS[id] == tab
+		b.ring.Color = if on then C.accentText else C.white
 		b.ring.Transparency = if on then 0 else 0.82
 		b.ring.Thickness = if on then 3 else 2
-		if id ~= "back" then b.btn.BackgroundColor3 = if on then C.rowHi else C.row end
+		b.btn.BackgroundColor3 = if on then C.rowHi else C.row
 	end
 end
 
@@ -362,17 +371,19 @@ local function rewards(e: any)
 		end
 	end
 end
-local function actionRow(parent: Instance, name: string, order: number, title: string, sub: string): any
-	local row = new("Frame", { Name = name, BackgroundTransparency = 1, LayoutOrder = order }, parent)
-	local t = text(row, "Title", title, HEAVY, C.white)
-	local s = text(row, "Sub", sub, MED, C.grey)
-	local b = new("TextButton", { Name = "Go", Text = "", AutoButtonColor = false, BackgroundColor3 = C.accent, BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Selectable = true }, row)
+-- STATS / BREAKDOWN: two plain buttons side by side, a glyph and a word (purple stays EQUIP's); on: a purple outline
+local function actionRow(parent: Instance, name: string, order: number, title: string): any
+	local b = new("TextButton", { Name = name, Text = "", AutoButtonColor = false, BackgroundColor3 = C.row, BorderSizePixel = 0,
+		LayoutOrder = order, Selectable = true }, parent)
 	corner(b, 8)
-	local g = new("Frame", { Name = "Glyph", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.5, 0.5) }, b)
-	new("UIAspectRatioConstraint", { AspectRatio = 1 }, g)
-	return { row = row, title = t, sub = s, btn = b, glyph = g }
+	local st = new("UIStroke", { Color = C.white, Thickness = 1, Transparency = 0.85, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	local g = new("Frame", { Name = "Glyph", BackgroundTransparency = 1 }, b)
+	local t = text(b, "Title", title, HEAVY, C.white)
+	b.MouseEnter:Connect(function() b.BackgroundColor3 = C.rowHi end)
+	b.MouseLeave:Connect(function() b.BackgroundColor3 = C.row end)
+	b.SelectionGained:Connect(function() b.BackgroundColor3 = C.rowHi end)
+	b.SelectionLost:Connect(function() b.BackgroundColor3 = C.row end)
+	return { row = b, title = t, btn = b, glyph = g, st = st }
 end
 local function glyphStats(g: Frame)
 	for i, hgt in { 0.45, 0.7, 1 } do
@@ -387,8 +398,47 @@ local function glyphParts(g: Frame)
 	end
 end
 local function lit(a: any, on: boolean)
-	a.btn.BackgroundColor3 = if on then C.white else C.accent
-	for _, d in a.glyph:GetChildren() do if d:IsA("Frame") then d.BackgroundColor3 = if on then C.accent else C.white end end
+	a.st.Color = if on then C.accentText else C.white
+	a.st.Transparency = if on then 0 else 0.85
+	a.st.Thickness = if on then 2 else 1
+	for _, d in a.glyph:GetChildren() do if d:IsA("Frame") then d.BackgroundColor3 = if on then C.accentText else C.white end end
+end
+
+-- a list row's words: the name alone sits in the middle; with its line under it, the two together do
+local function rowText(r: any)
+	local R = r.btn.Size.Y.Offset
+	r.name.Position = UDim2.fromOffset(14, if r.cap.Visible then R * 0.14 else R * 0.29)
+end
+
+-- an open strip (skins, wraps, hats) is LoadoutUI's own, drawn at its own size and scaled up: as wide as its cards
+-- need (the wraps: its filters, 1000), never past the room between the columns, centred over the buttons
+local function stripRow(h: Instance): ScrollingFrame?
+	for _, d in h:GetDescendants() do
+		if d:IsA("ScrollingFrame") and d.ScrollingDirection == Enum.ScrollingDirection.X then return d end
+	end
+	return nil
+end
+local function stripWidth(t: string, h: Frame): number
+	if t == "wraps" then return 1000 end
+	local row = stripRow(h)
+	local lay = row and row:FindFirstChildOfClass("UIListLayout")
+	if not lay then return 1260 end
+	local sc0 = h:FindFirstChild("FrameScale") :: UIScale?
+	local k = math.max(0.01, X.uiScale.Scale * (if sc0 then sc0.Scale else 1))
+	return math.floor(math.clamp(lay.AbsoluteContentSize.X / k + 24 + 18, 600, 1260))
+end
+local function fitStrip(t: string, h: Frame): number
+	local g = S.strip
+	if not g then return 0 end
+	local iw = stripWidth(t, h)
+	S.iw[t] = iw
+	local s = math.min(g.cap, (g.x1 - g.x0) / iw)
+	h.AnchorPoint = Vector2.new(0.5, 1)
+	h.Position = UDim2.fromOffset((g.x0 + g.x1) / 2, g.bottom)
+	h.Size = UDim2.fromOffset(iw, 188)
+	local sc = h:FindFirstChild("FrameScale") or new("UIScale", { Name = "FrameScale" }, h)
+	sc.Scale = s
+	return 188 * s
 end
 
 -- ------------------------------------------------------------------ layout
@@ -446,26 +496,38 @@ local function place()
 		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(14, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -picW - 22, 0, d.ROW * 0.28)
 		r.pic.Position = UDim2.new(1, -4, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW - 6)
 		r.looks = "" -- (framed again at the new size)
+		rowText(r)
 	end
 	-- right
 	right.Visible = not sideOff
 	right.Position = UDim2.fromOffset(W - pad - d.RW, top); right.Size = UDim2.fromOffset(d.RW, H - top - pad)
-	right:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, gap)
-	for _, c in { card.name, card.stats, card.mast, card.acts } do
+	card.col.Size = UDim2.new(1, 0, 1, -(d.EQ + gap))
+	card.col:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, gap)
+	local q = if S.phone then 12 else 18
+	for _, c in { card.info, card.stats } do
 		local p = c:FindFirstChildOfClass("UIPadding")
-		local q = if S.phone then 10 else 16
 		p.PaddingTop = UDim.new(0, q); p.PaddingBottom = UDim.new(0, q); p.PaddingLeft = UDim.new(0, q); p.PaddingRight = UDim.new(0, q)
 	end
-	X.infoName.Size = UDim2.new(1, 0, 0, d.name + 6)
+	for _, r in { card.ruleM, card.ruleA } do r.Size = UDim2.new(1, 0, 0, if S.phone then 17 else 29) end
 	local cons = X.infoName:FindFirstChildOfClass("UITextSizeConstraint")
 	if cons then cons.MaxTextSize = d.name end
-	card.line.TextSize = d.line; card.line.Size = UDim2.new(1, 0, 0, d.line + 4)
+	local kh = d.key
+	card.lineRow.Size = UDim2.new(1, 0, 0, kh)
+	card.key.Size = UDim2.fromOffset(kh, kh); card.keyT.TextSize = math.floor(kh * 0.56)
+	card.line.Position = UDim2.fromOffset(kh + 10, 0); card.line.Size = UDim2.new(1, -kh - 10, 1, 0); card.line.TextSize = d.line
 	X.gimText.TextSize = d.desc
+	if S.phone then -- (a phone: three lines of it at most)
+		X.gimText.AutomaticSize = Enum.AutomaticSize.None; X.gimText.Size = UDim2.new(1, 0, 0, 3 * d.desc + 6)
+		X.gimText.TextTruncate = Enum.TextTruncate.AtEnd
+	else
+		X.gimText.AutomaticSize = Enum.AutomaticSize.Y; X.gimText.Size = UDim2.new(1, 0, 0, 0)
+		X.gimText.TextTruncate = Enum.TextTruncate.None
+	end
 	-- mastery
 	local mb = card.mbox
 	if mb then
-		local th0 = if S.phone then 10 else 14
-		local tileH, lblH = (if S.phone then 34 else 54), d.actS + 4
+		local th0 = if S.phone then 12 else 18
+		local tileH, lblH = (if S.phone then 38 else 58), d.actS + 4
 		local ry = d.actT + 12 + th0 + (if S.phone then 10 else 14)
 		mb.Size = UDim2.new(1, 0, 0, ry + tileH + 4 + lblH)
 		if card.rew then
@@ -478,30 +540,41 @@ local function place()
 			end
 		end
 		local lv, xp, tr = mb:FindFirstChild("Level"), mb:FindFirstChild("Xp"), mb:FindFirstChild("Track")
-		local th = if S.phone then 10 else 14
+		local th = if S.phone then 12 else 18
 		if lv then lv.Position = UDim2.fromOffset(0, 0); lv.Size = UDim2.new(0.55, 0, 0, d.actT + 6); lv.TextSize = d.actT + 2; lv.FontFace = HEAVY; lv.TextColor3 = C.white end
 		if xp then xp.Position = UDim2.new(0.45, 0, 0, 0); xp.Size = UDim2.new(0.55, 0, 0, d.actT + 6); xp.TextSize = d.actS; xp.FontFace = BOLD
 			xp.TextXAlignment = Enum.TextXAlignment.Right; xp.TextColor3 = C.grey end
 		if tr then tr.Position = UDim2.fromOffset(0, d.actT + 12); tr.Size = UDim2.new(1, 0, 0, th); tr.BackgroundColor3 = C.row; corner(tr, 1)
 			local fl = tr:FindFirstChild("Fill"); if fl then corner(fl, 1) end end
 	end
-	-- STATS / BREAKDOWN rows
+	-- STATS / BREAKDOWN: side by side (one alone: the width); a desktop's glyph beside its word, a phone's over it
+	card.acts.Size = UDim2.new(1, 0, 0, d.act)
+	local two = card.partsRow.row.Visible
+	local gs = math.floor(d.act * (if S.phone then 0.3 else 0.34))
 	for _, a in { card.statsRow, card.partsRow } do
-		a.row.Size = UDim2.new(1, 0, 0, d.act)
-		a.title.TextSize = d.actT; a.title.Position = UDim2.fromOffset(0, d.act * 0.12); a.title.Size = UDim2.new(1, -d.actB - 12, 0, d.act * 0.42)
-		a.sub.TextSize = d.actS; a.sub.Position = UDim2.fromOffset(0, d.act * 0.54); a.sub.Size = UDim2.new(1, -d.actB - 12, 0, d.act * 0.32)
-		a.btn.Size = UDim2.fromOffset(d.actB, d.act - 8)
+		a.btn.Size = if two or a == card.partsRow then UDim2.new(0.5, -5, 1, 0) else UDim2.fromScale(1, 1)
+		a.glyph.Size = UDim2.fromOffset(gs, gs)
+		a.title.TextSize = d.actT
+		if S.phone then
+			a.glyph.AnchorPoint = Vector2.new(0.5, 0); a.glyph.Position = UDim2.new(0.5, 0, 0, 9)
+			a.title.TextXAlignment = Enum.TextXAlignment.Center
+			a.title.Position = UDim2.fromOffset(0, 9 + gs + 4); a.title.Size = UDim2.new(1, 0, 0, d.actT + 4)
+		else
+			a.glyph.AnchorPoint = Vector2.new(0, 0.5); a.glyph.Position = UDim2.new(0, 16, 0.5, 0)
+			a.title.TextXAlignment = Enum.TextXAlignment.Left
+			a.title.Position = UDim2.fromOffset(16 + gs + 12, 0); a.title.Size = UDim2.new(1, -(16 + gs + 16), 1, 0)
+		end
 	end
 	-- the stats: in the column on a desktop; on a phone they float left of it, over the weapon
 	local st = card.stats
 	if S.phone then
 		st.Parent = X.stage
 		st.AnchorPoint = Vector2.new(1, 1)
-		st.Position = UDim2.fromOffset(W - pad - d.RW - gap, H - pad - d.BARH - d.RB * 0.6)
+		st.Position = UDim2.fromOffset(W - pad - d.RW - gap, H - pad - d.BARH - gap)
 		st.Size = UDim2.fromOffset(250, 0)
 		st.ZIndex = 8
 	else
-		st.Parent = right
+		st.Parent = card.col
 		st.AnchorPoint = Vector2.new(0, 0); st.Position = UDim2.new(); st.Size = UDim2.new(1, 0, 0, 0)
 	end
 	for _, row in X.statRows do
@@ -527,13 +600,13 @@ local function place()
 	local barW = sp * #order + 16
 	local barTop = H - pad - d.BARH
 	barRoot.Position = UDim2.fromOffset(mid - barW / 2, barTop); barRoot.Size = UDim2.fromOffset(barW, d.BARH)
-	barPlate.Size = UDim2.fromScale(1, 1)
+	barPlate.Visible = false -- (no tray: the circles stand on their own, each word under its circle)
 	local rbD = math.min(d.RB, sp - 8)
 	for _, id in order do
 		local b = rb[id]
 		local x = 8 + sp * (b.i - 0.5)
-		b.btn.Size = UDim2.fromOffset(rbD, rbD); b.btn.Position = UDim2.fromOffset(x, d.BARH * 0.1)
-		b.word.Position = UDim2.fromOffset(x, d.BARH - d.word - 10); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word
+		b.btn.Size = UDim2.fromOffset(rbD, rbD); b.btn.Position = UDim2.fromOffset(x, rbD / 2)
+		b.word.Position = UDim2.fromOffset(x, rbD + (if S.phone then 4 else 7)); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word
 		if TRAYS[id] then
 			local dot = X.News.tabDots and X.News.tabDots[TRAYS[id]]
 			if dot then
@@ -542,29 +615,28 @@ local function place()
 			end
 		end
 	end
-	local circleTop = barTop + d.BARH * 0.1 - rbD / 2
-	-- the open strip: over the bar, between the columns (a phone: the whole width)
-	local tx0, tx1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
-	local tW = tx1 - tx0
-	local s = tW / 1260
-	local trayTop = circleTop - 10 - 188 * s
+	local circleTop = barTop
+	-- the open strip: over the buttons, between the columns, clear of them (a phone: the whole width)
+	S.strip = { x0 = if sideOff then pad else cx0 + 8, x1 = if sideOff then W - pad else cx1 - 8,
+		bottom = circleTop - (if S.phone then 8 else 12), cap = if S.phone then 1.25 else 1.3 }
+	local trayTop = S.strip.bottom
 	for t, h in X.bars do
-		h.AnchorPoint = Vector2.new(0.5, 1)
-		h.Position = UDim2.fromOffset((tx0 + tx1) / 2, circleTop - 10)
-		h.Size = UDim2.fromOffset(1260, 188)
-		local sc = h:FindFirstChild("FrameScale") or new("UIScale", { Name = "FrameScale" }, h)
-		sc.Scale = s
+		local hh = fitStrip(t, h)
+		if t == S.tabId then trayTop = S.strip.bottom - hh end
 		for _, dd in h:GetDescendants() do
 			if dd:IsA("TextLabel") and string.sub(dd.Text, 1, 6) == "Hover " then dd.Visible = false end -- (how-to lines: the strip is narrower now)
 		end
 	end
-	-- the weapon: everything between the columns, above the bar (or the open strip)
+	-- the weapon: big in the room between the columns, above the buttons (or the open strip). its box runs on under
+	-- the columns, so a long weapon passes behind them rather than being cut off at an edge
 	local py0 = if S.phone then pad else top
 	local py1 = (if tray then trayTop else circleTop) - gap
-	local px0, px1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
-	X.previewBox.Position = UDim2.fromOffset(px0, py0); X.previewBox.Size = UDim2.fromOffset(px1 - px0, py1 - py0)
-	local asp = (px1 - px0) / math.max(1, py1 - py0)
-	local dist = math.clamp((if S.phone then 6 else 7.6) / (2 * math.tan(math.rad(15)) * asp), 8.5, 17)
+	local ix0, ix1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
+	local half = math.min(mid, W - mid)
+	X.previewBox.Position = UDim2.fromOffset(mid - half, py0); X.previewBox.Size = UDim2.fromOffset(2 * half, py1 - py0)
+	-- (framed on the room's width, or on its height when a strip makes it short, so the weapon is never cut off)
+	local span = math.max(1, math.min(ix1 - ix0, (py1 - py0) * (if S.phone then 1.1 else 1.35)))
+	local dist = math.clamp((if S.phone then 6 else 6.6) * (py1 - py0) / (2 * math.tan(math.rad(15)) * span), 5, 30)
 	X.vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.9, dist), Vector3.new(0, 0, 0))
 	-- the training line and the save line, top middle / top right
 	tryL.Position = UDim2.fromOffset(W / 2, top); tryL.Size = UDim2.fromOffset(900, d.line + 8); tryL.TextSize = d.line + 3
@@ -608,8 +680,7 @@ function F.refresh()
 			r.name.TextColor3 = if usable then C.white elseif r.e.live then C.grey else C.dim
 			for _, d in r.pic:GetChildren() do if d:IsA("ViewportFrame") then d.ImageTransparency = if usable then 0 else 0.45 end end
 			r.cap.Visible = s ~= ""
-			local dy = if s == "" then (r.btn.Size.Y.Offset * 0.29) else 0
-			r.name.Position = UDim2.fromOffset(14, r.btn.Size.Y.Offset * 0.14 + dy)
+			rowText(r)
 		end)
 	end
 	if S.focus ~= X.state.focus then
@@ -631,8 +702,8 @@ function F.refresh()
 	pics()
 	local e = Roster.byId[X.state.focus] or Roster.byId[p[X.state.slot]]
 	if e then
-		card.line.Text = (SLOTWORD[e.slot] or "") .. "  ·  " .. (if e.slot == "utility" then "KEY G" else "KEY " .. X.keyOf(e.slot))
-			.. (if e.live then "" else "  ·  COMING SOON")
+		card.line.Text = (SLOTWORD[e.slot] or "") .. (if e.live then "" else "     COMING SOON")
+		card.keyT.Text = if e.slot == "utility" then "G" else tostring(X.keyOf(e.slot))
 		X.News.guard("round buttons", thumbs, e)
 		X.News.guard("rewards", rewards, e)
 	end
@@ -650,18 +721,29 @@ function F.refresh()
 	X.equipBtn.holder.Position = UDim2.new()
 	X.equipBtn.holder.Size = if half then UDim2.new(0.5, -5, 1, 0) else UDim2.fromScale(1, 1)
 	X.brassBtn.holder.Position = UDim2.new(0.5, 5, 0, 0); X.brassBtn.holder.Size = UDim2.new(0.5, -5, 1, 0)
-	if not X.equipBtn.enabled then X.equipBtn.base = C.row; X.equipBtn.face.BackgroundColor3 = C.row; X.equipBtn.face.TextColor3 = C.grey end
+	-- (EQUIP with nothing to do - it's on already, or can't be: outlined, quiet)
+	local off = not X.equipBtn.enabled
+	if off then X.equipBtn.base = C.panel; X.equipBtn.face.BackgroundColor3 = C.panel; X.equipBtn.face.TextColor3 = C.grey end
+	local offLine = X.equipBtn.face:FindFirstChild("Off") :: UIStroke?
+	if offLine then offLine.Transparency = if off then 0.55 else 1 end
 	card.mast.Visible = card.mbox ~= nil and card.mbox.Visible
-	-- (a long name a size down until it fits its card, not past its edge)
+	card.ruleM.Visible = card.mast.Visible
+	-- (the name big: on two lines if it needs them, a size down only past that)
 	X.News.guard("name fit", function()
 		local d = if S.phone then DP else DD
-		local w = d.RW - 2 * (if S.phone then 10 else 16)
+		local w = d.RW - 2 * (if S.phone then 12 else 18)
 		local TS = game:GetService("TextService")
 		local n = X.infoName
-		n.TextScaled = false
-		local size = d.name
-		while size > 12 and TS:GetTextSize(n.Text, size, Enum.Font.GothamBlack, Vector2.new(4000, 200)).X > w do size -= 1 end
+		n.TextScaled = false; n.TextWrapped = true
+		n.TextXAlignment = Enum.TextXAlignment.Left; n.TextYAlignment = Enum.TextYAlignment.Top
+		local size, b = d.name, Vector2.zero
+		while size > 12 do
+			b = TS:GetTextSize(n.Text, size, Enum.Font.GothamBlack, Vector2.new(w, 4000))
+			if b.X <= w and b.Y <= size * 2.6 then break end
+			size -= 1
+		end
 		n.TextSize = size
+		n.Size = UDim2.new(1, 0, 0, math.ceil(b.Y) + 2)
 	end)
 	tryL.Text = X.subtitle.Text; tryL.Visible = X.subtitle.Text ~= ""; tryL.TextColor3 = C.white
 	lit(card.statsRow, S.stats)
@@ -681,9 +763,9 @@ function F.build(ctx: any)
 	for _, b in ctx.tabBtns do b.holder.Visible = false end
 	table.clear(ctx.panelsIn) -- (its slide-in: ours below)
 	-- the look behind: the room alive, softly blurred, a little darker (the weapon reads over it)
-	N.dim, N.sat = 0.42, -0.3
+	N.dim, N.sat = 0.5, -0.3
 	-- the weapon: big, lying on a slant, its muzzle up to the left, barely swaying (the owner's reference)
-	N.roll, N.lift, N.yaw0, N.sway = -0.42, -0.35, 0.18, 0.09
+	N.roll, N.lift, N.yaw0, N.sway = -0.42, -0.2, 0.18, 0.09
 
 	-- the left column
 	left = new("Frame", { Name = "FrameLeft", BackgroundTransparency = 1, ZIndex = 5 }, stage)
@@ -729,28 +811,42 @@ function F.build(ctx: any)
 	noMatch.Size = UDim2.new(1, 0, 0, 40); noMatch.Visible = false
 	buildList()
 
-	-- the right column, its cards stacked up from the bottom
+	-- the right column: one block from the top (the name, its slot and key, what it does; mastery; STATS and
+	-- BREAKDOWN), the stats under it when asked for, EQUIP at the foot
 	right = new("Frame", { Name = "FrameRight", BackgroundTransparency = 1, ZIndex = 5 }, stage)
-	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom }, right)
-	local function stack(name: string, order: number): Frame
-		local c = plate(right, name)
-		c.LayoutOrder = order; c.Size = UDim2.new(1, 0, 0, 0); c.AutomaticSize = Enum.AutomaticSize.Y
-		new("UIPadding", {}, c)
-		new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, c)
-		return c
+	card.col = new("Frame", { Name = "Stack", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, right)
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, card.col)
+	local function auto(f: Frame) f.Size = UDim2.new(1, 0, 0, 0); f.AutomaticSize = Enum.AutomaticSize.Y end
+	card.info = plate(card.col, "InfoCard"); card.info.LayoutOrder = 1; auto(card.info)
+	new("UIPadding", {}, card.info)
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, card.info)
+	local function section(name: string, order: number): Frame
+		local f = new("Frame", { Name = name, BackgroundTransparency = 1, LayoutOrder = order }, card.info)
+		auto(f)
+		new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, f)
+		return f
 	end
-	card.name = stack("NameCard", 1)
+	local function rule(name: string, order: number): Frame
+		local f = new("Frame", { Name = name, BackgroundTransparency = 1, LayoutOrder = order, Size = UDim2.new(1, 0, 0, 29) }, card.info)
+		new("Frame", { Name = "Line", BackgroundColor3 = C.line, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(1, 0, 0, 1) }, f)
+		return f
+	end
+	card.name = section("Name", 1)
 	ctx.infoName.Parent = card.name; ctx.infoName.LayoutOrder = 1; ctx.infoName.Position = UDim2.new()
 	ctx.infoName.FontFace = HEAVY; ctx.infoName.TextColor3 = C.white
-	card.line = text(card.name, "Line", "", BOLD, C.grey); card.line.LayoutOrder = 2
+	-- (its slot, and the key it's on as a key cap)
+	card.lineRow = new("Frame", { Name = "SlotLine", BackgroundTransparency = 1, LayoutOrder = 2 }, card.name)
+	card.key = new("Frame", { Name = "Key", BackgroundColor3 = C.row, BorderSizePixel = 0 }, card.lineRow)
+	corner(card.key, 6)
+	new("UIStroke", { Color = C.white, Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card.key)
+	card.keyT = text(card.key, "Cap", "", HEAVY, C.white, Enum.TextXAlignment.Center)
+	card.keyT.Size = UDim2.fromScale(1, 1)
+	card.line = text(card.lineRow, "Slot", "", BOLD, C.grey)
 	ctx.gimText.Parent = card.name; ctx.gimText.LayoutOrder = 3; ctx.gimText.FontFace = MED; ctx.gimText.TextColor3 = Color3.fromRGB(214, 216, 228)
 	ctx.gimText.Size = UDim2.new(1, 0, 0, 0)
-	card.stats = stack("StatsCard", 2)
-	card.stats.Visible = false
-	ctx.words.Parent = card.stats; ctx.words.Position = UDim2.new(); ctx.words.Size = UDim2.new(1, 0, 0, 0); ctx.words.AutomaticSize = Enum.AutomaticSize.Y
-	ctx.gimBox.Visible = false
-	if N.avgNote then N.avgNote.FontFace = MED; N.avgNote.TextSize = 13 end
-	card.mast = stack("MasteryCard", 3)
+	card.ruleM = rule("RuleM", 2)
+	card.mast = section("Mastery", 3)
 	card.mbox = ctx.info:FindFirstChild("Mastery")
 	if card.mbox then
 		card.mbox.Parent = card.mast; card.mbox.Position = UDim2.new()
@@ -759,7 +855,7 @@ function F.build(ctx: any)
 			local function purple() if fl.BackgroundColor3 ~= C.accent then fl.BackgroundColor3 = C.accent end end
 			fl:GetPropertyChangedSignal("BackgroundColor3"):Connect(purple); purple()
 		end
-		card.mbox:GetPropertyChangedSignal("Visible"):Connect(function() card.mast.Visible = card.mbox.Visible end)
+		card.mbox:GetPropertyChangedSignal("Visible"):Connect(function() card.mast.Visible = card.mbox.Visible; card.ruleM.Visible = card.mbox.Visible end)
 		-- (its one-camo "next" line gives way to all four rewards)
 		local park = new("Frame", { Name = "Parked", Visible = false }, card.mbox)
 		for _, n in { "Camo", "Next" } do local o = card.mbox:FindFirstChild(n); if o then o.Parent = park end end
@@ -791,11 +887,20 @@ function F.build(ctx: any)
 			if e then rewards(e) end
 		end)
 	end
-	card.acts = stack("Actions", 4)
-	card.statsRow = actionRow(card.acts, "Stats", 1, "STATS", "Damage, fire rate, range")
+	card.ruleA = rule("RuleA", 4)
+	card.acts = new("Frame", { Name = "Actions", BackgroundTransparency = 1, LayoutOrder = 5 }, card.info)
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10) }, card.acts)
+	card.statsRow = actionRow(card.acts, "Stats", 1, "STATS")
 	glyphStats(card.statsRow.glyph)
-	card.partsRow = actionRow(card.acts, "Breakdown", 2, "BREAKDOWN", "Every part, laid out")
+	card.partsRow = actionRow(card.acts, "Breakdown", 2, "BREAKDOWN")
 	glyphParts(card.partsRow.glyph)
+	card.stats = plate(card.col, "StatsCard"); card.stats.LayoutOrder = 2; auto(card.stats)
+	new("UIPadding", {}, card.stats)
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, card.stats)
+	card.stats.Visible = false
+	ctx.words.Parent = card.stats; ctx.words.Position = UDim2.new(); ctx.words.Size = UDim2.new(1, 0, 0, 0); ctx.words.AutomaticSize = Enum.AutomaticSize.Y
+	ctx.gimBox.Visible = false
+	if N.avgNote then N.avgNote.FontFace = MED; N.avgNote.TextSize = 13 end
 	local function statsToggle()
 		S.stats = not S.stats
 		card.stats.Visible = S.stats
@@ -812,16 +917,20 @@ function F.build(ctx: any)
 		local park = new("Frame", { Name = "Parked", Visible = false }, ctx.previewBox)
 		N.xv.btn.Parent = park
 	end
-	card.eq = new("Frame", { Name = "EquipRow", BackgroundTransparency = 1, LayoutOrder = 5 }, right)
+	card.eq = new("Frame", { Name = "EquipRow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1) }, right)
 	for _, b in { ctx.equipBtn, ctx.brassBtn } do
 		b.holder.Parent = card.eq
 		for _, c in b.holder:GetChildren() do if c ~= b.face then c:Destroy() end end -- (the old slanted ends)
 		corner(b.face, 10)
 		b.face.FontFace = HEAVY
+		new("UIStroke", { Name = "Off", Color = C.white, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b.face)
 	end
 	ctx.info.Parent.Visible = false
 
-	-- the bottom: the plate and the round buttons over its top edge
+	-- the weapon's box sits under the columns (it runs on behind them)
+	ctx.previewBox.ZIndex = math.min(ctx.previewBox.ZIndex, 2)
+
+	-- the bottom: the round buttons, each with its word under it
 	barRoot = new("Frame", { Name = "FrameBar", BackgroundTransparency = 1, ZIndex = 6 }, stage)
 	barPlate = plate(barRoot, "Plate")
 	corner(barPlate, 14)
@@ -833,6 +942,45 @@ function F.build(ctx: any)
 		if body then body.BackgroundColor3 = C.panel; body.BackgroundTransparency = PANEL_T; corner(body, 12) end
 		h.ZIndex = 6
 	end
+	N.guard("strip dress", function()
+		local TS = game:GetService("TextService")
+		-- (the wraps strip is drawn 1000 wide: its filters evenly spaced by their words, the shown wrap's name short of
+		-- the mode chips)
+		local wb = ctx.bars.wraps
+		local fl = {}
+		for _, d in wb:GetDescendants() do
+			if d:IsA("TextButton") and d.Position.Y.Offset == 45 and d.Position.X.Scale == 0 then table.insert(fl, d) end
+			if d:IsA("TextLabel") and d.Position.X.Offset == 130 and d.Size.X.Offset == 420 then d.Size = UDim2.fromOffset(370, 26) end
+		end
+		table.sort(fl, function(x, y) return x.Position.X.Offset < y.Position.X.Offset end)
+		local fx = 22
+		for _, d in fl do
+			local words = string.gsub(d.Text, "<[^>]+>", "")
+			local w = TS:GetTextSize(words, d.TextSize, Enum.Font.GothamBold, Vector2.new(1000, 100)).X + 8
+			d.Position = UDim2.fromOffset(fx, 45); d.Size = UDim2.fromOffset(w, 22)
+			fx += w + 26
+		end
+		-- (every card's words on one line, cut short with dots rather than broken in two)
+		for t, h in ctx.bars do
+			local row = stripRow(h)
+			if not row then continue end
+			local function one(d: Instance)
+				if d:IsA("TextLabel") and d.TextWrapped and d.Parent ~= row then
+					d.TextWrapped = false; d.TextTruncate = Enum.TextTruncate.AtEnd
+				end
+			end
+			for _, d in row:GetDescendants() do one(d) end
+			row.DescendantAdded:Connect(function(d) task.defer(one, d) end)
+			-- (a strip as wide as its cards: placed again when they change)
+			local lay = row:FindFirstChildOfClass("UIListLayout")
+			if lay and t ~= "wraps" then
+				lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+					if not ctx.gui.Enabled or not S.strip then return end
+					if math.abs(stripWidth(t, h) - (S.iw[t] or 0)) > 2 then S.W = 0; F.fit() end
+				end)
+			end
+		end
+	end)
 
 	-- the training line (TRY ANYTHING HERE) and the save line
 	tryL = text(stage, "TryLine", "", BOLD, C.white, Enum.TextXAlignment.Center)
@@ -874,7 +1022,7 @@ function F.build(ctx: any)
 		if not ctx.gui.Enabled then return end
 		local xv = N.xv
 		local can = xv ~= nil and xv.plan ~= nil
-		if card.partsRow.row.Visible ~= can then card.partsRow.row.Visible = can end
+		if card.partsRow.row.Visible ~= can then card.partsRow.row.Visible = can; S.W = 0; F.fit() end
 		local open = can and xv.isOpen()
 		if card.partsRow.on ~= open then card.partsRow.on = open; lit(card.partsRow, open) end
 	end)
