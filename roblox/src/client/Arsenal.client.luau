@@ -1209,9 +1209,16 @@ remote("Fx").OnClientEvent:Connect(function(f: any)
 			if Settings.get("gfx.othersSkin") ~= false then Fx.swingFlames(m) end -- (their angel katana's flame arc; Settings: OTHERS' SKIN EFFECTS)
 			if AnimeFx.ON and r then
 				local clip = if type(f.clip) == "string" then f.clip else "swing_" .. tostring(f.w)
+				local alt = string.match(clip, "[24]$") ~= nil
+				-- (10 Dec 2026) a held skin with moves of its own (the Karambit's): their body plays those (ThirdPerson
+				-- swingRig), so the sweep takes those moves' windows
+				local hw = m and m:FindFirstChild("HeldWeapon")
+				local hsk = hw and hw:GetAttribute("Skin")
+				if type(hsk) == "string" and Anims["swing_" .. hsk] then
+					clip = if string.sub(clip, 1, 5) == "stab_" then (if Anims["stab_" .. hsk] then "stab_" .. hsk else clip) else "swing_" .. hsk
+				end
 				local an = Anims[clip]
 				local wid = if type(f.w) == "string" then f.w else nil
-				local alt = string.match(clip, "[24]$") ~= nil
 				task.delay(if an and an.trail then an.trail[1] else 0.08, function()
 					-- (27 Nov: the sweep on the blade their body holds, seen from wherever you are)
 					local dur = if an and an.trail then math.max(0.12, (an.trail[2] - an.trail[1]) * 1.3) else 0.18
