@@ -32,10 +32,10 @@ local C = {
 	bumper = Color3.fromRGB(210, 190, 152), bumperCap = Color3.fromRGB(90, 54, 32), bumperBase = Color3.fromRGB(74, 52, 36),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
-	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(210, 190, 152), spinTip = Color3.fromRGB(226, 172, 72),
+	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(210, 190, 152), spinArm = Color3.fromRGB(92, 63, 44), spinTip = Color3.fromRGB(226, 172, 72),
 	-- (round 6: rail-coloured pockets read as loose rail offcuts; round 7: cream gates raw boxes; round 10: cream pockets
 	-- marshmallows: a dark walnut housing with a round end, the smooth cream gate sliding out of it)
-	gate = Color3.fromRGB(210, 196, 164), pocket = Color3.fromRGB(90, 54, 32),
+	gate = Color3.fromRGB(92, 63, 44), pocket = Color3.fromRGB(90, 54, 32),
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
@@ -438,12 +438,22 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	for _, s in h.spinners or {} do
 		local x, z, len, w, ph = s[1], s[2], s[3], s[4], s[5]
 		local y = yAt(x, z)
-		disc(f, "SpinHub", at(K, x, y + 1.6, z), 0.75, 3.2, C.spinHub)
-		local bar = mk(f, "SpinBar", at(K, x, y + 1.05, z), Vector3.new(len, 0.9, 0.9), C.spinBar, { CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.5, 1, 10) })
+		-- (round 12: a cream 2x4 on a stump) a walnut drum with a brass collar round the post; the bar a round walnut arm
+		-- with amber balls (the square bar still does the hitting, unseen inside the arm)
+		disc(f, "SpinHub", at(K, x, y + 1.6, z), 0.75, 3.2, C.rail, { Material = Wood })
+		disc(f, "SpinDrum", at(K, x, y + 0.9, z), 1.1, 1.8, C.rail, { CanCollide = false, CanQuery = false, Material = Wood })
+		disc(f, "SpinCollar", at(K, x, y + 1.95, z), 1.2, 0.3, C.cupRim, { CanCollide = false, CanQuery = false, Material = Enum.Material.Metal })
+		disc(f, "SpinHubTop", at(K, x, y + 3.25, z), 0.9, 0.3, C.cupRim, { CanCollide = false, CanQuery = false, Material = Enum.Material.Metal })
+		local bar = mk(f, "SpinBar", at(K, x, y + 1.05, z), Vector3.new(len, 0.9, 0.9), C.spinBar, { Transparency = 1, CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.5, 1, 10) })
+		local function ride(p: BasePart)
+			local wl = Instance.new("WeldConstraint"); wl.Part0 = bar; wl.Part1 = p; wl.Parent = p
+			p.Anchored = false; p.Massless = true
+		end
+		local arm = mk(f, "SpinArm", bar.CFrame, Vector3.new(len - 1.6, 1.3, 1.3), C.spinArm, { CanCollide = false, CanQuery = false, Material = Wood, Shape = Enum.PartType.Cylinder })
+		ride(arm)
 		for _, e in { -1, 1 } do
-			local tip = mk(f, "SpinTip", at(K, x + e * (len / 2 - 0.5), y + 1.05, z), Vector3.new(1.0, 0.95, 0.95), C.spinTip, { CanCollide = false })
-			local wl = Instance.new("WeldConstraint"); wl.Part0 = bar; wl.Part1 = tip; wl.Parent = tip
-			tip.Anchored = false; tip.Massless = true
+			local tip = mk(f, "SpinTip", at(K, x + e * (len / 2 - 0.8), y + 1.05, z), Vector3.new(1.6, 1.6, 1.6), C.spinTip, { CanCollide = false, Shape = Enum.PartType.Ball })
+			ride(tip)
 		end
 		table.insert(run.spinners, { hole = i, bar = bar, base = at(K, x, y + 1.05, z), w = w, ph = ph, len = len })
 	end
@@ -459,9 +469,15 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local segs = {}
 		for _, e in { -1, 1 } do
 			local seg = box(K, f, "Gate", x - 0.6, x + 0.6, y - 0.05, y + 2.6, -hw, hw, C.gate, { CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.4, 1, 10) })
-			-- (round 11: flat foam blocks) a round walnut top along the slab, moved with it
-			local cap = cyl(f, "GateCap", P(K, x, y + 2.6, -hw), P(K, x, y + 2.6, hw), 0.6, C.pocket, { CanCollide = false, CanQuery = false, Material = Wood })
-			table.insert(segs, { part = seg, e = e, cap = cap, off = seg.CFrame:ToObjectSpace(cap.CFrame) })
+			-- (round 11: flat foam blocks; round 12: the round top made bread loaves, the cream the brightest thing on the
+			-- course) a walnut slab with an amber band near each end, the moving pieces' colour (the bars' tips)
+			seg.Material = Wood
+			for _, ez in { -1, 1 } do
+				local band = box(K, f, "GateBand", x - 0.63, x + 0.63, y - 0.05, y + 2.63, ez * (hw - 1.1), ez * (hw - 0.6), C.spinTip, { CanCollide = false, CanQuery = false })
+				local wl = Instance.new("WeldConstraint"); wl.Part0 = seg; wl.Part1 = band; wl.Parent = band
+				band.Anchored = false; band.Massless = true
+			end
+			table.insert(segs, { part = seg, e = e })
 			-- the pocket it runs into, outside the rail
 			local za, zb = zc + e * (hw + RAIL_OUT + 0.6), zc + e * (2 * hw + trav + gap / 2 + 0.8)
 			-- (critic round 5: plain concrete slabs) the rails' colour, a round top like the rails'
@@ -519,7 +535,8 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
 			-- (round 10: an empty glass tower) a walnut kick panel with a brass band, a cool grey-green glass above it
 			-- (round 11: a shower cubicle of sticks) a 3-stud plinth, 2 x 2 posts, a 2-stud crown, a darker glass
-			box(K, f, "VentGlass", r[1], r[2], 3.3, gh, zz - 0.15, zz + 0.15, Color3.fromRGB(111, 127, 116), { Material = SP, Transparency = 0.45, Reflectance = 0, CastShadow = false })
+			-- (round 12: pale cloud shapes in the glass) a dark smoked glass
+			box(K, f, "VentGlass", r[1], r[2], 3.3, gh, zz - 0.15, zz + 0.15, Color3.fromRGB(44, 56, 51), { Material = SP, Transparency = 0.55, Reflectance = 0, CastShadow = false })
 			box(K, f, "VentKick", r[1], r[2], 0, 3.0, zz - 0.2, zz + 0.2, C.rail, { Material = Wood })
 			box(K, f, "VentKickBand", r[1], r[2], 3.0, 3.3, zz - 0.25, zz + 0.25, C.cupRim, { Material = Enum.Material.Metal })
 			local e = if zz < r[3] then -1 else 1 -- (outward: nothing of the frame stands inside the column)
@@ -742,7 +759,6 @@ function Wing.step(T: any, dt: number, live: boolean, hole: number?, parts: { Ba
 			local z = zc + sg.e * (s.gap / 2 + s.hw)
 			sg.part.CFrame = T.cf * CFrame.new(s.x, s.y + 1.275, z)
 			sg.part.AssemblyLinearVelocity = T.cf:VectorToWorldSpace(Vector3.new(0, 0, vz))
-			if sg.cap then sg.cap.CFrame = sg.part.CFrame * sg.off end
 		end
 	end
 	for _, b in run.belts do
