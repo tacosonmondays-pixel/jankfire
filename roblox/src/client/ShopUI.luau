@@ -2187,7 +2187,7 @@ function ShopUI.fillInspect()
 		elseif bs == "empty" then UI.inspBuy.set("YOU HAVE IT ALL", false)
 		elseif S.restricted and not Shop.free() then if Purse.price(o.id) then UI.inspBuy.set("REDEEM", true) else UI.inspBuy.set("NOT AVAILABLE HERE", false) end
 		else UI.inspBuy.set((if Shop.free() then "CLAIM" else "BUY") .. word .. "  " .. Purse.cost(o, n), true) end
-		-- (a phone's inspect has room for one line under the name: there the table is behind ODDS. 10 Dec 2026)
+		-- (a phone: no room, the table is behind ODDS)
 		if not c and ShopUI.oddsRows(UI.inspList, o.id, 24) and have == 0 then
 			local l = txt(UI.inspList, "these are the odds for you, right now", 12, T.MUTED); l.Size = UDim2.new(1, -6, 0, 22); l.LayoutOrder = 99; l.ZIndex = 25
 		end
@@ -2293,9 +2293,9 @@ do
 	UI.oddsOk.face.ZIndex = 31
 	UI.oddsOk.face.MouseButton1Click:Connect(function() UI.odds.Visible = false; ShopUI.layer() end)
 end
--- the odds into any list (odds, inspect, confirm panels) as one plain table: a header, a line per rarity (its name in
--- its colour, how many you could still get, the chance, two places), hairlines between. (10 Dec 2026, the owner: the
--- old striped cards "scream ai".) nil from the loot module = say so rather than show numbers the server might not use
+-- the odds into any list (odds, inspect, confirm panels) as one plain table: a header, a line per rarity (name in its
+-- colour, unowned count, chance), hairlines between. (10 Dec 2026, the owner: the old striped cards "scream ai".)
+-- nil from the loot module = say so rather than show numbers the server might not use
 function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?): boolean
 	local rows, info = Shop.odds(cid, Till.ownedSets())
 	if not rows or #rows == 0 or (info and (info.soon or info.empty)) then
@@ -2328,9 +2328,11 @@ function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?):
 		p.Position = UDim2.new(0.72, 0, 0, 0); p.Size = UDim2.new(0.28, -4, 1, 0)
 	end
 	line(1, "RARITY", "UNOWNED", "CHANCE", nil, math.max(18, math.floor(h * 0.7)))
+	local fmt = "%d%%" -- (all whole: 4%, 13%; else two places on every line)
+	for _, r in sorted do if math.abs((r.pct or 0) - math.round(r.pct or 0)) > 0.004 then fmt = "%.2f%%" end end
 	for i, r in sorted do
 		local pct = r.pct or 0
-		line(i + 1, rarityName(r.rarity), if r.count then tostring(r.count) else "", string.format("%.2f%%", pct), rarityColor(r.rarity), h)
+		line(i + 1, rarityName(r.rarity), if r.count then tostring(r.count) else "", string.format(fmt, if fmt == "%d%%" then math.round(pct) else pct), rarityColor(r.rarity), h)
 	end
 	return true
 end
@@ -2359,7 +2361,7 @@ function ShopUI.odds(cid: string)
 		local note = txt(UI.oddsList, "Probabilities are rounded; the total of the displayed individual probabilities may not equal 100%.", 11, T.MUTED)
 		note.TextWrapped = true; note.Size = UDim2.new(1, -6, 0, 30); note.LayoutOrder = 9999; note.ZIndex = 32
 	end
-	local ft = txt(UI.oddsList, "a rarity by these chances, then the gun is picked evenly, then an item for it. never one you already own, so the odds change as you collect.", 12, T.MUTED) -- (in the list, under the table)
+	local ft = txt(UI.oddsList, "a rarity by these chances, then the gun is picked evenly, then an item for it. never one you already own, so the odds change as you collect.", 12, T.MUTED)
 	ft.TextWrapped = true; ft.TextTruncate = Enum.TextTruncate.None; ft.AutomaticSize = Enum.AutomaticSize.Y
 	ft.Size = UDim2.new(1, -6, 0, 0); ft.LayoutOrder = 500; ft.ZIndex = 32
 	UI.odds.Visible = true
@@ -2732,7 +2734,7 @@ function ShopUI.ask(id: string, pay: string?)
 		local oh = 0 -- (each row's own height: the table's header is shorter than a rarity line)
 		for _, c in UI.cOdds:GetChildren() do if c:IsA("GuiObject") then oh += c.Size.Y.Offset + 4 end end
 		UI.cOdds.Size = UDim2.new(1, -44, 0, oh)
-		-- (fits the table: odds at 104, a 14 gap, CANCEL / BUY's 62; no dead band under it)
+		-- (fits the table: odds at 104, a 14 gap, CANCEL / BUY)
 		h = 104 + oh + 14 + 62
 	elseif o.type == "bundle" then
 		local miss = Till.missing(o)
