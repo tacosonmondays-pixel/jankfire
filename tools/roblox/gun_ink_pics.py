@@ -8,7 +8,12 @@
 import math, sys, os
 import numpy as np
 
-S_SET = [8, 10, 12, 14, 16, 18, 21, 24, 28]
+# lattice half-steps (px) on offer, about 1.2x apart: a gun takes the one nearest its own (gun_ink.py: 1024 px along the
+# gun on screen, so a short gun seen from outside wants big ones). A strip repeats down its height: 2 s x periods(s),
+# about 256 px.
+S_SET = [8, 10, 12, 14, 16, 18, 21, 24, 28, 33, 40, 48, 57, 68, 80, 96]
+def periods(s):
+    return max(1, round(128 / s))
 DOTMAX = 0.42
 PROF_A = dict(solid=0.40, gone=0.82, curve=1.2)
 
@@ -19,8 +24,8 @@ def dots_alpha(X, Y, tone, s):
     al = np.clip(r - np.sqrt(dx * dx + dy * dy) + 0.5, 0, 1)
     return np.where(tone >= 0.999, 1.0, np.where(tone <= 0, 0.0, al))
 
-def strip(s, W=1024, K=8):
-    H = 2 * s * K
+def strip(s, W=1024):
+    H = 2 * s * periods(s)
     X = np.arange(W)[None, :] + 0.5; Y = np.arange(H)[:, None] + 0.5
     u = X / W
     p = PROF_A

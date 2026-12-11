@@ -34,7 +34,9 @@ OUT = os.path.join(argv[2] if len(argv) > 2 else os.path.join(ROOT, "roblox", "a
 MOVE = set(CFG.get("move", []))
 SKIP = tuple(CFG.get("skip", []))   # node prefixes left without ink (glass, belt links, a duo's per-hand tags); they still shade the rest
 KF = {"fp": float(CFG.get("kfp", 1.0)), "tp": float(CFG.get("ktp", 1.0))}
-S_SET = [8, 10, 12, 14, 16, 18, 21, 24, 28]          # the A strips that exist (gun_ink_pics.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gun_ink_pics as GP                            # the strips on offer and their heights (one table for both)
+S_SET = GP.S_SET
 
 def unit(v):
     v = np.asarray(v, float); return v / np.linalg.norm(v)
@@ -159,7 +161,8 @@ def build_hull(view, gname):
     tpm = 1024 / span
     s_raw = PITCH[view]["A"] * kf * tpm / math.sqrt(2)
     s = min(S_SET, key=lambda x: abs(math.log(x / max(s_raw, 1e-6))))
-    H = 2 * s * 8
+    H = 2 * s * GP.periods(s)
+    print("STRIP", view, gname, "s_raw %.1f -> A%d" % (s_raw, s))
     uv = np.stack([a / span, b * tpm / H], axis=1)
     name = f"A~{view}~{gname}~line"
     objects.append((name, Q, faces, uv)); PIECES[name] = f"A{s}"
@@ -333,8 +336,6 @@ with open(OUT.replace(".glb", "_info.json"), "w") as fh: json.dump(info, fh, ind
 
 # ---------------------------------------------------------------- previews (pictures from gun_ink_pics.py's maths)
 if RENDER:
-    sys.path.insert(0, HERE)
-    import gun_ink_pics as GP
     os.makedirs(RENDER, exist_ok=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 16; sc.cycles.use_denoising = False
