@@ -1544,9 +1544,11 @@ and part contract as before, so no game code changed for them. The realistic bui
   hub display copy is the template, not a built gun, so the swap removes its `tagL` pieces by hand (redo that on any
   re-swap). Checked in Play: first and third person, the right gun shows `tagR` only and Lefty `tagL` and its ring
   only; both guns reload (mag 0.365 m, cocker 25 mm, home); the hat rides the right gun; the console is clean.
-  **Open:** the left gun is moved across the screen, not mirrored (Roblox can't mirror a mesh), so `tagL`'s 30-degree
-  turn toward the camera points away in the left hand and the pale disc shows edge-on. It needs the opposite turn in
-  `gun_mac.py` (sent back to guns-exporter).
+  **The left gun is moved across the screen, not mirrored** (Roblox can't mirror a mesh). So a part turned toward
+  the camera on the right gun faces away in the left hand. v1996's pale disc showed edge-on for that reason.
+  guns-exporter turned `tagL` 30 degrees the other way (14408e9c, asset 135611033840767, v2000), and in Play both
+  hands' tags now face the camera equally (first person 0.41/0.41). Anything a left-hand-only piece shows to the
+  camera needs its turn built mirrored by hand.
 - **Taser (v1998):** guns-exporter's X26P-class device (`gun_stun.stun`, 858fa43e, asset 73592349261758, old
   95844722711396), in `MIX` and byte-identical to the judged file. The hat seat drops 0.7 mm to y 0.0513: the
   housing's top seam groove runs under it. The foot sinks 2.6 mm (2.0 on the old gun), body 1.0 max, gun 0. One
