@@ -43,6 +43,8 @@
         "Hub2Colors": { "$path": "studio-tools/Hub2Colors.luau" },
         "StudioExport": { "$path": "studio-tools/StudioExport.luau" },
         "HubLab": { "$path": "studio-tools/HubLab.luau" },
+        "HollowLab": { "$path": "studio-tools/HollowLab.luau" },
+        "HollowBuild": { "$path": "studio-tools/HollowBuild.luau" },
         "HubRotunda": { "$path": "studio-tools/HubRotunda.luau" },
         "HubRotundaCentre": { "$path": "studio-tools/HubRotundaCentre.luau" },
         "HubRotundaLifts": { "$path": "studio-tools/HubRotundaLifts.luau" },
