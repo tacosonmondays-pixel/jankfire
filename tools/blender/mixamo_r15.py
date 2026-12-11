@@ -33,6 +33,15 @@ how (17 Nov 2026, the shopkeeper's and the hub regulars' mocap idles):
   (10 Dec 2026, the karambit's attacks) --mirror: the whole body mirrored across its own middle (Roblox x), left and
   right swapped, so a lead-hand (left) punch is thrown with the right hand: a part's world turn W'(p) = X W(p~) X with
   X = diag(-1, 1, 1) and p~ its other side (the arms' rest turns RZ(+-90) mirror into each other), the hips' x negated.
+  (11 Dec 2026, the free packs: Quaternius' Universal Animation Library 1/2 (CC0) and Kevin Iglesias' Human Soldier /
+  Melee FREE) --rig mixamo|quaternius|kevin (found from the bone names when left out): each R15 part follows that
+  rig's own bone (pelvis / upperarm_l... ; B-hips / B-upperArm.L...), the UpperTorso all their spine bones averaged.
+  Both are T-poses; they are read in their root bone's frame and stood up facing -Y (see where `rest` is made), then
+  the method is Mixamo's. Their arms' and legs' Q is measured from the rig's own rest (the turn that takes R15's
+  straight-down limb onto that bone's rest line: Kevin's legs stand 4 degrees apart, his arms dip 4). Mixamo files
+  convert exactly as before (checked byte for byte). --action NAME picks one clip from a file holding many (Quaternius ships every clip in one .glb or .fbx; NLA
+  tracks are dropped so nothing else mixes in); a .glb is read at --src-fps 30 (their clips' own rate: at 24 a 2.93 s
+  loop ends between frames).
 """
 import bpy, sys, math, json
 from mathutils import Matrix, Vector, Quaternion
@@ -65,11 +74,29 @@ MX = Matrix(((-1, 0, 0), (0, 1, 0), (0, 0, 1)))
 # (19 Nov 2026, the MotionBricks trial) a .json in = tools/motionbricks/mixamo_rot_sample.py's shape (every bone's world
 # turn per frame and the hips' head, Blender axes, with the rest), e.g. mb_gen.py's takes: no Blender import needed
 JS = json.load(open(src)) if src.lower().endswith('.json') else None
+RIG = opt('--rig', '')
+ACTION = opt('--action', '')
 if JS is None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False)
+    if src.lower().endswith(('.glb', '.gltf')):
+        bpy.context.scene.render.fps = int(opt('--src-fps', '30'))
+        bpy.ops.import_scene.gltf(filepath=src)
+    else:
+        bpy.ops.import_scene.fbx(filepath=src, automatic_bone_orientation=False)
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
-    act = arm.animation_data.action
+    ad = arm.animation_data_create()
+    if ACTION:
+        act = bpy.data.actions.get(ACTION) or next((a for a in bpy.data.actions if ACTION in a.name), None)
+        if act is None:
+            print('no action %r in: %s' % (ACTION, ', '.join(a.name for a in bpy.data.actions))); sys.exit(1)
+        for t in list(ad.nla_tracks): ad.nla_tracks.remove(t)
+        ad.action = act
+        if getattr(act, 'slots', None) and hasattr(ad, 'action_slot'):
+            ad.action_slot = next((s for s in act.slots if s.target_id_type == 'OBJECT'), act.slots[0])
+    act = ad.action
+    if not RIG:
+        names = { b.name for b in arm.data.bones }
+        RIG = 'kevin' if 'B-hips' in names else 'quaternius' if 'pelvis' in names and 'upperarm_l' in names else 'mixamo'
     f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
 else:
     f0, f1 = 0, len(JS['frames']) - 1
@@ -79,6 +106,25 @@ fps = bpy.context.scene.render.fps / bpy.context.scene.render.fps_base if JS is 
 
 M = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))  # Blender world -> Roblox world
 P = 'mixamorig:'
+# the other rigs' bones under Mixamo's names (Spine1 is only for R6's Torso)
+def _sides(d):
+    out = {}
+    for k, v in d.items():
+        if k.startswith('L:'):
+            out['Left' + k[2:]] = v % ('l', 'L'); out['Right' + k[2:]] = v % ('r', 'R')
+        else:
+            out[k] = v
+    return out
+RIGS = {
+    'quaternius': _sides({ 'Hips': 'pelvis', 'Spine': 'spine_01', 'Spine1': 'spine_02', 'Spine2': 'spine_03', 'Head': 'Head',
+                           'L:Arm': 'upperarm_%s%.0s', 'L:ForeArm': 'lowerarm_%s%.0s', 'L:Hand': 'hand_%s%.0s',
+                           'L:UpLeg': 'thigh_%s%.0s', 'L:Leg': 'calf_%s%.0s', 'L:Foot': 'foot_%s%.0s' }),
+    'kevin': _sides({ 'Hips': 'B-hips', 'Spine1': 'B-spine', 'Spine2': 'B-chest', 'Head': 'B-head',
+                      'L:Arm': 'B-upperArm.%.0s%s', 'L:ForeArm': 'B-forearm.%.0s%s', 'L:Hand': 'B-hand.%.0s%s',
+                      'L:UpLeg': 'B-thigh.%.0s%s', 'L:Leg': 'B-shin.%.0s%s', 'L:Foot': 'B-foot.%.0s%s' }),
+}
+def bn(bone):
+    return RIGS[RIG][bone] if RIG in RIGS else P + bone
 # R15 part -> its Mixamo bone, its parent part, and Q (where it stands when the R15 rig takes Mixamo's rest pose)
 RZ = lambda deg: Matrix.Rotation(math.radians(deg), 3, 'Z')
 PARTS = [
@@ -122,9 +168,54 @@ def rot3(m4):
     return Matrix([c.normalized() for c in m.transposed()]).transposed()  # (columns to unit length: the armature is at 0.01)
 if JS is None:
     mw = arm.matrix_world
+    mwf = lambda: mw  # the matrix that takes this frame's pose into the world it is read in (Mixamo: the object's)
+    if RIG in RIGS:
+        # (11 Dec 2026, the other rigs) read every bone in the frame of the top bone above the hips (root / B-root),
+        # its turn and scale taken out, then stood up. Kevin's soldier .fbx files need it: their action keys the
+        # armature object every frame, the rest lies head along -Y, and the B-root pose turns it upright at scale 100,
+        # where his melee files stand plainly. A bone's place = U S Root^-1 (object) X: Root this frame's root (its
+        # rest for the rest), S the root's rest scale (back to metres), U the turn that stands the rest up: its
+        # hips-to-head line and its foot, each snapped to the nearest axis (so a leaning spine tilts nothing), onto
+        # +Z and -Y. On a rig that already stands facing -Y it all comes to nothing.
+        top = arm.data.bones[bn('Hips')]
+        while top.parent: top = top.parent
+        TOP = None if top.name == bn('Hips') else top.name
+        def ref(at_rest):
+            if TOP is None: return arm.matrix_world.copy()
+            return arm.matrix_world @ (arm.data.bones[TOP].matrix_local if at_rest else arm.pose.bones[TOP].matrix)
+        R0 = ref(True)
+        S0 = Matrix.Scale(sum(R0.col[i].xyz.length for i in range(3)) / 3, 4)
+        g0 = S0 @ R0.inverted() @ arm.matrix_world
+        def snap(v):
+            i = max(range(3), key=lambda k: abs(v[k])); s = Vector((0, 0, 0)); s[i] = 1 if v[i] > 0 else -1
+            return s
+        bone_at = lambda b, tail=False: g0 @ (arm.data.bones[bn(b)].tail_local if tail else arm.data.bones[bn(b)].head_local)
+        up = snap(bone_at('Head') - bone_at('Hips'))
+        fw = bone_at('LeftFoot', True) - bone_at('LeftFoot'); fw -= up * fw.dot(up); fw = snap(fw)
+        yv = -fw
+        U = Matrix((yv.cross(up), yv, up)).to_4x4()  # rows: where this frame's x, y, z go -> the world's x, y, z
+        mw = U @ g0
+        mwf = lambda: U @ S0 @ ref(False).inverted() @ arm.matrix_world
     rest = { b.name: rot3(mw @ b.matrix_local) for b in arm.data.bones }
-    hips_rest = mw @ arm.data.bones[P + 'Hips'].head_local
+    hips_rest = mw @ arm.data.bones[bn('Hips')].head_local
+    if RIG in RIGS:  # (the other rigs) an arm's or a leg's Q from the bone's own rest line
+        # and the UpperTorso follows all their spine bones' turns averaged: one rigid chest on the top bone alone bent a
+        # crouch's back flat (Quaternius' sneaking crouch: the back leans 49 degrees, spine_03 alone ~80). Against the
+        # waist-to-neck line over 8 clips: top bone 19.5 degrees out on average (33 at worst), the average 2.6 (4.4)
+        if not R6:
+            chest = [b for b in ('Spine', 'Spine1', 'Spine2') if b in RIGS[RIG]]
+            PARTS = [(part, chest if part == 'UpperTorso' else bone, parent, Q) for part, bone, parent, Q in PARTS]
+        LIMB = { 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg' }
+        def q_of(bone, Q):
+            if isinstance(bone, list): return Q
+            b = bone[0] if isinstance(bone, tuple) else bone
+            if b.replace('Left', '').replace('Right', '') not in LIMB: return Q
+            d = arm.data.bones[bn(b)]
+            line = (M @ (mw @ d.tail_local - mw @ d.head_local)).normalized()
+            return Vector((0, -1, 0)).rotation_difference(line).to_matrix()
+        PARTS = [(part, bone, parent, q_of(bone, Q)) for part, bone, parent, Q in PARTS]
 else:
+    RIG = 'mixamo'
     rest = { P + b: Matrix(r['rot']) for b, r in JS['rest'].items() }
     hips_rest = Vector(JS['rest']['Hips']['head'])
 mix_hip = hips_rest.z  # metres over the floor (Mixamo stands at z = 0)
@@ -133,18 +224,22 @@ scale = HIP / mix_hip
 frames = list(range(f0, f1 + 1, EVERY))
 raw = []  # per frame: { part: world rotation (Roblox) }, hips offset (Roblox, studs)
 for f in frames:
-    if JS is None: bpy.context.scene.frame_set(f)
+    if JS is None: bpy.context.scene.frame_set(f); MWF = mwf()
     W = { 'HumanoidRootPart': Matrix.Identity(3) }
     def turn_of(bone):
         if isinstance(bone, tuple):  # (R6) an upper bone turned part of the way toward its lower one
             a, b, k = bone
             return turn_of(a).to_quaternion().slerp(turn_of(b).to_quaternion(), k).to_matrix()
+        if isinstance(bone, list):  # (the other rigs' chest) the bones' turns averaged, one by one
+            q = turn_of(bone[0]).to_quaternion()
+            for i, b in enumerate(bone[1:], 2): q = q.slerp(turn_of(b).to_quaternion(), 1 / i)
+            return q.to_matrix()
         if JS is None:
-            return rot3(mw @ arm.pose.bones[P + bone].matrix) @ rest[P + bone].transposed()
+            return rot3(MWF @ arm.pose.bones[bn(bone)].matrix) @ rest[bn(bone)].transposed()
         return Matrix(JS['frames'][f]['rot'][bone]) @ rest[P + bone].transposed()
     for part, bone, parent, Q in PARTS:
         W[part] = M @ turn_of(bone) @ M.transposed() @ Q
-    h = mw @ arm.pose.bones[P + 'Hips'].head if JS is None else Vector(JS['frames'][f]['head']['Hips'])
+    h = MWF @ arm.pose.bones[bn('Hips')].head if JS is None else Vector(JS['frames'][f]['head']['Hips'])
     off = M @ (h - hips_rest) * scale
     if MIRROR:
         sw = lambda k: k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
@@ -269,7 +364,7 @@ for rots, _ in poses:
     for p, R in rots.items():
         turn[p] = max(turn.get(p, 0), math.degrees(R.to_quaternion().angle))
 xs = [o.x for _, o in poses]; ys = [o.y for _, o in poses]; zs = [o.z for _, o in poses]
-summary = { 'name': NAME, 'keyframes': len(items), 'length': round(length, 3), 'fps': fps, 'looped_already': looped_already,
+summary = { 'name': NAME, 'rig': RIG, 'action': act.name if JS is None else None, 'keyframes': len(items), 'length': round(length, 3), 'fps': fps, 'looped_already': looped_already,
             'scale_studs_per_m': round(scale, 3), 'hips_sway_studs': { 'x': [round(min(xs), 3), round(max(xs), 3)], 'y': [round(min(ys), 3), round(max(ys), 3)], 'z': [round(min(zs), 3), round(max(zs), 3)] },
             'largest_turn_deg': { p: round(v, 1) for p, v in sorted(turn.items(), key=lambda kv: -kv[1]) } }
 print('MIXAMO_R15 ' + json.dumps(summary))
