@@ -53,7 +53,7 @@ function GW.build(K, parent, site, live)
 	-- wainscot with a brass cap rail
 	-- (critic round 8: the upper half a cold grey shell over a warm lower half) warm plaster and frames; the carpet lifted
 	-- off near black (it read as asphalt) on the carpet material
-	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "b9ad98", "6e4a2e", "a89b85", "b5a891", "8f8a80", "6e5a4a", "5c4b3e"
+	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "b9ad98", "6e4a2e", "a89b85", "b5a891", "4a2e1e", "6e5a4a", "5c4b3e"
 	local STONE, BRASS = "847f77", "a8864e"
 	-- (turn 8 + critic round 4: the clubhouse rafters glowed orange cherry: one walnut for all the hall's wood)
 	local WOOD, WOOD2 = "5b4636", "4a392c"
@@ -141,7 +141,7 @@ function GW.build(K, parent, site, live)
 					local open = true
 					for _, hl in holes do if p1 > hl[1] - 1 and p0 < hl[2] + 1 then open = false end end
 					if open and p1 - p0 > 3 then
-						bx(p0, p1, 5.6, 20.6, 0, 0.22, "5a6352", MAT.Plaster) -- (round 8: blank grey insets: a muted green; cloth read black)
+						bx(p0, p1, 5.6, 20.6, 0, 0.22, "6e7d64", MAT.SmoothPlastic) -- (round 8: blank grey insets: a muted green; cloth read black; round 9 lighter)
 						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.Concrete)
 						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.Concrete)
 						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
@@ -176,13 +176,15 @@ function GW.build(K, parent, site, live)
 
 	-- ---------------------------------------------------------------- the roof: a slab, deep beams across, light panels
 	-- (critic round 4: the fields between the beams read as a black void round hot panels: a mid grey)
-	K.box(F, "Shell", "Roof", X0 - WT, X1 + WT, H, H + 1.5, Z0 - WT, Z1 + WT, "989a98", MAT.Concrete)
+	-- (critic round 9: the ceiling a black hole with cream rectangles pasted on) warm boards, walnut beams, the panels in
+	-- walnut housings, and each pendant throws a pool up onto it
+	K.box(F, "Shell", "Roof", X0 - WT, X1 + WT, H, H + 1.5, Z0 - WT, Z1 + WT, "7a6a56", MAT.Wood)
 	local nb = 9
 	for k = 0, nb do
 		local z = Z0 + k * (Z1 - Z0) / nb
 		if k == 0 or k == nb then continue end
-		K.box(F, "Scenery", "RoofBeam", X0, X1, H - 3.2, H, z - 1, z + 1, BEAM, MAT.Concrete, { solid = false })
-		K.box(F, "Scenery", "RoofBeamSoffit", X0, X1, H - 3.3, H - 3.2, z - 0.7, z + 0.7, CREAM2, MAT.Concrete, { ghost = true })
+		K.box(F, "Scenery", "RoofBeam", X0, X1, H - 3.2, H, z - 1, z + 1, BEAM, MAT.Wood, { solid = false })
+		K.box(F, "Scenery", "RoofBeamSoffit", X0, X1, H - 3.3, H - 3.2, z - 0.7, z + 0.7, WALNUT, MAT.Wood, { ghost = true })
 	end
 	for k = 0, nb - 1 do
 		local z = Z0 + (k + 0.5) * (Z1 - Z0) / nb
@@ -192,7 +194,7 @@ function GW.build(K, parent, site, live)
 		for _, x in { -40, -12, 16, 44 } do
 			local overGallery = x > C.mezz.rect[1] and z < C.mezz.rect[4]
 			-- (turn 11: 0.9 flooded the floor pale; tuned live under the hotel look, 0.37 (x 1.5 = 0.55) reads clean)
-			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.45 else 0.28, hex = "b9ad97", lightHex = "f6f1e8" })
+			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.45 else 0.28, hex = "e8d6b0", lightHex = "f6f1e8" })
 		end
 	end
 
@@ -250,7 +252,7 @@ function GW.build(K, parent, site, live)
 		if sp[2] - sp[1] > 1 then
 			-- (critic round 8: the plaster parapet read as a jersey barrier) walnut panels, a brass cap, a walnut roll
 			K.box(F, "Scenery", "GalleryParapet", mr[1], mr[1] + 0.9, gy, gy + 3.2, sp[1], sp[2], "4a2f1e", MAT.Wood, { solid = true })
-			K.box(F, "Scenery", "GalleryParapetCap", mr[1] - 0.15, mr[1] + 1.05, gy + 3.2, gy + 3.6, sp[1] - 0.1, sp[2] + 0.1, BRASS, MAT.Metal)
+			K.box(F, "Scenery", "GalleryParapetCap", mr[1] - 0.15, mr[1] + 1.05, gy + 3.2, gy + 3.6, sp[1] - 0.1, sp[2] + 0.1, "b08a45", MAT.Metal)
 			-- (critic round 3: a rounded top edge, like the course's rails)
 			K.rod(F, "Scenery", "GalleryParapetRoll", Vector3.new(mr[1] + 0.45, gy + 3.6, sp[1] - 0.1), Vector3.new(mr[1] + 0.45, gy + 3.6, sp[2] + 0.1), 1.0, WALNUT, MAT.Wood, { ghost = true })
 		end
@@ -286,11 +288,11 @@ function GW.build(K, parent, site, live)
 		for k = 0, n - 1 do
 			local y1 = gy - k * rise
 			local z1 = za + k * run
-			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then STONE else "7d786f", MAT.Concrete)
+			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then "4a2e1e" else "523424", MAT.Wood) -- (round 9: bare grey treads)
 			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.02, z1 + run - 0.25, z1 + run, CREAM, MAT.Concrete, { ghost = true })
 			-- (critic round 3: a maroon sawtooth stringer with spindles) a closed cream-stone side up from the floor, a
 			-- step of cap on it
-			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, BEAM, MAT.Concrete, { solid = true }) -- (round 4: darker than the wall)
+			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, "6b5440", MAT.Wood, { solid = true }) -- (round 4: darker than the wall)
 			K.box(F, "Scenery", "StairSideCap", x0 - 1.35, x0 + 0.15, y1 + 0.7, y1 + 0.95, z1, z1 + run, CREAM2, MAT.Concrete, { ghost = true })
 		end
 		-- the handrail: posts on the stringer every few steps, a round rail along the slope (the course rails' colour)
@@ -335,7 +337,7 @@ function GW.build(K, parent, site, live)
 		K.box(F, "Scenery", "ClubBeam", x1 - 1.4, x1, 11, 12.2, z0, z1, WOOD2, MAT.Wood)
 		for z = z0 + 2, z1 - 2, 4 do K.box(F, "Scenery", "ClubRafter", x0, x1 - 0.2, 11.3, 12, z - 0.35, z + 0.35, WOOD, MAT.Wood) end
 		-- (critic round 8: black gaps between the rafters) a dark boarded ceiling over them
-		K.box(F, "Scenery", "ClubCeiling", x0, x1, 12.2, 12.45, z0, z1, "2b1b12", MAT.Wood, { ghost = true })
+		K.box(F, "Scenery", "ClubCeiling", x0, x1, 12.2, 12.45, z0, z1, "9a7650", MAT.Wood, { ghost = true }) -- (round 9: lighter than the rafters)
 		for z = z0 + 6, z1 - 6, 12 do
 			-- (critic round 2: the neon block blew out white) a cream glass in a dark bronze frame; the light kept
 			local cx = (x0 + x1) / 2
@@ -381,21 +383,25 @@ function GW.build(K, parent, site, live)
 		-- cubes cluttered) a smaller pendant 20 over its green with a tighter warm pool; the numbers are on the flags and posts
 		local ly = y + 20
 		K.cyl(F, "Scenery", "LampRod", cx, ly + 1.8, H - 0.5, cz, 0.2, "3a3f47", MAT.Metal, { ghost = true })
-		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, "3a2a1e", MAT.Metal, { ghost = true }) -- (round 8: grey "paint buckets")
+		-- (round 8: grey "paint buckets"; round 9: black pucks from the gallery: a mid bronze, and a warm pool thrown up onto the
+		-- ceiling from the drum's top (K.cyl: Right is up))
+		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, "6b5440", MAT.Metal, { ghost = true })
+		K.light(drum, 18, if y > 6 then 0.45 else 0.7, "ffe2b8", { kind = "SurfaceLight", face = Enum.NormalId.Right, angle = 120 })
 		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 3.8, BRASS, MAT.Metal, { ghost = true })
 		-- (critic round 7: the lamps looked switched off) a warm glowing lens, a brighter, tighter pool
 		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "c9a676", MAT.Neon, { ghost = true, noshadow = true })
 		-- (turn 13: K.cyl turns local X up, so the lens's Bottom face pointed sideways (+X): the spots lit the walls, never
 		-- the greens, all along. Left = straight down)
 		-- (round 8: the pools bleached the greens and the sand white) a quarter softer, wider
-		K.light(lens, 28, if y > 6 then 1.4 else 3.0, "ffd9a6", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 65 })
+		K.light(lens, 28, if y > 6 then 1.0 else 2.4, "ffd9a6", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 65 }) -- (round 9: still bleached)
 		drum.CastShadow = false
 	end
 
 	-- (4 Dec, the critic: the roof's light panels bloomed into white glows: their faces plain white, their lights kept)
 	for _, d in f:GetDescendants() do
 		-- (11 Dec, round 2: still clipped white under the room's light: cream, a touch darker; round 6: an office grid, warmer)
-		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex("b9ad97") end
+		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex("e8d6b0") end
+		if d:IsA("BasePart") and d.Name == "PanelHousing" then d.Material = MAT.Wood; d.Color = Color3.fromHex("4a2e1e") end
 	end
 	-- ---------------------------------------------------------------- the game's marker, the look zone
 	local door3 = Vector3.new(X0, 0, (door.z[1] + door.z[2]) / 2)

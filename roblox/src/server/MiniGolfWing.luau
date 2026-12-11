@@ -22,20 +22,21 @@ local C = {
 	bed = Color3.fromRGB(91, 70, 54), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(74, 52, 36), stone = Color3.fromRGB(150, 143, 132),
 	-- (critic round 7: the cream rails read as pool noodles, the courses melted into the room) dark walnut rails, each hole a
 	-- billiard-style table
-	sand = Color3.fromRGB(196, 176, 134), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
+	sand = Color3.fromRGB(194, 168, 120), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
 	-- (critic round 6: red bumpers broke the quiet palette) walnut drums with brass tops
 	-- (round 7: honey oak off the walnut rails; round 8: too much amber, the flags lost their pop: a mid oak, a dull brass)
-	bumper = Color3.fromRGB(107, 74, 48), bumperCap = Color3.fromRGB(126, 106, 69), bumperBase = Color3.fromRGB(70, 74, 82),
+	-- (round 9: everything the same walnut, the play pieces melted into the rails: pale bodies, walnut caps)
+	bumper = Color3.fromRGB(216, 200, 168), bumperCap = Color3.fromRGB(74, 46, 30), bumperBase = Color3.fromRGB(70, 74, 82),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
-	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(70, 50, 36), spinTip = Color3.fromRGB(226, 172, 72),
-	gate = Color3.fromRGB(107, 74, 48), pocket = Color3.fromRGB(110, 80, 56), -- (round 7: the cream gates read as raw boxes) -- (round 6: rail-coloured pockets read as loose rail offcuts)
+	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(216, 200, 168), spinTip = Color3.fromRGB(226, 172, 72),
+	gate = Color3.fromRGB(216, 200, 168), pocket = Color3.fromRGB(216, 200, 168), -- (round 7: the cream gates read as raw boxes) -- (round 6: rail-coloured pockets read as loose rail offcuts)
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
 	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(126, 106, 69), -- (round 7: the cups read as stickers: a brass ring; round 8 duller)
-	ramp = Color3.fromRGB(110, 130, 96),
+	ramp = Color3.fromRGB(94, 124, 78), -- (round 9: hole 8's ramp tier read bleached mint)
 	-- (round 7: the tee a beige oval sticker: a darker turf mat; round 8: the dark ovals read as more holes: a raised
 	-- turf mat on a walnut edge)
 	tee = Color3.fromRGB(52, 78, 46), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(26, 29, 32),
@@ -385,7 +386,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		disc(f, "BumperBase", at(K, x, y + 0.15, z), r + 0.45, 0.3, C.bumperBase)
 		local body = disc(f, "Bumper", at(K, x, y + 1.25, z), r, 1.9, C.bumper, { CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.2, 0.9, 1, 100), CanTouch = true })
 		body:SetAttribute("GolfBouncer", true)
-		disc(f, "BumperCap", at(K, x, y + 2.3, z), r - 0.25, 0.25, C.bumperCap, { CanCollide = false, Material = Enum.Material.Metal })
+		disc(f, "BumperCap", at(K, x, y + 2.3, z), r - 0.25, 0.25, C.bumperCap, { CanCollide = false, Material = Wood })
 		table.insert(run.bumpers, { hole = i, x = x, z = z, r = r, y = y, part = body, t = 0 })
 	end
 	-- belts: a dark rubber strip at the lawn's level between two rollers, amber chevrons pointing the way it runs (the
@@ -460,7 +461,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			-- (critic round 5: plain concrete slabs) the rails' colour, a round top like the rails'
 			-- (the half-round cap hides the gate's top inside it: 0.85 wide at the gate's 2.6; the whole no taller than before)
 			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 1.9, math.min(za, zb), math.max(za, zb), C.pocket, { Material = Wood })
-			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, zb)), P(K, x, y + 1.9, math.max(za, zb)), 1.1, C.pocket, { CanCollide = false, Material = Wood })
+			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, zb)), P(K, x, y + 1.9, math.max(za, zb)), 1.1, C.rail, { CanCollide = false, Material = Wood })
 		end
 		table.insert(run.sliders, { hole = i, x = x, y = y, zc = zc, hw = hw, gap = gap, trav = trav, per = per, ph = ph, segs = segs })
 	end
@@ -502,7 +503,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		-- (critic round 3: thin frames over a dark pit read as two empty goalposts) one built duct: a frosted pane up each
 		-- side, chunky stone pillars at its four corners, a stone collar round its foot (sides and back: the front is
 		-- where the dummy comes in) and a stone ring round its top, below the gallery's lip
-		local STONE = C.bedTop
+		local STONE = C.rail -- (round 9: the pale stone rings and bands read as leftovers: walnut, brass caps)
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
 			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, Color3.fromRGB(217, 199, 160), { Material = SP, Transparency = 0.55, Reflectance = 0, CastShadow = false })
 			local e = if zz < r[3] then -1 else 1 -- (outward: nothing of the frame stands inside the column)
@@ -510,19 +511,19 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			for _, xx in { r[1], r[2] } do
 				-- (round 8: grey posts and milky glass read as a shower cubicle) walnut posts, a warm glass
 				box(K, f, "VentPillar", xx - 0.7, xx + 0.7, 0, gh + 1.2, zp - 0.7, zp + 0.7, C.rail, { Material = Wood })
-				disc(f, "VentPillarCap", at(K, xx, gh + 1.35, zp), 0.95, 0.3, C.bedTop, { CanCollide = false })
+				disc(f, "VentPillarCap", at(K, xx, gh + 1.35, zp), 0.95, 0.3, C.cupRim, { CanCollide = false, Material = Enum.Material.Metal })
 			end
-			box(K, f, "VentCollar", r[1], r[2], 0, 0.9, math.min(zz + e * 0.15, zz + e * 1.0), math.max(zz + e * 0.15, zz + e * 1.0), STONE, { Material = Enum.Material.Concrete })
-			box(K, f, "VentRing", r[1] - 0.7, r[2] + 0.7, gh, gh + 1.0, zz - 0.6, zz + 0.6, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+			box(K, f, "VentCollar", r[1], r[2], 0, 0.9, math.min(zz + e * 0.15, zz + e * 1.0), math.max(zz + e * 0.15, zz + e * 1.0), STONE, { Material = Wood })
+			box(K, f, "VentRing", r[1] - 0.7, r[2] + 0.7, gh, gh + 1.0, zz - 0.6, zz + 0.6, STONE, { Material = Wood, CanCollide = false })
 		end
-		box(K, f, "VentRing", r[2] - 0.6, r[2] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+		box(K, f, "VentRing", r[2] - 0.6, r[2] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Wood, CanCollide = false })
 		-- (critic round 4: still an empty glass cage) a stone band round its sides at a third of its height, so it reads
 		-- as a built duct in storeys
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
 			local e = if zz < r[3] then -1 else 1
-			box(K, f, "VentBand", r[1] - 0.7, r[2] + 0.7, gh / 3, gh / 3 + 0.9, math.min(zz, zz + e * 1.1), math.max(zz, zz + e * 1.1), STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+			box(K, f, "VentBand", r[1] - 0.7, r[2] + 0.7, gh / 3, gh / 3 + 0.9, math.min(zz, zz + e * 1.1), math.max(zz, zz + e * 1.1), STONE, { Material = Wood, CanCollide = false })
 		end
-		box(K, f, "VentRing", r[1] - 0.6, r[1] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+		box(K, f, "VentRing", r[1] - 0.6, r[1] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Wood, CanCollide = false })
 		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
 		-- the wind: streaks rising off the grille (on while a round runs)
 		local em = mk(f, "Wind", at(K, (r[1] + r[2]) / 2, yg + 0.3, (r[3] + r[4]) / 2), Vector3.new(r[2] - r[1] - 1, 0.2, r[4] - r[3] - 1), C.streamer,
