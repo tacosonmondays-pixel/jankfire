@@ -32,10 +32,11 @@ local C = {
 	bumper = Color3.fromRGB(210, 190, 152), bumperCap = Color3.fromRGB(90, 54, 32), bumperBase = Color3.fromRGB(74, 52, 36),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
-	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(210, 190, 152), spinArm = Color3.fromRGB(92, 63, 44), spinTip = Color3.fromRGB(226, 172, 72),
+	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(210, 190, 152), spinArm = Color3.fromRGB(150, 108, 68), spinTip = Color3.fromRGB(226, 172, 72),
 	-- (round 6: rail-coloured pockets read as loose rail offcuts; round 7: cream gates raw boxes; round 10: cream pockets
 	-- marshmallows: a dark walnut housing with a round end, the smooth cream gate sliding out of it)
-	gate = Color3.fromRGB(92, 63, 44), pocket = Color3.fromRGB(90, 54, 32),
+	-- (round 13: walnut gates read as more rail: the moving pieces a honey oak)
+	gate = Color3.fromRGB(150, 108, 68), pocket = Color3.fromRGB(90, 54, 32),
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
@@ -441,7 +442,8 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		-- (round 12: a cream 2x4 on a stump) a walnut drum with a brass collar round the post; the bar a round walnut arm
 		-- with amber balls (the square bar still does the hitting, unseen inside the arm)
 		disc(f, "SpinHub", at(K, x, y + 1.6, z), 0.75, 3.2, C.rail, { Material = Wood })
-		disc(f, "SpinDrum", at(K, x, y + 0.9, z), 1.1, 1.8, C.rail, { CanCollide = false, CanQuery = false, Material = Wood })
+		-- (round 13: drum + collar read as a top hat) a low walnut foot under the arm
+		disc(f, "SpinDrum", at(K, x, y + 0.3, z), 1.3, 0.6, C.rail, { CanCollide = false, CanQuery = false, Material = Wood })
 		disc(f, "SpinCollar", at(K, x, y + 1.95, z), 1.2, 0.3, C.cupRim, { CanCollide = false, CanQuery = false, Material = Enum.Material.Metal })
 		disc(f, "SpinHubTop", at(K, x, y + 3.25, z), 0.9, 0.3, C.cupRim, { CanCollide = false, CanQuery = false, Material = Enum.Material.Metal })
 		local bar = mk(f, "SpinBar", at(K, x, y + 1.05, z), Vector3.new(len, 0.9, 0.9), C.spinBar, { Transparency = 1, CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.5, 1, 10) })
@@ -452,7 +454,8 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local arm = mk(f, "SpinArm", bar.CFrame, Vector3.new(len - 1.6, 1.3, 1.3), C.spinArm, { CanCollide = false, CanQuery = false, Material = Wood, Shape = Enum.PartType.Cylinder })
 		ride(arm)
 		for _, e in { -1, 1 } do
-			local tip = mk(f, "SpinTip", at(K, x + e * (len / 2 - 0.8), y + 1.05, z), Vector3.new(1.6, 1.6, 1.6), C.spinTip, { CanCollide = false, Shape = Enum.PartType.Ball })
+			-- (round 13: amber balls read as giant golf balls) flat amber caps on the arm's ends
+			local tip = mk(f, "SpinTip", at(K, x + e * (len / 2 - 0.45), y + 1.05, z), Vector3.new(0.9, 1.5, 1.5), C.spinTip, { CanCollide = false, Shape = Enum.PartType.Cylinder })
 			ride(tip)
 		end
 		table.insert(run.spinners, { hole = i, bar = bar, base = at(K, x, y + 1.05, z), w = w, ph = ph, len = len })
