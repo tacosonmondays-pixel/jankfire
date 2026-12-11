@@ -816,6 +816,20 @@ def main():
     global COLL
     bpy.ops.wm.read_factory_settings(use_empty=True)
     COLL = bpy.context.scene.collection
+    if MODE == 'parts':
+        # one GLB per part group in the rest pose (head, core, pack, right arm with its rifle, right leg, whole),
+        # for side-by-side sheets against other sources
+        assemble(BUILDS[BUILD], 'rest', (0, 0, 0))
+        groups = {'head': ('Head',), 'core': ('UpperTorso', 'LowerTorso'), 'pack': ('Backpack',),
+                  'arm': ('RightUpperArm', 'RightLowerArm', 'RightHand', 'WeaponR'),
+                  'leg': ('RightUpperLeg', 'RightLowerLeg', 'RightFoot'), 'whole': None}
+        for name, keys in groups.items():
+            bpy.ops.object.select_all(action='DESELECT')
+            for ob, key in OBJS:
+                if keys is None or key in keys: ob.select_set(True)
+            bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + '.glb'), use_selection=True,
+                                      export_apply=True, export_format='GLB')
+        return
     assemble(BUILDS[BUILD], 'ready', (0, 0, 0))
     mine = list(OBJS)
     n, per = tris(mine)
