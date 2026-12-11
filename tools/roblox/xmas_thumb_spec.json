@@ -1,0 +1,3 @@
+{"vfov":55,"w":1920,"h":1080,"tile_vfov":40,"tiles":[
+{"file":"t_m20_p8.jpg","yaw":-20,"pitch":8},{"file":"t_0_p8.jpg","yaw":0,"pitch":8},{"file":"t_p20_p8.jpg","yaw":20,"pitch":8},
+{"file":"t_m20_m8.jpg","yaw":-20,"pitch":-8},{"file":"t_0_m8.jpg","yaw":0,"pitch":-8},{"file":"t_p20_m8.jpg","yaw":20,"pitch":-8}]}
