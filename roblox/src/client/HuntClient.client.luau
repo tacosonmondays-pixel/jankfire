@@ -669,7 +669,8 @@ do
 	end
 	local was = false
 	local function tick()
-		local inHouse = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("LoadoutOpen") == nil
+		local lo = me:GetAttribute("LoadoutOpen") -- (10 Dec: a menu closed with false is closed: the bar shows at once)
+		local inHouse = me:GetAttribute("Hunt") ~= nil and (lo == nil or lo == false)
 		if not inHouse then
 			if hold.Visible then hold.Visible = false end
 			if was then placeTop(nil); was = false end

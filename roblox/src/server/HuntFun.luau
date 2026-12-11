@@ -46,6 +46,7 @@ local function prompt(at: BasePart, action: string, dist: number?, hold: number?
 	p.KeyboardKeyCode = Enum.KeyCode.F; p.GamepadKeyCode = Enum.KeyCode.ButtonX
 	p.HoldDuration = hold or 0; p.MaxActivationDistance = dist or 7; p.RequiresLineOfSight = false
 	p.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+	p:SetAttribute("HuntWired", true) -- (10 Dec: a round's copy strips these before it's wired: HuntProps.wire)
 	p.Parent = at
 	return p
 end

@@ -37,7 +37,10 @@ local function inMode(): boolean
 	return me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
 end
 local function menuUp(): boolean
-	return me:GetAttribute("LoadoutOpen") ~= nil or me:GetAttribute("MiniGame") ~= nil
+	-- (10 Dec, the owner: "You can't do any of the house hunt like punching pushing proning etc unless you go to
+	-- loadout") most menus close by setting LoadoutOpen to false, not nil: only an open one (true / "hunt") holds you
+	local lo = me:GetAttribute("LoadoutOpen")
+	return (lo ~= nil and lo ~= false) or me:GetAttribute("MiniGame") ~= nil
 end
 local function look(): Vector3 return camera.CFrame.LookVector end
 
@@ -168,6 +171,9 @@ local function goLimp(v: Vector3)
 	if lying then lying = false; downT = 0; Body.mini = 1; setEye(0, 0.01); setSink(0, 0.01); proneOff(hum); Remote:FireServer("lie", false) end
 	hum:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
 	hum:ChangeState(Enum.HumanoidStateType.Physics)
+	-- (10 Dec, the owner: "push and super push doesn't really work on other players") Move lets go first (Body.limp):
+	-- its fling guard used to put this throw's speed straight back, so a real player barely moved
+	Body.limp = true
 	for _, d in ch:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "HuntDisguise" then
 			if collide[d] == nil then collide[d] = d.CanCollide end
@@ -179,6 +185,7 @@ end
 local function getUp()
 	local ch, hum = body()
 	ragOn = false
+	Body.limp = false
 	for d, c in collide do if d.Parent then d.CanCollide = c end end
 	collide = {}
 	if not (ch and hum) then return end
@@ -195,6 +202,7 @@ Remote.OnClientEvent:Connect(function(op: string, a: any)
 	if op ~= "rag" then return end
 	if typeof(a) == "Vector3" then goLimp(a) else getUp() end
 end)
+me.CharacterAdded:Connect(function() ragOn = false; Body.limp = false; collide = {} end) -- (a new body is never limp)
 local function canGetUp(): boolean
 	local m = tonumber(me:GetAttribute("HuntRagMin"))
 	return ragOn and m ~= nil and serverNow() >= m

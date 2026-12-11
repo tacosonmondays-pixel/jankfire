@@ -131,7 +131,9 @@ local function arrivalSafe(q: Player, r: BasePart?): boolean
 	local hf = house and house:FindFirstChild("Hunt")
 	local sp = hf and hf:FindFirstChild("Spawns")
 	for _, s in (if sp then sp:GetChildren() else {}) do
-		if s:IsA("BasePart") and (s.Position - r.Position).Magnitude < 6 then return true end
+		-- (10 Dec, the owner: "push and super push doesn't really work on other players": 6 studs round each of the
+		-- lobby's 16 spawns covered most of where people wait; the bubble is the spot itself now)
+		if s:IsA("BasePart") and (s.Position - r.Position).Magnitude < 2.5 then return true end
 	end
 	return false
 end

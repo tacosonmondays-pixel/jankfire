@@ -236,7 +236,8 @@ end
 
 -- ------------------------------------------------------------------ every frame: visibility, cooldowns, selection
 RunService.RenderStepped:Connect(function()
-	local on = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman" and me:GetAttribute("LoadoutOpen") == nil
+	local lo = me:GetAttribute("LoadoutOpen") -- (10 Dec: most menus close with false, not nil: the bar shows on arrival)
+	local on = me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman" and (lo == nil or lo == false)
 		and pg:FindFirstChild("HuntPianoKeys") == nil and me:GetAttribute("HuntHide") == nil
 	gui.Enabled = on
 	if not on then return end
@@ -268,7 +269,8 @@ end)
 local yAt = 0
 local SLOTKEYS = { "slot1", "slot2", "slot3", "slot4" }
 UIS.InputBegan:Connect(function(io: InputObject, gp: boolean)
-	if gp or not gui.Enabled or me:GetAttribute("Hunt") ~= "lobby" or me:GetAttribute("LoadoutOpen") ~= nil then return end
+	local lo = me:GetAttribute("LoadoutOpen")
+	if gp or not gui.Enabled or me:GetAttribute("Hunt") ~= "lobby" or (lo ~= nil and lo ~= false) then return end
 	local armed = me:GetAttribute("HuntArms") == true
 	if io.KeyCode == ARMS_PAD then
 		if not armed then armsToggle(true) else yAt = os.clock() end

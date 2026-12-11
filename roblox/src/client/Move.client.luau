@@ -706,10 +706,29 @@ end)
 -- let go, the movement starts from nothing, so nothing carries into the round (18 Nov, the owner: "I got a head start
 -- forward because it carried my momentum")
 local spawnHeld = false
+local limpOff = false
 RunService.PreSimulation:Connect(function(dt: number)
 	local ch, hum, root = character()
 	if not ch or not hum or not root or not lv then return end
 	if Body.flying then lastSet = nil; return end -- (the owner's dev fly drives the body itself: OwnerDev.client)
+	-- (10 Dec 2026, HOUSE HUNT: "push and super push doesn't really work on other players") knocked limp by a shove
+	-- (Body.limp, HuntMoves.client): the fling guard below put the throw's speed straight back and the LinearVelocity
+	-- held the body to its walk, so a shove barely moved a real player (a stand-in, with no Move, flew). Limp, the body
+	-- is the server's ragdoll thrown by physics alone; back up, the movement starts from nothing
+	if Body.limp then
+		local till = tonumber(player:GetAttribute("HuntRag"))
+		if till == nil or workspace:GetServerTimeNow() > till + 3 then Body.limp = false end -- (never stuck limp)
+	end
+	if Body.limp then
+		lastSet = nil
+		if lv.Enabled then lv.Enabled = false; limpOff = true end
+		return
+	elseif limpOff then
+		limpOff = false
+		for k, v in Movement.newState() do (st :: any)[k] = v end
+		lv.PlaneVelocity = Vector2.zero
+		lv.Enabled = hum.Health > 0
+	end
 	if player:GetAttribute("SpawnHold") then
 		if not spawnHeld then spawnHeld = true; releaseHook(false) end
 		for k, v in Movement.newState() do (st :: any)[k] = v end

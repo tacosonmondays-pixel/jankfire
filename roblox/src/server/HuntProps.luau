@@ -35,6 +35,7 @@ local function prompt(at: Instance, action: string, dist: number?): ProximityPro
 	p.KeyboardKeyCode = Enum.KeyCode.F; p.GamepadKeyCode = Enum.KeyCode.ButtonX
 	p.HoldDuration = 0; p.MaxActivationDistance = dist or 8; p.RequiresLineOfSight = false
 	p.Style = Enum.ProximityPromptStyle.Default
+	p:SetAttribute("HuntWired", true) -- (10 Dec: a round's copy strips these before it's wired: HuntProps.wire)
 	p.Parent = at
 	return p
 end
@@ -491,6 +492,13 @@ function HuntProps.wire(model: Instance): string
 	local hf = model:FindFirstChild("Hunt")
 	if not hf or wired[hf] then return "nothing to wire" end
 	wired[hf] = true
+	-- (10 Dec, the owner: "You can't open doors" in a round) a round's map is a copy of the wired lobby house, so it came
+	-- with the lobby's prompts on its doors, switches, props and hiding spots, cloned without their handlers: wiring it
+	-- added a second prompt beside each, and the dead one could be the one shown. the copy's cloned ones go first
+	local stripped = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d:GetAttribute("HuntWired") == true then d:Destroy(); stripped += 1 end
+	end
 	local zone = hf:FindFirstChild("Zone") :: BasePart?
 	local df = hf:FindFirstChild("Doors")
 	local nd = 0
@@ -551,7 +559,7 @@ function HuntProps.wire(model: Instance): string
 		local ok, HuntDecoys = pcall(require, script.Parent:WaitForChild("HuntDecoys"))
 		if ok then nd2 = (HuntDecoys :: any).shuffle(model) else warn("[HuntProps] " .. tostring(HuntDecoys)) end
 	end
-	return ("wired %s: %d doors, %d hiding spots, %d decoys"):format(model.Name, nd, nh, nd2)
+	return ("wired %s: %d doors, %d hiding spots, %d decoys (%d cloned prompts stripped)"):format(model.Name, nd, nh, nd2, stripped)
 end
 
 -- the doors' heartbeat: anyone alive within reach of a door's middle opens it (away from them); it shuts doorShut s

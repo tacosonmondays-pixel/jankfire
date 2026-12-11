@@ -262,6 +262,7 @@ local function setup(part: BasePart)
 	pr.KeyboardKeyCode = Enum.KeyCode.R; pr.GamepadKeyCode = Enum.KeyCode.ButtonY
 	pr.HoldDuration = HIDE.hold or 0.25; pr.MaxActivationDistance = HIDE.prompt or 7; pr.RequiresLineOfSight = false
 	pr.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow; pr.UIOffset = Vector2.new(0, 64)
+	pr:SetAttribute("HuntWired", true) -- (10 Dec: a round's copy strips these before it's wired: HuntProps.wire)
 	pr.Parent = part
 	local s: Spot = { part = part, doors = {}, who = nil, pr = pr, quiet = {}, scale = 1, saved = {}, shown = {}, dist = nil, moving = 0 }
 	for _, v in part:GetChildren() do

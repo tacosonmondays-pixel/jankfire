@@ -544,6 +544,9 @@ onBegan(function(io: any, gp: boolean)
 		-- everywhere else: the hub, training, the countdown, between rounds)
 		if io.KeyCode == Enum.KeyCode.DPadRight and me:GetAttribute("Zone") == "match" and me:GetAttribute("RoundLock") ~= true
 			and not me:GetAttribute("ZmOn") then return end -- (a ZOMBIES game reads as Zone "match": the wheel keeps D-Right there)
+		-- (10 Dec, the owner: "To prone you have to first go into a crouch then into a prone") a survivor's D-Right in
+		-- HOUSE HUNT is the lie-down (HuntMoves, bind "reel"), one press from standing: the wheel lets it go there
+		if io.KeyCode == Enum.KeyCode.DPadRight and me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman" then return end
 		-- (the phone's EMOTE button: a tap opens the touch wheel, a tap again closes it)
 		if typeof(io) == "table" and io.Touch then if W.open then W.close() else W.openWheel(true) end; return end
 		if W.open then W.close(); return end
