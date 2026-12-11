@@ -50,6 +50,13 @@ function HRH.build(which, parent, opts)
 	-- (26 Nov, the owner picked B: "B (1.6x, flat join)", the new default hub) opts.live: built to go into Map.Hub
 	-- (HRH.install), the lobby's light zone made; opts.fixes: the judges' five fixes (HRH.fixes); opts.name / lobbyName
 	local LIVE, FIX = opts.live == true, opts.fixes == true
+	-- (11 Dec: what THE GRAND carries live: the owner's Lounge A (v1889) and hub-originals' golf wing (live 11 Dec). A live
+	-- build gets both unless opts says otherwise: lounge = false, the old lounge; golfWing = false, the small golf room)
+	if LIVE then
+		opts = table.clone(opts)
+		if opts.lounge == nil then opts.lounge = "A" elseif opts.lounge == false then opts.lounge = nil end
+		if opts.golfWing == nil then opts.golfWing = true end
+	end
 	local name = opts.name or ("RotHotel_" .. which)
 	local old = parent:FindFirstChild(name); if old then old:Destroy() end
 	local near = workspace:GetPartBoundsInBox(CFrame.new(site + Vector3.new(0, 30, 40)), Vector3.new(320, 120, 360), OverlapParams.new())
@@ -260,7 +267,7 @@ function HRH.build(which, parent, opts)
 	-- 8. the arrival and the spawns are the lobby's (K.begin made them under Lobby); the ring's way out to training stays
 	-- 9. (4 Dec, hub-originals, the owner: the golf room "a lot larger with an actual course") opts.golfWing: their wing
 	-- (PB.HubGolfWing) built into this Grand behind the lounge's golf door, so a rebuild keeps it; HubHotel then leaves out
-	-- its small golf room. Off until the wing is Play-tested
+	-- its small golf room. Live since 11 Dec (on by default for live builds, above)
 	if opts.golfWing then
 		if PB:FindFirstChild("HubGolfWing") then
 			local okW, msgW = pcall(function() return require(PB.HubGolfWing:Clone()).build(root) end)
