@@ -14,7 +14,15 @@ local RunService = game:GetService("RunService")
 
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
-local HuntRound = require(script.Parent:WaitForChild("HuntRound")) :: any
+-- (HuntRound loads HuntItems, which loads this: HuntRound is looked up once it's running, never at load: a cycle)
+local HuntRound: any = nil
+local function round(): any
+	if HuntRound == nil then
+		local ok, m = pcall(require, script.Parent:WaitForChild("HuntRound"))
+		if ok then HuntRound = m end -- (not yet: tried again next time)
+	end
+	return HuntRound
+end
 
 local W = HC.WOUNDS or {}
 local SLOW = W.slowMax or 0.35
@@ -50,7 +58,8 @@ RunService.Heartbeat:Connect(function()
 	if now < nextT then return end
 	local dt = 0.25 + math.max(0, now - nextT)
 	nextT = now + 0.25
-	local g = HuntRound.G
+	local HR = round()
+	local g = HR and HR.G
 	local seen: { [Player]: boolean } = {}
 	if g then
 		for _, m in g.members do
