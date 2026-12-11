@@ -1616,6 +1616,20 @@ and part contract as before, so no game code changed for them. The realistic bui
   under the SWAP button and well below the eye line. Hat seat unchanged (ey/ey3 refreshed); hat_clip foot 2.0, body 0,
   gun 0. One hub copy (the Ring's case). Checked in Play: the model and hat show in first and third person, and it
   fires.
+- **Peel Shooter (v2026), wave 2 (key `banana`):** guns-exporter's compact polymer SMG whose magazine is a real hand of
+  three bananas under a dark clip band (`gun_banana.banana`, e25b5cb3, asset 89650633796138, old 84597179508391), in
+  `MIX` and byte-identical to the judged file. All 8 live nodes kept; the mag pivot is unchanged (0, -0.13, -0.078).
+  The mag hangs 1.2 cm lower than live (lo y -0.2285) and the top is at y 0.0775 (live 0.068). Hat seat unchanged (ey3
+  refreshed); hat_clip foot 2.0, body 0, gun 0. One hub copy (the Ring's case). In first person the right arm covers
+  most of the bananas (live hold, unchanged); they show in third person and on the case. Checked in Play: the model and
+  hat show in first and third person, and it fires.
+- **Bowling Ball Launcher (v2026), wave 2 (key `bowling`):** guns-exporter's spring spigot launcher with a bowling-pin
+  body (`gun_bowling.bowling`, dc200839, asset 101615076250710, old 139193546832282), in `MIX` and byte-identical to the
+  judged file. The ball is live's own mesh and pivot (0, 0, -0.5), rolled 40 degrees, so `parts.refill` (node ball,
+  back 1.0) works as before: in Play the cup is empty after the shot and the ball comes back. **The hat seat moved down
+  3 cm** to the flat top rib (GunHatData `at` y 0.104 -> 0.074; hat_spots.json z -0.207 needed no change);
+  hat_clip foot 2.0, body 0, gun 0. One hub copy (the Ring's case). Checked in Play: the model and hat show in first and
+  third person, and it fires.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,

@@ -327,7 +327,8 @@ MIX = {'smg': ('gun_mp5', 'mp5'), 'ar': ('gun_ak', 'ak'), 'pistol': ('gun_1911',
        'water': ('gun_sprayer', 'sprayer'), 'akimbo': ('gun_mac', 'mac'), 'taser': ('gun_stun', 'stun'),
        'blower': ('gun_blower', 'blower'), 'remote': ('gun_remote', 'remote'), 'cig': ('gun_hotsauce', 'cig'),
        'laser': ('gun_laser', 'laser'), 'tennis': ('gun_tennis', 'tennis'),
-       'chicken': ('gun_chicken', 'chicken')}
+       'chicken': ('gun_chicken', 'chicken'), 'banana': ('gun_banana', 'banana'),
+       'bowling': ('gun_bowling', 'bowling')}
 for _key, (_mod, _fn) in MIX.items():
     try:
         BUILD[_key] = getattr(__import__(_mod), _fn)
