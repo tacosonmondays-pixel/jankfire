@@ -330,7 +330,7 @@ local function barParts(n: number, col: Color3, parent: Instance): { Part }
 	end
 	return t
 end
-local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boolean)
+local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boolean, tr: number?)
 	local d = b - a
 	local L = d.Magnitude
 	if not on or L < 0.05 then
@@ -344,7 +344,7 @@ local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boole
 		local c = a + u * (seg * (i - 0.5))
 		p.Size = Vector3.new(math.min(seg + 0.02, 2048), 2 * r, 2 * r)
 		p.CFrame = CFrame.lookAt(c, c + u) * CFrame.Angles(0, math.pi / 2, 0)
-		p.Transparency = 0
+		p.Transparency = tr or 0
 	end
 end
 
@@ -371,11 +371,12 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 	local cam = workspace.CurrentCamera :: Camera
 	local H = math.max(cam.ViewportSize.Y, 200)
 	local px = math.sqrt(math.max(d * d - R * R, 1)) * 2 * math.tan(math.rad(fov) / 2) / H
-	local wCore, wHalo = 1.6 * px, 9 * px
+	local wCore, wHalo = 1.5 * px, 4 * px
 	-- (toward the sun, seen across the planet: the edge there is the sunrise's)
 	local sun2 = toSun - n * toSun:Dot(n)
 	sun2 = if sun2.Magnitude > 1e-4 then sun2.Unit else Vector3.zero
-	local seg = 2 * math.pi * rr / LIMB_N * 1.04
+	local seg = 2 * math.pi * rr / LIMB_N
+	-- (the line's pieces overlap a little - it's solid; the glow's meet end to end, or the overlaps show twice as bright)
 	for i = 1, LIMB_N do
 		local a = (i - 0.5) / LIMB_N * 2 * math.pi
 		local out = u * math.cos(a) + v * math.sin(a)
@@ -384,7 +385,7 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 		local p = cc + out * rr
 		local col = LIMB_COOL:Lerp(LIMB_WARM, k)
 		local c, h = L.core[i], L.halo[i]
-		c.Size = Vector3.new(seg, wCore * (1 + 0.8 * k), wCore * (1 + 0.8 * k))
+		c.Size = Vector3.new(seg * 1.03, wCore * (1 + 0.8 * k), wCore * (1 + 0.8 * k))
 		c.CFrame = CFrame.fromMatrix(p, t, n)
 		c.Color = col
 		c.Transparency = 0.15 * (1 - k)
@@ -392,7 +393,7 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 		h.Size = Vector3.new(seg, hw, hw)
 		h.CFrame = CFrame.fromMatrix(p + out * (hw * 0.5 - wCore), t, n)
 		h.Color = col
-		h.Transparency = 0.86 - 0.22 * k
+		h.Transparency = 0.9 - 0.25 * k
 	end
 end
 
@@ -521,7 +522,7 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	fxm.Name = "Fx"
 	sp.beamCore = barParts(2, Color3.fromRGB(246, 240, 255), fxm)
 	sp.beamSheath = barParts(2, Color3.fromRGB(170, 140, 255), fxm)
-	for _, p in sp.beamSheath do p.Material = Enum.Material.ForceField end
+	-- (the sheath a faint violet over the core: ForceField drew a hard outline round its ends)
 	local hitA = Instance.new("Attachment")
 	hitA.Parent = workspace.Terrain
 	hitA.WorldPosition = (STAGE * V(F.tgt))
@@ -743,6 +744,7 @@ local function applyLook(sc: any)
 		local dof = Instance.new("DepthOfFieldEffect")
 		dof.Name = "JankDeepDof"
 		dof.Enabled = false
+		dof:SetAttribute("FinisherOwn", true) -- (Finisher turns every other depth of field off while it plays)
 		dof.Parent = L
 		sc.sky, sc.bloom, sc.dof = sky, bloom, dof
 		was.added = { sky, bloom, dof }
@@ -827,6 +829,7 @@ local function buildOverlay(sc: any)
 	gui.IgnoreGuiInset = true
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 45 -- (under Finisher.luau's bars and names, 46)
+	gui:SetAttribute("FinisherOwn", true) -- (Finisher hides every other screen while it plays - not the scene's own)
 	gui.Parent = pg
 	local function frame(props: { [string]: any }, parent: Instance): Frame
 		local f = Instance.new("Frame")
@@ -1222,7 +1225,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	local brv = (D.fx.blen.r or {})[math.max(1, math.floor(f) - D.fx.blen.a + 1)] or 4
 	local tip = cw + dir * blen
 	setBar(sp.beamCore, cw, tip, brv * 0.55, beamOn and blen > 0.5)
-	setBar(sp.beamSheath, cw, tip, brv * 1.5, beamOn and blen > 0.5)
+	setBar(sp.beamSheath, cw, tip, brv * 1.5, beamOn and blen > 0.5, 0.78)
 	-- the landing: the hit glow, the cracks lighting as the grow passes them, the rocks lifting
 	local hit = fxN("hit", f)
 	sp.hitBB.Enabled = hit > 0 and not kitchen

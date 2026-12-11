@@ -153,7 +153,8 @@ end
 local hidden: { [ScreenGui]: boolean } = {}
 local function hideScreens()
 	for _, g in pg:GetChildren() do
-		if g:IsA("ScreenGui") and g ~= gui and g.Name ~= "JankPlayFade" and g.Enabled then hidden[g] = true; g.Enabled = false end
+		-- (a scene's own overlay - FinisherOwn - stays: Deep Space's impact frames and eye band)
+		if g:IsA("ScreenGui") and g ~= gui and g.Name ~= "JankPlayFade" and g.Enabled and not g:GetAttribute("FinisherOwn") then hidden[g] = true; g.Enabled = false end
 	end
 end
 local function showScreens()
@@ -168,7 +169,7 @@ local function postEffects(off: boolean)
 	if off then
 		for _, root in { game:GetService("Lighting"), workspace.CurrentCamera } :: { Instance } do
 			for _, e in root:GetChildren() do
-				if (e:IsA("BlurEffect") or e:IsA("DepthOfFieldEffect")) and (e :: any).Enabled then
+				if (e:IsA("BlurEffect") or e:IsA("DepthOfFieldEffect")) and (e :: any).Enabled and not e:GetAttribute("FinisherOwn") then
 					postOff[e] = true
 					(e :: any).Enabled = false
 				end
