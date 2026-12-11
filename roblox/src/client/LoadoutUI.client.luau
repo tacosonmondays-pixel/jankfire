@@ -960,12 +960,12 @@ for i, f in filters do
 end
 label(wbar, "Hover to try it on · click to wear it", 15, UDim2.new(1, -550, 0, 46), UDim2.fromOffset(530, 20), GREY, Enum.TextXAlignment.Right)
 local swatchRow = new("ScrollingFrame", {
-	BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 72), Size = UDim2.new(1, -24, 0, 114),
+	BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 70), Size = UDim2.new(1, -24, 0, 116),
 	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X,
 	ScrollBarThickness = 5, ScrollBarImageColor3 = DIM, VerticalScrollBarInset = Enum.ScrollBarInset.None, ZIndex = 3,
 }, wbar)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top }, swatchRow) -- (the hats row's spacing)
-new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 14), PaddingRight = UDim.new(0, 12) }, swatchRow)
+new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 1), PaddingRight = UDim.new(0, 12) }, swatchRow)
 -- (its ‹ › arrows: added below, once arrows() exists)
 local noPaint = new("TextLabel", {
 	BackgroundColor3 = PANEL, BackgroundTransparency = 0, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 72), Size = UDim2.new(1, -24, 0, 108),
@@ -1183,23 +1183,23 @@ local swatches: { Swatch } = {}
 local onSwatch: (Roster.Wrap) -> () = function() end
 local onHover: (string?) -> () = function() end
 for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
-	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(86, 92), LayoutOrder = i, ZIndex = 4 }, swatchRow)
-	-- (3 Dec 2026, the owner's rule: "No color under the grey. I think this is a common thing ai does": no rarity strip
-	-- under a card. a wrap's chip is its own paint, so its rarity is its name's colour)
-	local shadow = new("Frame", { BackgroundColor3 = Roster.RARITY[wr.rarity].color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 57), Size = UDim2.fromOffset(78, 3), ZIndex = 4, Visible = false }, holder)
-	T.corner(shadow, 2)
-	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(78, 52), ZIndex = 5 }, holder)
-	T.corner(chip, 4)
+	-- (11 Dec 2026, the owner: "look at how the rivals ones look": a wrap is a tile as the skins', its rarity in the
+	-- tile's rim and sunk colour, the wrap itself a sheet lying in it with a corner turned back, the name on the foot)
+	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(106, 114), LayoutOrder = i, ZIndex = 4 }, swatchRow)
+	local shadow = new("Frame", { BackgroundColor3 = Roster.RARITY[wr.rarity].color, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 0), ZIndex = 4, Visible = false }, holder)
+	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BorderSizePixel = 0, Size = UDim2.fromOffset(106, 108), ZIndex = 5 }, holder)
+	T.corner(chip, 8)
 	local st = T.edge(chip, nil, 0.8)
-	paintChip(chip, wr)
-	for _, d in chip:GetChildren() do if d:IsA("TextLabel") then d.ZIndex = 6 end end
+	local rcol = if wr.id == "default" then "dark" else News.KS.RARITY[wr.rarity] or "grey"
+	News.KS.tile(chip, rcol)
+	News.KS.sheet(chip, rcol, function(f: Frame) paintChip(f, wr) end)
 	-- (no finish word on the chip, GLOWS / SHINY / METAL ...: 20 Nov, the owner, "get rid of the text that says glows shiny
 	-- etc". the rarity and the name are what a wrap says)
 	local tick = label(chip, "✓", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local nm = label(holder, wr.name, 14, UDim2.fromOffset(0, 58), UDim2.fromOffset(86, 28), Roster.RARITY[wr.rarity].color, Enum.TextXAlignment.Center)
-	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5; nm.FontFace = FONT_BOLD
-	News.KS.shadow(nm)
+	local nm = label(chip, wr.name, 16, UDim2.new(0, 3, 1, -20), UDim2.new(1, -6, 0, 24), TEXT, Enum.TextXAlignment.Center)
+	nm.Name = "TileName"; nm.ZIndex = 10
+	News.KS.tileName(nm, 16)
 	chip.MouseEnter:Connect(function() onHover(wr.id) end)
 	chip.MouseLeave:Connect(function() onHover(nil) end)
 	chip.SelectionGained:Connect(function() onHover(wr.id) end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1210,7 +1210,9 @@ for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
 end
 local function applyFilter()
 	-- (a mastery camo shows once its picture is in the place: Mastery.live)
-	for _, s in swatches do s.holder.Visible = (state.filter == "all" or s.wr.rarity == state.filter or s.wr.id == "default") and (not s.wr.mastery or News.MW.live(s.wr.id)) end
+	-- (11 Dec: the rarity chips with their dots gave way to a search by name, News.wq; a tile's rim says its rarity)
+	for _, s in swatches do s.holder.Visible = (state.filter == "all" or s.wr.rarity == state.filter or s.wr.id == "default") and (not s.wr.mastery or News.MW.live(s.wr.id))
+		and (News.wq == nil or News.wq == "" or s.wr.id == "default" or string.find(string.lower(s.wr.name), News.wq, 1, true) ~= nil) end
 	for f, t in filterBtns do
 		-- (a dot in the rarity's colour; the name goes white on the one that's picked)
 		local dot = if f == "all" then "" else ('<font color="#%s">●</font>  '):format(Roster.RARITY[f].color:ToHex())
@@ -1221,6 +1223,22 @@ local function applyFilter()
 end
 for f, t in filterBtns do
 	t.MouseButton1Click:Connect(function() state.filter = f; play("click"); applyFilter() end)
+	t.Visible = false
+end
+do -- (the search: a dark see-through bar with a round face, as the weapons' search)
+	local box = new("TextBox", { Name = "WrapSearch", Text = "", PlaceholderText = "Search wraps", ClearTextOnFocus = false,
+		FontFace = News.KS.NAME_FONT, TextSize = 16, TextColor3 = WHITE, PlaceholderColor3 = Color3.fromRGB(150, 150, 158),
+		TextXAlignment = Enum.TextXAlignment.Left, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.35,
+		BorderSizePixel = 0, Position = UDim2.fromOffset(18, 40), Size = UDim2.fromOffset(330, 26), ZIndex = 4 }, wbar)
+	T.corner(box, 6)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, box)
+	new("UIStroke", { Color = Color3.fromRGB(80, 80, 88), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		local q = string.lower(box.Text)
+		q = string.gsub(q, "^%s+", ""); q = string.gsub(q, "%s+$", "")
+		News.wq = q
+		applyFilter()
+	end)
 end
 
 -- ---------------------------------------------------------------- refresh: everything from the server's attributes + what's focused
@@ -1407,6 +1425,10 @@ refresh = function()
 			wName.Text = ('%s  <font color="#%s">%s</font>%s'):format(wr.name, rc:ToHex(),
 				if wr.mastery then News.fmt("%s  ·  MASTERY LV %d", string.upper(Roster.RARITY[wr.rarity].name), News.MW.byId[wr.id] and News.MW.byId[wr.id].level or 0) else string.upper(Roster.RARITY[wr.rarity].name),
 				if (state.hover and state.hover ~= wid) or (state.modeHover and state.modeHover ~= md) then '  <font color="#9ca2ac">(trying it on)</font>' else "")
+			if News.pill then
+				News.pill("wraps", wr.name, if wr.id == "default" then nil else wr.rarity, Roster.RARITY[wr.rarity].name .. " wrap"
+					.. (if wr.mastery then "  ·  mastery level " .. tostring(News.MW.byId[wr.id] and News.MW.byId[wr.id].level or 0) else ""))
+			end
 		end
 	end)
 	noPaint.Visible = not e.live -- (the gadgets take paint since 18 Nov)
@@ -1564,7 +1586,7 @@ local hatCards: { HatCard } = {}
 local onHat: (string) -> () = function() end
 -- (the cards share the row: 102 px each up to eleven, narrower past that so None and every hat fit (round 12 made it
 -- thirteen), never under 86: past that the row scrolls)
-local CW = math.max(86, math.min(102, math.floor((1226 - 6 - 8 * (#GunHats.ORDER - 1)) / #GunHats.ORDER)))
+local CW = 106 -- (11 Dec 2026: near-square tiles, as the reference's; a long row scrolls, its arrows page it. was fitted to the hats' count)
 for i, hid in GunHats.ORDER do
 	local h = GunHats.HATS[hid]
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 120), LayoutOrder = i, ZIndex = 4 }, hatRow)
@@ -1591,7 +1613,7 @@ for i, hid in GunHats.ORDER do
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local nm = label(chip, h.name, 16, UDim2.new(0, 5, 1, -25), UDim2.new(1, -10, 0, 22), TEXT, Enum.TextXAlignment.Center)
+	local nm = label(chip, h.name, 16, UDim2.new(0, 3, 1, -20), UDim2.new(1, -6, 0, 24), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
 	News.KS.tileName(nm, 16) -- (a long name on a narrow tile shrinks to fit)
 	chip.MouseEnter:Connect(function() state.hatHover = hid; if state.open then refresh() end end)
@@ -1673,7 +1695,7 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 		if m then
 			News.KS.lay(m, rel)
 			m.Parent = sv
-			News.KS.fit(sv, scam, m, 0.07)
+			News.KS.fit(sv, scam, m, 0.03)
 		end
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
@@ -1681,7 +1703,7 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	local rr = Roster.RARITY[rarity] or Roster.RARITY.common
 	local line = new("Frame", { BackgroundColor3 = rr.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4, Visible = false }, holder) -- (the card is the rarity's colour now)
 	T.corner(line, 2)
-	local nm = label(chip, name, 16, UDim2.new(0, 5, 1, -25), UDim2.new(1, -10, 0, 22), TEXT, Enum.TextXAlignment.Center)
+	local nm = label(chip, name, 16, UDim2.new(0, 3, 1, -20), UDim2.new(1, -6, 0, 24), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
 	News.KS.tileName(nm, 16) -- (a long name shrinks to fit)
 	chip.MouseEnter:Connect(function() state.skinHover = sid; if state.open then refresh() end end)
@@ -1783,6 +1805,12 @@ skinsRefresh = function(e: any)
 		end
 		local src = if shownId ~= "default" and e.live then News.source(shownId) else ""
 		News.src.Text = (if src ~= "" then src .. "  ·  " else "") .. "hover to try it on · click to wear it"
+		if News.pill then -- (11 Dec: the shown skin's name pill over the stage, LoadoutFrame)
+			if shownId == "default" then News.pill("skins", "Default", nil, "Default skin") else
+				local nm2, rar2 = skinInfo(shownId)
+				News.pill("skins", nm2, rar2, (Roster.RARITY[rar2] or Roster.RARITY.common).name .. " skin" .. (if src ~= "" then "  ·  " .. src else ""))
+			end
+		end
 	end)
 	noSkins.Visible = not e.live or #ids + #extra == 0
 	noSkins.Text = if not e.live then "not on roblox yet." else "no skins for this one yet."
@@ -1854,6 +1882,7 @@ hatsRefresh = function(e: any)
 			local rc = Roster.RARITY[h.rarity].color
 			hName.Text = ('%s  <font color="#%s">%s</font>%s'):format(h.name, rc:ToHex(), string.upper(Roster.RARITY[h.rarity].name),
 				if state.hatHover and state.hatHover ~= cur then '  <font color="#9ca2ac">(trying it on)</font>' else "")
+			if News.pill then News.pill("hats", h.name, if shownId == "none" then nil else h.rarity, Roster.RARITY[h.rarity].name .. " hat") end
 		end
 	end)
 	noHats.Visible = not e.live or e.slot == "utility"

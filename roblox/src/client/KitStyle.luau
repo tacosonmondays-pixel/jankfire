@@ -158,7 +158,14 @@ end
 
 -- an item tile (11 Dec 2026, the owner on the skins strip: the guns "dont fit in the squares", "its not even a
 -- gradient", and the top light is "an ugle as longated oval shape"): a square in the rarity's colour falling to dark at
--- its foot, a rim of the rarity's own colour just inside its edge, no top light and no dark well
+-- its foot, a rim of the rarity's own colour just inside its edge, no top light and no dark well. (11 Dec, the owner
+-- again: "look at how the rivals ones look": the fill now the rarity's colour sunk dark, falling to near black, and the
+-- rim the rarity's bright colour, so the rim says the rarity and the art stands out on the dark)
+local INKY = Color3.fromRGB(12, 12, 16)
+function K.shade(color: string, y: number): Color3 -- (the tile's fill at a height, 0 top to 1 foot)
+	local c = K.COLORS[color] or K.COLORS.grey
+	return c.bottom:Lerp(INKY, 0.42 + 0.46 * math.clamp(y, 0, 1))
+end
 function K.tile(o: GuiObject, color: string)
 	local c = K.COLORS[color] or K.COLORS.grey
 	o.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -167,24 +174,55 @@ function K.tile(o: GuiObject, color: string)
 	local gr = Instance.new("UIGradient")
 	gr.Name = "KitFill"
 	gr.Rotation = 90
-	gr.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, c.top:Lerp(c.bottom, 0.45)),
-		ColorSequenceKeypoint.new(0.5, c.bottom),
-		ColorSequenceKeypoint.new(1, c.bottom:Lerp(Color3.fromRGB(10, 10, 12), 0.74)),
-	})
+	gr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, K.shade(color, 0)), ColorSequenceKeypoint.new(1, K.shade(color, 1)) })
 	gr.Parent = o
 	local rim = Instance.new("Frame")
 	rim.Name = "KitRim"
 	rim.BackgroundTransparency = 1
 	rim.BorderSizePixel = 0
-	rim.Position = UDim2.fromOffset(2, 2)
-	rim.Size = UDim2.new(1, -4, 1, -4)
+	rim.Position = UDim2.fromOffset(1, 1)
+	rim.Size = UDim2.new(1, -2, 1, -2)
 	rim.ZIndex = o.ZIndex + 1
-	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 5); rc.Parent = rim
+	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 7); rc.Parent = rim
 	local rs = Instance.new("UIStroke")
-	rs.Color = c.top:Lerp(c.bottom, 0.2); rs.Thickness = 2; rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rs.Color = if color == "dark" then Color3.fromRGB(92, 92, 100) else c.top:Lerp(c.bottom, 0.35)
+	rs.Thickness = 2.5; rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	rs.Parent = rim
 	rim.Parent = o
+end
+
+-- a wrap's swatch as a sheet of it lying in its tile: turned a little, a soft shadow under it, its bottom right corner
+-- folded back to show the sheet's pale underside. `paint` lays the wrap on the sheet
+local function tri(parent: Instance, pos: UDim2, s: number, col: Color3, corner: string, z: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = "Fold"; f.BackgroundColor3 = col; f.BorderSizePixel = 0; f.Position = pos; f.Size = UDim2.fromOffset(s, s); f.ZIndex = z
+	local g = Instance.new("UIGradient")
+	g.Rotation = if corner == "br" then 45 else -135
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1),
+		NumberSequenceKeypoint.new(0.502, 0), NumberSequenceKeypoint.new(1, 0) })
+	g.Parent = f
+	f.Parent = parent
+	return f
+end
+function K.sheet(o: GuiObject, color: string, paint: (Frame) -> ()): Frame
+	local z = o.ZIndex + 1
+	local function slab(name: string): Frame
+		local f = Instance.new("Frame")
+		f.Name = name; f.BorderSizePixel = 0; f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.41); f.Size = UDim2.fromScale(0.74, 0.54); f.Rotation = -8; f.ZIndex = z
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 5); c.Parent = f
+		f.Parent = o
+		return f
+	end
+	local sh = slab("SheetShadow")
+	sh.BackgroundColor3 = INKY; sh.BackgroundTransparency = 0.45; sh.Position = UDim2.new(0.5, 3, 0.41, 5)
+	local f = slab("Sheet")
+	f.BackgroundColor3 = Color3.new(1, 1, 1); f.ZIndex = z + 1
+	paint(f)
+	local s = 17
+	tri(f, UDim2.new(1, -s, 1, -s), s, K.shade(color, 0.66), "br", z + 3) -- (the corner turned back: the tile shows there)
+	tri(f, UDim2.new(1, -s, 1, -s), s, Color3.fromRGB(226, 228, 236), "tl", z + 3) -- (and the sheet's pale back)
+	return f
 end
 
 -- a tile's name: heavy, round, white with a thick dark edge, on the tile's dark foot
@@ -192,6 +230,7 @@ K.NAME_FONT = Font.fromEnum(Enum.Font.FredokaOne)
 function K.tileName(t: TextLabel, size: number?)
 	t.FontFace = K.NAME_FONT
 	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextWrapped = false; t.TextTruncate = Enum.TextTruncate.None -- (a long name shrinks to fit, never cut with dots)
 	t.TextScaled = true
 	local c = t:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
 	c.MaxTextSize = size or 16; c.Parent = t

@@ -41,8 +41,10 @@ local C = {
 	ink = Color3.fromRGB(10, 10, 14),
 }
 local PANEL_T = 0.08
-local HEAVY = Font.fromEnum(Enum.Font.GothamBlack)
-local BOLD = Font.fromEnum(Enum.Font.GothamBold)
+-- (11 Dec 2026, the owner: "look at how the rivals ones look": names, titles and button words in one heavy round face
+-- with a thick dark edge (ink, below); the reading lines stay in the plain medium)
+local HEAVY = Font.fromEnum(Enum.Font.FredokaOne)
+local BOLD = HEAVY
 local MED = Font.fromEnum(Enum.Font.GothamMedium)
 local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE", utility = "GADGET" }
 
@@ -110,6 +112,38 @@ end
 local function phone(v: Vector2): boolean
 	local touch = (UIS.TouchEnabled and not UIS.KeyboardEnabled) or me:GetAttribute("TouchOn") == true
 	return touch and math.min(v.X, v.Y) < 600
+end
+
+-- a word's thick dark edge, unless it has its own
+local function ink(o: Instance)
+	for _, c in o:GetChildren() do
+		if c:IsA("UIStroke") and c.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then return end
+	end
+	new("UIStroke", { Name = "Ink", Color = C.ink, Transparency = 0.05,
+		Thickness = if (o :: any).TextScaled then 1.8 else math.clamp((o :: any).TextSize / 9, 1.3, 2.6) }, o)
+end
+
+-- the shown item's name over the stage (11 Dec 2026, the owner: "look at how the rivals ones look"): a dark pill with
+-- the item's rarity tile and its name, a white pill under it with one short line (its rarity and kind, where it's from)
+local function pillBuild(stage: Instance)
+	local p = new("Frame", { Name = "ItemPill", BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 60), ZIndex = 8, Visible = false }, stage)
+	corner(p, 14)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 20) }, p)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, p)
+	local sw = new("Frame", { Name = "Swatch", BorderSizePixel = 0, Size = UDim2.fromOffset(42, 42), ZIndex = 9, LayoutOrder = 1 }, p)
+	corner(sw, 8)
+	local nm = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 48),
+		FontFace = HEAVY, TextSize = 38, TextColor3 = C.white, Text = "", ZIndex = 9, LayoutOrder = 2 }, p)
+	ink(nm)
+	local sub = new("TextLabel", { Name = "ItemLine", BackgroundColor3 = C.white, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0),
+		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34), FontFace = HEAVY, TextSize = 20, TextColor3 = C.ink,
+		Text = "", ZIndex = 8, Visible = false }, stage)
+	corner(sub, 9)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, sub)
+	new("UIStroke", { Name = "Ink", Transparency = 1 }, sub) -- (dark words on the white: no edge)
+	S.pill = { p = p, sw = sw, nm = nm, sub = sub }
 end
 
 -- a weapon's picture in its own looks (as the old armory cards drew it), into a frame
@@ -206,10 +240,12 @@ local function buildList()
 			corner(btn, 8)
 			local st = new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 			local nm = text(btn, "Name", e.name, HEAVY, if e.live then C.white else C.dim)
-			nm.TextTruncate = Enum.TextTruncate.AtEnd
+			nm.TextTruncate = Enum.TextTruncate.AtEnd; nm.ZIndex = 3
 			local cap = text(btn, "Cap", "", BOLD, C.grey)
-			local pic = new("Frame", { Name = "PicBox", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5) }, btn)
-			btn.ClipsDescendants = true
+			cap.ZIndex = 3
+			-- (11 Dec: no box round a row, the weapon big and spilling past it, its name over it, as the reference's list)
+			local pic = new("Frame", { Name = "PicBox", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), ZIndex = 1 }, btn)
+			btn.ClipsDescendants = false
 			-- (carried: the key it's on, as the right column's key cap)
 			local key = new("Frame", { Name = "Key", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Visible = false, ZIndex = 3 }, btn)
 			corner(key, 6)
@@ -220,6 +256,7 @@ local function buildList()
 			local function look()
 				local focused = X.state.focus == e.id
 				btn.BackgroundColor3 = if focused then C.pick elseif r.hover then C.rowHi elseif r.on then C.rowOn else C.row
+				btn.BackgroundTransparency = if focused then 0.4 elseif r.hover then 0.62 else 1
 			end
 			r.look = look
 			btn.MouseEnter:Connect(function() r.hover = true; look() end)
@@ -369,7 +406,7 @@ local function thumbs(e: any)
 		b.ring.Color = C.white -- (11 Dec round 2, both critics: rings white, red only as a fill)
 		b.ring.Transparency = if on then 0 else 0.82
 		b.ring.Thickness = if on then 3 else 2
-		b.btn.BackgroundColor3 = if on then C.rowHi else C.row
+		b.btn.BackgroundColor3 = if b.id == "back" then C.red elseif on then C.rowHi else C.row -- (11 Dec: Back in the red, as the reference's)
 	end
 end
 
@@ -431,7 +468,7 @@ end
 local function rowText(r: any)
 	-- (a name with nothing under it may take two lines rather than be cut short; it gives a carried row's key cap its room)
 	local R = r.btn.Size.Y.Offset
-	local w = -math.floor(R * 1.75) - 22 - (if r.key.Visible then math.floor(R * 0.38) + 8 else 0)
+	local w = -math.floor(R * 1.1) - 22 - (if r.key.Visible then math.floor(R * 0.38) + 8 else 0) -- (the name may run over the picture's tail)
 	local two = not r.cap.Visible
 	r.name.TextWrapped = two
 	if two then
@@ -555,14 +592,14 @@ local function place()
 		local w = h:FindFirstChild("Word") :: TextLabel
 		w.TextSize = d.hdr
 	end
-	local picW = math.floor(d.ROW * 1.75)
+	local picW = math.floor(d.ROW * 2.6)
 	local ks = math.floor(d.ROW * 0.38)
 	for _, r in rows do
 		r.btn.Size = UDim2.new(1, 0, 0, d.ROW)
 		r.name.TextSize = d.rowTxt
 		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(14, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -picW - 22, 0, d.ROW * 0.28)
 		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -picW - 10, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
-		r.pic.Position = UDim2.new(1, -4, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW - 6)
+		r.pic.Position = UDim2.new(1, -2, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW + 12)
 		r.looks = "" -- (framed again at the new size)
 		rowText(r)
 	end
@@ -740,6 +777,12 @@ local function place()
 	end
 	local py1 = (if tray then trayTop else circleTop) - gap
 	local ix0, ix1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
+	if S.pill then -- (the shown item's pill: the top of the room between the columns, over the weapon; a desktop's)
+		S.pill.p.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 2)
+		S.pill.sub.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 70)
+		if not tray or S.phone then S.pill.p.Visible = false; S.pill.sub.Visible = false end
+		for _, hv in S.hdr or {} do hv.Visible = S.phone == true end -- (a strip's own name line: the pill says it)
+	end
 	local half = math.min(mid, W - mid)
 	X.previewBox.Position = UDim2.fromOffset(mid - half, py0); X.previewBox.Size = UDim2.fromOffset(2 * half, py1 - py0)
 	-- (framed on the room's width, or on its height when a strip makes it short, so the weapon is never cut off)
@@ -1182,7 +1225,7 @@ function F.build(ctx: any)
 							pcall(ctx.WeaponModels.wrap, m, wid, md)
 							N.KS.lay(m, rel) -- (11 Dec: on the tiles' slant, framed to fit, as every skin tile)
 							m.Parent = sv
-							N.KS.fit(sv, scam, m, 0.07)
+							N.KS.fit(sv, scam, m, 0.03)
 						end
 					end)
 				end
@@ -1204,6 +1247,15 @@ function F.build(ctx: any)
 	-- (round 5: a phone's open strip hides the columns: the weapon's name stays, over it)
 	S.tName = text(stage, "StripWeapon", "", HEAVY, C.white, Enum.TextXAlignment.Center)
 	S.tName.AnchorPoint = Vector2.new(0.5, 0); S.tName.ZIndex = 6; S.tName.Visible = false
+	pillBuild(stage)
+	X.News.pill = function(kind: string, name: string, rar: string?, line: string)
+		local P = S.pill
+		if not P or X.getTab() ~= kind or S.phone then return end -- (a phone's strip says the name in its own header)
+		P.nm.Text = name
+		X.News.KS.tile(P.sw, if rar then X.News.KS.RARITY[rar] or "grey" else "dark")
+		P.sub.Text = line
+		P.p.Visible = true; P.sub.Visible = line ~= ""
+	end
 	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.4 }, S.tName)
 	-- (round 5: the weapon eases to its framing and its slant, and is framed again when it changes)
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
@@ -1229,17 +1281,19 @@ function F.build(ctx: any)
 	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.4 }, tryL)
 	ctx.saveLbl.TextXAlignment = Enum.TextXAlignment.Right
 
-	-- one family of words over the whole screen: the kit's Gotham (the old screen's Oswald and Builder go)
+	-- one family of words over the whole screen (11 Dec: every name, title and button word in the heavy round face with
+	-- its dark edge; a reading line in the plain medium)
 	local function face(o: Instance)
 		if not (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) then return end
 		local f = (o :: any).FontFace :: Font
 		local fam = f.Family
-		if string.find(fam, "Gotham", 1, true) then return end
-		local heavy = string.find(fam, "Oswald", 1, true) or string.find(fam, "BuilderExtended", 1, true)
-		local w = f.Weight
-		;(o :: any).FontFace = if heavy and w.Value >= Enum.FontWeight.Bold.Value then HEAVY
-			elseif w.Value >= Enum.FontWeight.ExtraBold.Value then HEAVY
-			elseif w.Value >= Enum.FontWeight.SemiBold.Value or heavy then BOLD else MED
+		local heavy = string.find(fam, "Oswald", 1, true) or string.find(fam, "BuilderExtended", 1, true) or string.find(fam, "Fredoka", 1, true)
+		if heavy or f.Weight.Value >= Enum.FontWeight.SemiBold.Value then
+			(o :: any).FontFace = HEAVY
+			if not o:IsA("TextBox") then ink(o) end
+		else
+			(o :: any).FontFace = MED
+		end
 	end
 	for _, d in ctx.gui:GetDescendants() do face(d) end
 	ctx.gui.DescendantAdded:Connect(function(d) task.defer(face, d) end) -- (after its builder has set its own face)
