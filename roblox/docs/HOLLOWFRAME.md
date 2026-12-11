@@ -10,9 +10,9 @@ The owner asked: "Can we try building this within jankfire? Same thing download 
 
 | Step | What | State |
 |---|---|---|
-| 1 | Rig and socket convention | built, Studio check pending |
-| 2 | Three part families (light, medium, heavy), registry and validator | built, Studio check pending |
-| 3 | Movement, camera, energy and heat | in progress |
+| 1 | Rig and socket convention | verified in Studio (11 Dec, 859dd116) |
+| 2 | Three part families (light, medium, heavy), registry and validator | verified in Studio (11 Dec, 859dd116) |
+| 3 | Movement, camera, energy and heat | Studio Play 11 Dec: walk, quick boost, lift, fall, landing, energy checked; boost speed and heavy feel in the next Play |
 | 4 | Assault rifle and missile pod, lock-on, damage, stagger | |
 | 5 | Assembly screen, save and load, training arena | |
 | 6 | 1v1 test, touch, gamepad, limits | |
@@ -129,7 +129,48 @@ The validator (`HollowStats.validate`) refuses a build when:
 
 Heavy builds are slower to start, stop and turn. They also land harder and recover slower. The mass factor `wf = clamp(10000 / weight, 0.65, 1.45)` scales acceleration and braking.
 
-## 4. Studio tools
+## 4. Movement, camera, energy and heat (step 3)
+
+The pilot's client drives its own machine (the server hands it the root's physics: `SetNetworkOwner`). `shared/HollowMove` is one step of the movement, run by the pilot's client (`client/HollowDrive`) and by the server for its own machines (`server/HollowBots`), so a bot moves by the same rules as a player.
+
+| Input (keys / pad) | What it does |
+|---|---|
+| WASD / left stick | walk, relative to the camera |
+| Shift tap / LB tap | quick boost: a burst along the move (or forward), energy + heat; in the air it kills a fall |
+| Shift held / LB held | ground boost (energy a second); in the air a glide that holds most of the fall |
+| Space / A | a hop off the ground, then lift while held (energy) |
+| Ctrl or C / B | descend faster |
+| Alt | free the cursor (to click LEAVE or ASSEMBLY) |
+| mouse / right stick | aim; the camera sits over the right shoulder |
+
+- Energy and heat are separate bars. Boosting and lifting drain energy. A dry tank locks boosting until it refills past a restart line. Quick boosts and weapons add heat. A full heat bar locks quick boosts and weapons until it cools below the resume line.
+- Heavy machines feel heavy. Acceleration, braking and turning come from the build's weight (section 3). The camera's follow spring is softer for heavy builds (k = 20 - 10 x wf, wf from 6000 to 12000 weight), landings shake it by impact and weight, and boosts widen the view.
+- The arena's lid is ORIGIN.y + 300: no lifting past it.
+- While you drive, this client sets the arena's own light and puts back exactly what it changed when you leave. The zone stays "hub", so the hub's look would otherwise apply: indoor and dark, which made the arena read black in the first Play. HubLife leaves the light alone while `Finishing` is set.
+- The game's other screens are hidden while you drive and come back when you leave.
+
+### Step 3 results (Studio Play, 11 Dec)
+
+Medium build (the default), measured on the pilot's client:
+
+| What | Measured | Spec |
+|---|---|---|
+| walk | 30.3 studs/s | 30 |
+| quick boost burst | 189 studs/s, energy -16%, heat +9% | 189 |
+| lift | +49.8 studs/s up; energy 54% to 16% in about 2 s | |
+| horizontal speed in the air | 25.8 studs/s (0.85 x walk) | 0.85 x walk |
+| fall | capped at 150 studs/s | FALL_MAX 150 |
+| landing from 122 studs | hard landing (over 70 studs/s) | |
+| energy refill | about 5 s from 16% to full, after the delay | |
+| physics owner | the pilot (server's check) | |
+
+Found and fixed in that Play:
+- The boost's wider view never showed. Arsenal writes the camera's FOV every frame (at Camera+2), and the drive eased from the camera's own value, so the widening never got past a fraction. The drive now keeps its own FOV value and writes it.
+- The arena was nearly black under the hub's look. Fixed by the arena look above.
+- At rest, the thruster flames showed as two solid yellow blocks on the machine's back. Flames are now off at rest, and a plume is a thin hot core inside a fainter, wider sleeve.
+- The training start (z 420) faced the hip-height cover at z 280, so the first boost ran into it. The start is now at z 230, 90-120 studs short of the targets, with open lanes to its sides.
+
+## 8. Studio tools
 
 `studio-tools/HollowLab.luau` lives in Studio as `ServerStorage.PolishBackup.HollowLab`. It is Edit only and clones fresh copies of the shared modules each time, so the command bar's require cache can't serve stale code.
 

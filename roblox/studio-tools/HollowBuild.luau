@@ -161,7 +161,9 @@ function B.build(): Model
 	for i, q in { Vector3.new(-1, 0, -1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, 1) } do
 		mark(marks, "Spawn" .. i, O + q * 470, O)
 	end
-	mark(marks, "Train", O + Vector3.new(0, 0, 420), O + Vector3.new(0, 0, 0))
+	-- (the training start sits past the near hip cover, 90-120 studs short of the targets, the lane to its sides open:
+	-- step 3's Play from z 420 ran straight into the cover at z 280)
+	mark(marks, "Train", O + Vector3.new(0, 0, 230), O + Vector3.new(0, 0, 0))
 	mark(marks, "Dummy1", O + Vector3.new(-90, 0, 140), O + Vector3.new(0, 0, 420))
 	mark(marks, "Dummy2", O + Vector3.new(0, 0, 110), O + Vector3.new(0, 0, 420))
 	mark(marks, "Dummy3", O + Vector3.new(90, 0, 140), O + Vector3.new(0, 0, 420))

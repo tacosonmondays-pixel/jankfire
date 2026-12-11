@@ -1,6 +1,6 @@
 --!strict
 -- HOLLOWFRAME's stat calculator and build validator (bible section 8, "Derived statistics" and "Validation and
--- progression"; roblox/docs/HOLLOWFRAME.md section 4). Pure functions over the part registry: the server's word is
+-- progression"; roblox/docs/HOLLOWFRAME.md section 3). Pure functions over the part registry: the server's word is
 -- final (server/HollowMechs checks every build it spawns or saves), the assembly screen runs the same code for its
 -- live comparison.
 --   HollowStats.calc(build, parts)           derived numbers for a build ({ slot = partId })
