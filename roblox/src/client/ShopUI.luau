@@ -2278,7 +2278,7 @@ T.corner(UI.odds, 8); T.edge(UI.odds)
 do
 	UI.oddsTitle = txt(UI.odds, "", 22, T.TEXT, T.FONT_TITLE); UI.oddsTitle.ZIndex = 31
 	UI.oddsTitle.Position = UDim2.fromOffset(22, 18); UI.oddsTitle.Size = UDim2.new(1, -44, 0, 28)
-	new("Frame", { BackgroundColor3 = T.ACCENT, BorderSizePixel = 0, Position = UDim2.fromOffset(22, 50), Size = UDim2.fromOffset(32, 3), ZIndex = 31 }, UI.odds)
+	-- (no accent dash under the title: 10 Dec 2026, the odds list's AI-look pass)
 	-- (it scrolls: the rarities, then every item with its chance)
 	UI.oddsList = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(22, 66), Size = UDim2.new(1, -44, 1, -162), ZIndex = 31,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollingDirection = Enum.ScrollingDirection.Y }, UI.odds)
@@ -2290,8 +2290,10 @@ do
 	UI.oddsOk.face.ZIndex = 31
 	UI.oddsOk.face.MouseButton1Click:Connect(function() UI.odds.Visible = false; ShopUI.layer() end)
 end
--- the odds rows into any list (the odds panel, the inspect panel, the confirm panel): a bar in the rarity's colour,
--- its name, the chance. nil from the loot module = say so rather than show numbers the server might not use
+-- the odds into any list (the odds panel, the inspect panel, the confirm panel) as one plain table: a header, then a
+-- line per rarity (its name in its own colour, how many things in it you could still get, the chance), hairlines between.
+-- (10 Dec 2026, the owner on the old look, a stack of cards with a coloured stripe down each one and a TOTAL row: "this
+-- screams ai".) nil from the loot module = say so rather than show numbers the server might not use
 function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?): boolean
 	local rows, info = Shop.odds(cid, Till.ownedSets())
 	if not rows or #rows == 0 or (info and (info.soon or info.empty)) then
@@ -2304,21 +2306,26 @@ function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?):
 	end
 	local sorted = table.clone(rows)
 	table.sort(sorted, function(a, b) return Shop.rank(a.rarity) > Shop.rank(b.rarity) end)
-	-- (Roblox's rule for paid random items: every chance shown as a percentage, adding up to 100: a total row says so)
-	local total = 0
-	for _, r in sorted do total += r.pct or 0 end
-	table.insert(sorted, { rarity = "", pct = total, isTotal = true })
+	local h = rowH or 30
+	local lay = list:FindFirstChildOfClass("UIListLayout")
+	local gap = if lay then lay.Padding.Offset else 0
+	local function line(i: number, a: string, b: string, c: string, colour: Color3?, rh: number)
+		local head = colour == nil
+		local row = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, -6, 0, rh), LayoutOrder = i, ZIndex = z + 1 }, list)
+		-- (the hairline sits in the gap above the row: under the header and between rarities, none after the last)
+		if i > 1 then new("Frame", { BackgroundColor3 = T.TEXT, BackgroundTransparency = 0.88, BorderSizePixel = 0, Position = UDim2.fromOffset(0, -(gap // 2) - 1), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 1 }, row) end
+		local size = if head then 11 else 14
+		local n = txt(row, a, size, colour or T.MUTED, T.FONT_BOLD); n.ZIndex = z + 2
+		n.Position = UDim2.fromOffset(2, 0); n.Size = UDim2.new(0.45, 0, 1, 0)
+		local m = txt(row, b, if head then 11 else 13, if head then T.MUTED else T.SOFT, if head then T.FONT_BOLD else T.FONT, Enum.TextXAlignment.Right); m.ZIndex = z + 2
+		m.Position = UDim2.new(0.45, 0, 0, 0); m.Size = UDim2.new(0.27, 0, 1, 0)
+		local p = txt(row, c, size, if head then T.MUTED else T.TEXT, T.FONT_BOLD, Enum.TextXAlignment.Right); p.ZIndex = z + 2
+		p.Position = UDim2.new(0.72, 0, 0, 0); p.Size = UDim2.new(0.28, -4, 1, 0)
+	end
+	line(1, "RARITY", "UNOWNED", "CHANCE", nil, math.max(18, math.floor(h * 0.7)))
 	for i, r in sorted do
-		local row = new("Frame", { BackgroundColor3 = T.CARD, BackgroundTransparency = if r.isTotal then 1 else 0, BorderSizePixel = 0, Size = UDim2.new(1, -6, 0, rowH or 30), LayoutOrder = i, ZIndex = z + 1 }, list)
-		T.corner(row, 4)
-		if not r.isTotal then new("Frame", { BackgroundColor3 = rarityColor(r.rarity), BorderSizePixel = 0, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0, 4, 1, 0), ZIndex = z + 2 }, row) end
-		local n = txt(row, if r.isTotal then "TOTAL" else rarityName(r.rarity), 13, if r.isTotal then T.MUTED else T.TEXT, T.FONT_BOLD); n.ZIndex = z + 2
-		n.Position = UDim2.fromOffset(14, 0); n.Size = UDim2.new(0.5, 0, 1, 0)
-		local cnt = txt(row, if r.count then r.count .. " to get" else "", 12, T.MUTED, T.FONT, Enum.TextXAlignment.Right); cnt.ZIndex = z + 2
-		cnt.Position = UDim2.new(0.35, 0, 0, 0); cnt.Size = UDim2.new(0.35, 0, 1, 0)
 		local pct = r.pct or 0
-		local p = txt(row, (if pct >= 1 then string.format("%.1f", pct) else string.format("%.2f", pct)) .. "%", 14, if r.isTotal then T.MUTED else T.TEXT, T.FONT_HEAVY, Enum.TextXAlignment.Right); p.ZIndex = z + 2
-		p.Position = UDim2.new(0.7, 0, 0, 0); p.Size = UDim2.new(0.3, -12, 1, 0)
+		line(i + 1, rarityName(r.rarity), if r.count then tostring(r.count) else "", (if pct >= 1 then string.format("%.1f", pct) else string.format("%.2f", pct)) .. "%", rarityColor(r.rarity), h)
 	end
 	return true
 end
@@ -2715,10 +2722,10 @@ function ShopUI.ask(id: string, pay: string?)
 		UI.cBody.Text = if n > 1 then n .. " " .. string.lower(o.name) .. "s, opened right away: each one item for one gun (picked evenly), never the same twice, at these odds:"
 			else "one " .. string.lower(o.name) .. ", opened right away: one item for one gun (picked evenly), at these odds:"
 		canGo = ShopUI.oddsRows(UI.cOdds, o.id, 41, rh) or free -- (never charge for a random item without its odds)
-		local n = 0
-		for _, c in UI.cOdds:GetChildren() do if c:IsA("GuiObject") then n += 1 end end
-		UI.cOdds.Size = UDim2.new(1, -44, 0, n * (rh + 4))
-		h += n * (rh + 4) + 8
+		local oh = 0 -- (each row's own height: the table's header is shorter than a rarity line)
+		for _, c in UI.cOdds:GetChildren() do if c:IsA("GuiObject") then oh += c.Size.Y.Offset + 4 end end
+		UI.cOdds.Size = UDim2.new(1, -44, 0, oh)
+		h += oh + 8
 	elseif o.type == "bundle" then
 		local miss = Till.missing(o)
 		local what = if o.set then (if miss == 1 then "weapon skin" else "weapon skins") else (if miss == 1 then "item" else "items")
