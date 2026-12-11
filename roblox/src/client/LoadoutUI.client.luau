@@ -1415,8 +1415,9 @@ refresh = function()
 			if (s.wr :: any).retired or (s.wr :: any).earned then s.holder.Visible = owns("wrap", s.wr.id) end
 			-- (a mastery camo's lock says the weapon level that unlocks it)
 			local mg = if s.wr.mastery and lk and not trying() then lk:FindFirstChild("Glyph") :: TextLabel? else nil
-			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.Size = UDim2.fromOffset(44, 17); mg.Position = UDim2.new(1, -46, 0, 2)
-				local pl = lk and lk:FindFirstChild("Padlock") :: GuiObject?; if pl then pl.Visible = false end end
+			-- (11 Dec: the level top left, the padlock kept top right, as every locked card)
+			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.Size = UDim2.fromOffset(44, 17); mg.Position = UDim2.fromOffset(4, 2); mg.TextXAlignment = Enum.TextXAlignment.Left
+				local pl = lk and lk:FindFirstChild("Padlock") :: GuiObject?; if pl then pl.Visible = true end end
 			s.st.Color = WHITE
 			s.st.Transparency = if on then 0 else 0.86
 			s.st.Thickness = if on then 2 else 1
