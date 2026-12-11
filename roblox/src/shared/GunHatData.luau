@@ -60,7 +60,7 @@ D.SPOTS = {
 	lmg = { at = Vector3.new(0, 0.09039, -0.03), s = 1, yaw = 0, pitch = 0, ey = 0.08756, ey3 = 0.08286 },  -- on the feed cover (it rides the cover when it opens)
 	dmr = { at = Vector3.new(0, 0.14161, 0.11), s = 0.95, yaw = 0, pitch = 0, saddle = 0.004, ey = 0.13484, ey3 = 0.12766 },  -- on the rear of the box optic's flat top, on a saddle (round 5: brims sank into the optic)
 	sniper = { at = Vector3.new(0, 0.15914, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.15941, ey3 = 0.15371 },  -- on the rear third of the scope, on a saddle tall enough to clear the eyepiece's rise (round 9: 9 mm cut 4 mm into it)
-	lever = { at = Vector3.new(0, 0.049, -0.09), s = 0.8, yaw = 0, pitch = 0, ey = 0.04633, ey3 = 0.03993 },  -- on the receiver between the barrel rib and the sight rib (round 4: at -0.06 the sight rib ran through the crown)
+	lever = { at = Vector3.new(0, 0.04687, -0.09), s = 0.8, yaw = 0, pitch = 0, ey = 0.04487, ey3 = 0.04332 },  -- on the receiver between the barrel rib and the sight rib (round 4: at -0.06 the sight rib ran through the crown)
 	shotgun = { at = Vector3.new(0, 0.0464, -0.36), s = 0.9, yaw = 0, pitch = 0, ey = 0.03972, ey3 = 0.03214 },  -- on the slotted barrel shield (round 4: at -0.11 the rear sight block crowded it)
 	autoshot = { at = Vector3.new(0, 0.066, 0), s = 1, yaw = 0, pitch = 0, ey = 0.06171, ey3 = 0.05341 },  -- on the receiver, its whole spin clear of the mower deck ahead and the rear sight behind
 	sawnoff = { at = Vector3.new(0, 0.0425, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04158, ey3 = 0.04053 },  -- on the barrels, back from the bead (it tips down with them when the gun breaks open)

@@ -1466,6 +1466,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   kept). Five hub copies swapped (four training niches and the Ring's rack, Box collision). Checked in Play: the
   charge cycles 75 mm and returns home, the mag drops 0.29 and returns home, aiming centres the lens on the screen
   before the scope overlay hides the model, and the nighttide and pen skins arm with hats. No `Weapons.luau` change.
+- **The lever, Yeehaw (v1967):** guns-exporter's 1892-type carbine (`gun_yeehaw.yeehaw`, 2a188386, asset
+  77797565201829, old 83978524952865), in `MIX` and byte-identical to the judged file. Its walnut slot is kind 'r' at
+  roughness 0.58, so the export read it as 'p': `weapon_paint.KIT_KIND` now has `w_lever` wood 'r', as for the AK
+  and 870 (the model file is unchanged by it). The hat seat sits 2 mm lower on the new receiver (y 0.04687); every
+  hat is clean. Four hub copies swapped (three training niches and the Ring's rack). Checked in Play: the lever swings
+  54 degrees and returns home each shot, the hammer cocks to 43 degrees (0.75 rad) between shots, and aiming puts the
+  brass bead's centre on the screen centre, sitting in the buckhorn notch, with the hammer 70 px below. The star,
+  capgun, dust and cloudlock skins arm with hats. No `Weapons.luau` or `holds.json` change.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
