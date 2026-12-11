@@ -38,7 +38,7 @@ local TEX = {
 	orb = "rbxassetid://105905862135249", -- tut_tex.py: a round soft glow, hot centre
 	flash = "rbxassetid://111717218327603", -- Fx: the 16-point star, 4 drawings (2x2)
 	hitstar = "rbxassetid://123343427727495", -- the practice loop's hit star (4x4)
-	spark = "rbxassetid://73042129135061", -- Fx: a streak along its flight (Size = width x 3.4 x 0.5)
+	spark = "rbxassetid://73042129135061", -- Fx: a streak along its flight (Size = width x 3.4 x 0.5); PAINTED WARM (avg 255,213,151), not white: tints go cream
 	streak = "rbxassetid://127914373549121", -- Fx: a soft white streak
 	sparkle = "rbxassetid://118739981349944", -- Fx: four points
 	shock = "rbxassetid://136567724057402", -- Fx: the blast's ring
@@ -481,6 +481,43 @@ FX.l4 = { D = 12, cols = 6, ages = L4AGES, P = { tint = "warm", s = 1, life = 0.
 		end
 	end,
 }
+-- Refine round for SPECIAL-SKIN hits (main, 11 Dec; the first stack lost to the live pop 4-7 but beat the live Star
+-- Drover hit 6-5). The critic's notes: the spiked rim + thin ring read as a reticle and hung on 230 ms; additive tints
+-- went white, muddy brown (warm) or cream (gold). So: about 110 ms, no ring (a broken shard burst instead), the rim's
+-- spikes as real sparks off the surface, and a row per skin with its own colour, Brightness and LightEmission per layer.
+local L4S = "rbxassetid://103098827528402" -- layer4_tex.py l4_shards.png: 9 uneven streaks thrown outward, no ring
+L.L4S = L4S
+local L4SKIN = { -- layer = { colour, Brightness, LightEmission }; spark = { hot, cool, Brightness, LightEmission }
+	teal = { glow = { rgb(30, 150, 170), 1.5, 1 }, shards = { rgb(110, 235, 235), 2, 1 }, core = { rgb(225, 255, 252), 2.5, 0.6 },
+		spark = { rgb(214, 255, 250), rgb(110, 235, 235), 3, 1 } },
+	warm = { glow = { rgb(255, 110, 40), 1.2, 1 }, shards = { rgb(255, 180, 90), 1.6, 0.8 }, core = { rgb(255, 240, 215), 2, 0.5 },
+		spark = { rgb(255, 230, 190), rgb(255, 140, 60), 2.5, 1 } },
+	gold = { glow = { rgb(220, 150, 40), 1, 0.8 }, shards = { rgb(255, 200, 90), 1.3, 0.5 }, core = { rgb(255, 240, 200), 1.6, 0.4 },
+		spark = { rgb(255, 236, 170), rgb(230, 170, 60), 2, 0.7 } },
+}
+L.L4SKIN = L4SKIN
+FX.l4s = { D = 12, cols = 6, ages = { 0.015, 0.03, 0.05, 0.07, 0.09, 0.11 }, P = { tint = "teal", s = 1, life = 0.11, sparks = 6 },
+	fire = function(cf, ctx, P)
+		local T, s, life = L4SKIN[P.tint] or P.tint, P.s, P.life
+		local a = ctx.att(ctx.part(cf))
+		local r = math.random(0, 359)
+		-- 1. glow: wide and soft, gone by 60% of the life (a dim tail read as a coin)
+		sheet(ctx, a, L4.glow, 1.4 * s, life, { Color = CS(T.glow[1]), Brightness = T.glow[2], LightEmission = T.glow[3],
+			Transparency = NS(0, 0, 0.5, 0.35, 1, 1), Rotation = NR(r) }):Emit(1)
+		-- 2. shards: the broken burst thrown outward (in place of the spiked rim and the thin ring)
+		sheet(ctx, a, L4S, 1.6 * s, life, { Color = CS(T.shards[1]), Brightness = T.shards[2], LightEmission = T.shards[3],
+			Rotation = NR(r + math.random(0, 40)), ZOffset = 0.1 }):Emit(1)
+		-- 3. core: the small hot centre, gone by half the life
+		sheet(ctx, a, L4.core, 0.7 * s, life, { Color = CS(T.core[1]), Brightness = T.core[2], LightEmission = T.core[3],
+			Rotation = NR(r), ZOffset = 0.3 }):Emit(1)
+		-- 4. the rim's spikes as real sparks off the surface: along the normal (Back = toward the shooter here), splayed,
+		-- heavy drag (the spark picture is drawn across: Rotation 90 with VelocityParallel)
+		local sp = T.spark
+		ctx.em(a, { Texture = TEX.spark, Orientation = ALONG, Rotation = NR(90), EmissionDirection = E.NormalId.Back,
+			SpreadAngle = Vector2.new(70, 70), Speed = NR(10, 22), Drag = 8, Lifetime = NR(0.08, 0.14), Size = NS(0, 0.26 * s, 1, 0.04),
+			LightEmission = sp[4], Brightness = sp[3], Color = CS(0, sp[1], 1, sp[2]), ZOffset = 0.2 }):Emit(P.sparks)
+	end,
+}
 -- the live gun pop (Fx popAt): the painted anime pop, one emitter, 0.32 s, size 0.5 S
 FX.livepop = { D = 12, cols = 6, ages = L4AGES, P = {}, fire = function(cf, ctx, P)
 	local a = ctx.att(ctx.part(cf))
@@ -607,6 +644,37 @@ function L.shoot(name: string, spec: any?): string
 	for _, e in ctx.emitters do e.TimeScale = 0 end
 	return ("%s/%s: %d copies, %d emitters, %d beams, %d tweens, froze at T=%.2f (%.3f late)"):format(name, bg, #AGES,
 		#ctx.emitters, #ctx.beams, #ctx.tweens, T, os.clock() - t0 - T)
+end
+
+-- Real time, for clips (start video_capture first): two effects side by side, fired on the same frame every gap s.
+--   L.duel({ { left = { "livering" }, right = { "l4s", { tint = "teal" } }, n = 6 }, ... }, { bg = "dark", gap = 0.5 })
+-- A row may leave out left or right. Blocks until the last fire; L.done() clears it.
+function L.duel(rows, spec)
+	spec = spec or {}
+	local bg = spec.bg or "dark"
+	L.shoot("hit", { bg = bg, ages = {} }) -- the wall, camera hold and plain light only
+	local stage = workspace:FindFirstChild("TutStage")
+	local B = Players.LocalPlayer:GetAttribute("TutBase") :: CFrame
+	local D, sep = spec.D or 12, spec.sep or 4.5
+	local ctx = newCtx(stage)
+	local n = 0
+	task.wait(spec.lead or 0.4)
+	for _, row in rows do
+		for _ = 1, row.n or 6 do
+			for _, q in { { -1, row.left }, { 1, row.right } } do
+				local s = q[2]
+				if s then
+					local fx = FX[s[1]]
+					local P = setmetatable(table.clone(s[2] or {}), { __index = fx.P or {} })
+					fx.fire(CFrame.new((B * CFrame.new(q[1] * sep, 0, -D)).Position), ctx, P, bg)
+					n += 1
+				end
+			end
+			task.wait(spec.gap or 0.5)
+		end
+	end
+	task.wait(spec.tail or 0.4)
+	return ("duel/%s: %d fires, %d emitters"):format(bg, n, #ctx.emitters)
 end
 
 return L
