@@ -500,6 +500,33 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 		local r = workspace:Raycast(pos, d * 4, params)
 		if r and r.Instance:IsA("BasePart") and solid(r.Instance :: BasePart) then pos -= d * (4 - r.Distance) end
 	end
+	-- (11 Dec, hole 1: the lane runs beside the hall wall, which filled a third of the frame) a solid face close on
+	-- one side and open space on the other: the camera slides toward the open side, still on the dummy and the cup
+	local flat = Vector3.new(chosen.LookVector.X, 0, chosen.LookVector.Z)
+	if flat.Magnitude > 0.1 then
+		local right = flat.Unit:Cross(Vector3.yAxis)
+		local SIDE = 10
+		local function gap(d: Vector3): number
+			local r = workspace:Raycast(pos, d * SIDE, params)
+			return if r and r.Instance:IsA("BasePart") and solid(r.Instance :: BasePart) then r.Distance else SIDE
+		end
+		local gl, gr = gap(-right), gap(right)
+		local d = if gl < SIDE and gr >= SIDE then right elseif gr < SIDE and gl >= SIDE then -right else nil
+		if d then
+			local move = math.min(SIDE - math.min(gl, gr), 7)
+			local r = workspace:Raycast(pos, d * (move + 1), params)
+			if r then move = math.max(0, r.Distance - 1.5) end
+			while move > 1 do
+				local np, nl = pos + d * move, look + d * move * 0.6
+				local cf = CFrame.lookAt(np, nl)
+				if inView(cf, target, fov, aspect) and (not cup or inView(cf, cup, fov, aspect)) then
+					pos, look = np, nl
+					break
+				end
+				move *= 0.5
+			end
+		end
+	end
 	-- (10 Dec: a tee near a wall left the camera crammed behind the dummy, the golfer filling the screen) no room
 	-- behind: up instead, looking down past the dummy
 	local flatD = Vector3.new(pos.X - target.X, 0, pos.Z - target.Z).Magnitude
