@@ -23,7 +23,10 @@ local C = {
 	bumper = Color3.fromRGB(196, 86, 72), bumperCap = Color3.fromRGB(236, 230, 218), bumperBase = Color3.fromRGB(70, 74, 82),
 	spinHub = Color3.fromRGB(70, 74, 82), spinBar = Color3.fromRGB(166, 128, 88), spinTip = Color3.fromRGB(226, 172, 72),
 	gate = Color3.fromRGB(128, 104, 140), pocket = Color3.fromRGB(176, 168, 154),
-	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(190, 220, 232), streamer = Color3.fromRGB(150, 214, 236),
+	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
+	-- clear glass, cream ribbons, a dark bronze frame with round posts
+	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
+	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(212, 202, 182),
 	ramp = Color3.fromRGB(110, 130, 96),
 	tee = Color3.fromRGB(176, 168, 154), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
 	flag = Color3.fromRGB(255, 196, 61), plaque = Color3.fromRGB(46, 50, 58), plaqueText = Color3.fromRGB(240, 236, 228),
@@ -199,7 +202,7 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	if h.via and h.via[1] then
 		tee:SetAttribute("Frame", K.cf:PointToWorldSpace(Vector3.new(h.via[1][1], t[2], h.via[1][2])))
 	end
-	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.rim, { CanCollide = false, CanQuery = false })
+	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.cupRim, { CanCollide = false, CanQuery = false })
 	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
 	disc(f, "FlagPole", at(K, c[1], c[2] + 3.8, c[3]), 0.15, 7.6, C.rim, { CanCollide = false, CanQuery = false })
 	local flag = mk(f, "Flag", at(K, c[1] + 1.3, c[2] + 6.8, c[3]), Vector3.new(2.5, 1.6, 0.1), C.flag, { CanCollide = false, CanQuery = false })
@@ -209,8 +212,9 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	-- the plaque: a low slate block behind the tee (the hole's number large, its par under it). hole numbers and par
 	-- only: no names on signs (the owner's rule)
 	-- (on the tee's right, past the fourth golfer's dummy, a step back: the aiming camera sees it at the frame's edge)
+	-- (a hole whose right side is a divider or a wall gives its own spot: hole 1's sat behind its divider)
 	local right = aimDir:Cross(Vector3.yAxis)
-	local spot = Vector3.new(t[1], t[2], t[3]) + right * 5.6 - aimDir * 0.4
+	local spot = if h.plaque then Vector3.new(h.plaque[1], t[2], h.plaque[2]) else Vector3.new(t[1], t[2], t[3]) + right * 5.6 - aimDir * 0.4
 	local pcf = K.cf * CFrame.lookAt(spot + Vector3.new(0, 1.35, 0), spot + Vector3.new(0, 1.35, 0) + aimDir)
 	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-10), 0, 0), Vector3.new(2.2, 1.9, 0.45), C.plaque, { CanCollide = false })
 	local g = gui(plaque, Enum.NormalId.Back, 50)
@@ -435,17 +439,21 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			fan:SetAttribute("Spin", 1); fan2:SetAttribute("Spin", 1)
 			-- streamers: two ribbons rising off the grille over each fan
 			for _, dx in { -2.2, 2.2 } do
-				local st = mk(f, "Streamer", at(K, xm + dx, yg + 1.3, z), Vector3.new(0.5, 2.6, 0.04), C.streamer, { CanCollide = false, CanQuery = false, CastShadow = false })
+				local st = mk(f, "Streamer", at(K, xm + dx, yg + 1.6, z), Vector3.new(0.7, 3.2, 0.05), C.streamer, { CanCollide = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Fabric })
 				st:SetAttribute("Root", P(K, xm + dx, yg, z))
 			end
 		end
 		-- the glass cheeks up both sides, the back wall below the gallery's lip
 		local gh = math.min(v.y1, 18)
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
-			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = Glass, Transparency = 0.5, CastShadow = false })
-			-- (its frame: steel posts at both ends and a beam along the top, so it reads as a built thing)
-			for _, xx in { r[1], r[2] } do box(K, f, "VentPost", xx - 0.45, xx + 0.45, 0, gh + 0.4, zz - 0.45, zz + 0.45, C.grille, { Material = Metal }) end
-			box(K, f, "VentBeam", r[1] - 0.45, r[2] + 0.45, gh, gh + 0.6, zz - 0.4, zz + 0.4, C.grille, { Material = Metal })
+			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = Glass, Transparency = 0.72, Reflectance = 0, CastShadow = false })
+			-- (its frame: round bronze posts at both ends, a round beam along the top and a sill at the foot, the course
+			-- rails' shape, so it reads as one built duct)
+			for _, xx in { r[1], r[2] } do
+				cyl(f, "VentPost", P(K, xx, 0, zz), P(K, xx, gh + 0.4, zz), 0.45, C.ventFrame)
+			end
+			cyl(f, "VentBeam", P(K, r[1] - 0.45, gh + 0.3, zz), P(K, r[2] + 0.45, gh + 0.3, zz), 0.4, C.ventFrame, { CanCollide = false })
+			cyl(f, "VentSill", P(K, r[1], 0.35, zz), P(K, r[2], 0.35, zz), 0.35, C.ventFrame, { CanCollide = false })
 		end
 		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
 		-- the wind: streaks rising off the grille (on while a round runs)
@@ -484,7 +492,8 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local dir = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
 		for _, which in { "i", "o" } do
 			local p = tp[which]
-			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.tele[1]:Lerp(C.rim, 0.85), { CanCollide = false, CanQuery = false })
+			-- (critic round 2: the near-white rings read as neon halos under the lamps: the pad's own tint on the bed's stone)
+			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.bed:Lerp(col, 0.3), { CanCollide = false, CanQuery = false })
 			local glow = disc(f, if which == "i" then "GateInGlow" else "GateOutGlow", at(K, p[1], p[2] + 0.05, p[3]), 2.1, 0.08, col,
 				{ Transparency = if which == "i" then 0 else 0.3, CanCollide = false, CanQuery = false })
 			glow:SetAttribute("Pair", k)
@@ -747,7 +756,8 @@ function Wing.showBoard(T: any, rows: { any })
 		local d = r.d or 0
 		table.insert(lines, ("%d   %s   %d   (%s)"):format(k, string.upper(tostring(r.n)), r.s, if d == 0 then "E" elseif d > 0 then "+" .. d else tostring(d)))
 	end
-	body.Text = if #lines > 0 then table.concat(lines, "\n") else "NO ROUNDS YET"
+	-- (no words on signs: an empty board shows its places with dashes)
+	body.Text = if #lines > 0 then table.concat(lines, "\n") else "1   -\n2   -\n3   -"
 end
 
 return Wing

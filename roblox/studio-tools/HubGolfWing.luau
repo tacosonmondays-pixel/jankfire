@@ -48,6 +48,27 @@ function GW.build(K, parent, site, live)
 	local function plaster(p) if PLASTER then p.MaterialVariant = PLASTER end; return p end
 	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "6e737b", "5c616a"
 	local WOOD, WOOD2 = "8a6e55", "6f5844"
+	-- (11 Dec, critic round 2: the benches' orange planks were the loudest thing in the room; lit faces blew out white)
+	local WALNUT, WALNUT2, BRONZE, RAILC, MOSS, LIT = "5a3a26", "47301f", "4a3f35", "968f84", "4e5a3a", "d8ccb4"
+	-- a bench: a walnut seat slab with a rounded front edge on two chunky legs, a backrest on the side away from `face`
+	-- (+1: people look toward +z, -1: toward -z); x0..x1 long, its seat top at y + 1.9, centred on z
+	local function bench(x0, x1, y, z, face)
+		K.box(F, "Shell", "Bench", x0, x1, y + 1.4, y + 1.9, z - 0.8, z + 0.8, WALNUT, MAT.Wood)
+		K.rod(F, "Scenery", "BenchNose", Vector3.new(x0, y + 1.65, z + face * 0.8), Vector3.new(x1, y + 1.65, z + face * 0.8), 0.5, WALNUT, MAT.Wood, { ghost = true })
+		for _, x in { x0 + 0.9, x1 - 0.9 } do
+			K.box(F, "Scenery", "BenchLeg", x - 0.45, x + 0.45, y, y + 1.4, z - 0.6, z + 0.6, WALNUT2, MAT.Wood, { solid = true })
+		end
+		local bz = z - face * 0.62
+		K.box(F, "Scenery", "BenchBack", x0, x1, y + 1.9, y + 3.5, bz - 0.18, bz + 0.18, WALNUT, MAT.Wood, { solid = true })
+		K.rod(F, "Scenery", "BenchBackTop", Vector3.new(x0, y + 3.5, bz), Vector3.new(x1, y + 3.5, bz), 0.42, WALNUT, MAT.Wood, { ghost = true })
+	end
+	-- a planter: a round concrete pot, a clipped moss topiary in it (a rounded pill, no grass texture)
+	local function planter(x, z, y)
+		K.cyl(F, "Shell", "Planter", x, y, y + 2.2, z, 2.8, CREAM, MAT.Concrete)
+		K.cyl(F, "Scenery", "PlanterRim", x, y + 2.2, y + 2.5, z, 3.1, CREAM2, MAT.Concrete)
+		K.cyl(F, "Scenery", "PlanterHedge", x, y + 2.4, y + 3.6, z, 2.6, MOSS, nil, { ghost = true })
+		K.ball(F, "Scenery", "PlanterHedgeTop", x, y + 3.6, z, 2.6, MOSS, nil, { ghost = true })
+	end
 
 	-- ---------------------------------------------------------------- the floor
 	K.box(F, "Shell", "Floor", X0 - WT, X1 + WT, -1, 0, Z0 - WT, Z1 + WT, FLOOR, MAT.Concrete)
@@ -183,6 +204,9 @@ function GW.build(K, parent, site, live)
 		end
 	end
 	K.box(F, "Scenery", "GalleryFascia", mr[1] - 0.6, mr[1], gy - 1.6, gy + 0.3, mr[3], mr[4], CREAM, MAT.Concrete)
+	-- (critic round 2: a thin flat slab) a two-step moulding under the fascia: a proud band, then a smaller step back in
+	K.box(F, "Scenery", "GalleryMould", mr[1] - 1.0, mr[1] - 0.6, gy - 1.25, gy - 0.35, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
+	K.box(F, "Scenery", "GalleryMould2", mr[1] - 0.8, mr[1] - 0.6, gy - 1.95, gy - 1.6, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
 	-- the parapet along the gallery's open edge, where no hole's lawn reaches it
 	local spans = { { mr[3], mr[4] } }
 	for _, h in C.holes do
@@ -216,8 +240,13 @@ function GW.build(K, parent, site, live)
 		local ok = true
 		for _, b in blocked do if z > b[1] and z < b[2] then ok = false end end
 		if ok then
-			K.box(F, "Shell", "GalleryColumn", mr[1] + 0.4, mr[1] + 2.2, 0, gy - 1, z - 0.9, z + 0.9, CREAM, MAT.Concrete)
-			K.box(F, "Scenery", "GalleryColumnBase", mr[1] + 0.15, mr[1] + 2.45, 0, 1, z - 1.15, z + 1.15, CREAM2, MAT.Concrete)
+			-- (critic round 2: plain square posts) round columns: a plinth, a torus-ish base ring, the shaft, a capital
+			local cx = mr[1] + 1.3
+			K.box(F, "Scenery", "GalleryColumnPlinth", cx - 1.3, cx + 1.3, 0, 0.5, z - 1.3, z + 1.3, CREAM2, MAT.Concrete, { solid = true })
+			K.cyl(F, "Scenery", "GalleryColumnBase", cx, 0.5, 1.1, z, 2.3, CREAM2, MAT.Concrete, { solid = true })
+			K.cyl(F, "Shell", "GalleryColumn", cx, 1.1, gy - 1.9, z, 1.8, CREAM, MAT.Concrete)
+			K.cyl(F, "Scenery", "GalleryColumnNeck", cx, gy - 2.3, gy - 1.9, z, 2.1, CREAM2, MAT.Concrete, { ghost = true })
+			K.box(F, "Scenery", "GalleryColumnCap", cx - 1.25, cx + 1.25, gy - 1.9, gy - 1.6, z - 1.25, z + 1.25, CREAM2, MAT.Concrete, { ghost = true })
 		end
 	end
 	-- the light under it
@@ -228,19 +257,27 @@ function GW.build(K, parent, site, live)
 		local x0, x1, za, zb = st[1], st[2], st[3], st[4] -- (the top at za, the foot at zb)
 		local n = math.max(1, math.floor((zb - za) / 1.0))
 		local run, rise = (zb - za) / n, gy / n
+		-- (critic round 2: a solid stepped wedge, no handrail) open treads on a walnut stringer, a rounded rail on posts
 		for k = 0, n - 1 do
 			local y1 = gy - k * rise
 			local z1 = za + k * run
-			K.box(F, "Shell", "Stair", x0, x1, 0, y1, z1, z1 + run, if k % 2 == 0 then "6e737b" else "6a6f77", MAT.Concrete)
+			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then "6e737b" else "6a6f77", MAT.Concrete)
 			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.02, z1 + run - 0.25, z1 + run, CREAM, MAT.Concrete, { ghost = true })
+			-- the stringer on the open side, stepping with the treads
+			K.box(F, "Scenery", "StairStringer", x0 - 0.7, x0, math.max(0, y1 - 1.6), y1 + 0.5, z1, z1 + run, WALNUT, MAT.Wood, { solid = true })
 		end
-		-- its inner side: a plaster wall rising with it, a cream cap
-		for k = 0, n - 1 do
+		-- the handrail: posts on the stringer every few steps, a round rail along the slope (the course rails' colour)
+		local RH = 3.1
+		local top, foot = Vector3.new(x0 - 0.35, gy + RH, za), Vector3.new(x0 - 0.35, rise + RH, zb)
+		K.rod(F, "Scenery", "StairRail", top, foot, 0.45, RAILC, nil, { ghost = true })
+		for k = 0, n - 1, 3 do
 			local y1 = gy - k * rise
-			local z1 = za + k * run
-			K.box(F, "Scenery", "StairWall", x0 - 0.9, x0, 0, y1 + 3.2, z1, z1 + run, WALL, MAT.Plaster, { solid = true })
+			local z = za + (k + 0.5) * run
+			K.cyl(F, "Scenery", "StairRailPost", x0 - 0.35, y1 + 0.5, y1 + RH, z, 0.3, BRONZE, MAT.Metal, { solid = true })
 		end
-		K.box(F, "Scenery", "StairWallEnd", x0 - 1.1, x0 + 0.2, 0, 4.4, zb - 0.2, zb + 0.2, CREAM, MAT.Concrete)
+		K.cyl(F, "Scenery", "StairRailPost", x0 - 0.35, 0, rise + RH, zb - 0.3, 0.42, BRONZE, MAT.Metal, { solid = true })
+		-- a wall rail along the hall's side of it
+		K.rod(F, "Scenery", "StairWallRail", Vector3.new(x1 - 0.4, gy + RH, za), Vector3.new(x1 - 0.4, rise + RH, zb), 0.35, RAILC, nil, { ghost = true })
 	end
 
 	-- ---------------------------------------------------------------- the clubhouse by the door: a timber deck, a low
@@ -270,17 +307,17 @@ function GW.build(K, parent, site, live)
 		K.box(F, "Scenery", "ClubBeam", x1 - 1.4, x1, 11, 12.2, z0, z1, WOOD2, MAT.Wood)
 		for z = z0 + 2, z1 - 2, 4 do K.box(F, "Scenery", "ClubRafter", x0, x1 - 0.2, 11.3, 12, z - 0.35, z + 0.35, WOOD, MAT.Wood) end
 		for z = z0 + 6, z1 - 6, 12 do
-			local l = K.box(F, "Scenery", "ClubLamp", (x0 + x1) / 2 - 1, (x0 + x1) / 2 + 1, 10.4, 11.3, z - 1, z + 1, "f4f1ea", MAT.Neon, { ghost = true, noshadow = true })
+			-- (critic round 2: the neon block blew out white) a cream glass in a dark bronze frame; the light kept
+			local cx = (x0 + x1) / 2
+			K.box(F, "Scenery", "ClubLampFrame", cx - 1.3, cx + 1.3, 10.9, 11.3, z - 1.3, z + 1.3, BRONZE, MAT.Metal, { ghost = true, noshadow = true })
+			local l = K.box(F, "Scenery", "ClubLamp", cx - 1, cx + 1, 10.7, 10.9, z - 1, z + 1, LIT, nil, { ghost = true, noshadow = true })
 			K.light(l, 22, 0.7, "ffd7a0")
 		end
 		-- the counter against the west wall, south of the door
 		K.box(F, "Shell", "ClubCounter", x0, x0 + 2.4, 0.5, 4, z0 + 2, dz - 7, WOOD2, MAT.Wood)
 		K.box(F, "Scenery", "ClubCounterTop", x0, x0 + 2.8, 4, 4.3, z0 + 1.8, dz - 6.8, CREAM, MAT.Marble)
 		-- benches facing the board (north)
-		for _, z in { z1 - 9, z1 - 14 } do
-			K.box(F, "Shell", "ClubBench", x0 + 3, x1 - 3, 0.5, 2.1, z - 0.8, z + 0.8, WOOD2, MAT.Wood)
-			K.box(F, "Scenery", "ClubBenchSeat", x0 + 2.8, x1 - 2.8, 2.1, 2.4, z - 0.95, z + 0.95, WOOD, MAT.WoodPlanks)
-		end
+		for _, z in { z1 - 9, z1 - 14 } do bench(x0 + 3, x1 - 3, 0.5, z, 1) end
 	end
 
 	-- ---------------------------------------------------------------- the seats looking over the course (north)
@@ -291,15 +328,10 @@ function GW.build(K, parent, site, live)
 		for k, z in { z0 + 3, z0 + 8, z0 + 13 } do
 			local y = 0.6 + (k - 1) * 0.9 -- (rows stepping up toward the back)
 			if k > 1 then K.box(F, "Shell", "SeatsTier", x0, x1, 0.6, y, z - 2.5, z1, "6a6f77", MAT.Concrete) end
-			for x = x0 + 2, x1 - 7, 9 do
-				K.box(F, "Shell", "SeatsBench", x, x + 7, y, y + 1.6, z - 0.7, z + 0.7, WOOD2, MAT.Wood)
-				K.box(F, "Scenery", "SeatsBenchTop", x - 0.15, x + 7.15, y + 1.6, y + 1.9, z - 0.85, z + 0.85, WOOD, MAT.WoodPlanks)
-			end
+			for x = x0 + 4, x1 - 7, 9 do bench(x, x + 6.6, y, z, -1) end
 		end
-		for _, x in { x0 + 0.5, x1 - 3.5 } do -- (planters at its ends)
-			K.box(F, "Shell", "Planter", x, x + 3, 0.6, 3, z0 + 1, z0 + 4, CREAM, MAT.Concrete)
-			K.box(F, "Scenery", "PlanterHedge", x + 0.2, x + 2.8, 3, 4.6, z0 + 1.2, z0 + 3.8, "5f7a58", MAT.Grass)
-		end
+		-- (planters at the front row's ends, clear of its benches: the old hedge cube sat over the first bench)
+		for _, x in { x0 + 1.8, x1 - 1.6 } do planter(x, z0 + 3, 0.6) end
 	end
 
 	-- ---------------------------------------------------------------- a lamp over every hole: a dark drum on a rod from
@@ -318,17 +350,20 @@ function GW.build(K, parent, site, live)
 		local ly = if y > 6 then 31 else 28
 		K.cyl(F, "Scenery", "LampRod", cx, ly + 1.6, H - 3.2, cz, 0.25, "3a3f47", MAT.Metal, { ghost = true })
 		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.6, cz, 3.6, CREAM2, MAT.Metal, { ghost = true })
-		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "fff1d8", MAT.Neon, { ghost = true, noshadow = true })
-		K.light(lens, 50, 2.4, "ffe6c4", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
+		-- (critic round 2: the neon lens and the lawns and rings under it blew out white) a cream lens, a softer spot, the
+		-- gallery's holes (nearer the lamp) softer still
+		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, LIT, nil, { ghost = true, noshadow = true })
+		K.light(lens, 50, if y > 6 then 1.1 else 1.6, "ffe6c4", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
 		drum.CastShadow = false
-		-- the hole's number on a block on the rod above the lamp, all four sides (where each hole is, from anywhere)
-		local cube = K.box(F, "Scenery", "HoleNumber", cx - 1.4, cx + 1.4, ly + 3.2, ly + 6, cz - 1.4, cz + 1.4, "39404b", nil, { ghost = true })
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+		-- the hole's number on a dark bronze block on the rod above the lamp, cream numerals on the two faces toward the
+		-- door and the gallery (critic round 2: on all four sides two showed at once from a corner, "44")
+		local cube = K.box(F, "Scenery", "HoleNumber", cx - 1.4, cx + 1.4, ly + 3.2, ly + 6, cz - 1.4, cz + 1.4, BRONZE, nil, { ghost = true })
+		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
 			local g = Instance.new("SurfaceGui")
 			g.Face = face; g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = 40; g.LightInfluence = 0.2
 			local t = Instance.new("TextLabel")
 			t.BackgroundTransparency = 1; t.Size = UDim2.fromScale(0.8, 0.8); t.Position = UDim2.fromScale(0.1, 0.1)
-			t.Text = tostring(h.n); t.TextScaled = true; t.Font = Enum.Font.GothamBlack; t.TextColor3 = Color3.fromHex("f2eee6")
+			t.Text = tostring(h.n); t.TextScaled = true; t.Font = Enum.Font.GothamBlack; t.TextColor3 = Color3.fromHex("efe6d2")
 			t.Parent = g
 			g.Parent = cube
 		end
@@ -336,7 +371,8 @@ function GW.build(K, parent, site, live)
 
 	-- (4 Dec, the critic: the roof's light panels bloomed into white glows: their faces plain white, their lights kept)
 	for _, d in f:GetDescendants() do
-		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex("eeebe4") end
+		-- (11 Dec, round 2: still clipped white under the room's light: cream, a touch darker)
+		if d:IsA("BasePart") and d.Name == "LightPanel" then d.Material = MAT.SmoothPlastic; d.Color = Color3.fromHex(LIT) end
 	end
 	-- ---------------------------------------------------------------- the game's marker, the look zone
 	local door3 = Vector3.new(X0, 0, (door.z[1] + door.z[2]) / 2)
