@@ -386,7 +386,7 @@ function GW.build(K, parent, site, live)
 		-- (round 8: grey "paint buckets"; round 9: black pucks from the gallery: a mid bronze, and a warm pool thrown up onto the
 		-- ceiling from the drum's top (K.cyl: Right is up))
 		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, "6b5440", MAT.Metal, { ghost = true })
-		K.light(drum, 18, if y > 6 then 0.45 else 0.7, "ffe2b8", { kind = "SurfaceLight", face = Enum.NormalId.Right, angle = 120 })
+		K.light(drum, 26, if y > 6 then 0.8 else 1.6, "ffe2b8", { kind = "SurfaceLight", face = Enum.NormalId.Right, angle = 150 }) -- (turn 17: tuned live, 18 never reached)
 		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 3.8, BRASS, MAT.Metal, { ghost = true })
 		-- (critic round 7: the lamps looked switched off) a warm glowing lens, a brighter, tighter pool
 		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, "c9a676", MAT.Neon, { ghost = true, noshadow = true })
