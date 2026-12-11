@@ -31,8 +31,9 @@ local HuntProps = require(script.Parent:WaitForChild("HuntProps")) :: any
 local HuntItems = require(script.Parent:WaitForChild("HuntItems")) :: any
 local HuntFun = require(script.Parent:WaitForChild("HuntFun")) :: any -- (28 Nov: the fun props)
 local HuntHide = require(script.Parent:WaitForChild("HuntHide")) :: any -- (3 Dec: the hiding spots)
-require(script.Parent:WaitForChild("HuntSplat"))
-require(script.Parent:WaitForChild("HuntWounds")) -- (10 Dec: slower when hurt, the bleed-out) -- (4 Dec: the pink tiles under hit and wounded survivors)
+require(script.Parent:WaitForChild("HuntSplat")) -- (4 Dec: the pink tiles under hit and wounded survivors)
+require(script.Parent:WaitForChild("HuntWounds")) -- (10 Dec: slower when hurt, the bleed-out)
+local HuntGrab = require(script.Parent:WaitForChild("HuntGrab")) :: any -- (10 Dec: the stealth grab)
 local rate: { [Player]: { t: number, n: number } } = {}
 ;(remote :: RemoteEvent).OnServerEvent:Connect(function(p: Player, op: any, a: any, b: any)
 	if type(op) ~= "string" then return end
@@ -51,6 +52,7 @@ local rate: { [Player]: { t: number, n: number } } = {}
 	elseif op == "back" then HuntTravel.back(p)
 	elseif HuntFun.handle(p, op) then return -- (28 Nov: the fun props' "funexit" / "fundrop")
 	elseif HuntHide.handle(p, op) then return -- (3 Dec: "hideexit")
+	elseif HuntGrab.handle(p, op, a) then return -- (10 Dec: "grab", "mash")
 	elseif HuntItems.handle(p, op, a, b) then return
 	else HuntMoves.handle(p, op, a, b) end
 end)
@@ -117,6 +119,9 @@ if RunService:IsStudio() then
 		if op == "use" then HuntItems.handle(p, "use", args[1], args[2]); return p:GetAttribute("HuntItems") end
 		if op == "cash" then HuntItems.score(p, tonumber(args[1]) or 0); return p:GetAttribute("HuntPoints") end
 		if op == "getup" then require(script.Parent:WaitForChild("HuntRagdoll")).ask(p); return "asked" end
+		-- (10 Dec) ("grab", p, look?) p's stealth grab as if pressed; ("grabmash", p, n) n presses from whoever p holds
+		if op == "grab" then return HuntGrab.test(p, args[1]) end
+		if op == "grabmash" then return HuntGrab.mashFor(p, tonumber(args[1]) or 1) end
 		if op == "light" then return HuntProps.light(args[1], args[2]) end -- (29 Nov: a room's lights, as its switch)
 		if op == "fun" then return require(script.Parent:WaitForChild("HuntFun")).test(p, args[1], args[2]) end -- (29 Nov: press a fun prop)
 		-- (3 Dec) ("hide", p, i) hide p in spot i (nil: out); ("hides") the spots

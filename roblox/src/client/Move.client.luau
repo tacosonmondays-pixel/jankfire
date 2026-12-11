@@ -715,7 +715,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 	-- (Body.limp, HuntMoves.client): the fling guard below put the throw's speed straight back and the LinearVelocity
 	-- held the body to its walk, so a shove barely moved a real player (a stand-in, with no Move, flew). Limp, the body
 	-- is the server's ragdoll thrown by physics alone; back up, the movement starts from nothing
-	if Body.limp then
+	if Body.limp and player:GetAttribute("HuntHeld") == nil then -- (held in a stealth grab: limp till let go, HuntGrab)
 		local till = tonumber(player:GetAttribute("HuntRag"))
 		if till == nil or workspace:GetServerTimeNow() > till + 3 then Body.limp = false end -- (never stuck limp)
 	end

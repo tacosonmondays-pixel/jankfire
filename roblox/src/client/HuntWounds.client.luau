@@ -22,9 +22,12 @@ local COL = (HC.SPLAT and HC.SPLAT.color) or Color3.fromRGB(252, 0, 224)
 local function wound()
 	local v = me:GetAttribute("HuntWound")
 	local k = if me:GetAttribute("Hunt") ~= nil and type(v) == "number" then math.clamp(v, 0.3, 1) else 1
+	-- (10 Dec: holding someone in a stealth grab, slower again: HuntGrab)
+	if me:GetAttribute("HuntHolding") ~= nil then k *= (HC.GRAB and HC.GRAB.slow) or 0.6 end
 	if Body.wound ~= k then Body.wound = k end
 end
 me:GetAttributeChangedSignal("HuntWound"):Connect(wound)
+me:GetAttributeChangedSignal("HuntHolding"):Connect(wound)
 me:GetAttributeChangedSignal("Hunt"):Connect(wound)
 wound()
 

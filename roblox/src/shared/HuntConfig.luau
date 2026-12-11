@@ -350,6 +350,18 @@ H.TRAPS = {
 -- picks to come), played to fit the item's time; label = the word on your screen while you bleed
 H.WOUNDS = { slowMax = 0.35, bleedRate = 1.0, label = "BLEEDING",
 	anims = { bandage = { R15 = 70711655469801, R6 = 118267716992724 }, medkit = { R15 = 124650658623680, R6 = 139270711908273 } } }
+-- (10 Dec 2026, the owner: "Allow other players to shelter grab you, they have to button mash to get out, stealth grab
+-- has a long cooldown for survivors"; their reference: a Roblox zombies game's STEALTH GRAB) server/HuntGrab +
+-- client/HuntGrab.client: a survivor in the hunt sneaks up BEHIND someone (the hunter or another survivor: within
+-- reach studs, in a cone of cone degrees ahead of you, their back to you: their look . the way to them > behind) and
+-- holds them in front, offset studs out, welded to you: they can't move or shoot (StunUntil); you walk at slow x. They
+-- break free with need presses (mashGap s apart at least; SPACE / pad A / the phone's BREAK FREE); free, you're stunned
+-- brokeStun s and they step away (freeKnock). It ends anyway after hold s, or on your key again (a drop). A grab costs
+-- cd s (survivors: long), a miss missCd. anims: the stand-ins till the owner's Mixamo picks (grabber: the super push's
+-- lean-in held; held: the scared hunch)
+H.GRAB = { reach = 4.5, cone = 55, behind = 0.25, offset = 2.2, hold = 6, need = 12, mashGap = 0.07, slow = 0.6,
+	brokeStun = 1.2, freeKnock = 28, cd = 45, missCd = 1.5,
+	anims = { grabber = { R15 = 104038964955526, R6 = 118358482483972 }, held = { R15 = 119535704799687, R6 = 105073434259680 } } }
 -- the item tables (owner, 27 Nov): outside by the garage (a map's `tables` = { x, y, z, yaw }; else its first hider spot),
 -- every survivor starts in front of them and takes ONE before the hunter is let out (the hide). Paid ones cost the
 -- round's cash (POINTS.start buys exactly one); never coins, never Robux (THE ROBUX RULE). `weapon` = held in the hand

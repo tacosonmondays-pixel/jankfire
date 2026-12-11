@@ -223,6 +223,7 @@ function HuntMoves.handle(p: Player, op: string, a: any, b: any)
 	if p:GetAttribute("Hunt") == nil then return end
 	if op == "getup" then HuntRagdoll.ask(p); return end -- (the get-up button: the hunter too)
 	if p:GetAttribute("HuntRole") == "gunman" then return end -- (stage 2: the gunman has his gun, not these)
+	if p:GetAttribute("HuntHeld") ~= nil or p:GetAttribute("HuntHolding") ~= nil then return end -- (10 Dec: in a grab, no moves)
 	if HuntRagdoll.isDown(fOf(p)) then return end -- (down: no moves)
 	local root, hum = body(p)
 	if not root or not hum then return end

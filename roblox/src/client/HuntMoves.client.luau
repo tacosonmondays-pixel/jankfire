@@ -35,6 +35,7 @@ local function body(): (Model?, Humanoid?, BasePart?)
 end
 local function inMode(): boolean
 	return me:GetAttribute("Hunt") ~= nil and me:GetAttribute("HuntRole") ~= "gunman"
+		and me:GetAttribute("HuntHeld") == nil and me:GetAttribute("HuntHolding") == nil -- (10 Dec: in a grab, no moves)
 end
 local function menuUp(): boolean
 	-- (10 Dec, the owner: "You can't do any of the house hunt like punching pushing proning etc unless you go to
