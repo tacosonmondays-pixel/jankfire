@@ -51,6 +51,21 @@ function M.mark(name: string): CFrame?
 	return if p then CFrame.new(p.Position - Vector3.new(0, p.Size.Y / 2, 0)) * p.CFrame.Rotation else nil
 end
 
+-- a start with room: the asked-for mark unless a live machine stands within 40 studs of it, then the corner spawns
+-- in turn (two pilots both going to "Train" would start inside each other; the 1v1 test needs two). nil: none free
+function M.freeMark(prefer: string, except: any?): (string?, CFrame?)
+	for _, name in { prefer, "Spawn1", "Spawn2", "Spawn3", "Spawn4" } do
+		local cf = M.mark(name)
+		if not cf then continue end
+		local taken = false
+		for _, r in M.recs do
+			if r ~= except and not r.dead and r.root and (r.root.Position - cf.Position).Magnitude < 40 then taken = true; break end
+		end
+		if not taken then return name, cf end
+	end
+	return nil, nil
+end
+
 -- the build a player drives: their saved one if it still passes, else the default
 function M.buildOf(p: Player): { [string]: string }
 	local b = M.builds[p]
@@ -165,10 +180,12 @@ function M.unpark(p: Player)
 end
 
 function M.enter(p: Player, markName: string): (boolean, string?)
-	local cf = M.mark(markName)
-	if not cf then return false, "the arena isn't built" end
+	if not M.mark(markName) then return false, "the arena isn't built" end
 	local old = M.byPlayer[p]
 	if old then M.remove(old) end
+	local name, cf = M.freeMark(markName)
+	if not name or not cf then return false, "no free start" end
+	markName = name
 	if not M.park(p) then return false, "no body to park" end
 	local rec = M.spawn(p, M.buildOf(p), M.paintOf(p), cf)
 	rec.mark = markName
@@ -226,10 +243,10 @@ function M.kill(rec: any, by: any)
 	task.delay(HC.RESPAWN, function()
 		if M.recs[rec.model] == rec then M.remove(rec) end
 		if owner and owner.Parent and owner:GetAttribute("Hollow") == "arena" and not M.byPlayer[owner] then
-			local cf = M.mark(mark or "Train")
-			if cf then
+			local name, cf = M.freeMark(mark or "Train")
+			if name and cf then
 				local nrec = M.spawn(owner, M.buildOf(owner), M.paintOf(owner), cf)
-				nrec.mark = mark
+				nrec.mark = name
 			end
 		end
 	end)

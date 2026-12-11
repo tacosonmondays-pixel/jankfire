@@ -1,5 +1,5 @@
 --!strict
--- HOLLOWFRAME's machines the server drives (roblox/docs/HOLLOWFRAME.md section 6): the training arena's three targets,
+-- HOLLOWFRAME's machines the server drives (roblox/docs/HOLLOWFRAME.md section 5): the training arena's three targets,
 -- and a sparring partner for the 1v1 test. Both move by the same shared/HollowMove step a pilot's client runs, on
 -- the server's own physics (it owns their roots: HollowMechs keeps it so).
 --   HollowBots.targets(on)       the three targets on the Dummy marks (they stand, take hits, come back when destroyed)

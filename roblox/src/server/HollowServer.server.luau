@@ -118,10 +118,10 @@ local function setBuild(p: Player, b: any): (boolean, string?)
 	if rec and not rec.dead then
 		local mark = rec.mark
 		M.remove(rec)
-		local cf = M.mark(mark or "Train")
-		if cf then
+		local name, cf = M.freeMark(mark or "Train")
+		if name and cf then
 			local n = M.spawn(p, clean, M.paintOf(p), cf)
-			n.mark = mark
+			n.mark = name
 		end
 	end
 	return true, nil

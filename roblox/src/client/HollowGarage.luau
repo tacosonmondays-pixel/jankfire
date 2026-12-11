@@ -1,5 +1,5 @@
 --!strict
--- HOLLOWFRAME's assembly screen (roblox/docs/HOLLOWFRAME.md section 7): pick a part for each slot, see the machine
+-- HOLLOWFRAME's assembly screen (roblox/docs/HOLLOWFRAME.md section 6): pick a part for each slot, see the machine
 -- turn in a preview and every number change before you take it, paint the five channels. APPLY sends the part ids
 -- and colours to the server, which checks them (shared/HollowStats + the clearance pose), keeps them (server/HollowSave)
 -- and rebuilds your machine at its mark. Opened from the HUD's ASSEMBLY button, G, or the pad's Y.
@@ -7,6 +7,9 @@
 -- plain on purpose: slots left, parts beside them, the machine centre, the numbers right, paint along the bottom.
 --   HollowGarage.open(build, paint) / close() / isOpen()
 --   HollowGarage.onApply(build, paint)   set by HollowClient: sends them
+--   HollowGarage.onClose()               set by HollowClient: the machine drives again (every way out: CLOSE, G / Y,
+--                                        APPLY, the pad's B)
+-- A pad steps the buttons through PadNav (it's a MenuCursor menu while open: the mouse is free, B closes it).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +25,13 @@ local T = Theme
 
 local G = {}
 G.onApply = nil :: ((build: { [string]: string }, paint: { [string]: Color3 }) -> ())?
+G.onClose = nil :: (() -> ())?
+G.onLeave = nil :: (() -> ())?
+local MENU = "hollowgarage"
+local MenuCursor: any = nil
+local Pad: any = nil
+pcall(function() MenuCursor = require(script.Parent:WaitForChild("MenuCursor", 5) :: any) end)
+pcall(function() Pad = require(script.Parent:WaitForChild("Pad", 5) :: any) end)
 
 local gui: ScreenGui? = nil
 local W: { [string]: any } = {}
@@ -223,6 +233,10 @@ local function build()
 	apply.MouseEnter:Connect(function() apply.BackgroundColor3 = T.ACCENT end)
 	W.apply = apply
 	button(root, "Close", "CLOSE", UDim2.fromOffset(1090, 606), UDim2.fromOffset(150, 44), function() G.close() end)
+	-- (out of the arena from here too: on a pad this screen is the one place with buttons, the HUD's LEAVE needs a cursor)
+	button(root, "Leave", "LEAVE THE ARENA", UDim2.fromOffset(930, 656), UDim2.fromOffset(310, 40), function()
+		if G.onLeave then G.onLeave() end
+	end)
 end
 
 function G.isOpen(): boolean return gui ~= nil and (gui :: ScreenGui).Enabled end
@@ -244,12 +258,20 @@ function G.open(have: { [string]: string }?, havePaint: { [string]: Color3 }?)
 		frameCamera()
 	end)
 	;(gui :: ScreenGui).Enabled = true
+	-- a pad steps the buttons (PadNav: this screen while it's the top menu, B closes; it starts on the first slot)
+	if Pad and type(Pad.MENUS) == "table" then
+		Pad.MENUS[MENU] = { gui = "HollowGarage", back = function() G.close() end, first = function() return W.slotButtons and W.slotButtons.HEAD end }
+	end
+	if MenuCursor then MenuCursor.set(MENU, true, G.isOpen) end
 end
 
 function G.close()
+	local was = G.isOpen()
 	if gui then (gui :: ScreenGui).Enabled = false end
+	if MenuCursor then MenuCursor.set(MENU, false) end
 	if spinConn then spinConn:Disconnect(); spinConn = nil end
 	if preview then preview:Destroy(); preview = nil end
+	if was and G.onClose then G.onClose() end
 end
 
 return G

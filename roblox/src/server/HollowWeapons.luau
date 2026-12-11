@@ -1,5 +1,5 @@
 --!strict
--- HOLLOWFRAME's weapons on the server (roblox/docs/HOLLOWFRAME.md section 6): two independent weapons a machine,
+-- HOLLOWFRAME's weapons on the server (roblox/docs/HOLLOWFRAME.md section 5): two independent weapons a machine,
 -- one in each hand, each with its own ammo, rate and reload.
 --   rifle    hitscan. the pilot's client casts and claims the hit; the server checks it like JANKFIRE's guns do
 --            (shared/Solid for the map, a pad round the target for its animation, the rate, the ammo) and deals it

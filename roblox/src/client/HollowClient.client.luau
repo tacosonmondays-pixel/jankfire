@@ -68,7 +68,8 @@ end
 
 -- ------------------------------------------------------------------ every machine's look
 type Rec = { model: Model, root: BasePart, J: any, tracks: { [string]: AnimationTrack }, cur: string?, lean: Vector3,
-	hs: number, standH: number, flames: { { a: Attachment, p: BasePart } }, mine: boolean }
+	hs: number, standH: number, flames: { { a: Attachment, p: BasePart } }, mine: boolean, roar: Sound?, roarBase: number,
+	roarK: number }
 local recs: { [Model]: Rec } = {}
 local fx = Instance.new("Folder")
 fx.Name = "HollowFx"
@@ -115,9 +116,26 @@ local function setup(model: Model)
 		if d:IsA("Attachment") and string.sub(d.Name, 1, 6) == "Nozzle" then table.insert(flames, { a = d, p = flamePart(CORE), q = flamePart(SLEEVE) }) end
 	end
 	local standH = (model:GetAttribute("StandH") :: number?) or 13
+	-- the thrusters' roar: the library's flame recording (Fire Sheet 3, Pro Sound Effects) looped on the machine,
+	-- silent at rest, up with the flames (and a little higher pitched on a quick boost)
+	local roar: Sound? = nil
+	local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
+	local src = lib and lib:FindFirstChild("flame_burn")
+	if src and src:IsA("Sound") and #flames > 0 then
+		local c = src:Clone()
+		c.Name = "HollowRoar"
+		c.Looped = true
+		c.Volume = 0
+		c.RollOffMinDistance = 30
+		c.RollOffMaxDistance = 600
+		c.Parent = root
+		c:Play()
+		roar = c
+	end
 	recs[model] = {
 		model = model, root = root, J = Pose.joints(model), tracks = tracks, cur = nil, lean = Vector3.zero,
 		hs = standH / 3, standH = standH, flames = flames, mine = model:GetAttribute("PilotId") == me.UserId,
+		roar = roar, roarBase = if src and src:IsA("Sound") then src.Volume else 0.5, roarK = 0,
 	}
 end
 local function drop(model: Model)
@@ -126,6 +144,7 @@ local function drop(model: Model)
 	recs[model] = nil
 	for _, t in r.tracks do pcall(function() t:Stop(0) end) end
 	for _, f in r.flames do f.p:Destroy(); f.q:Destroy() end
+	if r.roar then r.roar:Destroy() end
 end
 
 local function play(r: Rec, name: string, speed: number)
@@ -191,6 +210,11 @@ local function animate(dt: number)
 		if not dead then Pose.apply(r.J, root.CFrame, aim, { lean = r.lean }) end
 		-- the flames: long and bright on a quick boost, steady on a boost or lift, nothing at rest
 		local k = if dead then 0 elseif qb then 1 elseif boosting or lifting then 0.7 else 0
+		if r.roar then
+			r.roarK += (k - r.roarK) * math.min(1, dt * (if k > r.roarK then 14 else 5)) -- (fast up, eases off)
+			r.roar.Volume = r.roarBase * 1.3 * r.roarK
+			r.roar.PlaybackSpeed = 0.78 + 0.3 * r.roarK
+		end
 		for _, f in r.flames do
 			local a = f.a
 			if not a.Parent then continue end
@@ -297,9 +321,10 @@ local function release()
 	hideGame(false)
 end
 Hud.onLeave = function()
-	if Garage.isOpen() then Garage.close(); Drive.hold = false end
+	if Garage.isOpen() then Garage.close() end
 	if ev then ev:FireServer("back") end
 end
+Garage.onLeave = Hud.onLeave
 
 -- the assembly screen (G, the pad's Y, the HUD's button): your machine holds still while it's up
 local function garage(open: boolean)
@@ -313,10 +338,12 @@ local function garage(open: boolean)
 		Touch.stop()
 		Garage.open(if okB and type(b) == "table" then b else nil, paint)
 	else
-		Garage.close()
-		Drive.hold = false
-		if driving then Touch.start(Drive, Arms) end
+		Garage.close() -- (the rest in Garage.onClose, which every way out runs)
 	end
+end
+Garage.onClose = function()
+	Drive.hold = false
+	if driving then Touch.start(Drive, Arms) end
 end
 Hud.onGarage = function() garage(not Garage.isOpen()) end
 Garage.onApply = function(b, paint)

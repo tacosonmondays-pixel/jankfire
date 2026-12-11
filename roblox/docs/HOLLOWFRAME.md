@@ -180,7 +180,7 @@ Second Play (same day), ground boost and the heavy build:
 | boost energy | about 7% of the tank a second | about 7% a second |
 | boost view | 80 to 86 degrees, eased | same |
 
-## 6. Weapons, lock-on, damage and stagger (step 4)
+## 5. Weapons, lock-on, damage and stagger (step 4)
 
 Each hand holds one weapon with its own ammo, rate, reload and cooldown (`server/HollowWeapons`, `client/HollowArms`).
 
@@ -215,7 +215,7 @@ Found and fixed:
 - The recoil kick added up with nothing taking it back, so a held trigger walked the view into the sky. The view now takes its kick back on its own (fast), and bloom is capped lower.
 - With the lock full, rifle shots now go to the locked machine's middle (spread still applies). Before, the lock only steered missiles.
 
-## 7. Assembly screen and saves (step 5)
+## 6. Assembly screen and saves (step 5)
 
 G (pad Y), or the ASSEMBLY button, opens the assembly screen (`client/HollowGarage`) while you drive. Your machine stops while it's open.
 
@@ -233,6 +233,29 @@ G (pad Y), or the ASSEMBLY button, opens the assembly screen (`client/HollowGara
 - APPLY: the server rebuilt the machine with the heavy legs (weight 11320) and the red accent, and the DataStore held `LEGS = "L_H"` and `accent = "c44034"` 6 s later.
 - Found: the screen stayed open after APPLY, so the machine stayed held. APPLY now closes it.
 - The MODES card and `PlayConfig.HOLLOWFRAME` are in, and the card is hidden while the flag is off. The card itself hasn't been seen on screen yet: it needs the flag on.
+
+## 7. Phone, pad, two pilots and the known limits (step 6)
+
+**Phone and tablet** (`client/HollowTouch`): the game's own touch controls are hidden with its other screens while you drive, so the machine draws its own.
+- A stick appears where your left thumb lands, on the left 40% of the screen below its top 30%: walk.
+- A drag anywhere else aims.
+- The bottom-right block holds FIRE R (big), FIRE L, BOOST (tap is a quick boost, hold is the boost, as Shift), LIFT (hold), LOCK and RELOAD. The block shrinks on short screens: a phone held sideways is about 390 points tall.
+- The HUD's weapon lines move up under ASSEMBLY and LEAVE so the buttons don't cover them.
+- Tested on a desktop with the `TouchForce` player attribute; a real phone hasn't been tried yet.
+
+**Pad**: the sticks walk and aim. LB boosts, A lifts, B descends, RT and LT fire, X reloads, RB toggles the lock, Y opens the assembly screen. The assembly screen is a menu for PadNav: the D-pad steps its buttons, A presses, B closes. It also has LEAVE THE ARENA, because the HUD's LEAVE needs a cursor.
+
+**Two pilots**: each pilot starts on the training start, or the first corner spawn with no machine within 40 studs of it, so two pilots never start inside each other. Respawns and rebuilds pick a mark the same way. The other pilot's machine is moved by Roblox's physics replication: the pilot's client owns its machine's root. The aim pose and the boost bits travel at 10 Hz, unreliable.
+
+### Known limits (milestone 1)
+- No match yet: the arena is training only (still targets and a sparring machine), with no score, no rounds and no queue. Two players who both enter can fight each other.
+- Only solo Play has been run. Two-player replication (the other machine's motion, pose, flames, tracers and missiles) needs a two-player Studio test or a live server.
+- Rifle hits are claimed by the client and checked by the server (rate, ammo, the muzzle near the machine, walls, the hit on the body). That doesn't stop an aimbot, same as the game's own guns.
+- Screens other games' scripts open after you go in (an invite, a notice) aren't hidden.
+- With the lock full, the rifle hit 30 of 30 on still targets at 100 studs. Against a moving machine the lead isn't computed (hitscan), so it's weaker. The numbers want a balance pass once two people play.
+- Studio saves go to the `_studio` DataStore, so Studio tests don't touch live saves.
+- The look is placeholder: the parts are blocks waiting for the Blender pass (section 3), and the screens use the game's Theme plates until the UI style is settled.
+- Sounds come from the library already in the game (thruster, metal hits, missile, rifle). A boost or hover loop isn't in yet.
 
 ## 8. Studio tools
 

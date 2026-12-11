@@ -1,5 +1,5 @@
 --!strict
--- HOLLOWFRAME's weapons on the pilot's client (roblox/docs/HOLLOWFRAME.md section 6), plus every machine's shots as
+-- HOLLOWFRAME's weapons on the pilot's client (roblox/docs/HOLLOWFRAME.md section 5), plus every machine's shots as
 -- the others see them.
 --   LMB (pad RT) the right hand's weapon, RMB (pad LT) the left hand's: each weapon on its own, its own ammo and rate
 --   R (pad X)    reload the rifle(s)

@@ -1,5 +1,5 @@
 --!strict
--- HOLLOWFRAME on a phone or tablet (roblox/docs/HOLLOWFRAME.md section 4): the game's own touch controls are put away
+-- HOLLOWFRAME on a phone or tablet (roblox/docs/HOLLOWFRAME.md section 7): the game's own touch controls are put away
 -- with its other screens while you drive, so this draws the machine's own.
 --   left of the screen   a stick that appears where your thumb lands: walk
 --   anywhere else        drag to aim

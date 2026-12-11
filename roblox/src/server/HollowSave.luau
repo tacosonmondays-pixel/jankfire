@@ -1,5 +1,5 @@
 --!strict
--- HOLLOWFRAME's saves (roblox/docs/HOLLOWFRAME.md section 7): each player's build and paint, as part ids and colours,
+-- HOLLOWFRAME's saves (roblox/docs/HOLLOWFRAME.md section 6): each player's build and paint, as part ids and colours,
 -- never models. One DataStore key a player ("u<userId>") in JankHollowframe_v1 (_studio in Studio).
 --   value = { v = 1, build = { [slot] = partId }, paint = { [channel] = "rrggbb" } }
 -- A saved build that no longer passes the validator (a part renamed or retuned since) falls back to the default build,
