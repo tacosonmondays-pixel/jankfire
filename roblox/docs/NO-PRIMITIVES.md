@@ -359,6 +359,62 @@ Lessons:
   - the side view finds silhouette faults (stock, lower, mag curve);
   - first person finds plane and plate faults.
 
+## The MIX base guns (11 Dec 2026, fourth ask)
+
+After the fully real AK and MP5 sheets, the owner asked for "a mix of the two more realistic but still in the realms
+of rivals guns". They approved the first four with "Mix looks perfect omg". The recipe, with the teal M4 as the anchor:
+- a real gun's silhouette and its 4-6 key features;
+- thin parts 1.5-2x thicker, and the mag, sights, muzzle and grip a touch big;
+- no pins, rivets, screws or checkering;
+- softer bevels with crisp edges;
+- 2 main tones + 1 accent, calm, satin;
+- about 3-6k tris;
+- the same key, spots and moving parts as the live gun, so every live skin, wrap and hat still fits.
+
+Every gun got a 3-way sheet (LIVE | REAL | MIX, or LIVE | MIX for the last four) with a skin-fit panel: the wraps
+normal and reverse, first person, and a hat on its seat. Four judges had to agree before it went to guns-remodel:
+- "an actual gun, and THE gun, yes or no";
+- a Rivals-range judge: YES, at 7/10 or better, with the M4 at 7;
+- a player and a modeller: GO at 8+ on all three scores.
+
+| key | real gun | builder | commit | tris |
+|---|---|---|---|---|
+| smg | MP5 | `gun_mp5.mp5` | 623908c5 | 4,966 |
+| ar | AK | `gun_ak.ak` | 9b9b8f7e | 5,066 |
+| pistol | 1911 | `gun_1911.m1911` | b614c0c7 | 3,588 |
+| shotgun | 870 | `gun_870.r870` | 7240f55a | 4,148 |
+| sniper | AW-type bolt gun | `gun_awm.awm` | 01b4e81d | 5,753 |
+| burst | KRISS Vector | `gun_vector.vector` | d6fe5271 | 4,992 |
+| lmg | M249 | `gun_m249.m249` | 87259d4d | 6,300 |
+| revolver | Colt Python-type | `gun_python.python` | c770e205 | 3,708 |
+
+The first four went live at v1951. The hand-off notes for all eight (game parts, skin notes, gun_set lines) are in
+the side-session notes, `mix-handoff.md`.
+
+**The game decides some shapes:**
+- The burst was a bullpup with its mag behind the grip; a Vector's is in front. Weapons.luau burst `parts.mag.at`
+  has to move with it, to about (0, -0.09, -0.259).
+- The M249's belt is twelve brass rounds, each in its own dark link, in nodes `belt_00`..`belt_11` on the live link
+  places. GunParts hides a node's pieces together, one per round fired, so the rounds can't spread out.
+- The heat glow finds the piece named `lmg_heat`. On the M249 that's the vented shield over the barrel.
+- The revolver's cylinder turns on the live axis (0, 0.009), so its top chamber sits on the bore 21 mm above the
+  axis. The hammer turns on its live pivot.
+- The eye line limits anything on top: the M249's carry handle stays under it.
+
+**What the judges caught, so the next gun skips it:**
+- A long flat side reads as a slab in first person. Give it one broad recessed panel, a ledge or a rib. Don't repeat
+  the same panel on every part, though: that reads as filler.
+- Rivets, thin ribs and small dots read as noise at game size. Two broad ribs beat three thin ones.
+- A revolver frame with a window cut round the cylinder reads as "a box with a drum in it". The lit gap round the
+  cylinder gives it away. The fix: no window, a frame under half the cylinder's width, so the cylinder stands proud.
+- A barrel and lug as one deep block reads as a box. Let the round barrel and its crowned muzzle stand proud of a
+  narrower lug.
+- Finger grooves drawn coarse look like bites. Draw the grip at `K.CURVE_TOL = 0.0004`, with fewer, softer grooves.
+- Round loops (guards, handles) need the finer curve too, and about 10 mm of stock, or they look thin and faceted.
+- The vents in a heat shield, rib or shroud read best cut right through, with the barrel showing inside.
+- Booleans: unions inside one `hs()` multiply tris. Add overlapping clean bodies separately. Cut a body alone, then
+  add its plate as its own body: cutting a union can drop a body (the AWM's mag lost its floorplate that way).
+
 ## Preset shapes
 
 The owner's other question ("preset shapes out there can help with making things look less ai?") is answered in the
