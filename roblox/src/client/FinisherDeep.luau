@@ -479,11 +479,15 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 		local pa = part({ Name = "PlumeAnchor", Size = Vector3.one, Transparency = 1, CFrame = STAGE }, m)
 		for _, q in { { 0, 3.0, 3.0 }, { -3.9, -2.4, 2.5 }, { 3.9, -2.4, 2.5 }, { -14.2, -0.4, 2.4 }, { 14.2, -0.4, 2.4 } } do
 			local r = q[3] * 3.125
-			local a = Instance.new("Attachment")
-			a.Position = Vector3.new(-54 * 3.125 - 2.5 * r, q[2] * 3.125, -q[1] * 3.125)
-			a.Parent = pa
-			local _, im = glowBoard(a, GLOW_IMG, 3.4 * r, Color3.fromRGB(196, 170, 255), 3)
-			im.ImageTransparency = 0.1
+			-- (two glows down the plume: bright at the bell, a softer one further back - v10's cones)
+			for i, g in { { 2.2, 3.6, 0.1 }, { 4.8, 3.0, 0.4 } } do
+				local a = Instance.new("Attachment")
+				a.Name = "Plume" .. i
+				a.Position = Vector3.new(-54 * 3.125 - g[1] * r, q[2] * 3.125, -q[1] * 3.125)
+				a.Parent = pa
+				local _, im = glowBoard(a, GLOW_IMG, g[2] * r, Color3.fromRGB(196, 170, 255), 3)
+				im.ImageTransparency = g[3]
+			end
 		end
 	end
 	if step and not step() then return nil end
@@ -1638,9 +1642,10 @@ function Deep.step(s: any, w: number): (string, number, boolean)
 				sc.ll.dw.Brightness = dwv[1] * 0.7
 			end
 		end
-		-- (the key's strength: v10's two suns, the warm one as Roblox's light)
+		-- (the key's strength: v10's two suns, the warm one as Roblox's light; while the sun is up never under 1.5 - v10's
+		-- far and roof shots ran it at 0.72, which Blender's exposure made a lit deck and Roblox's light leaves dark)
 		local sv = fx("suns", f)
-		if type(sv) == "table" then L.Brightness = 1.1 * sv[1] end
+		if type(sv) == "table" then L.Brightness = 1.1 * (if fxN("sunup", f) > 0.5 then math.max(sv[1], 1.5) else sv[1]) end
 	end
 	setFrame(sc, f, kitchen, camW, dt, fov)
 	-- the impact frames, the sounds on their frames
