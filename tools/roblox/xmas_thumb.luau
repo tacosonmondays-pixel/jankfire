@@ -7,7 +7,9 @@
 -- module, XT.scene("D") (the final take; A-C are the critic rounds before it), take the 6 tiles (XT.tile(yaw, pitch, 40)
 -- for yaw -20/0/20 x pitch 8/-8, one screen_capture each), XT.clear(), then stitch: py xmas_thumb_stitch.py spec.json out.png
 -- (xmas_thumb_spec.json). The 969x764 Studio view at FOV 40 tiles a 1920x1080 frame at vertical FOV 55 with no gaps.
--- The game icon: XT.icon("D"), one screen_capture, XT.clear(); xmas_icon_cut.py makes the 512 square.
+-- The game icon: XT.icon("C") (comp 3, the owner's pick; "D" is the critics' wide take), wait about 3 s (the wrap's
+-- pictures stream in: a capture straight after the build shows the gun's bare paint), one screen_capture, XT.clear();
+-- xmas_icon_cut.py makes the 512 square.
 local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage")
 local Shared = RS:WaitForChild("Jankfire")
 local function fresh(name) return require((Shared:FindFirstChild(name)):Clone()) end -- (HubLook only: reads its own attributes)
@@ -498,6 +500,16 @@ XT.ICONS = {
 	-- the flash near the lens swelled and the hero shrank), rifle 15% bigger, the flash inside with a margin
 	D = { yaw = 90, az = -38, dist = 15, h = -2.6, margin = 0.05, tracer = 1.4, glow = 0.965, rings = 40, star = 0.5, back = 20,
 		roll = 22, padR = 0.3, gunK = 1.15, outline = false },
+	-- comp 3 = round 2's take C, the OWNER'S PICK over the critics ("I prefer comp 3.."): the candy-cane rifle close up in
+	-- the shooter's hands, his Santa hat and a Santa gun hat on the rifle, seen low from his right with the lens rolled -22,
+	-- over the dark snowy pond at LIFT 40. polish = false is round 2's render; polish keeps that shot and only fixes 64 px
+	-- reading: rims behind the rifle and the hat, a deeper jacket red under the bright hat, the night lifted bluer behind
+	-- the rifle (a see-through glow card, the pines still show), a white fill on the stripes, the front lamps softer (they
+	-- washed the arms pink), joint lines off
+	C = { kind = "close", yaw = 90, az = 65, dist = 8, h = -2.2, lookUp = -0.4, lookFwd = 2.0, fov = 40, tracer = 2, camRoll = -22,
+		lift = 40, gunHat = "santa", flakes = 140, polish = true, jacket = "4a0f16", front = 0.25, gunFill = 1.3, rimGun = 5,
+		rimHat = 3, rimHatUp = 0.8, lowFill = 2, rimJacket = 2, rimGunHat = 3.5, bobble = true,
+		wash = { color = "4a6fc4", glow = 0.982, rings = 40, glowSize = 1.25, back = 14 } },
 }
 XT.LIFT = 70
 XT.SKY = { hex("0f1842"), hex("2a4a96"), hex("a6c4ee") } -- (top, middle, bottom of the card)
@@ -555,6 +567,7 @@ local function skyCard(f, cf, fov, D, glowAt, T)
 	local w = h * 1.45
 	local card = part(f, nil, Vector3.new(w, h, 0.2), CFrame.lookAt(cf.Position + cf.LookVector * D, cf.Position), XT.SKY[2])
 	card.CastShadow = false
+	if T.washOnly then card.Transparency = 1 end -- (glow rings only: the world behind shows through)
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front; g.LightInfluence = 0
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = 30
@@ -565,6 +578,7 @@ local function skyCard(f, cf, fov, D, glowAt, T)
 	gr.Rotation = 90
 	gr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, XT.SKY[1]), ColorSequenceKeypoint.new(0.55, XT.SKY[2]), ColorSequenceKeypoint.new(1, XT.SKY[3]) })
 	gr.Parent = bg
+	if T.washOnly then bg.BackgroundTransparency = 1 end
 	-- the glow: rings of a faint pale blue stacked smaller and smaller (the middle gets every ring)
 	local n = cf.LookVector
 	local dir = (glowAt - cf.Position).Unit
@@ -577,15 +591,108 @@ local function skyCard(f, cf, fov, D, glowAt, T)
 		local ring = Instance.new("Frame")
 		ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(gx, gy)
 		ring.Size = UDim2.fromOffset(R * i / N, R * i / N)
-		ring.BackgroundColor3 = XT.GLOW; ring.BackgroundTransparency = T.glow or 0.92; ring.BorderSizePixel = 0
+		ring.BackgroundColor3 = T.glowColor or XT.GLOW; ring.BackgroundTransparency = T.glow or 0.92; ring.BorderSizePixel = 0
 		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.5, 0); uc.Parent = ring
 		ring.Parent = g
 	end
 	return card
 end
+-- comp 3's close shot (camera from the take's numbers, no fit; see XT.ICONS.C)
+local function iconClose(T, take)
+	local old = workspace:FindFirstChild(XT.FOLDER)
+	if old then old:Destroy() end
+	local f = Instance.new("Folder"); f.Name = XT.FOLDER
+	local up = Vector3.yAxis
+	local pol = T.polish == true
+	local P = at(-4.5, 79.5, T.lift or XT.LIFT)
+	local y = math.rad(T.yaw or 0)
+	local dir = Vector3.new(math.sin(y), 0, -math.cos(y))
+	local jacket = hex(if pol and T.jacket then T.jacket else "b3262e")
+	local hero = XT.body(f, { name = "Hero", pose = "hero_run", cf = facing(P, P + dir), colors = { hex("c98e64"), jacket, hex("2a2f3a") } })
+	local hat = XT.headHat(hero, "santa", -8)
+	local gun = XT.arm(hero, "ar", "xcane", nil)
+	XT.aimAt(hero, gun, P + dir * 40 + up * 4.5)
+	local gp, mzA = gun:FindFirstChild("Grip", true), gun:FindFirstChild("Muzzle", true)
+	local d = mzA.WorldPosition - gp.WorldPosition
+	dir = Vector3.new(d.X, 0, d.Z).Unit
+	local head = hero:FindFirstChild("Head").Position
+	local rt = dir:Cross(up)
+	local a = math.rad(T.az)
+	local camPos = head + (dir * math.cos(a) + rt * math.sin(a)) * T.dist + up * T.h
+	local camCF = CFrame.lookAt(camPos, head + up * T.lookUp + dir * T.lookFwd) * CFrame.Angles(0, 0, math.rad(T.camRoll or 0))
+	-- round 2's light: two lamps between the lens and him, a key by the lens, a fill on the rifle
+	local fwd = Vector3.new(head.X - camPos.X, 0, head.Z - camPos.Z).Unit
+	local crt = fwd:Cross(up)
+	local k = if pol then T.front or 1 else 1
+	XT.lamp(f, head - fwd * 2.5 - crt * 1.6 + up * 1.2, hex("ffb36b"), 8, 3 * k)
+	XT.lamp(f, head - fwd * 2.5 + crt * 1.8 + up * 0.6, hex("9fc0ff"), 8, 2.5 * k)
+	XT.lamp(f, camPos + up * 1.8 - crt * 1.2, hex("ffe6cc"), 12, 1.4, true)
+	local g = gun:GetPivot().Position
+	if pol then XT.lamp(f, g + (camPos - g).Unit * 2, hex("ffffff"), 7, T.gunFill or 2.4)
+	else XT.lamp(f, g + (camPos - g).Unit * 2, hex("fff4e6"), 5, 1) end
+	XT.snow(f, CFrame.new(head + fwd * 9 + up), Vector3.new(16, 12, 16), T.flakes or 140)
+	local mz = XT.muzzle(gun)
+	if mz then XT.shot(f, mz, mz.Position + (mz.Position - gp.WorldPosition).Unit * ((T.tracer or 3) + 2.1), gun) end
+	if T.gunHat then
+		local GH = mod("GunHats")
+		pcall(GH.attach, gun, "ar", T.gunHat, HAND_K, true, GH.THIRD)
+		for _, x in gun:GetDescendants() do if x:IsA("BasePart") then quiet(x) end end
+	end
+	if pol then
+		-- rims BEHIND the rifle and the hat as the lens sees them (cold on the rifle, warm on the hat)
+		local pts = {}
+		corners(gun, pts)
+		local gc = Vector3.zero
+		for _, p in pts do gc += p end
+		gc /= math.max(#pts, 1)
+		XT.lamp(f, gc + (gc - camPos).Unit * 1.6 + up * 1.4, hex("cfe0ff"), 7, T.rimGun or 5)
+		local hp = if hat then hat:GetPivot().Position else head
+		XT.lamp(f, hp + (hp - camPos).Unit * 1.4 + up * (T.rimHatUp or 0.8), hex("ffb36b"), 5, T.rimHat or 4.5)
+		-- polish round 2 (critics on P3): the lower rifle's partner stripes lit, a warm edge on the jacket, the gun hat
+		-- its own rim, the bobble calmer
+		if T.lowFill then
+			for _, n in { "mag_wzB__dark", "grip_wzB__dark" } do
+				local p = gun:FindFirstChild(n, true)
+				if p and p:IsA("BasePart") then XT.lamp(f, p.Position + (camPos - p.Position).Unit * 1.6, hex("ffffff"), 3.5, T.lowFill) end
+			end
+		end
+		if T.rimJacket then
+			for _, n in { "LeftUpperArm", "RightUpperArm", "UpperTorso" } do
+				local p = hero:FindFirstChild(n)
+				if p then XT.lamp(f, p.Position + (p.Position - camPos).Unit * 1.3 + up * 1.1, hex("ffb36b"), 3.2, T.rimJacket) end
+			end
+		end
+		local gh = gun:FindFirstChild("GunHat", true)
+		if gh and T.rimGunHat then
+			local q = gh:GetPivot().Position
+			XT.lamp(f, q + (q - camPos).Unit * 1.0 + up * 0.7, hex("cfe0ff"), 3, T.rimGunHat)
+		end
+		if T.bobble then
+			for _, m in { hat, gh } do
+				for _, x in (if m then m:GetDescendants() else {}) do
+					if x:IsA("BasePart") and x.Material == Enum.Material.Neon then x.Material = Enum.Material.SmoothPlastic end
+				end
+			end
+		end
+		local W = T.wash
+		if W then
+			skyCard(f, camCF, T.fov, (head - camPos).Magnitude + (W.back or 14), gc,
+				{ washOnly = true, glow = W.glow, rings = W.rings, glowSize = W.glowSize, glowColor = hex(W.color) })
+		end
+	end
+	f.Parent = workspace
+	for _, x in f:GetDescendants() do if x:IsA("Constraint") then x.Visible = false end end
+	local note = XT.look(true)
+	local cam = workspace.CurrentCamera
+	cam.FieldOfView = T.fov
+	cam.CFrame = camCF
+	f:SetAttribute("CamCF", cam.CFrame)
+	return note .. " | icon " .. (take or "C") .. (if pol then " polished" else " raw") .. " cam " .. tostring(camPos - XT.O)
+end
 function XT.icon(take, over)
 	local T = table.clone(XT.ICONS[take or "D"])
 	for k, v in (over or {}) do T[k] = v end
+	if T.kind == "close" then return iconClose(T, take) end
 	local old = workspace:FindFirstChild(XT.FOLDER)
 	if old then old:Destroy() end
 	local f = Instance.new("Folder"); f.Name = XT.FOLDER
