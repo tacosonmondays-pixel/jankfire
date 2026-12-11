@@ -715,7 +715,7 @@ local function buildGun(r: Rig, wid: string, src: Instance?)
 	-- (the hold session, 18 Nov 2026) Lefty & Righty: a second gun for the left hand, posed as the first one's mirror
 	-- across the chest's middle (stepRig); inside the first, so it hides and goes with it
 	if w and w.hands == 2 then
-		local m2 = WeaponModels.build(w.twin or wid, r.k, if type(skin) == "string" and not w.twin then skin else nil) -- (26 Nov 2026: a duo's twin, Soak & Shock's Water Pistol)
+		local m2 = WeaponModels.build(w.twin or wid, r.k, if type(skin) == "string" and not w.twin then skin else nil, "L") -- (26 Nov 2026: a duo's twin, Soak & Shock's Water Pistol)
 		if m2 and m2.PrimaryPart then
 			m2.Name = "TPGun2"
 			local root2 = m2.PrimaryPart

@@ -364,12 +364,12 @@ end
 
 -- build a weapon. k = studs per web metre (viewmodel: 3 x its VM scale, third person: 3 x 1.5). skin = a weapon skin's
 -- id (GunSkins: its model in ReplicatedStorage.JankfireSkins, same frame and moving pieces as the gun): drawn instead
-function WeaponModels.build(id: string, k: number, skin: string?): Model?
+function WeaponModels.build(id: string, k: number, skin: string?, hand: string?): Model?
 	-- (26 Nov 2026) a duo wears another weapon's model (Soak & Shock: the Taser's in the right hand; the left hand's is
 	-- its `twin`, Viewmodel / ThirdPerson)
 	local alias = ((Weapons.list :: any)[id] or {}).model
 	if alias and alias ~= id then
-		local am = WeaponModels.build(alias, k, skin)
+		local am = WeaponModels.build(alias, k, skin, hand)
 		if am then am.Name = id end
 		return am
 	end
@@ -427,6 +427,13 @@ function WeaponModels.build(id: string, k: number, skin: string?): Model?
 	end
 	local tip = root:FindFirstChild("Muzzle") :: Attachment?
 	if tip then tip:SetAttribute("Rest", tip.Position) end
+	-- (11 Dec 2026, the mix Lefty & Righty) its key tags hang on one link, tagL (a pale disc in a rubber ring, the left
+	-- hand's) and tagR (a brass fob, the right hand's): a gun shows one. hand "L" (Viewmodel / ThirdPerson's left gun)
+	-- keeps tagL; anything else (the right hand, the loadout, the shop, a preview) keeps tagR, as the gun always looked
+	local dropTag = if hand == "L" then "tagR" else "tagL"
+	for _, c in m:GetDescendants() do
+		if c:IsA("BasePart") and string.match(c.Name, "^(%w+)_") == dropTag then c:Destroy() end
+	end
 	-- (the VFX pipeline's hook: on a client, Fx sets this to hang a high-tier skin's effects on the gun, Fx.skinIdle)
 	local onBuilt = (WeaponModels :: any).onBuilt
 	if onBuilt then onBuilt(m, k) end

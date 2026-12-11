@@ -972,7 +972,7 @@ function VM.set(wid: string, kat: number)
 		-- model is far bigger than the Taser's, and at the Taser's scale it filled half the screen)
 		local tw0, pw0 = (w.twin and Weapons.list[w.twin]) or w, (w.model and Weapons.list[w.model]) or w
 		local k2 = if w.twin and tw0.vm and pw0.vm then k * tw0.vm.s / pw0.vm.s else k
-		local m2 = WeaponModels.build(w.twin or wid, k2, if w.twin then nil else VM.skin) -- (26 Nov 2026: a duo's left hand holds its twin, Soak & Shock's Water Pistol)
+		local m2 = WeaponModels.build(w.twin or wid, k2, if w.twin then nil else VM.skin, "L") -- (26 Nov 2026: a duo's left hand holds its twin, Soak & Shock's Water Pistol)
 		if m2 and m2.PrimaryPart then
 			local r2 = m2.PrimaryPart
 			r2.Anchored = true

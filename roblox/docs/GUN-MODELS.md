@@ -1534,6 +1534,19 @@ and part contract as before, so no game code changed for them. The realistic bui
   of fire and refills to full with its floor fixed (0.1 mm drift, GunParts scales the bigger block by its own size),
   the pump makes its 0.03 travel and comes home, and the aimed view frames the target in the rear notch with the hat
   out of the way. `water_flower` is one of the owner's parked loot skins.
+- **Lefty & Righty (v1996):** guns-exporter's MAC-family machine pistol with the key-tag gag (`gun_mac.mac`, 261160f8,
+  asset 139002117939031, old 80115793663799), in `MIX` and byte-identical to the judged file. The hat seat drops
+  0.16 mm (y 0.06784). One hub copy (the Ring's rack). **One tag per hand is now game code.** `gun_batch_b.py` always
+  said "one shown per hand", but nothing ever hid either tag. The live gun's brass fob simply swallowed the small
+  disc, while the mix's two 3 mm tags cut through each other on one link. `WeaponModels.build(id, k, skin, hand)`
+  now drops every `tagL_*` piece unless `hand == "L"` (the right hand, the loadout, the shop and previews show the
+  brass fob, as before) and every `tagR_*` piece when it is. Viewmodel's and ThirdPerson's left guns pass `"L"`. A
+  hub display copy is the template, not a built gun, so the swap removes its `tagL` pieces by hand (redo that on any
+  re-swap). Checked in Play: first and third person, the right gun shows `tagR` only and Lefty `tagL` and its ring
+  only; both guns reload (mag 0.365 m, cocker 25 mm, home); the hat rides the right gun; the console is clean.
+  **Open:** the left gun is moved across the screen, not mirrored (Roblox can't mirror a mesh), so `tagL`'s 30-degree
+  turn toward the camera points away in the left hand and the pale disc shows edge-on. It needs the opposite turn in
+  `gun_mac.py` (sent back to guns-exporter).
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
