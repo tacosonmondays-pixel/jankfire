@@ -2178,7 +2178,7 @@ function ShopUI.fillInspect()
 		local have = Till.count(o.id)
 		local bs = Till.boxState(o.id)
 		local n = S.count[o.id] or 1
-		UI.inspNote.Text = if bs == "soon" then "nothing in it is on roblox yet" elseif have > 0 then "you have " .. have .. " to open" else "these are the odds for you, right now"
+		UI.inspNote.Text = if bs == "soon" then "nothing in it is on roblox yet" elseif have > 0 then "you have " .. have .. " to open" elseif c then "" else "these are the odds for you, right now"
 		UI.inspOpen.face.Visible = have > 0 and bs == nil
 		UI.inspOpen.set("OPEN  x" .. math.min(n, math.max(have, 1)), have > 0 and bs == nil)
 		if UI.inspOpen.face.Visible then UI.inspBuy.face.Position = UDim2.new(0.4, 4, 1, -48); UI.inspBuy.face.Size = UDim2.new(0.6, -4, 0, 48) end
@@ -2187,7 +2187,8 @@ function ShopUI.fillInspect()
 		elseif bs == "empty" then UI.inspBuy.set("YOU HAVE IT ALL", false)
 		elseif S.restricted and not Shop.free() then if Purse.price(o.id) then UI.inspBuy.set("REDEEM", true) else UI.inspBuy.set("NOT AVAILABLE HERE", false) end
 		else UI.inspBuy.set((if Shop.free() then "CLAIM" else "BUY") .. word .. "  " .. Purse.cost(o, n), true) end
-		ShopUI.oddsRows(UI.inspList, o.id, 24)
+		-- (a phone's inspect has room for one line under the name: there the table is behind ODDS. 10 Dec 2026)
+		if not c then ShopUI.oddsRows(UI.inspList, o.id, 24) end
 	else
 		local own = Till.owns(o.kind, o.item, o.weapon)
 		local onSale = Shop.onSale(o.id)
@@ -2312,8 +2313,12 @@ function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?):
 	local function line(i: number, a: string, b: string, c: string, colour: Color3?, rh: number)
 		local head = colour == nil
 		local row = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, -6, 0, rh), LayoutOrder = i, ZIndex = z + 1 }, list)
-		-- (the hairline sits in the gap above the row: under the header and between rarities, none after the last)
-		if i > 1 then new("Frame", { BackgroundColor3 = T.TEXT, BackgroundTransparency = 0.88, BorderSizePixel = 0, Position = UDim2.fromOffset(0, -(gap // 2) - 1), Size = UDim2.new(1, 0, 0, 1), ZIndex = z + 1 }, row) end
+		-- (the hairline sits in the gap above the row: under the header and between rarities, none after the last. a 1 px
+		-- stroke on a zero-tall frame: a 1-tall frame under the shop's scale lands on half pixels, 1 or 2 px by row)
+		if i > 1 then
+			local hl = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, -(gap // 2)), Size = UDim2.new(1, 0, 0, 0), ZIndex = z + 1 }, row)
+			new("UIStroke", { Color = T.TEXT, Transparency = 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, hl)
+		end
 		local size = if head then 11 else 14
 		local n = txt(row, a, size, colour or T.MUTED, T.FONT_BOLD); n.ZIndex = z + 2
 		n.Position = UDim2.fromOffset(2, 0); n.Size = UDim2.new(0.45, 0, 1, 0)
@@ -2725,7 +2730,9 @@ function ShopUI.ask(id: string, pay: string?)
 		local oh = 0 -- (each row's own height: the table's header is shorter than a rarity line)
 		for _, c in UI.cOdds:GetChildren() do if c:IsA("GuiObject") then oh += c.Size.Y.Offset + 4 end end
 		UI.cOdds.Size = UDim2.new(1, -44, 0, oh)
-		h += oh + 8
+		-- (the panel fits the table: the odds box at 104, a 14 gap, then the 62 of CANCEL / BUY; the base height's room
+		-- for body text left a dead band under the odds, part of the 10 Dec "screams ai" look)
+		h = 104 + oh + 14 + 62
 	elseif o.type == "bundle" then
 		local miss = Till.missing(o)
 		local what = if o.set then (if miss == 1 then "weapon skin" else "weapon skins") else (if miss == 1 then "item" else "items")
