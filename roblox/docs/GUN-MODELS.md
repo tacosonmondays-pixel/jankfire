@@ -1601,6 +1601,13 @@ and part contract as before, so no game code changed for them. The realistic bui
   (`handOf`) to the far point, never from the model's emitter, so in first person you see it almost end-on as a green
   glow at the target. Hat seat unchanged (ey/ey3 refreshed); hat_clip foot 2.0, body 0, gun 0 (as live). One hub
   copy (the Ring's case).
+- **Tennis Ball Launcher (v2010), wave 2:** guns-exporter's hand-held battery ball machine (`gun_tennis.tennis`,
+  3fcc35f2, asset 126251330953878, old 119133949305427), in `MIX` and byte-identical to the judged file. All 10 live
+  nodes are kept; the ball pivot is unchanged (0, 0.03, -0.503). The hopper is dark glass (g6f7f7a33 -> Glass 0.75)
+  with balls inside. The battery reaches 16 mm further back (z 0.061), but in Play its nearest corner is 1.03 studs in
+  front of the camera, far from the near plane. The lid is wider (x ±0.0935) with its top still at y 0.2, so the hat
+  line is unchanged (hat_clip foot 2.0, body 0, gun 0). One hub copy (the Ring's case). Checked in Play: the model and
+  hat show in first and third person, and balls fire.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
