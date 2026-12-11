@@ -178,8 +178,13 @@ function GW.build(K, parent, site, live)
 	end
 	for k = 0, nb - 1 do
 		local z = Z0 + (k + 0.5) * (Z1 - Z0) / nb
-		-- (range 30, was 42: it washed the gallery's lawns pale, 26 under it; the floor is lit by the hole lamps)
-		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 30, bright = 0.75, hex = "e6e6e2" }) end
+		-- (turn 10, under the live "hotel" look, whose ambient is low: range 30 from 38 up never reached the floor, the
+		-- seats and the floor holes went near black. Over the floor they reach it (48); over the gallery (x 34 on, 26
+		-- under them) 30 still, or its lawns wash pale. A neutral white, not the kit's warm)
+		for _, x in { -40, -12, 16, 44 } do
+			local overGallery = x > C.mezz.rect[1] and z < C.mezz.rect[4]
+			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.6 else 0.9, hex = "e6e6e2", lightHex = "f6f1e8" })
+		end
 	end
 
 	-- ---------------------------------------------------------------- the gallery: a slab 12 up down the east side, its
@@ -366,7 +371,7 @@ function GW.build(K, parent, site, live)
 		-- (critic round 2: the neon lens and the lawns and rings under it blew out white) a cream lens, a softer spot, the
 		-- gallery's holes (nearer the lamp) softer still
 		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, LIT, nil, { ghost = true, noshadow = true })
-		K.light(lens, 50, if y > 6 then 0.8 else 1.6, "fff0de", -- (round 3: the room read sepia: a cleaner warm white)
+		K.light(lens, 50, if y > 6 then 0.8 else 2.0, "fff0de", -- (round 3: the room read sepia: a cleaner warm white; turn 10: 2.0 on the floor)
 			 { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
 		drum.CastShadow = false
 		-- the hole's number on a dark bronze block on the rod above the lamp, cream numerals on the two faces toward the
