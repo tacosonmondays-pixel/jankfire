@@ -42,7 +42,13 @@ def _norm(x, y):
     return (x / l, y / l) if l > 1e-12 else (0.0, 0.0)
 
 
-def curve(anchors, min_r=0.0, tol=0.00035, max_seg=0.03):
+# outline density: a build for a tighter triangle budget (the phone kit) raises CURVE_TOL and lowers ARC_STEPS
+CURVE_TOL = 0.00035     # Douglas-Peucker tolerance on every outline
+ARC_STEPS = 10          # points in a fillet arc before simplifying
+CLEAN_CUTS = False      # merge(): dissolve the coplanar splinters the cut booleans leave (the phone builds turn it on)
+
+
+def curve(anchors, min_r=0.0, tol=None, max_seg=0.03):
     """a closed outline through the anchors: [(a, b) smooth | (a, b, r) corner, r = fillet radius, 0 = sharp]. Smooth
        runs are a tension curve (each point's tangent the mean of its two chords, scaled by the chord), corners keep
        their chord directions and are filleted (convex ones at least min_r). Returns an even, simplified polyline [(a, b)] (no
@@ -105,12 +111,12 @@ def curve(anchors, min_r=0.0, tol=0.00035, max_seg=0.03):
             if jf - j > N // 3: break
         A, B, C = pts[jb % N], pts[j], pts[jf % N]
         for k in range(jb + 1, jf): keep[k % N] = False
-        arcs[jb % N] = _arc(A, d1, C)
+        arcs[jb % N] = _arc(A, d1, C, ARC_STEPS)
     out = []
     for j in range(N):
         if keep[j]: out.append(pts[j])
         if j in arcs: out.extend(arcs[j])
-    out = _simplify(out, tol, max_seg)
+    out = _simplify(out, CURVE_TOL if tol is None else tol, max_seg)
     return out
 
 
@@ -436,6 +442,7 @@ def merge(parts, cuts=(), bevel=0.006, segs=3, angle=30, cut_bevel=0.0015, clamp
             m = ob.modifiers.new('c', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = c
         bm = _bake(ob); _drop(ob, *cos)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        if CLEAN_CUTS: bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts, edges=bm.edges)
         if cut_bevel > 0: bm = rounded(bm, cut_bevel, cut_segs, 60)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _shade(bm)
@@ -486,6 +493,7 @@ class SolidGun(_Gun):
         super().__init__(name)
         self.origins = {}     # moving node -> its pivot (weapon frame), as gun_batch_a.Batch: the glb keeps them
         self.hat = None       # ((x, y, z), size): the hat seat, as Batch
+        self.rough = {}       # slot -> roughness, where a slot wants other than its kind's (a satin metal, say)
 
     def export(self, out_dir):
         """Gun.export plus Batch's pivots and hat seat (the moving nodes' meshes sit about their own origins)"""
@@ -525,7 +533,7 @@ class SolidGun(_Gun):
             done.add(m.name)
             b = m.node_tree.nodes['Principled BSDF']
             b.inputs['Metallic'].default_value = 1.0 if kind in 'ms' else 0.0
-            b.inputs['Roughness'].default_value = self.ROUGH[kind]
+            b.inputs['Roughness'].default_value = self.rough.get(slot, self.ROUGH[kind])
         weighted(objs)
         return objs
 
