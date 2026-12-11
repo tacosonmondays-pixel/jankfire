@@ -372,10 +372,12 @@ function GW.build(K, parent, site, live)
 		-- cubes cluttered) a smaller pendant 20 over its green with a tighter warm pool; the numbers are on the flags and posts
 		local ly = y + 20
 		K.cyl(F, "Scenery", "LampRod", cx, ly + 1.8, H - 0.5, cz, 0.2, "3a3f47", MAT.Metal, { ghost = true })
-		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 2.5, CREAM2, MAT.Metal, { ghost = true })
-		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 2.6, "b8913f", MAT.Metal, { ghost = true })
-		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 2.1, LIT, nil, { ghost = true, noshadow = true })
-		K.light(lens, 30, if y > 6 then 1.0 else 2.2, "ffdcb0", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 70 })
+		local drum = K.cyl(F, "Scenery", "LampDrum", cx, ly, ly + 1.8, cz, 3.6, CREAM2, MAT.Metal, { ghost = true })
+		K.cyl(F, "Scenery", "LampRim", cx, ly - 0.05, ly + 0.25, cz, 3.8, "b8913f", MAT.Metal, { ghost = true })
+		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, LIT, nil, { ghost = true, noshadow = true })
+		-- (turn 13: K.cyl turns local X up, so the lens's Bottom face pointed sideways (+X): the spots lit the walls, never
+		-- the greens, all along. Left = straight down)
+		K.light(lens, 30, if y > 6 then 1.0 else 2.2, "ffdcb0", { kind = "SpotLight", face = Enum.NormalId.Left, angle = 70 })
 		drum.CastShadow = false
 	end
 
