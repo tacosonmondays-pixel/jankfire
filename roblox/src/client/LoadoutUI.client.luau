@@ -1424,7 +1424,7 @@ refresh = function()
 			-- (11 Dec: the level top left, the padlock kept top right, as every locked card)
 			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.Size = UDim2.fromOffset(44, 17); mg.Position = UDim2.fromOffset(4, 2); mg.TextXAlignment = Enum.TextXAlignment.Left
 				local pl = lk and lk:FindFirstChild("Padlock") :: GuiObject?; if pl then pl.Visible = true end end
-			s.st.Color = if on then Color3.fromRGB(255, 92, 92) else WHITE -- (11 Dec: the picked one in the list's red)
+			s.st.Color = WHITE -- (11 Dec round 2: the picked one by its solid ring, white; red is for fills)
 			s.st.Transparency = if on then 0 else 0.86
 			s.st.Thickness = if on then 2 else 1
 		end)
@@ -1799,7 +1799,7 @@ skinsRefresh = function(e: any)
 				c.lock.Visible = ownedKnown and not (set ~= nil and set[c.id] == true) and select(2, skinInfo(c.id)) ~= "free"
 				lockLook(c.lock)
 			end
-			c.st.Color = if on then Color3.fromRGB(255, 92, 92) else WHITE
+			c.st.Color = WHITE
 			c.st.Transparency = if on then 0 else 0.86
 			c.st.Thickness = if on then 3 else 1 -- (3 Dec: the white ring of the style A cards)
 		end)
@@ -1867,7 +1867,7 @@ hatsRefresh = function(e: any)
 			c.tick.Visible = on
 			local lk = hatLocks[c.id]
 			if lk then lk.Visible = not owns("hat", c.id); lockLook(lk) end
-			c.st.Color = if on then Color3.fromRGB(255, 92, 92) else WHITE
+			c.st.Color = WHITE
 			c.st.Transparency = if on then 0 else 0.86
 			c.st.Thickness = if on then 3 else 1 -- (3 Dec: the white ring of the style A cards)
 		end)

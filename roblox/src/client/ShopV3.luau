@@ -186,7 +186,7 @@ function M.build(C: any, X: any)
 		end
 	end
 	-- a coloured box: the mock's gradients, and the owner's gloss band on top (KitStyle.gloss)
-	local FILL = { purple = { hex("F22C2C"), hex("C61018") }, gold = { hex("FDE79A"), hex("EBB94C") }, light = { hex("FFFFFF"), hex("DEDEE2") } } -- ("purple": the PLAY red since 11 Dec)
+	local FILL = { purple = { hex("F22C2C"), hex("C61018") }, gold = { hex("FDE79A"), hex("EBB94C") }, light = { hex("FFFFFF"), hex("DEDEE2") }, slab = { hex("55555D"), hex("34343A") } } -- ("purple": the PLAY red since 11 Dec; "slab": the Robux prices)
 	local function fill(o: GuiObject, color: string)
 		local c = FILL[color] or FILL.purple
 		o.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -270,7 +270,7 @@ function M.build(C: any, X: any)
 
 	-- a price you press, the mock's .buy: the kit's purple (Robux), gold (coins) or the dark slab, its lip under it, as
 	-- wide as its words. o: h (height), fs (text size), pad, r (corner), lip, pos, anchor, z
-	local LIPC = { robux = hex("6E0A10"), coins = hex("A97C1E"), dark = hex("0B0B0D") }
+	local LIPC = { robux = hex("17171A"), coins = hex("A97C1E"), dark = hex("0B0B0D") }
 	local function buy(parent: Instance, kind: string, words: string, o: any): TextButton
 		local zz = o.z or 6
 		local h, fs = o.h or px(50), o.fs or px(22)
@@ -282,7 +282,7 @@ function M.build(C: any, X: any)
 		local b = new("TextButton", { Name = "Face", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
 			Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, ZIndex = zz + 1 }, holder)
 		corner(b, o.r or px(14))
-		if kind == "robux" then fill(b, "purple") elseif kind == "coins" then fill(b, "gold") else b.BackgroundColor3 = K.TAB2 end
+		if kind == "robux" then fill(b, "slab") elseif kind == "coins" then fill(b, "gold") else b.BackgroundColor3 = K.TAB2 end
 		stroke(b, Color3.new(1, 1, 1), if kind == "coins" then 0.65 elseif kind == "robux" then 0.8 else 0.85, px(2))
 		local row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, ZIndex = zz + 2 }, b)
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,

@@ -14,6 +14,8 @@ local ContextActionService = game:GetService("ContextActionService")
 
 local me = Players.LocalPlayer
 local T = require(script.Parent:WaitForChild("Theme"))
+-- (11 Dec 2026, the owner: the PLAY red is the menus' one accent, white words on it; Theme's gold stays for the fight screens)
+local ACC, ACC_INK = Color3.fromRGB(226, 36, 44), Color3.new(1, 1, 1)
 local Settings = require(script.Parent:WaitForChild("Settings"))
 local Binds = require(script.Parent:WaitForChild("Binds"))
 local XH = require(script.Parent:WaitForChild("Crosshair"))
@@ -52,7 +54,7 @@ local function say(text, warn)
 	msgTok += 1
 	local my = msgTok
 	message.Text = text
-	message.TextColor3 = if warn then T.DANGER else T.ACCENT
+	message.TextColor3 = if warn then T.DANGER else T.TEXT
 	task.delay(4, function() if my == msgTok then message.Text = "" end end)
 end
 
@@ -105,7 +107,7 @@ local function slider(def)
 	local track = T.new("Frame", { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(1, -96, 0, 6),
 		BackgroundColor3 = T.TRACK, BorderSizePixel = 0 }, ctl)
 	T.corner(track, 3)
-	local fill = T.new("Frame", { Name = "Fill", BackgroundColor3 = T.ACCENT, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, track)
+	local fill = T.new("Frame", { Name = "Fill", BackgroundColor3 = Color3.fromRGB(236, 236, 240), BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, track)
 	T.corner(fill, 3)
 	local knob = T.new("Frame", { Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = T.TEXT, BorderSizePixel = 0, ZIndex = 2 }, track)
 	T.corner(knob, 9)
@@ -163,7 +165,7 @@ local function switch(def)
 	local get = def.get or function() return Settings.get(def.key) == true end
 	local function refresh()
 		local on = get()
-		sw.BackgroundColor3 = if on then T.ACCENT else T.TRACK
+		sw.BackgroundColor3 = if on then ACC else T.TRACK
 		knob.Position = if on then UDim2.fromOffset(27, 3) else UDim2.fromOffset(3, 3)
 	end
 	local btn = T.new("TextButton", { Name = "Hit", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 4 }, r)
@@ -202,8 +204,8 @@ local function choice(def)
 		local v = Settings.get(def.key)
 		for i, o in def.options do
 			local on = v == o[1]
-			pills[i].BackgroundColor3 = if on then T.ACCENT else T.TRACK
-			pills[i].TextColor3 = if on then T.INK else T.TEXT
+			pills[i].BackgroundColor3 = if on then ACC else T.TRACK
+			pills[i].TextColor3 = if on then ACC_INK else T.TEXT
 		end
 		if def.subFn and sub then sub.Text = def.subFn() end
 	end
@@ -291,8 +293,8 @@ local function keyRow(a)
 		for slot = 1, 3 do
 			local on = listening and listening.id == a.id and listening.slot == slot
 			caps[slot].Text = if on then (if slot == 3 then "PRESS A BUTTON" else "PRESS A KEY") else capText(b[slot])
-			caps[slot].BackgroundColor3 = if on then T.ACCENT else T.BG
-			caps[slot].TextColor3 = if on then T.INK elseif b[slot] == "" then T.DIM else T.TEXT
+			caps[slot].BackgroundColor3 = if on then ACC else T.BG
+			caps[slot].TextColor3 = if on then ACC_INK elseif b[slot] == "" then T.DIM else T.TEXT
 		end
 	end
 	for slot = 1, 3 do
@@ -341,8 +343,8 @@ local function padRow(a)
 		local on = listening and listening.id == a.id and listening.slot == 3
 		b.Text = if on then "PRESS A BUTTON" elseif name == "" then "—" else Pad.short(name)
 		g.Image = if on or name == "" then "" else Pad.image(name)
-		b.BackgroundColor3 = if on then T.ACCENT else T.BG
-		b.TextColor3 = if on then T.INK elseif name == "" then T.DIM else T.TEXT
+		b.BackgroundColor3 = if on then ACC else T.BG
+		b.TextColor3 = if on then ACC_INK elseif name == "" then T.DIM else T.TEXT
 	end
 	b.MouseButton1Click:Connect(function()
 		if listening and listening.id == a.id and listening.slot == 3 then return end
@@ -773,14 +775,14 @@ function UI.build(gui)
 	T.new("Frame", { Name = "Square", BackgroundColor3 = rail.BackgroundColor3, BorderSizePixel = 0, Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 8, 1, 0) }, rail)
 	local title = T.text(rail, "Title", "SETTINGS", 20, T.TEXT, T.FONT_TITLE)
 	title.Position = UDim2.fromOffset(24, 26); title.Size = UDim2.fromOffset(RAIL - 40, 26)
-	T.new("Frame", { Name = "Rule", BackgroundColor3 = T.ACCENT, BorderSizePixel = 0, Position = UDim2.fromOffset(24, 60), Size = UDim2.fromOffset(32, 3) }, rail)
+	T.new("Frame", { Name = "Rule", BackgroundColor3 = ACC, BorderSizePixel = 0, Position = UDim2.fromOffset(24, 60), Size = UDim2.fromOffset(32, 3) }, rail)
 	local tabList = T.new("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 84), Size = UDim2.new(1, -24, 1, -150) }, rail)
 	T.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabList)
 	for i, t in tabs do
 		local btn = T.new("TextButton", { Name = t.id, LayoutOrder = i, AutoButtonColor = false, Text = "", BackgroundColor3 = T.CARD, BackgroundTransparency = 1,
 			BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 42) }, tabList)
 		T.corner(btn, 6)
-		local bar = T.new("Frame", { Name = "Bar", BackgroundColor3 = T.ACCENT, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 11), Size = UDim2.fromOffset(3, 20), Visible = false }, btn)
+		local bar = T.new("Frame", { Name = "Bar", BackgroundColor3 = ACC, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 11), Size = UDim2.fromOffset(3, 20), Visible = false }, btn)
 		T.corner(bar, 2)
 		local label = T.text(btn, "Label", t.title, 14, T.MUTED, T.FONT_BOLD)
 		label.Position = UDim2.fromOffset(16, 0); label.Size = UDim2.new(1, -20, 1, 0)
@@ -806,7 +808,7 @@ function UI.build(gui)
 	local content = T.new("Frame", { Name = "Content", BackgroundTransparency = 1, Position = UDim2.fromOffset(RAIL + 24, 0), Size = UDim2.new(1, -RAIL - 48, 1, 0) }, page)
 	header = T.text(content, "Header", "", 20, T.TEXT, T.FONT_TITLE)
 	header.Position = UDim2.fromOffset(0, 26); header.Size = UDim2.new(0.5, 0, 0, 26)
-	message = T.text(content, "Message", "", 12, T.ACCENT, T.FONT_BOLD)
+	message = T.text(content, "Message", "", 12, T.TEXT, T.FONT_BOLD)
 	message.Position = UDim2.fromOffset(0, 56); message.Size = UDim2.new(1, -60, 0, 16)
 	message.TextTruncate = Enum.TextTruncate.AtEnd
 	resetBtn = T.new("TextButton", { Name = "Reset", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -44, 0, 24), AutomaticSize = Enum.AutomaticSize.X,
@@ -819,7 +821,7 @@ function UI.build(gui)
 		if os.clock() - resetArmed > 3 then
 			resetArmed = os.clock()
 			resetBtn.Text = "CLICK AGAIN TO RESET"
-			resetBtn.BackgroundColor3 = T.ACCENT; resetBtn.TextColor3 = T.INK
+			resetBtn.BackgroundColor3 = ACC; resetBtn.TextColor3 = ACC_INK
 			task.delay(3, function()
 				if os.clock() - resetArmed >= 3 then resetBtn.Text = "RESET TO DEFAULT"; resetBtn.BackgroundColor3 = T.TRACK; resetBtn.TextColor3 = T.TEXT end
 			end)

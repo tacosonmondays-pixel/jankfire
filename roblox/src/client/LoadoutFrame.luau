@@ -204,7 +204,7 @@ local function buildList()
 			local btn = new("TextButton", { Name = "Row_" .. e.id, Text = "", AutoButtonColor = false, BackgroundColor3 = C.row,
 				BorderSizePixel = 0, LayoutOrder = si * 1000 + n, Selectable = true }, list)
 			corner(btn, 8)
-			local st = new("UIStroke", { Color = C.accentText, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
+			local st = new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 			local nm = text(btn, "Name", e.name, HEAVY, if e.live then C.white else C.dim)
 			nm.TextTruncate = Enum.TextTruncate.AtEnd
 			local cap = text(btn, "Cap", "", BOLD, C.grey)
@@ -366,7 +366,7 @@ local function thumbs(e: any)
 	local tab = X.getTab()
 	for id, b in rb do
 		local on = TRAYS[id] ~= nil and TRAYS[id] == tab
-		b.ring.Color = if on then C.accentText else C.white
+		b.ring.Color = C.white -- (11 Dec round 2, both critics: rings white, red only as a fill)
 		b.ring.Transparency = if on then 0 else 0.82
 		b.ring.Thickness = if on then 3 else 2
 		b.btn.BackgroundColor3 = if on then C.rowHi else C.row
@@ -421,10 +421,10 @@ local function glyphParts(g: Frame)
 	end
 end
 local function lit(a: any, on: boolean)
-	a.st.Color = if on then C.accentText else C.white
+	a.st.Color = C.white
 	a.st.Transparency = if on then 0 else 0.85
 	a.st.Thickness = if on then 2 else 1
-	for _, d in a.glyph:GetChildren() do if d:IsA("Frame") then d.BackgroundColor3 = if on then C.accentText else C.white end end
+	for _, d in a.glyph:GetChildren() do if d:IsA("Frame") then d.BackgroundColor3 = C.white end end
 end
 
 -- a list row's words: the name alone sits in the middle; with its line under it, the two together do
@@ -923,7 +923,7 @@ function F.build(ctx: any)
 	prof.lvl = text(prof.box, "Level", "", BOLD, C.grey)
 	prof.track = new("Frame", { Name = "Track", BackgroundColor3 = C.row, BorderSizePixel = 0 }, prof.box)
 	corner(prof.track, 1)
-	prof.fill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, prof.track)
+	prof.fill = new("Frame", { Name = "Fill", BackgroundColor3 = C.white, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, prof.track)
 	corner(prof.fill, 1)
 	task.spawn(function()
 		local ok, img = pcall(function()
@@ -998,7 +998,7 @@ function F.build(ctx: any)
 		card.mbox.Parent = card.mast; card.mbox.Position = UDim2.new()
 		local fl = card.mbox:FindFirstChild("Track") and card.mbox.Track:FindFirstChild("Fill")
 		if fl then
-			local function purple() if fl.BackgroundColor3 ~= C.accent then fl.BackgroundColor3 = C.accent end end
+			local function purple() if fl.BackgroundColor3 ~= C.white then fl.BackgroundColor3 = C.white end end -- (white like the stats bars, 11 Dec)
 			fl:GetPropertyChangedSignal("BackgroundColor3"):Connect(purple); purple()
 		end
 		card.mbox:GetPropertyChangedSignal("Visible"):Connect(function() card.mast.Visible = card.mbox.Visible; card.ruleM.Visible = card.mbox.Visible end)
