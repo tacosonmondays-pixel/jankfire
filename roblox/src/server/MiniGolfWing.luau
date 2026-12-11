@@ -17,14 +17,16 @@ local Wing = {}
 -- ------------------------------------------------------------------ the look: a quiet base, colour only on features
 local C = {
 	lawnA = Color3.fromRGB(124, 146, 108), lawnB = Color3.fromRGB(117, 139, 102), -- (sage, the mown stripes barely there: the critic, 4 Dec)
-	bed = Color3.fromRGB(196, 188, 172), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 143, 132), -- (rails a quiet warm grey: colour only on the features)
+	-- (critic round 6: tan beds, tan rails, tan floor: the trays melted into the floor) walnut beds, the courses read as furniture
+	bed = Color3.fromRGB(91, 70, 54), bedTop = Color3.fromRGB(214, 206, 190), rail = Color3.fromRGB(150, 143, 132), -- (rails a quiet warm grey: colour only on the features)
 	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
-	bumper = Color3.fromRGB(196, 86, 72), bumperCap = Color3.fromRGB(236, 230, 218), bumperBase = Color3.fromRGB(70, 74, 82),
+	-- (critic round 6: red bumpers broke the quiet palette) walnut drums with brass tops
+	bumper = Color3.fromRGB(96, 74, 56), bumperCap = Color3.fromRGB(184, 145, 63), bumperBase = Color3.fromRGB(70, 74, 82),
 	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
 	-- and the red bumpers the only strong colours on the floor)
-	spinHub = Color3.fromRGB(70, 74, 82), spinBar = Color3.fromRGB(70, 50, 36), spinTip = Color3.fromRGB(226, 172, 72),
-	gate = Color3.fromRGB(214, 204, 186), pocket = Color3.fromRGB(150, 143, 132),
+	spinHub = Color3.fromRGB(92, 78, 62), spinBar = Color3.fromRGB(70, 50, 36), spinTip = Color3.fromRGB(226, 172, 72),
+	gate = Color3.fromRGB(214, 204, 186), pocket = Color3.fromRGB(91, 70, 54), -- (round 6: rail-coloured pockets read as loose rail offcuts)
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
@@ -272,7 +274,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local ponds = {}
 		for _, w in h.water or {} do if w[5] > base and w[5] < y then table.insert(ponds, norm(w)) end end
 		for _, b in cut({ bed }, ponds) do
-			box(K, f, "Bed", b[1], b[2], base, y - 0.2, b[3], b[4], C.bed, { Material = Enum.Material.Concrete })
+			box(K, f, "Bed", b[1], b[2], base, y - 0.2, b[3], b[4], C.bed, { Material = Enum.Material.Wood })
 		end
 		for _, piece in cut({ r }, cuts) do lawn(K, f, piece, y) end
 		local gaps = {}
@@ -338,7 +340,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	if h.bank then
 		local b = h.bank
 		local cx, cz, y = b.c[1], b.c[2], b.y
-		disc(f, "BowlBed", at(K, cx, y / 2 - 0.1, cz), b.r1 + BED_LIP, y - 0.2, C.bed, { Material = Enum.Material.Concrete })
+		disc(f, "BowlBed", at(K, cx, y / 2 - 0.1, cz), b.r1 + BED_LIP, y - 0.2, C.bed, { Material = Enum.Material.Wood })
 		disc(f, "BowlLawn", at(K, cx, y - 0.25, cz), b.flat + 0.3, 0.2, C.lawnA) -- (0.15 under the legs' lawn: no shared plane where it runs under them)
 		local n = 30
 		local step = math.pi / n
@@ -443,8 +445,8 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			local za, zb = zc + e * (hw + RAIL_OUT + 0.6), zc + e * (2 * hw + trav + gap / 2 + 0.8)
 			-- (critic round 5: plain concrete slabs) the rails' colour, a round top like the rails'
 			-- (the half-round cap hides the gate's top inside it: 0.85 wide at the gate's 2.6; the whole no taller than before)
-			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 1.9, math.min(za, zb), math.max(za, zb), C.rail)
-			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, zb)), P(K, x, y + 1.9, math.max(za, zb)), 1.1, C.rail, { CanCollide = false })
+			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 1.9, math.min(za, zb), math.max(za, zb), C.pocket, { Material = Wood })
+			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, zb)), P(K, x, y + 1.9, math.max(za, zb)), 1.1, C.pocket, { CanCollide = false, Material = Wood })
 		end
 		table.insert(run.sliders, { hole = i, x = x, y = y, zc = zc, hw = hw, gap = gap, trav = trav, per = per, ph = ph, segs = segs })
 	end
@@ -457,7 +459,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		local pit = box(K, f, "VentPit", r[1], r[2], 0, 0.05, r[3], r[4], Color3.fromRGB(30, 33, 40), { Material = Metal })
 		-- (critic round 5: a black pit in a glass box) a cool light from under the grille up the shaft
 		local glow = Instance.new("PointLight")
-		glow.Name = "VentGlow"; glow.Brightness = 1.4; glow.Range = 16; glow.Color = Color3.fromRGB(226, 238, 246); glow.Shadows = false
+		glow.Name = "VentGlow"; glow.Brightness = 0.6; glow.Range = 9; glow.Color = Color3.fromRGB(226, 238, 246); glow.Shadows = false
 		glow.Parent = pit
 		local nSlat = math.floor((r[2] - r[1]) / 1.0)
 		for k = 0, nSlat do
@@ -493,7 +495,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			local zp = zz + e * 0.4
 			for _, xx in { r[1], r[2] } do
 				box(K, f, "VentPillar", xx - 0.7, xx + 0.7, 0, gh + 1.2, zp - 0.7, zp + 0.7, STONE, { Material = Enum.Material.Concrete })
-				disc(f, "VentPillarCap", at(K, xx, gh + 1.35, zp), 0.95, 0.3, C.bed, { CanCollide = false })
+				disc(f, "VentPillarCap", at(K, xx, gh + 1.35, zp), 0.95, 0.3, C.bedTop, { CanCollide = false })
 			end
 			box(K, f, "VentCollar", r[1], r[2], 0, 0.9, math.min(zz + e * 0.15, zz + e * 1.0), math.max(zz + e * 0.15, zz + e * 1.0), STONE, { Material = Enum.Material.Concrete })
 			box(K, f, "VentRing", r[1] - 0.7, r[2] + 0.7, gh, gh + 1.0, zz - 0.6, zz + 0.6, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
