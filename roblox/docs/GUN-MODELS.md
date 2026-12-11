@@ -1526,6 +1526,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   ids are in assets.json) that the owner PARKED before their place install ("pause skins for now", 18 Nov; the resume
   steps are in the notes folder's `loot-skins-parked.md`). `LootTable` hides skins with no model (`skinsLive`), so
   players never see them. The same goes for the Minigun's Old Gatling.
+- **The Water Pistol (v1995):** guns-exporter's moulded pump soaker with a clear tank (`gun_sprayer.sprayer`, a1b69777,
+  asset 108607053532445, old 112537696211238), in `MIX` and byte-identical to the judged file. The rubber exports 'r';
+  the tank is Glass at alpha 0.2 (`ge2eef433`, Transparency 0.75 in the place). The hat seat rises 10 mm with the
+  taller tank (y 0.125); the 0.2 mm body touch matches the live gun. One hub copy (the Ring's case). Checked in Play
+  (a secondary: arm `{ "ar", "water@default", "katana" }`, then TouchTest `chip:2`): the water drains to 0.53 over 2 s
+  of fire and refills to full with its floor fixed (0.1 mm drift, GunParts scales the bigger block by its own size),
+  the pump makes its 0.03 travel and comes home, and the aimed view frames the target in the rear notch with the hat
+  out of the way. `water_flower` is one of the owner's parked loot skins.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
