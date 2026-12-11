@@ -3486,7 +3486,7 @@
    {
     "name": "barrel_wzN__dark",
     "upload": "barrel_wzN__dark__p26282d",
-    "tris": 488,
+    "tris": 512,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -4206,7 +4206,7 @@
    {
     "name": "cover_wzA__metal",
     "upload": "cover_wzA__metal__s5a5f69",
-    "tris": 224,
+    "tris": 208,
     "look": {
      "color": "5a5f69",
      "metal": 1.0,
@@ -4222,7 +4222,7 @@
     ],
     "hi": [
      0.042,
-     0.1012,
+     0.0927,
      0.094
     ],
     "paint": "s5a5f69"
@@ -4230,7 +4230,7 @@
    {
     "name": "cover_wzN__dark",
     "upload": "cover_wzN__dark__p26282d",
-    "tris": 680,
+    "tris": 524,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -4242,12 +4242,12 @@
     "lo": [
      -0.048,
      0.054,
-     0.0463
+     0.0468
     ],
     "hi": [
      0.048,
      0.1232,
-     0.1057
+     0.1053
     ],
     "paint": "p26282d"
    },
@@ -4350,7 +4350,7 @@
    {
     "name": "handle_wzN__dark",
     "upload": "handle_wzN__dark__p26282d",
-    "tris": 240,
+    "tris": 204,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -4366,7 +4366,7 @@
     ],
     "hi": [
      0.016,
-     0.09,
+     0.0855,
      -0.208
     ],
     "paint": "p26282d"
@@ -4385,12 +4385,12 @@
     },
     "lo": [
      -0.0155,
-     0.0668,
+     0.0623,
      -0.31
     ],
     "hi": [
      0.0155,
-     0.0962,
+     0.0917,
      -0.242
     ],
     "paint": "r18191c"
@@ -4470,7 +4470,7 @@
    {
     "name": "sight_wzN__dark",
     "upload": "sight_wzN__dark__p26282d",
-    "tris": 124,
+    "tris": 136,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -4486,7 +4486,7 @@
     ],
     "hi": [
      0.0195,
-     0.1024,
+     0.1039,
      -0.7411
     ],
     "paint": "p26282d"
@@ -4540,7 +4540,7 @@
     "paint": "r18191c"
    }
   ],
-  "tris": 6300,
+  "tris": 6128,
   "lo": [
    -0.119,
    -0.24,
@@ -4551,7 +4551,7 @@
    0.1232,
    0.538
   ],
-  "bytes": 517204,
+  "bytes": 499896,
   "turned": true,
   "meta": {
    "kind": "weapon",

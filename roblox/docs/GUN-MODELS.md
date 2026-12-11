@@ -1440,8 +1440,11 @@ and part contract as before, so no game code changed for them. The realistic bui
   training niches, the Ring's rack). The hat seat moved 6 mm up onto the new feed cover (`hat_clip`, every hat: feet at
   the 2 mm sink, 0 mm into the gun or body). Checked in Play: auto fire with the belt running and the shield glowing,
   the reload (cover open and home, the box 0.43 m out and home), aim (the post tip on the centre; the rear aperture's
-  middle is about 3 mm above the post, so the receiver top fills its lower third), third person in default, classic,
+  middle stood above the post and the cover top filled its lower third: fixed in v1960, below), third person in default, classic,
   ducky and leaf.
+  - **Aim fix (v1960):** guns-exporter's 8273aa7d (asset 106760462686097) drops the feed cover 9 mm and the carry
+    handle 4.5 mm and widens the post with its tip on the eye line, so aimed the post stands clear and centred in the
+    ring (its tip 0 px from the screen centre in Play). The hat seat followed the cover 8.6 mm down.
 - **Hub copies keep Box collision:** the kit templates' pieces use `Default` collision, but every hub gun uses `Box`
   (decorative: no collide, query or touch), or it ships a collision hull at join (`[JoinLoad]` line). A swap must set
   `CollisionFidelity = Box` on the new copy's pieces; the 35 mix copies from v1951/v1955 were fixed in v1957. Set it after
