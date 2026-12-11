@@ -261,6 +261,8 @@ end
 -- it; yours in first person too: HuntWounds.client)
 local function applyFx(p: Player, kind: string, secs: number)
 	Remote:FireClient(p, "apply", kind, secs)
+	-- (main, 10 Dec: the strip winding on, seen by everyone: HuntWounds.client)
+	if kind == "bandage" then Remote:FireAllClients("wrap", p, secs) end
 end
 USE.bandage = function(p, root, _look, T)
 	local s = st[p]
@@ -539,7 +541,7 @@ Fight.onHurt(function(v: any)
 		local s = st[p]
 		if s then
 			s.healing = nil
-			if s.applying then s.applying = nil; Remote:FireClient(p, "apply", nil, 0) end -- (a bandage half on: spoilt)
+			if s.applying then s.applying = nil; Remote:FireClient(p, "apply", nil, 0); Remote:FireAllClients("wrap", p, nil) end -- (a bandage half on: spoilt)
 			if s.disguise then HuntItems.unprop(p) end
 		end
 	end

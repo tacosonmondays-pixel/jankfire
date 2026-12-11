@@ -100,16 +100,17 @@ end)
 me.CharacterAdded:Connect(function() track = nil end)
 
 -- ------------------------------------------------------------------ your arms in first person while it goes on
--- (10 Dec, the Studio films: in first person the camera hides your body, layered clothing keeps the hands under it
--- hidden even when they're shown, and the clip holds them at eye height, filling the view. So while the clip plays in
--- first person, copies of your own hand and forearm meshes (and what the hand holds, HuntItems' HuntHeld) ride on the
--- animated limbs, and on your screen only your shoulders tip down FP_DROP rad so the hands sit low in the view.
--- Everyone else sees the clip as it is: a joint's Transform isn't sent anywhere)
+-- (10 Dec, the Studio films: in first person the camera hides your body and layered clothing keeps the hands under it
+-- hidden even when they're shown. So while the clip plays in first person, copies of your own hand and forearm meshes
+-- (and what the hand holds, HuntItems' HuntHeld) follow the animated limbs, framed like an item-use viewmodel (main,
+-- 10 Dec: "smaller and lower ... bottom third of the screen"): FP_SCALE of their size, the hands' middle held at FP_AT
+-- (camera space, studs; eased, so the clip's moves still show), the roll FP_ROLL bigger again so it reads)
 local AvatarArms = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("AvatarArms")) :: any
-local FP_DROP = 0.5
+local FP_SCALE, FP_ROLL = 0.6, 1.3
+local FP_AT = Vector3.new(0.12, -1.0, -2.1)
 local FP_PARTS = { "RightHand", "RightLowerArm", "LeftHand", "LeftLowerArm", "Right Arm", "Left Arm" }
 local copies: { [BasePart]: BasePart } = {}
-local tilt = 0
+local anchor: Vector3? = nil
 local function firstPerson(ch: Model): boolean
 	local cam = workspace.CurrentCamera
 	local head = ch:FindFirstChild("Head") :: BasePart?
@@ -118,60 +119,154 @@ end
 local function clearCopies()
 	for _, c in copies do c:Destroy() end
 	table.clear(copies)
+	anchor = nil
 end
 local function copyOf(src: BasePart, body: boolean): BasePart
 	local c = copies[src]
 	if c and c.Parent then return c end
-	c = src:Clone()
-	for _, d in (c :: BasePart):GetChildren() do
-		if not (d:IsA("SurfaceAppearance") or d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("Texture")) then d:Destroy() end
+	local p = src:Clone() :: BasePart
+	local k = if body then FP_SCALE else FP_SCALE * FP_ROLL
+	for _, d in p:GetChildren() do
+		if d:IsA("SpecialMesh") then d.Scale *= k; d.Offset *= k
+		elseif not (d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture")) then d:Destroy() end
 	end
-	local p = c :: BasePart
 	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false; p.Massless = true
+	p.Size = src.Size * k
 	if body then p.Color = AvatarArms.skin(src.Color) end -- (the gun view's skin, eased for this close to the eye)
 	p.Parent = workspace.CurrentCamera
 	copies[src] = p
 	return p
 end
-local function shoulders(ch: Model): { Motor6D }
-	local out = {}
-	for _, path in { { "RightUpperArm", "RightShoulder" }, { "LeftUpperArm", "LeftShoulder" }, { "Torso", "Right Shoulder" }, { "Torso", "Left Shoulder" } } do
-		local part = ch:FindFirstChild(path[1])
-		local j = part and part:FindFirstChild(path[2])
-		if j and j:IsA("Motor6D") then table.insert(out, j) end
-	end
-	return out
-end
-RunService.PreSimulation:Connect(function(dt: number)
-	local ch = me.Character
-	local want = if track ~= nil and ch ~= nil and firstPerson(ch) then FP_DROP else 0
-	tilt += (want - tilt) * math.min(1, dt * 10)
-	if tilt < 1e-3 or not ch then return end
-	-- (after the clip has set the joints: tipped about the shoulder in the torso's own axes, whatever the joint's)
-	local rt = CFrame.Angles(-tilt, 0, 0)
-	for _, j in shoulders(ch) do
-		local r = j.C0.Rotation
-		j.Transform = (r:Inverse() * rt * r) * j.Transform
-	end
-end)
-RunService:BindToRenderStep("JankHuntWoundsArms", Enum.RenderPriority.Last.Value + 3, function()
-	local ch = me.Character
-	if not (track ~= nil and ch ~= nil and firstPerson(ch)) then
-		if next(copies) then clearCopies() end
-		return
-	end
+-- the first-person frame: the copies of `ch`'s limbs and its held item put in front of the camera
+local function frameCopies(ch: Model, dt: number)
+	local cf = (workspace.CurrentCamera :: Camera).CFrame
+	local rh = (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")) :: BasePart?
+	local lh = (ch:FindFirstChild("LeftHand") or ch:FindFirstChild("Left Arm")) :: BasePart?
+	if not (rh and lh) then return end
+	local mid = cf:PointToObjectSpace((rh.Position + lh.Position) / 2)
+	local a = if anchor then anchor:Lerp(mid, math.min(1, dt * 3)) else mid
+	anchor = a
 	local seen: { [BasePart]: boolean } = {}
+	local function place(src: BasePart, body: boolean)
+		local cs = cf:ToObjectSpace(src.CFrame)
+		copyOf(src, body).CFrame = cf * (CFrame.new(FP_AT + (cs.Position - a) * FP_SCALE) * cs.Rotation)
+		seen[src] = true
+	end
 	for _, n in FP_PARTS do
 		local src = ch:FindFirstChild(n)
-		if src and src:IsA("BasePart") then copyOf(src, true).CFrame = src.CFrame; seen[src] = true end
+		if src and src:IsA("BasePart") then place(src, true) end
 	end
 	local held = ch:FindFirstChild("HuntHeld")
 	if held then
 		for _, d in held:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 1 then copyOf(d, false).CFrame = d.CFrame; seen[d] = true end
+			if d:IsA("BasePart") and d.Transparency < 1 then place(d, false) end
 		end
 	end
 	for src, c in copies do if not seen[src] then c:Destroy(); copies[src] = nil end end
+end
+
+-- ------------------------------------------------------------------ the bandage going on, on every screen
+-- (main, 10 Dec: "show a wrap strip winding"; the third person read too subtly on a layered avatar) ("wrap", who,
+-- secs) from the server as anyone's bandage starts: a white band grows up their left forearm from the wrist over
+-- secs, and a strip runs from the roll in their right hand to the band's end, which winds WRAP_TURNS times round the
+-- arm. On the real arm for everyone else (and you in third person); on your copies in first person. Made on each
+-- screen, nothing sent on. ("wrap", who, nil): a hit spoilt it
+local STRIP = Color3.fromRGB(236, 234, 228)
+local WRAP_TURNS, WRAP_FAT = 3, 1.3
+type Wrap = { t0: number, secs: number, band: Part, strip: Part }
+local wraps: { [Player]: Wrap } = {}
+local function endWrap(p: Player)
+	local w = wraps[p]
+	if not w then return end
+	wraps[p] = nil
+	w.band:Destroy(); w.strip:Destroy()
+end
+local function piece(name: string): Part
+	local x = Instance.new("Part")
+	x.Name = name; x.Anchored = true; x.CanCollide = false; x.CanQuery = false; x.CanTouch = false; x.CastShadow = false
+	x.Material = Enum.Material.SmoothPlastic; x.Color = STRIP; x.Transparency = 1
+	x.TopSurface = Enum.SurfaceType.Smooth; x.BottomSurface = Enum.SurfaceType.Smooth
+	x.Size = Vector3.new(0.1, 0.1, 0.1)
+	x.Parent = workspace.CurrentCamera
+	return x
+end
+local function startWrap(p: Player, secs: number)
+	endWrap(p)
+	local band = piece("HuntWrapBand")
+	band.Shape = Enum.PartType.Cylinder
+	wraps[p] = { t0 = os.clock(), secs = math.max(0.3, secs), band = band, strip = piece("HuntWrapStrip") }
+end
+-- the band on `arm` (a forearm, or an R6 arm: its lower half), the strip from `roll`
+local function placeWrap(w: Wrap, arm: BasePart?, roll: BasePart?)
+	if not arm then w.band.Transparency = 1; w.strip.Transparency = 1; return end
+	local r6 = arm.Name == "Left Arm"
+	local s = arm.Size
+	local wrist = arm.CFrame * Vector3.new(0, -s.Y / 2 + (if r6 then s.Y * 0.25 else 0), 0)
+	local elbow = arm.CFrame * Vector3.new(0, if r6 then 0 else s.Y / 2, 0)
+	local along = elbow - wrist
+	local reach = along.Magnitude
+	if reach < 1e-3 then return end
+	local dir = along / reach
+	local u = math.clamp((os.clock() - w.t0) / w.secs, 0, 1)
+	local e = 1 - (1 - u) * (1 - u)
+	local len = reach * (0.12 + 0.72 * e)
+	local fat = math.max(s.X, s.Z) * WRAP_FAT
+	local side = if math.abs(dir.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis
+	local y = (side - dir * dir:Dot(side)).Unit
+	local z = dir:Cross(y)
+	w.band.Size = Vector3.new(len, fat, fat)
+	w.band.CFrame = CFrame.fromMatrix(wrist + dir * (len / 2), dir, y)
+	w.band.Transparency = 0
+	-- the strip: from the roll to the band's leading edge, which goes round the arm as it's wound on
+	local ang = u * WRAP_TURNS * 2 * math.pi
+	local edge = wrist + dir * len + (y * math.cos(ang) + z * math.sin(ang)) * (fat / 2)
+	local from = if roll then roll.Position else nil
+	local d = if from then edge - from else nil
+	if from and d and d.Magnitude > 0.05 and d.Magnitude < 4 and u < 1 then
+		w.strip.Size = Vector3.new(fat * 0.55, 0.03, d.Magnitude)
+		w.strip.CFrame = CFrame.lookAt(from + d / 2, edge)
+		w.strip.Transparency = 0
+	else
+		w.strip.Transparency = 1
+	end
+end
+-- the held item's biggest piece: the roll
+local function rollOf(held: Instance?, copied: boolean): BasePart?
+	if not held then return nil end
+	local best: BasePart?, bv = nil, 0
+	for _, d in held:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			local v = d.Size.X * d.Size.Y * d.Size.Z
+			if v > bv then best, bv = d, v end
+		end
+	end
+	if best and copied then return copies[best] end
+	return best
+end
+Players.PlayerRemoving:Connect(endWrap)
+
+RunService:BindToRenderStep("JankHuntWoundsArms", Enum.RenderPriority.Last.Value + 3, function(dt: number)
+	local ch = me.Character
+	local fp = track ~= nil and ch ~= nil and firstPerson(ch)
+	if fp then frameCopies(ch :: Model, dt) elseif next(copies) then clearCopies() end
+	local now = os.clock()
+	for p, w in wraps do
+		local c = p.Character
+		if not c or now - w.t0 > w.secs + 0.35 then endWrap(p); continue end
+		local armName = if c:FindFirstChild("LeftLowerArm") then "LeftLowerArm" else "Left Arm"
+		local real = c:FindFirstChild(armName) :: BasePart?
+		if p == me and fp then
+			placeWrap(w, if real then copies[real] else nil, rollOf(c:FindFirstChild("HuntHeld"), true))
+		elseif p == me and ch and firstPerson(ch) then
+			placeWrap(w, nil, nil) -- (your own real arm, right in the camera: not shown)
+		else
+			placeWrap(w, real, rollOf(c:FindFirstChild("HuntHeld"), false))
+		end
+	end
+end)
+Remote.OnClientEvent:Connect(function(op: string, a: any, b: any)
+	if op ~= "wrap" or typeof(a) ~= "Instance" or not a:IsA("Player") then return end
+	if type(b) == "number" and b > 0 then startWrap(a :: Player, b) else endWrap(a :: Player) end
 end)
 
 -- ------------------------------------------------------------------ BLEEDING over your health

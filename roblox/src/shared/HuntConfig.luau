@@ -346,12 +346,14 @@ H.TRAPS = {
 -- death once a certain point unless you have bandage or medkit"; "We need animations for bandage application")
 -- server/HuntWounds + client/HuntWounds.client: a survivor runs at 1 - slowMax x the share of health gone; under
 -- SPLAT.trailBelow they lose bleedRate health a second in the hunt till a bandage or a medkit treats it (till the next
--- hit). anims = the apply clips (mocap, upper body; the vault's object-examine take for now: the owner's Mixamo
--- picks to come), from..to = the stretch of the clip played (s: here both hands together at the chest), paced to fit
--- the item's time; label = the word on your screen while you bleed. (The one-hand examine 124650658623680 /
--- 139270711908273 held an arm out to the side: not a medkit going on, so the medkit uses the same stretch, longer)
+-- hit). anims = the apply clips (mocap, upper body; stand-ins till the owner's Mixamo picks), from..to = the stretch
+-- of the clip played (s), paced to fit the item's time; label = the word on your screen while you bleed.
+-- bandage: the vault's arm stretch, 3.0-5.0 s (the left forearm pulled across the chest, the right hand, with the roll,
+-- at it: main, 10 Dec, "forearms up and crossed in front of the chest"; the examine take read too subtly). medkit: the
+-- object-examine take's hands-together stretch (70711655469801 / 118267716992724; the one-hand examine
+-- 124650658623680 / 139270711908273 held an arm out to the side)
 H.WOUNDS = { slowMax = 0.35, bleedRate = 1.0, label = "BLEEDING",
-	anims = { bandage = { R15 = 70711655469801, R6 = 118267716992724, from = 1.5, to = 3.4 },
+	anims = { bandage = { R15 = 98681202681230, R6 = 85155463459484, from = 0, to = 2.0 },
 		medkit = { R15 = 70711655469801, R6 = 118267716992724, from = 1.5, to = 3.6 } } }
 -- (10 Dec 2026, the owner: "Allow other players to shelter grab you, they have to button mash to get out, stealth grab
 -- has a long cooldown for survivors"; their reference: a Roblox zombies game's STEALTH GRAB) server/HuntGrab +
