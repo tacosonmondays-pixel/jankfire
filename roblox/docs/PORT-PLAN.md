@@ -1529,7 +1529,7 @@ Bazaar v2 was built here. Desert v2 and Suburb v2 were built by two parallel hel
   - **The rope bridge** spans the basin from the north mesa's tongue to the south mesa.
   - **The sandstorm** (unique):
     - `DesertStorm.server` writes `StormAt` and `StormLen` (first 20-40 s in, then every 70-120 s, 18 s each).
-    - `DesertStorm.client` eases Lighting's Atmosphere to a thick ochre wall and back, blows sand past the camera, and plays the arena's `WindSound` (81404060588532, "Howling Wind").
+    - `DesertStorm.client` eases Lighting's Atmosphere to a thick ochre wall and back, blows sand past the camera, and plays the arena's `WindSound` (since 11 Dec: 75933475633293, Freesound CC0 "Polar Wind"; was 81404060588532 "Howling Wind").
     - It stops at once if your match or arena changes.
   - **Cost:** 113k triangles.
 - **SUBURB: CUL-DE-SAC** (`SuburbV2`, site z 102000; `docs/maps/suburb2_layout_plan.jpg`)

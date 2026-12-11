@@ -19,7 +19,7 @@ Roblox can't synthesize audio, so a "code sound" here means one of three things:
 
 Checked and kept:
 - The fountain trickle (Freesound 676173, CC0) is a recording.
-- The Gut's subway train (store audio 5870203641) and Desert v2's wind (81404060588532) are store recordings.
+- The Gut's subway train (store audio 5870203641) is a store recording. Desert v2's sandstorm wind is Freesound CC0 "Polar Wind" by Fission9 (our upload 75933475633293, the same loop as zm_wind) since 11 Dec 2026: the old store "Howling Wind" (81404060588532, a DistroKid upload with no source given) went under the owner's no-AI-SFX rule (real recordings only).
 - The other runtime Sounds are Pro Sound Effects: the egg toy top, the portal hum, HR Guy's hiss and drone, the speed-lines wind.
 - These are recordings with a pitch step, not made sounds: the gun-handling clicks at 0.8–1.5, the CHAIN ding rising with the multiplier, the long-jump ding by distance, and jitter.
 - The rendered `.ogg` / `.wav` files in `roblox/assets/sounds/` and the tools that made them stay in git as history. Nothing in the place uses them.
