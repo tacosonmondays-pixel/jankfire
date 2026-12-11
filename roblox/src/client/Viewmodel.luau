@@ -31,12 +31,15 @@ VM.parts = nil :: GunParts.State?
 VM.offHook = nil :: (() -> (CFrame?, number, boolean))?
 
 local camera = workspace.CurrentCamera
-local clip: { name: string, t: number, fired: { [number]: boolean }, rate: number? }? = nil
+local clip: { name: string, t: number, fired: { [number]: boolean }, rate: number?, cam: number?, lastP: Vector3? }? = nil
 local swap = 0
 local follow: { name: string, at: number }? = nil -- the clip a shot queued (the pump, the bolt, the lever)
 local offGone = false -- the off hand has let go (a plain gun's reload)
 local rec = { p = Vector3.zero, pv = Vector3.zero, r = Vector3.zero, rv = Vector3.zero }
 local punch = { x = Vector3.zero, v = Vector3.zero }
+-- a knife swing's camera follow: rad/s of view punch per stud the hand moves in camera space (see VM.update)
+local CAM_FOLLOW = { pitch = 0.5, yaw = 0.25, roll = 0.12 }
+VM.CAM_FOLLOW = CAM_FOLLOW
 local kick = 0
 local kickUp = 0 -- (kick's upward tilt, scaled by VM.feel: the rearward push keeps kick whole)
 local bobPh, breathT = 0, 0
@@ -128,10 +131,11 @@ end
 
 local prop: Model? = nil
 local function dropProp() if prop then prop:Destroy(); prop = nil end end
-function VM.play(name: string)
+-- cam: a knife swing's camera follow (below, in VM.update), nil = none
+function VM.play(name: string, cam: number?)
 	if not Anims[name] then return end
 	dropProp()
-	clip = { name = name, t = 0, fired = {} }
+	clip = { name = name, t = 0, fired = {}, cam = cam }
 end
 -- a gun's reload: its own clip, or (a plain gun with none yet) the Assault Rifle's, played faster or slower so it
 -- ends when the reload does. empty = the mag ran dry (Plan B has a reload of its own for that: the slide is dropped)
@@ -1149,6 +1153,14 @@ function VM.update(dt: number, c: Ctx)
 		local lr = VM.look(VM.wid) -- (VM.look: in here `look` is the camera's look vector)
 		cp, crot = VM.sample(clip.name, clip.t, rot, lr and lr.clipRot)
 		cut = nil
+		-- (11 Dec 2026, the owner: the knife is "still too static" next to CS:GO's) a knife swing's camera follow, hit or
+		-- miss: the view takes a small kick along the hand's own motion (yaw and roll with a sideways cut, pitch with a
+		-- rise or a drive down), and the punch spring settles it. a fast strike kicks, a slow return barely does
+		if clip.cam then
+			local d = cp - (clip.lastP or cp)
+			clip.lastP = cp
+			punch.v += Vector3.new(d.Y * CAM_FOLLOW.pitch, -d.X * CAM_FOLLOW.yaw, -d.X * CAM_FOLLOW.roll) * clip.cam
+		end
 	elseif cut then -- (VM.cut: easing back to rest)
 		local u = (os.clock() - cut.t0) / cut.dur
 		if u >= 1 then cut = nil else

@@ -794,7 +794,9 @@ local function swing(now: number, heavy: boolean?)
 		clip = if at == 1 then "swing_" .. pre else "swing_" .. pre .. tostring(at)
 		if held == "katana" and Anims["kat_light" .. tostring(at)] then clip = "kat_light" .. tostring(at) end
 	end
-	VM.play(clip)
+	-- (11 Dec 2026) a knife's swings and stab move the first-person view a little along the cut, hit or miss
+	-- (VM.CAM_FOLLOW; none with SCREEN SHAKE off)
+	VM.play(clip, if held == "knife" and not thirdPerson() and Settings.get("gfx.shake") ~= false then 1 else nil)
 	TP.swing(if hv then false else swingAlt, clip) -- (third person: the same link of the chain, or the stab: ThirdPerson.luau)
 	if AnimeFx.ON and thirdPerson() then
 		local an = Anims[clip]

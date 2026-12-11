@@ -4,7 +4,8 @@
 # the head (an inspect shows what the body looks at)
 #   py mocap_hold.py <clip.json from tools/blender/mocap_sample.py> <name> --wid ar --win a,e --dur d
 #        [--ref t | --grip <clip.json>@t] [--rotref t] [--hand L] [--posk 0.6] [--rotk 1] [--turnk 1] [--devk 1] [--slerp] [--blend 0.3,0.3] [--every 2]
-#        [--warp s:t,s:t,...] [--event t,name ...] [--mjs out.txt] [--json out.json] [--skin id] [--eyefix t]
+#        [--warp s:t,s:t,...] [--event t,name ...] [--mjs out.txt] [--json out.json] [--skin id] [--eyefix t] [--eyelevel]
+#        [--xk 1] [--away kx,ky] [--bump t0,t1,dx,dy,dz ...] [--rbump t0,t1,rx,ry,rz ...]
 # how:
 #   * the gun sits rigidly in the fist (the hand bone's frame times a fixed turn O; the grip point is the fist's middle,
 #     mocap_lib.grip_frames' g). O is found at a reference frame where the gun is at the ready: --ref t (a time in this
@@ -24,6 +25,9 @@
 #     the head: an attack, where your camera holds still on the target while your body twists through the strike
 #   * --zk k: the grip's travel toward and away from the eye, of posk's (a punch drives the fist half a metre ahead, and
 #     a knife that far off shrinks to nothing on the screen; across and up and down stay posk)
+#   * --xk k: the grip's travel across, of posk's; --away kx,ky: the fist pushed off the lens by kx of its travel across
+#     and ky of its rise (11 Dec 2026, the knife feel critic: a fist swung across or raised at rest depth swelled to fill
+#     the screen); --bump / --rbump: see BUMPS below
 #   * --yk k: the grip's travel up and down, of posk's; --up m / --toward m: soft ceilings (metres) on how far it rises
 #     above its rest and comes toward the eye. (10 Dec 2026, the karambit: your forearm runs from the wrist to an elbow
 #     fixed low in camera space, so a fist raised to head height drags the whole forearm across the view)
@@ -64,6 +68,14 @@ def frames(pos, rot):
     Hd = rot['Head']
     eye = pos['Head'] + 0.08 * Hd[:, :, 1] + 0.07 * Hd[:, :, 2]
     Rc = np.stack([Hd[:, :, 0], Hd[:, :, 2], -Hd[:, :, 1]], axis=-1)
+    if '--eyelevel' in args:  # (11 Dec 2026, the knife feel pass: rigs whose head bone rolls its own way, Quaternius and
+        # Kevin) the eye's axes from the body instead: right = the shoulder line made level, up = the world's up, looking
+        # straight ahead; the eye a little above and ahead of the head joint
+        x = pos['RightArm'] - pos['LeftArm']; x[:, 1] = 0; x /= np.linalg.norm(x, axis=1)[:, None]
+        y = np.zeros_like(x); y[:, 1] = 1
+        z = np.cross(x, y)
+        Rc = np.stack([x, y, z], axis=-1)
+        eye = pos['Head'] + 0.08 * y - 0.08 * z
     return g, H, eye, Rc
 
 d, pos, rot = body(src, left)
@@ -93,6 +105,17 @@ def from_xyz(e):
     Y = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]])
     Z = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]])
     return X @ Y @ Z
+def rquat(R):
+    w = math.sqrt(max(0, 1 + R[0][0] + R[1][1] + R[2][2])) / 2
+    x = math.copysign(math.sqrt(max(0, 1 + R[0][0] - R[1][1] - R[2][2])) / 2, R[2][1] - R[1][2])
+    y = math.copysign(math.sqrt(max(0, 1 - R[0][0] + R[1][1] - R[2][2])) / 2, R[0][2] - R[2][0])
+    z = math.copysign(math.sqrt(max(0, 1 - R[0][0] - R[1][1] + R[2][2])) / 2, R[1][0] - R[0][1])
+    return np.array([w, x, y, z])
+def qmat(q):
+    w, x, y, z = q / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 def nearest(e, prev):
     alt = np.array([e[0] + math.pi, math.pi - e[1], e[2] + math.pi])
     best = None
@@ -126,6 +149,30 @@ else:
 times = np.arange(n) / fps
 tw = L.warp(times, pairs)
 
+# --bump t0,t1,dx,dy,dz (any number): a smooth offset over clip time t0..t1, sin^2 shaped, on top of the mocap (the
+# procedural layer: the hand dropping out of the bottom after a slash and coming back up into rest, a strike's path
+# lifted to the crosshair's height, a wind-up carried out of the frame's top right). the motion stays the clip's
+BUMPS = [[float(v) for v in args[k + 1].split(',')] for k, a in enumerate(args) if a == '--bump']
+def bump(t):
+    o = np.zeros(3)
+    for t0, t1, bx, by, bz in BUMPS:
+        if t0 < t < t1: o += np.array([bx, by, bz]) * math.sin(math.pi * (t - t0) / (t1 - t0)) ** 2
+    return o
+# --rbump t0,t1,rx,ry,rz (any number): the same for the turn, a roll about the camera's own axes (rx,ry,rz radians, an
+# axis-angle) laid on the mocap's turn: the karambit's hook rolled to face you through the cut (11 Dec 2026, the knife
+# feel critic: the back of the fist hid the curved blade, so the slashes read as punches; picked by eye in Studio
+# from seven rolls at the strike's middle frame)
+RBUMPS = [[float(v) for v in args[k + 1].split(',')] for k, a in enumerate(args) if a == '--rbump']
+def rbump(R, t):
+    w = np.zeros(3)
+    for t0, t1, rx, ry, rz in RBUMPS:
+        if t0 < t < t1: w += np.array([rx, ry, rz]) * math.sin(math.pi * (t - t0) / (t1 - t0)) ** 2
+    th = float(np.linalg.norm(w))
+    if th < 1e-9: return R
+    w = w / th
+    K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
+    return (np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K) @ R
+
 keys = []
 prev = r_rest.copy()
 if blend[0] > 0: keys.append({'t': 0, 'p': [0, 0, 0], 'r': [0, 0, 0], 'e': 'smooth'})
@@ -137,9 +184,13 @@ devk = float(opt('--devk', '1'))
 Rv0 = None
 wPrev = None
 for i in idx:
-    dp = posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref) * np.array([1.0, float(opt('--yk', '1')), float(opt('--zk', '1'))])
+    dp = posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref) * np.array([float(opt('--xk', '1')), float(opt('--yk', '1')), float(opt('--zk', '1'))])
     if '--up' in args and dp[1] > 0: u = float(opt('--up', '1')); dp[1] = u * math.tanh(dp[1] / u)
     if '--toward' in args and dp[2] > 0: u = float(opt('--toward', '1')); dp[2] = u * math.tanh(dp[2] / u)
+    if '--away' in args:  # (the fist held off the lens as it crosses or rises: your camera sits right behind the fist)
+        ax, ay = [float(v) for v in opt('--away', '0,0').split(',')]
+        dp[2] -= ax * abs(dp[0]) + ay * max(0.0, dp[1])
+    dp = dp + bump(float(tw[i]))
     pc = p_rest + dp
     near = max(near, -pc[2])
     pc[2] = min(pc[2], -0.18)  # (never into the camera)
@@ -166,12 +217,27 @@ for i in idx:
             K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
             a = th * devk
             Rv = (np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K) @ R_rest
+    Rv = rbump(Rv, float(tw[i]))
     e = nearest(euler_xyz(Rv), prev); prev = e
     dr = (e - r_rest) * rotk
     first, last = i == idx[0], i == idx[-1]
     keys.append({'t': round(float(tw[i]), 4), 'p': [round(float(x), 3) for x in pc - p_rest], 'r': [round(float(x), 3) for x in dr],
                  'e': 'smooth' if (first or last) else 'linear'})
-if blend[1] > 0: keys.append({'t': dur, 'p': [0, 0, 0], 'r': [0, 0, 0], 'e': 'smooth'})
+if blend[1] > 0:
+    if BUMPS or RBUMPS:  # (a bump reaching into the blend back to rest: keys every 1/30 s along it, the turn slerped, eased)
+        k0 = keys[-1]; t0 = k0['t']
+        q0 = rquat(from_xyz(r_rest + np.array(k0['r']) / rotk)); q1 = rquat(R_rest)
+        if np.dot(q0, q1) < 0: q1 = -q1
+        n_in = int((dur - t0) * 30)
+        for m in range(1, n_in):
+            t = t0 + (dur - t0) * m / n_in
+            u = m / n_in; e = u * u * (3 - 2 * u)
+            q = q0 + (q1 - q0) * e
+            ee = nearest(euler_xyz(rbump(qmat(q), t)), prev); prev = ee
+            pp = np.array(k0['p']) * (1 - e) + bump(t)
+            keys.append({'t': round(t, 4), 'p': [round(float(x), 3) for x in pp], 'r': [round(float(x), 3) for x in (ee - r_rest) * rotk],
+                         'e': 'linear'})
+    keys.append({'t': dur, 'p': [0, 0, 0], 'r': [0, 0, 0], 'e': 'smooth'})
 else:  # (the window ends at the ready: snap its last key to rest so the clip ends exactly where the gun sits)
     keys[-1]['p'] = [0, 0, 0]; keys[-1]['r'] = [0, 0, 0]; keys[-1]['t'] = dur
 if blend[0] == 0:
@@ -182,7 +248,7 @@ for k in [a for a in args if a.startswith('--event')]:
     events.append([float(t), nm])
 
 clip = {'dur': dur, 'keys': keys, 'events': events, 'src': d['src'], 'win': [wa, we], 'wid': wid}
-if '--slerp' in args: clip['slerp'] = [round(float(x), 4) for x in r_rest]
+if '--slerp' in args: clip['slerp'] = [round(float(x), 5) for x in r_rest]
 big = max(abs(x) for kk in keys for x in kk['r'])
 print('%s: %d keys over %.2f s from %s %.2f-%.2f s%s; biggest turn %.0f deg, nearest the eye %.2f m' % (
     name, len(keys), dur, d['src'], wa, we, ' (left hand, mirrored)' if left else '', math.degrees(big), near))
