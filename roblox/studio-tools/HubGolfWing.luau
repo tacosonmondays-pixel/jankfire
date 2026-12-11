@@ -171,10 +171,11 @@ function GW.build(K, parent, site, live)
 	wallRun("WallW", Z0, Z1, "z", X0, 1, { { door.z[1], door.z[2], door.h } })
 	-- the golf door's frame on the hall's side (the bar's side is the lobby's own)
 	for _, z in { door.z[1], door.z[2] } do
-		-- (live ZFight: the jamb's back on the wall's face: set 0.1 into the wall)
-		K.box(F, "Scenery", "DoorJamb", X0 - 0.1, X0 + 0.9, 0, door.h + 0.9, z - (if z == door.z[1] then 0.9 else 0), z + (if z == door.z[2] then 0.9 else 0), WOOD2, MAT.Wood)
+		-- (live ZFight: the jamb's back on the wall's face, its inner face on the dado's and the wall's cut ends: set 0.1
+		-- into the wall, its inner face 0.04 proud into the opening)
+		K.box(F, "Scenery", "DoorJamb", X0 - 0.1, X0 + 0.9, 0, door.h + 0.9, z - (if z == door.z[1] then 0.9 else 0.04), z + (if z == door.z[2] then 0.9 else 0.04), WOOD2, MAT.Wood)
 	end
-	K.box(F, "Scenery", "DoorHead", X0 - 0.1, X0 + 0.9, door.h, door.h + 0.9, door.z[1] - 0.9, door.z[2] + 0.9, WOOD2, MAT.Wood)
+	K.box(F, "Scenery", "DoorHead", X0 - 0.1, X0 + 0.9, door.h - 0.04, door.h + 0.9, door.z[1] - 0.9, door.z[2] + 0.9, WOOD2, MAT.Wood)
 
 	-- ---------------------------------------------------------------- the roof: a slab, deep beams across, light panels
 	-- (critic round 4: the fields between the beams read as a black void round hot panels: a mid grey)
@@ -259,7 +260,7 @@ function GW.build(K, parent, site, live)
 			K.box(F, "Scenery", "GalleryParapet", mr[1], mr[1] + 0.9, gy, gy + 3.2, sp[1], sp[2], "4a2f1e", MAT.Wood, { solid = true })
 			K.box(F, "Scenery", "GalleryParapetCap", mr[1] - 0.15, mr[1] + 1.05, gy + 3.2, gy + 3.6, sp[1] - 0.1, sp[2] + 0.1, "b08a45", MAT.Metal)
 			-- (critic round 3: a rounded top edge, like the course's rails)
-			K.rod(F, "Scenery", "GalleryParapetRoll", Vector3.new(mr[1] + 0.45, gy + 3.6, sp[1] - 0.1), Vector3.new(mr[1] + 0.45, gy + 3.6, sp[2] + 0.1), 1.0, WALNUT, MAT.Wood, { ghost = true })
+			K.rod(F, "Scenery", "GalleryParapetRoll", Vector3.new(mr[1] + 0.45, gy + 3.6, sp[1] - 0.14), Vector3.new(mr[1] + 0.45, gy + 3.6, sp[2] + 0.14), 1.0, WALNUT, MAT.Wood, { ghost = true }) -- (past the cap's ends: no shared end face)
 		end
 	end
 	-- columns under its edge (clear of the vents' column and the jump's pool)
@@ -322,7 +323,7 @@ function GW.build(K, parent, site, live)
 	do
 		local c = C.clubhouse
 		local x0, x1, z0, z1 = c[1], c[2], c[3], c[4]
-		K.box(F, "Shell", "ClubDeck", x0, x1, -0.1, 0.5, z0, z1, WOOD, MAT.WoodPlanks) -- (live ZFight: its foot sunk into the floor, off the border)
+		K.box(F, "Shell", "ClubDeck", x0 - 0.05, x1, -0.1, 0.5, z0, z1, WOOD, MAT.WoodPlanks) -- (live ZFight: its foot sunk into the floor, its west edge past the border's, seen in the doorway)
 		local dz = (door.z[1] + door.z[2]) / 2
 		-- the front wall (east): an opening in line with the door, two steps down
 		for _, r in { { z0, dz - 6 }, { dz + 6, z1 } } do
