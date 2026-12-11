@@ -430,6 +430,9 @@ function WeaponModels.build(id: string, k: number, skin: string?): Model?
 	-- (the VFX pipeline's hook: on a client, Fx sets this to hang a high-tier skin's effects on the gun, Fx.skinIdle)
 	local onBuilt = (WeaponModels :: any).onBuilt
 	if onBuilt then onBuilt(m, k) end
+	-- (10 Dec 2026: its meshes and pictures fetched now, so a preview or a first draw is not drawn blurred: preload below)
+	local pre = (WeaponModels :: any).preload
+	if pre then pre({ m }) end
 	return m
 end
 
@@ -613,24 +616,55 @@ local function picture(wrapId: string): SurfaceAppearance?
 	return if sa and sa:IsA("SurfaceAppearance") then sa else nil
 end
 WeaponModels.picture = picture
--- a picture shows blank while it downloads: the client fetches the ones its player wears before they are needed
-if game:GetService("RunService"):IsClient() then
+-- a picture shows blank, or blurred, while it downloads (10 Dec 2026, the owner's phone: "certain skins take a while to
+-- render, like they show up but blurry then a few seconds later they get higher definition"). The client fetches what
+-- its player wears before it is needed: every equipped wrap's picture and the metal partner, and every equipped skin's
+-- model (its meshes and SurfaceAppearance maps), at join, again on each loadout change (Wraps, Skins) and at every arm
+-- (ArmT: each spawn, so a round starts with them fetched; ones already fetched come back at once). Every weapon
+-- WeaponModels.build makes (first and third person, the loadout's and the shop's previews) and every picture
+-- WeaponModels.wrap lays on are fetched the moment they are made. preload(list) runs in the background
+local IS_CLIENT = game:GetService("RunService"):IsClient()
+local inFlight: { [Instance]: boolean } = {}
+function WeaponModels.preload(list: { Instance })
+	if not IS_CLIENT then return end
+	local want = {}
+	for _, i in list do
+		if typeof(i) == "Instance" and not inFlight[i] then inFlight[i] = true; table.insert(want, i) end
+	end
+	if #want == 0 then return end
+	task.spawn(function()
+		pcall(function() game:GetService("ContentProvider"):PreloadAsync(want) end)
+		for _, i in want do inFlight[i] = nil end
+	end)
+end
+if IS_CLIENT then
 	task.defer(function()
 		local me = game:GetService("Players").LocalPlayer
-		local CP = game:GetService("ContentProvider")
-		local asked: { [string]: boolean } = {}
+		local queued = false
 		local function fetch()
-			local s = me:GetAttribute("Wraps")
+			queued = false
 			local want = {}
+			local s = me:GetAttribute("Wraps")
 			if type(s) == "string" then
 				for id in string.gmatch(s, "[%w_]+=([%w_]+)/") do
 					local sa = picture(id)
-					if sa and not asked[id] then asked[id] = true; table.insert(want, sa) end
+					if sa then table.insert(want, sa) end
+				end
+				local pt = partnerTemplate()
+				if pt then table.insert(want, pt) end
+			end
+			local k = me:GetAttribute("Skins")
+			local lib = ReplicatedStorage:FindFirstChild("JankfireSkins")
+			if type(k) == "string" and lib then
+				for id in string.gmatch(k, "[%w_]+=([%w_]+)") do
+					local m = lib:FindFirstChild(id)
+					if m then table.insert(want, m) end
 				end
 			end
-			if #want > 0 then pcall(CP.PreloadAsync, CP, want) end
+			WeaponModels.preload(want)
 		end
-		me:GetAttributeChangedSignal("Wraps"):Connect(fetch)
+		local function soon() if not queued then queued = true; task.defer(fetch) end end
+		for _, a in { "Wraps", "Skins", "ArmT" } do me:GetAttributeChangedSignal(a):Connect(soon) end
 		fetch()
 	end)
 end
@@ -887,6 +921,7 @@ function WeaponModels.wrap(m: Instance, wrapId: string?, mode: string?)
 	local n = #wr.pal
 	local mat = if wr.mat then (Enum.Material :: any)[wr.mat] else Enum.Material.SmoothPlastic
 	local pic = picture(wr.id)
+	if pic then WeaponModels.preload({ pic }) end -- (fetched now if it isn't yet: above)
 	-- on an unfolded gun a picture wrap leaves the pieces without UVs alone: those are its glow and glass parts
 	-- (WeaponImport gives them no WrapUV), and the old palette made them pale shards amid the picture
 	local unfolded = false

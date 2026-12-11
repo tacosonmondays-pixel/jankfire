@@ -77,6 +77,11 @@ local Lighting = game:GetService("Lighting")
 local function night(): boolean return Lighting:GetSunDirection().Y < 0 end
 AvatarArms.HAND = 0.115 -- the hand across, metres, at a hold's size 1 (the hold table sizes it to each weapon)
 AvatarArms.FORE_L = 0.62 -- forearm length, metres: long enough to leave the screen, so no elbow end ever shows
+-- (10 Dec 2026, the owner's phone: "Weapons are still like fuzzy and wiggle". The fuzzy thing was the forearm: in the
+-- avatar look it wears your shirt's picture, and one forearm drawn out to FORE_L stretched that picture 2.85 times
+-- along the arm, so its pixels became long streaks that crawled as the arm bobbed. An R15 body's forearm now keeps its
+-- own shape (uniform scale, the shirt as on your body) and your own upper arm, the same scale, carries the arm on to
+-- FORE_L from its elbow, drawn out only as far as it must be. The kit look and R6 bodies (plain colours) keep one piece)
 AvatarArms.SLEEVE = 1.6 -- the forearm's thickness against the hand's own scale (0.9 and 1.1 read as a pole under a ball; 1.35 still a thin pole once the guns sat further off in the Rivals layout)
 AvatarArms.SINK = 0.12 -- held from under: the thing sinks this far (of the hand's thickness) into the palm
 AvatarArms.PAST = 0.18 -- ... and the fingers reach this far (of the hand's length) past it
@@ -87,6 +92,7 @@ local WHOLE = { hand = true } -- (... and the one where the hand IS the weapon, 
 type Arm = {
 	side: string, root: BasePart, rel: CFrame, under: boolean, whole: boolean, elbow: Vector3, turn: number,
 	hand: BasePart, fore: BasePart,
+	upper: BasePart?, upperRel: CFrame?, -- (the avatar look's upper arm, against the forearm: straight on from its elbow joint)
 	gripInv: CFrame, -- the hand's grip attachment, inverted (part space, sized)
 	wrist: Vector3, -- the hand's wrist joint (part space, sized)
 	mid: CFrame, -- under holds: a frame at the hand's middle, its Y to the wrist
@@ -310,6 +316,22 @@ function AvatarArms.hold(parent: Instance, root: BasePart, wid: string, k: numbe
 		local f = AvatarArms.HAND * S * row.size * (scale or 1) / math.max(srcHand.Size.X, srcHand.Size.Z)
 		local fy = AvatarArms.FORE_L * S / srcFore.Size.Y
 		local fs = Vector3.new(f * AvatarArms.SLEEVE, fy, f * AvatarArms.SLEEVE)
+		-- (the avatar look on an R15 body: the forearm at its own proportions and the upper arm after it, FORE_L above)
+		local srcUpper = if not kit and srcFore:IsA("MeshPart") and srcFore.Parent == ch then ch:FindFirstChild(side .. "UpperArm") else nil
+		local upper: BasePart?, upperElbow: Vector3? = nil, nil
+		if srcUpper and srcUpper:IsA("MeshPart") then
+			local ku = f * AvatarArms.SLEEVE
+			fs = Vector3.one * ku
+			local foreLen = srcFore.Size.Y * ku
+			local us = Vector3.new(ku, math.max(ku, (AvatarArms.FORE_L * S - foreLen) / srcUpper.Size.Y), ku)
+			local up = limb(srcUpper)
+			up.Size = srcUpper.Size * us
+			upperElbow = (spot(srcUpper, side .. "ElbowRigAttachment") or Vector3.new(0, -srcUpper.Size.Y / 2, 0)) * us
+			up.Name = side .. "UpperArm"
+			up.Color = AvatarArms.skin(srcUpper.Color, night()); up.Reflectance = 0
+			if GLOW[up.Material] then up.Material = Enum.Material.SmoothPlastic end
+			upper = up
+		end
 		hand.Size = srcHand.Size * f
 		fore.Size = srcFore.Size * fs
 		-- the joints, from the rig (a blocky body's are on its middle line; many others' are not)
@@ -342,9 +364,10 @@ function AvatarArms.hold(parent: Instance, root: BasePart, wid: string, k: numbe
 		-- repaint it. what it was dressed as stays on its Arm, for zombieSync
 		if row.tint then dress(hand, row.tint, AvatarArms.KIT.material) end
 		hand.Name = side .. (if row.tint then "HandTint" else "Hand"); fore.Name = side .. "LowerArm"
-		local base = { color = hand.Color, material = hand.Material, name = hand.Name, skin = if kit or row.tint then nil else { srcHand.Color, srcFore.Color } }
+		local base = { color = hand.Color, material = hand.Material, name = hand.Name, skin = if kit or row.tint then nil else { srcHand.Color, srcFore.Color, if srcUpper then srcUpper.Color else srcFore.Color } }
 		if zombie() then dress(hand, AvatarArms.ZOMBIE, AvatarArms.KIT.material); hand.Name = side .. "HandTint" end
 		hand.Parent = arms; fore.Parent = arms
+		if upper then upper.Parent = arms end
 		local whole = WHOLE[row.pose] == true
 		if whole then
 			-- the weapon is only what goes on this hand (nails, a cuff): fitted to its shape now, before it is placed
@@ -355,6 +378,7 @@ function AvatarArms.hold(parent: Instance, root: BasePart, wid: string, k: numbe
 			elbow = row.elbow or Holds.elbow[side], turn = row.turn or 0,
 			rel = (frame or CFrame.identity) * CFrame.new(row.at * k) * CFrame.fromEulerAnglesXYZ(row.rot.X, row.rot.Y, row.rot.Z),
 			hand = hand, fore = fore,
+			upper = upper, upperRel = if upper and upperElbow then CFrame.new(fe - upperElbow) else nil,
 			gripInv = grip:Inverse(), wrist = hw, mid = basisAt(Vector3.zero, hw), foreInv = basisAt(fw, fe - fw):Inverse(),
 			thick = hand.Size.X, long = hand.Size.Y, ang = 0, mix = 0, overUnder = false, elbowMix = 0, away = row.away == true,
 			base = base,
@@ -452,6 +476,15 @@ function AvatarArms.aim(parent: Instance, cam: CFrame)
 		local X = hand.XVector - Y * hand.XVector:Dot(Y)
 		X = if X.Magnitude > 1e-3 then X.Unit else hand.ZVector:Cross(Y).Unit
 		a.fore.CFrame = CFrame.fromMatrix(wrist, X, Y, X:Cross(Y)) * a.foreInv
+		local up = a.upper
+		if up then
+			-- the upper arm straight on from the forearm (turned with it, its elbow joint on the forearm's); hidden
+			-- whenever the forearm is. (lined up by the joints' own line it leaned a third of a right angle off the
+			-- forearm on some bodies, and swung into the middle of the view on the karambit's low elbow)
+			up.CFrame = a.fore.CFrame * (a.upperRel :: CFrame)
+			local hd = a.fore:GetAttribute("Hide")
+			if up:GetAttribute("Hide") ~= hd then up:SetAttribute("Hide", hd) end
+		end
 		-- a hand that waits off screen (a one-handed gun's left: away) is hidden until something calls it. the weapon's
 		-- own code hides any piece with the Hide attribute every frame (Arsenal), so it is set only when it changes
 		if a.away then
@@ -494,6 +527,7 @@ if Players.LocalPlayer then
 				b.color = AvatarArms.skin(b.skin[1], now)
 				if a.hand.Name == b.name then a.hand.Color = b.color end -- (not while a zombie's green is on)
 				a.fore.Color = AvatarArms.skin(b.skin[2], now)
+				if a.upper then a.upper.Color = AvatarArms.skin(b.skin[3] or b.skin[2], now) end
 			end
 		end
 	end)
