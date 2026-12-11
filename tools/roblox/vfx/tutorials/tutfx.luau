@@ -156,25 +156,24 @@ FX.crack = {
 		local S = P.size
 		local _, slabC, dustC = shades(bg)
 		local p = ctx.part(cf)
-		local a = ctx.att(p, CFrame.new(0, 0.06, 0))
+		local a = ctx.att(p, CFrame.new(0, 0.08, 0)) -- (a hair above the floor: ZOffset on flat pieces clips them through it)
 		local rot = math.random(0, 359)
 		local grow = NS(0, S * 0.93, 0.08, S * 0.99, 1, S) -- (the longer it lives, the less it may grow)
 		-- the crack, lying on the floor
 		ctx.em(a, { Texture = TEX.crack, Orientation = FLAT, Lifetime = NR(P.life), Size = grow, Rotation = NR(rot),
-			Transparency = NS(0, 0.4, 0.03, 0, 0.6, 0, 1, 1), Color = CS(P.crackC), ZOffset = 0.15 }):Emit(1)
+			Transparency = NS(0, 0.4, 0.03, 0, 0.6, 0, 1, 1), Color = CS(P.crackC) }):Emit(1)
 		-- Jam Pro's second layer: bigger, much fainter, turned 180 so the cracks don't line up
 		ctx.em(a, { Texture = TEX.crack, Orientation = FLAT, Lifetime = NR(P.life * 1.1), Size = NS(0, S * 1.16, 1, S * 1.2),
-			Rotation = NR(rot + 180), Transparency = NS(0, 1, 0.05, 0.72, 0.6, 0.72, 1, 1), Color = CS(P.crackC), ZOffset = 0.14 }):Emit(1)
+			Rotation = NR(rot + 180), Transparency = NS(0, 1, 0.05, 0.72, 0.6, 0.72, 1, 1), Color = CS(P.crackC) }):Emit(1)
 		-- the heat in the cracks: the same particle, same life and growth, gone by a third of it
 		if P.glow then
 			ctx.em(a, { Texture = TEX.crack, Orientation = FLAT, Lifetime = NR(P.life), Size = grow, Rotation = NR(rot),
 				LightEmission = 1, Brightness = 3, Transparency = NS(0, 0, 0.08, 0.3, 0.3, 1, 1, 1),
-				Color = CS(0, rgb(255, 214, 150), 0.12, rgb(255, 128, 48), 1, rgb(160, 40, 10)), ZOffset = 0.16 }):Emit(1)
+				Color = CS(0, rgb(255, 214, 150), 0.12, rgb(255, 128, 48), 1, rgb(160, 40, 10)) }):Emit(1)
 		end
 		-- the flat ring racing out
 		ctx.em(a, { Texture = TEX.shock, Orientation = FLAT, Lifetime = NR(0.28), Size = NS(0, S * 0.3, 0.35, S * 1.1, 1, S * 1.45),
-			Rotation = NR(0, 360), LightEmission = 0.4, Transparency = NS(0, 0.15, 0.5, 0.55, 1, 1), Color = CS(rgb(236, 228, 214)),
-			ZOffset = 0.3 }):Emit(1)
+			Rotation = NR(0, 360), LightEmission = 0.4, Transparency = NS(0, 0.15, 0.5, 0.55, 1, 1), Color = CS(rgb(236, 228, 214)) }):Emit(1)
 		-- the flash, and chips thrown up off the floor
 		local fa = ctx.att(p, CFrame.new(0, 0.6, 0))
 		ctx.em(fa, with(HOLD2, { Texture = TEX.flash, Lifetime = NR(0.07), Size = NS(0, 1.2, 1, 3.2), Rotation = NR(0, 360),

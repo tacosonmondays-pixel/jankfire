@@ -16,7 +16,7 @@ local VM = require(script.Parent:WaitForChild("Viewmodel")) :: any
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 
 local TEX = {
-	feather = "rbxassetid://92745845385867",
+	feather = "rbxassetid://80743277350823",
 	sparkle = "rbxassetid://118739981349944",
 	glow = "rbxassetid://107753175681578",
 }
