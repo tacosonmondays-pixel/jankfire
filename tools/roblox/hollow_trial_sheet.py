@@ -1,6 +1,6 @@
 # HOLLOWFRAME part trial sheets: renders GLB takes flat grey, side by side, the way the critics judge them.
 #   blender -b --factory-startup -P tools/roblox/hollow_trial_sheet.py -- <config.json>
-# config: {"out": dir, "fit": studs (each take is scaled so its largest size equals this; an item's own "fit"
+# config: {"out": dir, "res": front/back render size in pixels (520), "fit": studs (each take is scaled so its largest size equals this; an item's own "fit"
 #          wins; null keeps the file's scale),
 #          "items": [{"label": str, "glb": path, "rot": [x, y, z] degrees (optional)}]}
 # Every take faces Blender +Y after "rot" (the r7 machine's front). Renders per item into <out>/<index>_<view>.png:
@@ -128,8 +128,9 @@ for i, item in enumerate(CFG['items']):
         sc.camera = co
         sc.render.filepath = os.path.join(OUT, p + 'gameview.png')
         bpy.ops.render.render(write_still=True)
-    shoot(p + 'front34', (-0.62, 0.78, 0.22), size, (520, 520))
-    shoot(p + 'back34', (0.27, -0.96, 0.16), size, (520, 520))
+    R = CFG.get('res', 520)
+    shoot(p + 'front34', (-0.62, 0.78, 0.22), size, (R, R))
+    shoot(p + 'back34', (0.27, -0.96, 0.16), size, (R, R))
     gw = int(max(size) * 1.18 * PX_PER_STUD) + 2
     shoot(p + 'game', (0.25, -0.97, 0.1), size, (gw, gw), ortho_scale=gw / PX_PER_STUD)
     bg.inputs['Color'].default_value = (1, 1, 1, 1); bg.inputs['Strength'].default_value = 1.0
