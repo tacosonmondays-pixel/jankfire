@@ -19,6 +19,8 @@
 --          Width 0, ends cut by transparency, thin break-away arcs, all on one holder turned through the swing
 --   beam   Jam Pro's beam: a scrolling strand + a soft wide glow copy + a thin hot core, a boiling source (orbs), a
 --          start pulse pulled back in, streaks along it, a smaller orb and splash streaks at the end, lights at both ends
+-- Round 6 (11 Dec) applied the last notes; crack 7, beam 7, wave 6 did not move, so the rounds stopped there.
+--   l4 / livepop / livering  the four-layer test (11 Dec, see below): four white sheets tinted in game vs the live hits
 local TS = game:GetService("TweenService")
 local RS = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -157,7 +159,7 @@ L.FX = FX
 
 FX.crack = {
 	ground = true, D = 24, cols = 3, ages = { 0.06, 0.12, 0.25, 0.45, 0.8, 1.4 },
-	P = { size = 4.6, life = 2.0, glow = false, rocks = 6, chips = 12, crackC = rgb(34, 30, 27) },
+	P = { size = 4.6, life = 2.0, glow = false, rocks = 6, chips = 12, crackC = rgb(52, 44, 38) }, -- (round 5: near-black read as ink)
 	fire = function(cf, ctx, P, bg)
 		local S = P.size
 		local floorC, _, dustC = shades(bg)
@@ -166,7 +168,7 @@ FX.crack = {
 		local rot = math.random(0, 359)
 		-- the crack, lying on the floor: fully dark on frame 1, barely growing, fading from 1.0 s to 1.5 s
 		ctx.em(a, { Texture = TEX.crack, Orientation = FLAT, Lifetime = NR(P.life), Size = NS(0, S * 0.95, 0.08, S * 0.99, 1, S),
-			Rotation = NR(rot), Transparency = NS(0, 0, 0.5, 0, 0.75, 1, 1, 1), Color = CS(P.crackC) }):Emit(1)
+			Rotation = NR(rot), Transparency = NS(0, 0.1, 0.5, 0.15, 0.75, 1, 1, 1), Color = CS(P.crackC) }):Emit(1)
 		-- Jam Pro's second layer: 0.7x, same centre, turned 35-60 degrees, faint, and gone before the main one
 		ctx.em(a, { Texture = TEX.crack, Orientation = FLAT, Lifetime = NR(P.life), Size = NS(S * 0.7), Rotation = NR(rot + 35 + math.random() * 25),
 			Transparency = NS(0, 0.65, 0.25, 0.65, 0.45, 1, 1, 1), Color = CS(P.crackC) }):Emit(1) -- (gone by 0.9 s, round 4)
@@ -176,8 +178,8 @@ FX.crack = {
 		end
 		-- the ring: a thin band racing out from the plates, fast then slowing, gone by 0.3 s (rounds 1-3: a disc;
 		-- round 4: too faint to see it travel)
-		ctx.em(a, { Texture = TEX.shock, Orientation = FLAT, Lifetime = NR(0.3), Size = NS(0, S * 0.6, 0.35, S * 1.6, 1, S * 2.1),
-			Rotation = NR(0, 360), LightEmission = 0, Transparency = NS(0, 0.35, 0.5, 0.7, 1, 1), Color = CS(floorC:Lerp(rgb(60, 54, 46), 0.45)) }):Emit(1)
+		ctx.em(a, { Texture = TEX.shock, Orientation = FLAT, Lifetime = NR(0.2), Size = NS(0, S * 0.6, 0.4, S * 1.8, 1, S * 2.4),
+			Rotation = NR(0, 360), LightEmission = 0, Transparency = NS(0, 0.3, 1, 1), Color = CS(floorC:Lerp(rgb(60, 54, 46), 0.45)) }):Emit(1)
 		-- the flash: a soft round glow, no spikes (round 3: a 16-point starburst read as clip art)
 		local fa = ctx.att(p, CFrame.new(0, 0.6, 0))
 		ctx.em(fa, { Texture = TEX.orb, Lifetime = NR(0.08), Size = NS(0, 2, 1, 4.5), Transparency = NS(0, 0.2, 1, 1),
@@ -185,7 +187,8 @@ FX.crack = {
 		-- chips: low and heavy, fading at the end (round 2: hanging far above the slam)
 		ctx.em(fa, with(HOLD2, { Texture = TEX.chips, SpreadAngle = Vector2.new(40, 40), Speed = NR(12, 22), Drag = 1,
 			Acceleration = -cf.UpVector * 90, Lifetime = NR(0.4, 0.6), Size = NSE({ { 0, 0.3, 0.12 }, { 0.8, 0.24, 0.1 }, { 1, 0 } }),
-			Transparency = NS(0, 0, 0.75, 0, 1, 1), Rotation = NR(0, 360), RotSpeed = NR(-420, 420), Color = CS(floorC), ZOffset = 0.5 })):Emit(P.chips)
+			Transparency = NS(0, 0, 0.75, 0, 1, 1), Rotation = NR(0, 360), RotSpeed = NR(-420, 420), Color = CS(floorC), ZOffset = 0.5,
+			LightInfluence = 1 })):Emit(P.chips) -- (lit like the floor: round 5, unlit grey read blue on a warm floor)
 		-- dust: floor-tinted puffs rising round the plates, big and thin (round 2: flat discs that read as stains)
 		local puffC = floorC:Lerp(dustC, 0.5)
 		for i = 1, 7 do
@@ -193,7 +196,7 @@ FX.crack = {
 			local da = ctx.att(p, CFrame.new(math.cos(ang) * S * 0.7, 0.4, math.sin(ang) * S * 0.7))
 			ctx.em(da, with(ONE4, { Texture = TEX.dust, EmissionDirection = E.NormalId.Top, SpreadAngle = Vector2.new(30, 30), Speed = NR(3, 5),
 				Drag = 3, Lifetime = NR(0.7, 1.1), Size = NS(0, 1.5, 1, 4.5), Rotation = NR(0, 360), RotSpeed = NR(-30, 30),
-				Transparency = NS(0, 0.5, 0.3, 0.6, 1, 1), Color = CS(puffC), ZOffset = 0.6 })):Emit(2)
+				Transparency = NS(0, 0.5, 0.3, 0.6, 1, 1), Color = CS(puffC), ZOffset = 0.6, LightInfluence = 1 })):Emit(2)
 		end
 		-- plates: thin slabs of the floor itself (its colour and material) on radial lines, the outer edge lifted
 		-- 25-45 degrees, about half buried, the crack's centre left clear (rounds 2-3: loose boxes dropped round it);
@@ -209,11 +212,11 @@ FX.crack = {
 			local th = math.rad(25 + math.random() * 25)
 			local face = CFrame.lookAt(pos, pos + (pos - centre).Unit, cf.UpVector) * CFrame.Angles(0, math.rad((math.random() - 0.5) * 40), 0)
 			local deep = if math.random() < 0.3 then sz.Z * 0.25 else 0
-			local up = face * CFrame.Angles(th, 0, (math.random() - 0.5) * 0.2) * CFrame.new(0, -sz.Y * 0.1, deep)
+			local up = face * CFrame.Angles(th, 0, (math.random() - 0.5) * 0.2) * CFrame.new(0, -sz.Y * 0.3, deep)
 			local down = up - cf.UpVector * (sz.Z * math.sin(th) + sz.Y + 0.3)
 			local r = ctx.rock(down, sz, floorC)
 			r.Material = E.Material.Concrete; r.Reflectance = 0
-			ctx.tween(r, 0.06, { CFrame = up }, E.EasingStyle.Back, E.EasingDirection.Out)
+			ctx.tween(r, 0.06, { CFrame = up }, E.EasingStyle.Quad, E.EasingDirection.Out) -- (Back overshot: plates hung clear, round 5)
 			ctx.after(0.45, function()
 				ctx.tween(r, 0.4, { CFrame = down }, E.EasingStyle.Quad, E.EasingDirection.In)
 			end)
@@ -225,7 +228,7 @@ FX.crack = {
 
 FX.wave = {
 	ground = true, D = 40, cols = 3, ages = { 0.05, 0.15, 0.25, 0.35, 0.5, 0.8 },
-	P = { steps = 8, len = 3.0, gap = 0.05, yaw = 55, hold = 0.1, spread = 1.8 },
+	P = { steps = 8, len = 3.4, gap = 0.05, yaw = 55, hold = 0.1, spread = 2.6 },
 	fire = function(cf, ctx, P, bg)
 		local floorC, _, dustC = shades(bg)
 		local puffC = floorC:Lerp(dustC, 0.5)
@@ -235,17 +238,18 @@ FX.wave = {
 		local start = run * CFrame.new(-n * len / 2, 0, 0)
 		local function step(i)
 			local k = 0.85 + i / n * 0.5 -- the slabs grow along the run
-			local at = start * CFrame.new(i * len + (math.random() - 0.5) * 0.4, 0, 0)
+			local at = start * CFrame.new(i * len, 0, 0) -- (a fixed step: round 5, uneven gaps)
 			for _, s in { -1, 1 } do
 				-- tall slabs (2 along the run, 3 high, 1.5 thick), the floor's colour and material (round 4: tumbling
 				-- near-cubes piled up and read as dice)
-				local sz = Vector3.new(1.9 + math.random() * 0.3, 2.8 + math.random() * 0.5, 1.4 + math.random() * 0.3) * k * (0.85 + math.random() * 0.3)
+				local sz = Vector3.new(2.0 + math.random() * 0.4, 3.8 + math.random() * 0.6, 1.6 + math.random() * 0.3) * k * (0.9 + math.random() * 0.2)
 				local side = at * CFrame.new(0, 0, s * (P.spread + 0.05 * i) * k)
 				-- leaning 25-35 degrees in toward the centre line, +-8 degrees of jitter only, about 30% buried
 				local up = side * CFrame.Angles(-s * math.rad(25 + math.random() * 10), math.rad((math.random() - 0.5) * 16), math.rad((math.random() - 0.5) * 16))
-					* CFrame.new(0, sz.Y * 0.2, 0)
+					* CFrame.new(0, sz.Y * 0.1, 0) -- (40% buried: round 5, a rock floated)
 				local down = up - cf.UpVector * (sz.Y + 0.3)
-				local r = ctx.rock(down, sz, floorC, if math.random() < 0.3 then "WedgePart" else nil)
+				-- blocks only, a shade lighter than the floor so faces turned from the light stay grey-brown (round 5: black)
+				local r = ctx.rock(down, sz, floorC:Lerp(rgb(255, 255, 255), 0.12))
 				r.Material = E.Material.Concrete; r.Reflectance = 0
 				ctx.tween(r, 0.06, { CFrame = up }, E.EasingStyle.Back, E.EasingDirection.Out)
 				-- each pair goes back down fast and is removed, so only the front 3-4 pairs stand (round 2: 8 up at once)
@@ -258,10 +262,11 @@ FX.wave = {
 			local a = ctx.att(pp, CFrame.new(0, 0.5, 0))
 			ctx.em(a, with(ONE4, { Texture = TEX.dust, EmissionDirection = E.NormalId.Top, SpreadAngle = Vector2.new(50, 50), Speed = NR(4, 8),
 				Drag = 2, Lifetime = NR(0.4, 0.6), Size = NS(0, 1.0 * k, 1, 3.2 * k), Rotation = NR(0, 360), RotSpeed = NR(-40, 40),
-				Transparency = NS(0, 0.5, 0.4, 0.62, 1, 1), Color = CS(puffC), ZOffset = 0.4 })):Emit(6)
+				Transparency = NS(0, 0.5, 0.4, 0.62, 1, 1), Color = CS(puffC), ZOffset = 0.4, LightInfluence = 1 })):Emit(6)
 			ctx.em(a, with(HOLD2, { Texture = TEX.chips, SpreadAngle = Vector2.new(55, 55), Speed = NR(12, 22), Drag = 1,
-				Acceleration = -cf.UpVector * 60, Lifetime = NR(0.3, 0.5), Size = NSE({ { 0, 0.3, 0.12 }, { 1, 0.1 } }),
-				Transparency = NS(0, 0, 0.75, 0, 1, 1), Rotation = NR(0, 360), RotSpeed = NR(-300, 300), Color = CS(floorC), ZOffset = 0.5 })):Emit(3)
+				Acceleration = -cf.UpVector * 60, Lifetime = NR(0.2, 0.3), Size = NSE({ { 0, 0.3, 0.12 }, { 1, 0.1 } }),
+				Transparency = NS(0, 0, 0.75, 0, 1, 1), Rotation = NR(0, 360), RotSpeed = NR(-300, 300), Color = CS(floorC), ZOffset = 0.5,
+				LightInfluence = 1 })):Emit(3)
 		end
 		step(0) -- the first pair on the frame of the hit (round 4: nothing at 0.05 s)
 		for i = 1, n - 1 do
@@ -399,18 +404,18 @@ FX.beam = {
 		end
 		-- two strands, different lengths and opposite speeds (round 2: one even coil read as a spring)
 		strand({ Texture = TEX.energy, TextureMode = E.TextureMode.Wrap, TextureLength = 5.5, TextureSpeed = 3, LightEmission = 1,
-			Brightness = 2.2, Color = CS(col), Transparency = NS(0, 1, 0.06, 0.1, 0.94, 0.1, 1, 1), ZOffset = 0.01 }, 1.9)
+			Brightness = 1.5, Color = CS(col), Transparency = NS(0, 1, 0.06, 0.1, 0.94, 0.1, 1, 1), ZOffset = 0.01 }, 1.9)
 		strand({ Texture = TEX.energy, TextureMode = E.TextureMode.Wrap, TextureLength = 3, TextureSpeed = -1.3, LightEmission = 1,
-			Brightness = 1.8, Color = CS(col), Transparency = NS(0, 1, 0.08, 0.3, 0.92, 0.3, 1, 1), ZOffset = 0.01 }, 1.5)
+			Brightness = 1.2, Color = CS(col), Transparency = NS(0, 1, 0.08, 0.3, 0.92, 0.3, 1, 1), ZOffset = 0.01 }, 1.5)
 		-- the wide glow copy: a band soft to alpha 0 at both edges, stretched once (round 1: the strand texture made a box)
 		strand({ Texture = TEX.glow, TextureMode = E.TextureMode.Stretch, TextureLength = 1, TextureSpeed = 0, LightEmission = 1,
-			Brightness = 1.6, Color = CS(col), Transparency = NS(0, 1, 0.05, 0.45, 0.95, 0.45, 1, 1), ZOffset = 0 }, 3.4)
+			Brightness = 1.2, Color = CS(col), Transparency = NS(0, 1, 0.05, 0.45, 0.95, 0.45, 1, 1), ZOffset = 0 }, 3.4)
 		strand({ Texture = TEX.tracer, LightEmission = 1, Brightness = 3, Color = CS(rgb(235, 250, 255)), Transparency = ends,
 			ZOffset = 0.02 }, 0.18, true) -- the core is there on frame 1
 		local soft = Color3.fromRGB(200, 240, 255)
 		-- the source boils: soft orbs re-emitted fast, spinning; one at once so it is there from the first frame
-		local boil = ctx.em(a0, { Texture = TEX.orb, Enabled = true, Rate = 40, Lifetime = NR(0.15, 0.25), Size = NS(0, 1.0, 1, 1.8),
-			Rotation = NR(0, 360), RotSpeed = NR(-200, 200), Transparency = NS(0, 0.35, 1, 1), LightEmission = 1, Brightness = 1.2,
+		local boil = ctx.em(a0, { Texture = TEX.orb, Enabled = true, Rate = 20, Lifetime = NR(0.15, 0.25), Size = NS(0, 0.8, 1, 1.4),
+			Rotation = NR(0, 360), RotSpeed = NR(-200, 200), Transparency = NS(0, 0.5, 1, 1), LightEmission = 1, Brightness = 1.2,
 			Color = CS(0, rgb(225, 245, 255), 1, rgb(110, 200, 255)), ZOffset = 1 })
 		boil:Emit(1)
 		-- the start burst: one big soft pulse pulled back in (4 -> 1.5 in 0.12 s), no bubbles
@@ -423,20 +428,77 @@ FX.beam = {
 		-- sparks of energy all along it, from a box the length of the beam (round 4: streaks only showed near the end)
 		local along = ctx.part(cf, Vector3.new(len * 0.9, 0.2, 0.2))
 		ctx.em(along, { Texture = TEX.streak, Orientation = ALONG, Rotation = NR(90), EmissionDirection = E.NormalId.Right, Enabled = true,
-			Rate = 35, Speed = NR(3, 6), Lifetime = NR(0.15, 0.3), Size = NS(0, 0.16, 1, 0.06), LightEmission = 1, Brightness = 2,
+			Rate = 35, Speed = NR(6, 10), Lifetime = NR(0.15, 0.3), Size = NS(0, 0.3, 1, 0.1), LightEmission = 1, Brightness = 3,
 			Color = CS(0, rgb(240, 252, 255), 1, col), Transparency = NS(0, 0.15, 1, 1), ZOffset = 0.6 })
 		-- the far end: a smaller orb (0.6x) and a few cyan-white splash streaks back off what it hits
 		ctx.em(a1, { Texture = TEX.streak, Orientation = ALONG, Rotation = NR(90), EmissionDirection = E.NormalId.Left, Enabled = true, Rate = 20,
 			SpreadAngle = Vector2.new(60, 60), Speed = NR(18, 30), Drag = 4, Acceleration = Vector3.new(0, -30, 0), Lifetime = NR(0.12, 0.22),
 			Size = NS(0, 0.3, 1, 0.06), LightEmission = 1, Brightness = 2.5, Color = CS(0, rgb(240, 252, 255), 1, col), ZOffset = 0.6 })
-		local hitEnd = ctx.em(a1, { Texture = TEX.orb, Enabled = true, Rate = 30, Lifetime = NR(0.12, 0.2), Size = NS(0, 0.6, 1, 1.05),
-			Rotation = NR(0, 360), RotSpeed = NR(-200, 200), Transparency = NS(0, 0.35, 1, 1), LightEmission = 1, Brightness = 1.2,
+		local hitEnd = ctx.em(a1, { Texture = TEX.orb, Enabled = true, Rate = 20, Lifetime = NR(0.12, 0.2), Size = NS(0, 0.45, 1, 0.8),
+			Rotation = NR(0, 360), RotSpeed = NR(-200, 200), Transparency = NS(0, 0.5, 1, 1), LightEmission = 1, Brightness = 1.2,
 			Color = CS(0, rgb(225, 245, 255), 1, rgb(110, 200, 255)), ZOffset = 1 })
 		hitEnd:Emit(1)
 		ctx.light(a0, col, 3, 10)
 		ctx.light(a1, col, 3.5, 10)
 	end,
 }
+
+-- ---------------------------------------------------------------- the four-layer test (11 Dec)
+-- A method the owner sent (a TikTok tip): draw an effect as four WHITE 16-frame sheets (a soft glow, a rim, a mid, a
+-- hard core), put four emitters on one attachment, tint each in game and Emit all four on the same frame, so one white
+-- set serves every skin colour. Sheets: tools/roblox/vfx/tutorials/layer4_tex.py. Compared here with the live gun pop
+-- (Fx popAt) and the live Star Drover hit (Fx setImpact "ring"), rebuilt from Fx's numbers (S = 3).
+local L4 = {
+	glow = "rbxassetid://78880938428459", rim = "rbxassetid://86825483309167",
+	mid = "rbxassetid://127526472096496", core = "rbxassetid://113574058716435",
+}
+L.L4 = L4
+local L4TINT = { -- glow, rim, mid, core
+	warm = { rgb(255, 120, 50), rgb(255, 196, 120), rgb(255, 236, 205), rgb(255, 255, 255) },
+	teal = { rgb(30, 150, 170), rgb(110, 235, 235), rgb(214, 255, 250), rgb(255, 255, 255) },
+	gold = { rgb(210, 150, 50), rgb(255, 214, 130), rgb(255, 236, 180), rgb(255, 255, 255) },
+}
+L.L4TINT = L4TINT
+local L4AGES = { 0.02, 0.05, 0.09, 0.14, 0.2, 0.28 }
+local function sheet(ctx, a, tex, size, life, props)
+	local e = ctx.em(a, with({ Texture = tex, FlipbookLayout = E.ParticleFlipbookLayout.Grid4x4,
+		FlipbookMode = E.ParticleFlipbookMode.OneShot, Lifetime = NR(life), Size = NS(size) }, props or {}))
+	pcall(function() (e :: any).FlipbookBlendFrames = false end)
+	return e
+end
+-- the stack as first shot: one attachment, the four layers on the same frame, glow/rim/mid additive, core mostly lit
+FX.l4 = { D = 12, cols = 6, ages = L4AGES, P = { tint = "warm", s = 1, life = 0.26 },
+	fire = function(cf, ctx, P)
+		local T, s, life = L4TINT[P.tint] or P.tint, P.s, P.life
+		local a = ctx.att(ctx.part(cf))
+		local r = math.random(0, 359)
+		local spec = { -- texture, size, LightEmission, Brightness, ZOffset, turn
+			{ L4.glow, 1.6, 1, 1.5, 0, 0 }, { L4.rim, 1.4, 1, 2, 0.1, 0 }, { L4.mid, 1.7, 0.8, 2, 0.2, 40 }, { L4.core, 0.8, 0.3, 3, 0.3, 0 },
+		}
+		for i, q in spec do
+			sheet(ctx, a, q[1], q[2] * s, life, { LightEmission = q[3], Brightness = q[4], ZOffset = q[5],
+				Rotation = NR(r + q[6]), Color = CS(T[i]) }):Emit(1)
+		end
+	end,
+}
+-- the live gun pop (Fx popAt): the painted anime pop, one emitter, 0.32 s, size 0.5 S
+FX.livepop = { D = 12, cols = 6, ages = L4AGES, P = {}, fire = function(cf, ctx, P)
+	local a = ctx.att(ctx.part(cf))
+	sheet(ctx, a, "rbxassetid://117121815346472", 1.3, 0.32, { LightEmission = 0, Rotation = NR(math.random(-20, 20)) }):Emit(1)
+end }
+-- the live Star Drover hit (Fx setImpact "ring"): a teal ring flat on the wall, a teal glow, thin teal sparks
+FX.livering = { D = 12, cols = 6, ages = L4AGES, P = {}, fire = function(cf, ctx, P)
+	local col = rgb(110, 235, 235)
+	local a = ctx.att(ctx.part(cf))
+	ctx.em(a, { Texture = TEX.shock, Orientation = E.ParticleOrientation.VelocityPerpendicular, EmissionDirection = E.NormalId.Back,
+		Speed = NR(0.01), Lifetime = NR(0.24), Size = NS(0, 0.24, 1, 1.95), Transparency = NS(0, 0.1, 1, 1), LightEmission = 1,
+		Brightness = 2, Color = CS(col) }):Emit(1)
+	ctx.em(a, { Texture = "rbxassetid://107753175681578", Lifetime = NR(0.14), Size = NS(0, 0.5, 0.3, 0.84, 1, 0.34),
+		Transparency = NS(0, 0.1, 1, 1), LightEmission = 1, Brightness = 2, Color = CS(col) }):Emit(1)
+	ctx.em(a, { Texture = TEX.spark, Orientation = E.ParticleOrientation.VelocityParallel, EmissionDirection = E.NormalId.Back,
+		SpreadAngle = Vector2.new(55, 55), Speed = NR(3, 7.8), Drag = 2, Lifetime = NR(0.1, 0.3), Size = NS(0, 0.36, 1, 0.03),
+		LightEmission = 1, Brightness = 3, Color = CS(0, rgb(214, 255, 250), 1, col) }):Emit(4)
+end }
 
 -- ---------------------------------------------------------------- the stage
 local hidden = {}
