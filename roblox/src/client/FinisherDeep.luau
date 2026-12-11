@@ -66,6 +66,10 @@ local CFG = {
 	-- v10's singing bowl on the eyes and the ring's lock: PSE "Bell 8 To 10 Diameter 2" (a metal bell's resonant ring-off)
 	bed = { id = "9125446564", vol = 0.35 } :: { id: string, vol: number }?,
 	bowl = { id = "9113415861", vol = 0.7 } :: { id: string, vol: number }?,
+	-- the planet's surface (nil: the plain dark ball): a sphere mesh, its picture, the mesh's own width, a tint over the
+	-- picture, a turn about the lens line (radians); and the space behind (nil: Roblox's starry default) - six faces
+	planet = nil :: { mesh: string, tex: string, size: number, tint: { number }?, spin: number? }?,
+	sky = nil :: { Bk: string, Dn: string, Ft: string, Lf: string, Rt: string, Up: string, stars: number? }?,
 }
 
 -- where it plays: far over every map (client-only parts). Stage space = the ship's own frame (studs), axes kept;
@@ -327,6 +331,43 @@ local function bigBall(size: number, col: Color3, mat: Enum.Material, parent: In
 	m.Parent = p
 	return p, m
 end
+-- (far things. On low graphics - most phones - Roblox skips any part whose box is more than ~500 studs from the lens, and
+-- the planet, its towns, the landing and the burst are 2,600-56,000 studs out: on a phone the planet wasn't there. Play
+-- test 11 Dec at level 1: a strip from 250 to 2,250 studs out drawn whole, boards 590 out gone, a mesh offset out from a
+-- near part gone too (the box is the mesh's). So each far piece is drawn in a shell 380-490 studs from the lens: moved
+-- along its own line of sight and shrunk by the same ratio - the same picture, only the depth squeezed - and the ball
+-- stays where it is, turned so its box takes the lens in)
+local SHELL_IN, SHELL_OUT = 380, 490
+local SH_A = 1 / SHELL_OUT
+local SH_B = 1 - SHELL_IN / SHELL_OUT
+local function farK(z: number): number -- (z studs out -> z / (a z + b): 380 stays 380, the farthest tend to 490)
+	return if z <= SHELL_IN then 1 else 1 / (SH_A * z + SH_B)
+end
+local function farPut(p: BasePart, cf: CFrame, size: Vector3, eye: Vector3)
+	local d = cf.Position - eye
+	local k = farK(d.Magnitude)
+	p.Size = size * k
+	p.CFrame = cf.Rotation + (eye + d * k)
+end
+local DIAG = Vector3.new(1, 1, 1).Unit
+local function turnTo(a: Vector3, b: Vector3): CFrame -- (the least turn taking direction a to direction b)
+	local ax = a:Cross(b)
+	local s = ax.Magnitude
+	if s < 1e-6 then return CFrame.identity end
+	return CFrame.fromAxisAngle(ax / s, math.atan2(s, a:Dot(b)))
+end
+-- (the ball's box corner toward the lens: a box 2R wide holds a lens up to R x 1.73 out. Turned on from the first frame's
+-- turn by the least turn each frame, so its surface holds still within a shot)
+local function cornerBall(sp: any, pc: Vector3, eye: Vector3)
+	local to = eye - pc
+	if to.Magnitude < 1 then return end
+	to = to.Unit
+	if not sp.ballQ then
+		sp.ballQ = turnTo(DIAG, to) * CFrame.fromAxisAngle(DIAG, if CFG.planet then CFG.planet.spin or 0 else 0)
+	end
+	local q = sp.ballQ
+	sp.planet.ball.CFrame = CFrame.new(pc) * turnTo(q:VectorToWorldSpace(DIAG), to) * q
+end
 local function setBallSize(p: Part, m: SpecialMesh, size: number)
 	size = math.max(size, 0.05)
 	local s = math.min(size, MAXP)
@@ -342,7 +383,7 @@ local function barParts(n: number, col: Color3, parent: Instance): { Part }
 	end
 	return t
 end
-local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boolean, tr: number?)
+local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boolean, tr: number?, eye: Vector3?)
 	local d = b - a
 	local L = d.Magnitude
 	if not on or L < 0.05 then
@@ -354,8 +395,14 @@ local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boole
 	local seg = L / n
 	for i, p in ps do
 		local c = a + u * (seg * (i - 0.5))
-		p.Size = Vector3.new(math.min(seg + 0.02, 2048), 2 * r, 2 * r)
-		p.CFrame = CFrame.lookAt(c, c + u) * CFrame.Angles(0, math.pi / 2, 0)
+		local sz = Vector3.new(math.min(seg + 0.02, 2048), 2 * r, 2 * r)
+		local cf = CFrame.lookAt(c, c + u) * CFrame.Angles(0, math.pi / 2, 0)
+		if eye then
+			farPut(p, cf, sz, eye)
+		else
+			p.Size = sz
+			p.CFrame = cf
+		end
 		p.Transparency = tr or 0
 	end
 end
@@ -372,6 +419,7 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 	local Dv = camW.Position - pc
 	local d = Dv.Magnitude
 	local L = sp.planet.limb
+	local eye = camW.Position
 	if d <= R * 1.001 then return end
 	local n = Dv / d
 	local cc = pc + n * (R * R / d)
@@ -399,19 +447,16 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 		local p = cc + out * rr
 		local col = LIMB_COOL:Lerp(LIMB_WARM, k)
 		local c, h = L.core[i], L.halo[i]
-		c.Size = Vector3.new(seg * 1.03, wCore * (1 + 0.8 * k), wCore * (1 + 0.8 * k))
-		c.CFrame = CFrame.fromMatrix(p, t, n)
+		farPut(c, CFrame.fromMatrix(p, t, n), Vector3.new(seg * 1.03, wCore * (1 + 0.8 * k), wCore * (1 + 0.8 * k)), eye)
 		c.Color = col
 		c.Transparency = 0.15 * (1 - k)
 		local hw = wHalo * (1 + 1.5 * k)
-		h.Size = Vector3.new(seg, hw, hw)
-		h.CFrame = CFrame.fromMatrix(p + out * (hw * 0.5 - wCore), t, n)
+		farPut(h, CFrame.fromMatrix(p + out * (hw * 0.5 - wCore), t, n), Vector3.new(seg, hw, hw), eye)
 		h.Color = col
 		h.Transparency = 0.9 - 0.25 * k
 		-- (a dark band just inside: between the ball's flat facets and the true edge there's a sliver of black)
 		local fl = L.fill[i]
-		fl.Size = Vector3.new(seg * 1.03, wFill, wFill)
-		fl.CFrame = CFrame.fromMatrix(p - out * (wFill * 0.5), t, n)
+		farPut(fl, CFrame.fromMatrix(p - out * (wFill * 0.5), t, n), Vector3.new(seg * 1.03, wFill, wFill), eye)
 	end
 end
 
@@ -513,6 +558,15 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	pl.Name = "Planet"
 	local ball, bm = bigBall(2 * pr, Color3.fromRGB(126, 124, 134), Enum.Material.SmoothPlastic, pl)
 	ball.CFrame = STAGE * CFrame.new(pc)
+	local look = CFG.planet
+	if look then
+		bm.MeshType = Enum.MeshType.FileMesh
+		bm.MeshId = "rbxassetid://" .. look.mesh
+		bm.TextureId = "rbxassetid://" .. look.tex
+		bm.Scale = Vector3.one * (2 * pr / look.size)
+		local tn = look.tint
+		if tn then bm.VertexColor = Vector3.new(tn[1], tn[2], tn[3]) end
+	end
 	-- (the limb: Roblox's sphere is faceted at this size - its edge a polygon - so the bright edge is drawn on the true
 	-- silhouette instead, each frame from the lens: a thin line and its glow outside it, warm where the sun is coming up)
 	local limb = { core = {}, halo = {}, fill = {} }
@@ -531,6 +585,7 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	local towns = Instance.new("Folder")
 	towns.Name = "Towns"
 	local nT = 0
+	local townList = {}
 	for c = 1, 70 do
 		local dir: Vector3
 		repeat dir = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) until dir.Magnitude > 0.2 and dir.Magnitude <= 1
@@ -544,14 +599,17 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 				local off = (tang * rng:NextNumber(-1, 1) + bit * rng:NextNumber(-1, 1)) * rng:NextNumber(0, 0.035)
 				local n = (dir + off).Unit
 				local s = rng:NextNumber(14, 40)
-				part({ Name = "Town", Size = Vector3.new(s, 2, s), Color = Color3.fromRGB(255, 190, 120), Material = Enum.Material.Neon,
-					CFrame = STAGE * CFrame.lookAt(pc + n * (pr + 0.5), pc + n * (pr + 10)) * CFrame.Angles(math.pi / 2, 0, 0) }, towns)
+				local tcf = STAGE * CFrame.lookAt(pc + n * (pr + 0.5), pc + n * (pr + 10)) * CFrame.Angles(math.pi / 2, 0, 0)
+				local tp = part({ Name = "Town", Size = Vector3.new(s, 2, s), Color = Color3.fromRGB(255, 190, 120), Material = Enum.Material.Neon,
+					CFrame = tcf }, towns)
+				table.insert(townList, { p = tp, cf = tcf, size = tp.Size, at = tcf.Position, n = n })
 				nT += 1
 			end
 		end
 	end
 	towns.Parent = pl
 	sp.towns = towns
+	sp.townList = townList
 	pl.Parent = folder
 	if step and not step() then return nil end
 	-- the landing: v10's crack network (lit as the grow passes its birth) and the rocks it lifts
@@ -566,14 +624,14 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	sp.rocks = {}
 	for _, r in D.lift do
 		local p = part({ Name = "Rock", Size = Vector3.one * (2 * r[5]), Color = Color3.fromRGB(44, 36, 34), Material = Enum.Material.Basalt, Transparency = 1 }, cr)
-		table.insert(sp.rocks, { p = p, at = STAGE * V(r[1]), d = V(r[2]).Unit, birth = r[3], sp = r[4], spin = rng:NextNumber(-2, 2) })
+		table.insert(sp.rocks, { p = p, at = STAGE * V(r[1]), d = V(r[2]).Unit, birth = r[3], sp = r[4], spin = rng:NextNumber(-2, 2), size = p.Size })
 	end
 	cr.Parent = folder
 	-- the beam: a white-violet core and its soft sheath (chained bars), the hit glow where it lands
 	local fxm = Instance.new("Model")
 	fxm.Name = "Fx"
-	sp.beamCore = barParts(2, Color3.fromRGB(246, 240, 255), fxm)
-	sp.beamSheath = barParts(2, Color3.fromRGB(170, 140, 255), fxm)
+	sp.beamCore = barParts(8, Color3.fromRGB(246, 240, 255), fxm)
+	sp.beamSheath = barParts(2, Color3.fromRGB(170, 140, 255), fxm) -- (the see-through sheath in few pieces: each join shows)
 	-- (the sheath a faint violet over the core: ForceField drew a hard outline round its ends)
 	local hitA = Instance.new("Attachment")
 	hitA.Parent = workspace.Terrain
@@ -630,7 +688,7 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 		local hot = rr:NextNumber() < 0.7
 		local p = part({ Name = "Chunk", Size = Vector3.new(math.min(s, 2048), math.min(s * 0.8, 2048), math.min(s * 0.9, 2048)),
 			Color = if hot then Color3.fromRGB(158, 118, 88) else Color3.fromRGB(98, 74, 58), Material = Enum.Material.Neon, Transparency = 1 }, fxm)
-		table.insert(sp.chunks, { p = p, dir = dir, v = rr:NextNumber(0.55, 1.35) })
+		table.insert(sp.chunks, { p = p, dir = dir, v = rr:NextNumber(0.55, 1.35), size = p.Size })
 	end
 	-- the sun's disc: a glow far out along v10's sun (its rise behind the limb), the sky's haze
 	local sunA = Instance.new("Attachment")
@@ -808,6 +866,12 @@ local function applyLook(sc: any)
 		sky.Name = "JankDeepSky"
 		sky.CelestialBodiesShown = false
 		sky.StarCount = 3000
+		local pick = CFG.sky
+		if pick then
+			sky.SkyboxBk, sky.SkyboxDn, sky.SkyboxFt = "rbxassetid://" .. pick.Bk, "rbxassetid://" .. pick.Dn, "rbxassetid://" .. pick.Ft
+			sky.SkyboxLf, sky.SkyboxRt, sky.SkyboxUp = "rbxassetid://" .. pick.Lf, "rbxassetid://" .. pick.Rt, "rbxassetid://" .. pick.Up
+			sky.StarCount = pick.stars or 0
+		end
 		sky.Parent = L
 		local bloom = Instance.new("BloomEffect")
 		bloom.Name = "JankDeepBloom"
@@ -1286,14 +1350,19 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 		setShown(sp.planet.model, onP)
 	end
 	if onP then
+		cornerBall(sp, STAGE * V(D.fixed.planet.c), camW.Position)
 		-- (the sun: its disc's way while it's up, else v10's key sun)
 		local sv = fx("sun", f)
 		limbAt(sp, camW, fov, if type(sv) == "table" and fxN("sunup", f) > 0.5 then V(sv).Unit else -V(D.suns[1].dir).Unit)
-		local city = fxN("city", f)
-		if sc.city ~= city then
-			sc.city = city
-			for _, t in sp.towns:GetChildren() do
-				if t:IsA("BasePart") then t.Transparency = math.clamp(1 - city / 4, 0, 0.9) end
+		-- (the towns in the shell: there nothing is behind the ball, so the ones round its far side are hidden by hand)
+		local ttr = math.clamp(1 - fxN("city", f) / 4, 0, 0.9)
+		local eye = camW.Position
+		for _, t in sp.townList do
+			if (eye - t.at):Dot(t.n) > 0 then
+				t.p.Transparency = ttr
+				farPut(t.p, t.cf, t.size, eye)
+			elseif t.p.Transparency ~= 1 then
+				t.p.Transparency = 1
 			end
 		end
 	end
@@ -1305,8 +1374,8 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	local dir = V(F.dir).Unit
 	local brv = (D.fx.blen.r or {})[math.max(1, math.floor(f) - D.fx.blen.a + 1)] or 4
 	local tip = cw + dir * blen
-	setBar(sp.beamCore, cw, tip, brv * 0.55, beamOn and blen > 0.5)
-	setBar(sp.beamSheath, cw, tip, brv * 1.5, beamOn and blen > 0.5, 0.78)
+	setBar(sp.beamCore, cw, tip, brv * 0.55, beamOn and blen > 0.5, nil, camW.Position)
+	setBar(sp.beamSheath, cw, tip, brv * 1.5, beamOn and blen > 0.5, 0.78, camW.Position)
 	-- the landing: the hit glow, the cracks lighting as the grow passes them, the rocks lifting
 	local hit = fxN("hit", f)
 	sp.hitBB.Enabled = hit > 0 and not kitchen
@@ -1321,8 +1390,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 			local b = c.a:Lerp(c.b, k)
 			local len = (b - c.a).Magnitude
 			local mid = (c.a + b) / 2
-			c.p.Size = Vector3.new(c.w, c.w * 0.4, math.max(0.1, math.min(len, 2048)))
-			c.p.CFrame = CFrame.lookAt(mid, b, c.n)
+			farPut(c.p, CFrame.lookAt(mid, b, c.n), Vector3.new(c.w, c.w * 0.4, math.max(0.1, math.min(len, 2048))), camW.Position)
 			c.p.Transparency = 0
 		end
 	end
@@ -1331,7 +1399,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 		local up = math.max(0, (grow - r.birth) * 8)
 		local show = cnet and grow >= r.birth and not boom
 		if show then
-			r.p.CFrame = CFrame.new(r.at + r.d * (up * r.sp * 0.6 * F.ks * 0.3)) * CFrame.Angles(up * r.spin, up * r.spin * 0.7, 0)
+			farPut(r.p, CFrame.new(r.at + r.d * (up * r.sp * 0.6 * F.ks * 0.3)) * CFrame.Angles(up * r.spin, up * r.spin * 0.7, 0), r.size, camW.Position)
 			r.p.Transparency = 0
 		elseif r.p.Transparency ~= 1 then
 			r.p.Transparency = 1
@@ -1343,6 +1411,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	local fl = fxN("flash", f)
 	if fl > 0 then
 		setBallSize(sp.flash.p, sp.flash.m, 2 * fl)
+		farPut(sp.flash.p, CFrame.new(pc), sp.flash.p.Size, camW.Position)
 		sp.flash.p.Transparency = clamp01(1 - fxN("flashk", f) / 24)
 	else
 		sp.flash.p.Transparency = 1
@@ -1365,9 +1434,8 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 				m.Parent = xp
 			end
 			local ln = math.min(len, 2000)
-			xp.Size = Vector3.new(ln, math.min(xv[2], 2000), math.min(xv[2] * 0.2, 2000))
 			;(m :: SpecialMesh).Scale = Vector3.new(len / ln, 1, 1)
-			xp.CFrame = CFrame.fromMatrix(c0, d, d:Cross(toCam).Unit)
+			farPut(xp, CFrame.fromMatrix(c0, d, d:Cross(toCam).Unit), Vector3.new(ln, math.min(xv[2], 2000), math.min(xv[2] * 0.2, 2000)), camW.Position)
 			xp.Transparency = clamp01(1 - fxN("xk", f) / 18 * 1.1)
 		elseif xp.Transparency ~= 1 then
 			xp.Transparency = 1
@@ -1389,8 +1457,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 			local a = (i - 0.5) / #sp.ring * 2 * math.pi
 			local out = side * math.cos(a) + upp * math.sin(a)
 			local tg = -side * math.sin(a) + upp * math.cos(a)
-			rp.Size = Vector3.new(seg, wr, wr)
-			rp.CFrame = CFrame.fromMatrix(pc + out * sh, tg, toCam)
+			farPut(rp, CFrame.fromMatrix(pc + out * sh, tg, toCam), Vector3.new(seg, wr, wr), camW.Position)
 			rp.Transparency = tr
 		end
 	elseif sp.ring[1].Transparency ~= 1 then
@@ -1425,7 +1492,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	for _, ch in sp.chunks do
 		if chunksOn then
 			local dist = (60 + 300 * (1 - math.exp(-2.2 * tt))) * F.ks * ch.v
-			ch.p.CFrame = CFrame.new(pc + ch.dir * dist) * CFrame.Angles(tt * ch.dir.X * 2, tt * ch.dir.Y * 2, tt * ch.dir.Z * 2)
+			farPut(ch.p, CFrame.new(pc + ch.dir * dist) * CFrame.Angles(tt * ch.dir.X * 2, tt * ch.dir.Y * 2, tt * ch.dir.Z * 2), ch.size, camW.Position)
 			ch.p.Transparency = 0
 		elseif ch.p.Transparency ~= 1 then
 			ch.p.Transparency = 1
