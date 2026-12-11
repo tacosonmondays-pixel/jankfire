@@ -1547,6 +1547,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   **Open:** the left gun is moved across the screen, not mirrored (Roblox can't mirror a mesh), so `tagL`'s 30-degree
   turn toward the camera points away in the left hand and the pale disc shows edge-on. It needs the opposite turn in
   `gun_mac.py` (sent back to guns-exporter).
+- **Taser (v1998):** guns-exporter's X26P-class device (`gun_stun.stun`, 858fa43e, asset 73592349261758, old
+  95844722711396), in `MIX` and byte-identical to the judged file. The hat seat drops 0.7 mm to y 0.0513: the
+  housing's top seam groove runs under it. The foot sinks 2.6 mm (2.0 on the old gun), body 1.0 max, gun 0. One
+  hub copy (the Ring's case). Checked in Play: the `led` light rides the model in first and third person, the hat
+  rides it, three zaps fire. Soak & Shock arms with the taser in the right hand and the water pistol as Lefty.
+  `taser@taser_zapper` doesn't arm ("no skin"): it is one of the owner's parked loot skins, not a gap. The AIM
+  button doesn't bring the taser to the centre: holds.json has no `ads` row for it, which was already so before
+  this swap.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
