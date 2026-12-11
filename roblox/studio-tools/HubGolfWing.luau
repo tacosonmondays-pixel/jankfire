@@ -173,7 +173,8 @@ function GW.build(K, parent, site, live)
 	end
 	for k = 0, nb - 1 do
 		local z = Z0 + (k + 0.5) * (Z1 - Z0) / nb
-		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 30, bright = 0.75, hex = "dedad2" }) -- (range 30, was 42: it washed the gallery's lawns pale, 26 under it; the floor is lit by the hole lamps) end
+		-- (range 30, was 42: it washed the gallery's lawns pale, 26 under it; the floor is lit by the hole lamps)
+		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 30, bright = 0.75, hex = "dedad2" }) end
 	end
 
 	-- ---------------------------------------------------------------- the gallery: a slab 12 up down the east side, its
