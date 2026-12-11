@@ -156,6 +156,89 @@ function K.card(o: GuiObject, color: string, props: { [string]: any }?)
 	apply(o, props)
 end
 
+-- an item tile (11 Dec 2026, the owner on the skins strip: the guns "dont fit in the squares", "its not even a
+-- gradient", and the top light is "an ugle as longated oval shape"): a square in the rarity's colour falling to dark at
+-- its foot, a rim of the rarity's own colour just inside its edge, no top light and no dark well
+function K.tile(o: GuiObject, color: string)
+	local c = K.COLORS[color] or K.COLORS.grey
+	o.BackgroundColor3 = Color3.new(1, 1, 1)
+	o.BackgroundTransparency = 0
+	clear(o, "KitGloss"); clear(o, "KitWell"); clear(o, "KitFill"); clear(o, "KitRim")
+	local gr = Instance.new("UIGradient")
+	gr.Name = "KitFill"
+	gr.Rotation = 90
+	gr.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c.top:Lerp(c.bottom, 0.45)),
+		ColorSequenceKeypoint.new(0.5, c.bottom),
+		ColorSequenceKeypoint.new(1, c.bottom:Lerp(Color3.fromRGB(10, 10, 12), 0.74)),
+	})
+	gr.Parent = o
+	local rim = Instance.new("Frame")
+	rim.Name = "KitRim"
+	rim.BackgroundTransparency = 1
+	rim.BorderSizePixel = 0
+	rim.Position = UDim2.fromOffset(2, 2)
+	rim.Size = UDim2.new(1, -4, 1, -4)
+	rim.ZIndex = o.ZIndex + 1
+	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 5); rc.Parent = rim
+	local rs = Instance.new("UIStroke")
+	rs.Color = c.top:Lerp(c.bottom, 0.2); rs.Thickness = 2; rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rs.Parent = rim
+	rim.Parent = o
+end
+
+-- a tile's name: heavy, round, white with a thick dark edge, on the tile's dark foot
+K.NAME_FONT = Font.fromEnum(Enum.Font.FredokaOne)
+function K.tileName(t: TextLabel, size: number?)
+	t.FontFace = K.NAME_FONT
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextScaled = true
+	local c = t:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = size or 16; c.Parent = t
+	clear(t, "KitInk")
+	local s = Instance.new("UIStroke")
+	s.Name = "KitInk"; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Color = Color3.fromRGB(12, 12, 16); s.Thickness = 2; s.Transparency = 0
+	s.Parent = t
+end
+
+-- an item's model in its tile: laid on the slant every tile shares (muzzle or blade up to the left, a little of its top
+-- showing), then the camera set back until every corner of every part is inside the frame with `pad` of the frame
+-- spare on each side, the model centred; again whenever the tile changes size
+K.SLANT = math.rad(35)
+function K.lay(m: Model, rel: CFrame, slant: number?)
+	m:PivotTo(CFrame.Angles(0, 0, -(slant or K.SLANT)) * CFrame.Angles(0.18, math.pi / 2, 0) * rel:Inverse())
+end
+function K.fit(vp: ViewportFrame, cam: Camera, m: Model, pad: number?)
+	local function go()
+		local a = vp.AbsoluteSize
+		local aspect = if a.X > 4 and a.Y > 4 then a.X / a.Y else 1
+		local k = 1 / math.max(0.2, 1 - 2 * (pad or 0.08))
+		local tv = math.tan(math.rad(cam.FieldOfView) / 2)
+		local th = tv * aspect
+		local pts = {}
+		local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 0.98 then
+				local cf, h = p.CFrame, p.Size / 2
+				for i = 0, 7 do
+					local w = cf:PointToWorldSpace(Vector3.new(if i % 2 == 0 then -h.X else h.X, if i % 4 < 2 then -h.Y else h.Y, if i < 4 then -h.Z else h.Z))
+					table.insert(pts, w)
+					x0 = math.min(x0, w.X); x1 = math.max(x1, w.X); y0 = math.min(y0, w.Y); y1 = math.max(y1, w.Y)
+				end
+			end
+		end
+		if #pts == 0 then return end
+		local cx, cy, z = (x0 + x1) / 2, (y0 + y1) / 2, -math.huge
+		for _, w in pts do
+			z = math.max(z, w.Z + math.abs(w.X - cx) * k / th, w.Z + math.abs(w.Y - cy) * k / tv)
+		end
+		cam.CFrame = CFrame.new(cx, cy, z)
+	end
+	go()
+	vp:GetPropertyChangedSignal("AbsoluteSize"):Connect(go)
+end
+
 -- a soft shadow round a word (TextLabel / TextButton), so it reads over a see-through panel and the scene behind:
 -- a dark contextual stroke, half see-through. a word that already has its own edge keeps it
 function K.shadow(t: GuiObject, strength: number?)

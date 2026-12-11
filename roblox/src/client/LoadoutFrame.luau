@@ -1175,14 +1175,14 @@ function F.build(ctx: any)
 					local chip = d.Parent :: GuiObject
 					local id = ctx.state.focus
 					N.guard("default skin card", function()
-						local sv, scam = ctx.viewport(chip, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
+						local sv, scam = ctx.viewport(chip, { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
 						local m, rel = ctx.previewModel(id, nil, "default")
 						if m then
 							local wid, md = ctx.wrapOf(id)
 							pcall(ctx.WeaponModels.wrap, m, wid, md)
-							m:PivotTo(CFrame.Angles(0.18, math.pi / 2, 0) * rel:Inverse())
+							N.KS.lay(m, rel) -- (11 Dec: on the tiles' slant, framed to fit, as every skin tile)
 							m.Parent = sv
-							scam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, 5.8), Vector3.new(0, 0, 0))
+							N.KS.fit(sv, scam, m, 0.07)
 						end
 					end)
 				end

@@ -1567,19 +1567,18 @@ local onHat: (string) -> () = function() end
 local CW = math.max(86, math.min(102, math.floor((1226 - 6 - 8 * (#GunHats.ORDER - 1)) / #GunHats.ORDER)))
 for i, hid in GunHats.ORDER do
 	local h = GunHats.HATS[hid]
-	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 128), LayoutOrder = i, ZIndex = 4 }, hatRow)
-	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 88), ZIndex = 5 }, holder)
+	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 120), LayoutOrder = i, ZIndex = 4 }, hatRow)
+	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 112), ZIndex = 5 }, holder)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
 	local st = T.edge(chip, nil, 0.8)
-	-- (3 Dec 2026: the hat cards as the skins' and the armory's, style A, the card in its rarity's glossy colour; no strip
-	-- under it, the owner's "No color under the grey")
-	News.KS.card(chip, if hid == "none" then "dark" else News.KS.RARITY[h.rarity] or "grey",
-		{ strip = 0, well = if hid == "none" then false else { 0.5, 0.5, 0.92, 0.8 } })
+	-- (11 Dec 2026: the hat tiles as the skins', the owner's square tile in its rarity's colour falling to dark at the
+	-- foot, the name on the foot)
+	News.KS.tile(chip, if hid == "none" then "dark" else News.KS.RARITY[h.rarity] or "grey")
 	local spinM: Model? = nil
 	if hid == "none" then
-		label(chip, "NONE", 15, UDim2.new(), UDim2.fromScale(1, 1), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
+		label(chip, "NONE", 15, UDim2.new(), UDim2.new(1, 0, 1, -20), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
 	else
-		local hv, hcam = viewport(chip, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
+		local hv, hcam = viewport(chip, { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
 		hcam.FieldOfView = 30
 		local hm = GunHats.make(hid, CFrame.Angles(0, CARD_TURN[hid] or 0, 0), 3, nil)
 		if hm then
@@ -1592,10 +1591,9 @@ for i, hid in GunHats.ORDER do
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
-	local nm = label(holder, h.name, 14, UDim2.fromOffset(0, 94), UDim2.fromOffset(CW, 18), TEXT, Enum.TextXAlignment.Center)
-	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5
-	nm.TextScaled = true -- (a long name on a narrow card shrinks to fit, at most 14)
-	new("UITextSizeConstraint", { MaxTextSize = 14 }, nm)
+	local nm = label(chip, h.name, 16, UDim2.new(0, 5, 1, -25), UDim2.new(1, -10, 0, 22), TEXT, Enum.TextXAlignment.Center)
+	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
+	News.KS.tileName(nm, 16) -- (a long name on a narrow tile shrinks to fit)
 	chip.MouseEnter:Connect(function() state.hatHover = hid; if state.open then refresh() end end)
 	chip.MouseLeave:Connect(function() if state.hatHover == hid then state.hatHover = nil end; if state.open then refresh() end end)
 	chip.SelectionGained:Connect(function() state.hatHover = hid; if state.open then refresh() end end) -- (a controller's pick tries it on)
@@ -1656,26 +1654,26 @@ local onSkin: (string) -> () = function() end
 local function skinCard(sid: string, order: number, wid: string, concept: boolean?)
 	-- (the hats row's cards exactly: CW wide, the same spacing; the owner, 17 Nov, on the HATS tab: "This is right and
 	-- easily fixable by allowing scroll!!")
-	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 128), LayoutOrder = order, ZIndex = 4 }, skinRow)
+	-- (11 Dec 2026, the owner: "the guns arent displayed properly because they dont fit in the squares": a taller tile,
+	-- the weapon on the tiles' shared slant and framed to fit, its name on the tile's dark foot)
+	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 120), LayoutOrder = order, ZIndex = 4 }, skinRow)
 	holder:SetAttribute("SkinId", sid)
-	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 88), ZIndex = 5 }, holder)
+	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 112), ZIndex = 5 }, holder)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
 	local st = T.edge(chip, nil, 0.8)
 	local name, rarity = "Default", "common"
 	if sid ~= "default" then name, rarity = skinInfo(sid) end
-	-- (3 Dec 2026, the owner's card style A, as the armory's and the pre-round picker's: the card in its rarity's glossy
-	-- colour, a soft dark well behind the weapon; the name stays under the card)
-	News.KS.card(chip, if sid == "default" then "dark" else News.KS.RARITY[rarity] or "grey",
-		{ strip = 0, well = if sid == "default" then false else { 0.5, 0.5, 0.92, 0.8 } })
+	-- (the owner's square tile in its rarity's colour, falling to dark at the foot; no top light, no dark well)
+	News.KS.tile(chip, if sid == "default" then "dark" else News.KS.RARITY[rarity] or "grey")
 	if sid == "default" then
 		label(chip, "DEFAULT", 15, UDim2.new(), UDim2.fromScale(1, 1), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
 	else
-		local sv, scam = viewport(chip, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
+		local sv, scam = viewport(chip, { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
 		local m, rel = previewModel(wid, nil, sid)
 		if m then
-			m:PivotTo(CFrame.Angles(0.18, math.pi / 2, 0) * rel:Inverse())
+			News.KS.lay(m, rel)
 			m.Parent = sv
-			scam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, 5.8), Vector3.new(0, 0, 0))
+			News.KS.fit(sv, scam, m, 0.07)
 		end
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)
@@ -1683,10 +1681,9 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	local rr = Roster.RARITY[rarity] or Roster.RARITY.common
 	local line = new("Frame", { BackgroundColor3 = rr.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4, Visible = false }, holder) -- (the card is the rarity's colour now)
 	T.corner(line, 2)
-	local nm = label(holder, name, 14, UDim2.fromOffset(0, 94), UDim2.fromOffset(CW, 18), TEXT, Enum.TextXAlignment.Center)
-	nm.TextYAlignment = Enum.TextYAlignment.Top; nm.ZIndex = 5
-	nm.TextScaled = true -- (as the hats: a long name shrinks to fit, at most 14)
-	new("UITextSizeConstraint", { MaxTextSize = 14 }, nm)
+	local nm = label(chip, name, 16, UDim2.new(0, 5, 1, -25), UDim2.new(1, -10, 0, 22), TEXT, Enum.TextXAlignment.Center)
+	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
+	News.KS.tileName(nm, 16) -- (a long name shrinks to fit)
 	chip.MouseEnter:Connect(function() state.skinHover = sid; if state.open then refresh() end end)
 	chip.MouseLeave:Connect(function() if state.skinHover == sid then state.skinHover = nil end; if state.open then refresh() end end)
 	chip.SelectionGained:Connect(function() state.skinHover = sid; if state.open then refresh() end end) -- (a controller's pick tries it on)
@@ -1699,7 +1696,7 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	elseif sid ~= "default" and News.finOf(sid) then
 		-- (its finisher, on the card's foot: press for the full cut; a pad's pick and a tap reach it like the card)
 		local pill = new("TextButton", { Name = "Finisher", AutoButtonColor = true, BackgroundColor3 = Color3.fromRGB(18, 18, 22),
-			BackgroundTransparency = 0.1, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 66), Size = UDim2.fromOffset(CW - 8, 19),
+			BackgroundTransparency = 0.1, BorderSizePixel = 0, Position = UDim2.new(0, 4, 1, -46), Size = UDim2.fromOffset(CW - 8, 19),
 			FontFace = FONT_BOLD, TextSize = 10, Text = "FINISHER \u{25B6}", TextColor3 = ACCENT, ZIndex = 9 }, chip)
 		T.corner(pill, 3)
 		pill.MouseButton1Click:Connect(function() News.finPlay(sid) end)
