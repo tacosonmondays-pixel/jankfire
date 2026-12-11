@@ -73,7 +73,6 @@ local function apply(kind: string?, secs: number)
 			if track == tr and tr.TimePosition < from then tr.TimePosition = from end
 		end)
 	end
-	me:SetAttribute("HuntMv", kind .. "@" .. string.format("%.3f", os.clock())) -- (your arms in first person: HuntMoveFx)
 end
 -- (the clips fetched as a round starts, so an apply never waits on a download: the film's first one began 0.8 s late)
 local fetched = false
@@ -99,6 +98,81 @@ RunService.Heartbeat:Connect(function()
 	if track and os.clock() >= stopAt then stopApply(0.25) end
 end)
 me.CharacterAdded:Connect(function() track = nil end)
+
+-- ------------------------------------------------------------------ your arms in first person while it goes on
+-- (10 Dec, the Studio films: in first person the camera hides your body, layered clothing keeps the hands under it
+-- hidden even when they're shown, and the clip holds them at eye height, filling the view. So while the clip plays in
+-- first person, copies of your own hand and forearm meshes (and what the hand holds, HuntItems' HuntHeld) ride on the
+-- animated limbs, and on your screen only your shoulders tip down FP_DROP rad so the hands sit low in the view.
+-- Everyone else sees the clip as it is: a joint's Transform isn't sent anywhere)
+local AvatarArms = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("AvatarArms")) :: any
+local FP_DROP = 0.5
+local FP_PARTS = { "RightHand", "RightLowerArm", "LeftHand", "LeftLowerArm", "Right Arm", "Left Arm" }
+local copies: { [BasePart]: BasePart } = {}
+local tilt = 0
+local function firstPerson(ch: Model): boolean
+	local cam = workspace.CurrentCamera
+	local head = ch:FindFirstChild("Head") :: BasePart?
+	return cam ~= nil and head ~= nil and (cam.CFrame.Position - head.Position).Magnitude < 1.6
+end
+local function clearCopies()
+	for _, c in copies do c:Destroy() end
+	table.clear(copies)
+end
+local function copyOf(src: BasePart, body: boolean): BasePart
+	local c = copies[src]
+	if c and c.Parent then return c end
+	c = src:Clone()
+	for _, d in (c :: BasePart):GetChildren() do
+		if not (d:IsA("SurfaceAppearance") or d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("Texture")) then d:Destroy() end
+	end
+	local p = c :: BasePart
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false; p.Massless = true
+	if body then p.Color = AvatarArms.skin(src.Color) end -- (the gun view's skin, eased for this close to the eye)
+	p.Parent = workspace.CurrentCamera
+	copies[src] = p
+	return p
+end
+local function shoulders(ch: Model): { Motor6D }
+	local out = {}
+	for _, path in { { "RightUpperArm", "RightShoulder" }, { "LeftUpperArm", "LeftShoulder" }, { "Torso", "Right Shoulder" }, { "Torso", "Left Shoulder" } } do
+		local part = ch:FindFirstChild(path[1])
+		local j = part and part:FindFirstChild(path[2])
+		if j and j:IsA("Motor6D") then table.insert(out, j) end
+	end
+	return out
+end
+RunService.PreSimulation:Connect(function(dt: number)
+	local ch = me.Character
+	local want = if track ~= nil and ch ~= nil and firstPerson(ch) then FP_DROP else 0
+	tilt += (want - tilt) * math.min(1, dt * 10)
+	if tilt < 1e-3 or not ch then return end
+	-- (after the clip has set the joints: tipped about the shoulder in the torso's own axes, whatever the joint's)
+	local rt = CFrame.Angles(-tilt, 0, 0)
+	for _, j in shoulders(ch) do
+		local r = j.C0.Rotation
+		j.Transform = (r:Inverse() * rt * r) * j.Transform
+	end
+end)
+RunService:BindToRenderStep("JankHuntWoundsArms", Enum.RenderPriority.Last.Value + 3, function()
+	local ch = me.Character
+	if not (track ~= nil and ch ~= nil and firstPerson(ch)) then
+		if next(copies) then clearCopies() end
+		return
+	end
+	local seen: { [BasePart]: boolean } = {}
+	for _, n in FP_PARTS do
+		local src = ch:FindFirstChild(n)
+		if src and src:IsA("BasePart") then copyOf(src, true).CFrame = src.CFrame; seen[src] = true end
+	end
+	local held = ch:FindFirstChild("HuntHeld")
+	if held then
+		for _, d in held:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then copyOf(d, false).CFrame = d.CFrame; seen[d] = true end
+		end
+	end
+	for src, c in copies do if not seen[src] then c:Destroy(); copies[src] = nil end end
+end)
 
 -- ------------------------------------------------------------------ BLEEDING over your health
 local gui = Instance.new("ScreenGui")

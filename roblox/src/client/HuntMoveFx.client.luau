@@ -263,10 +263,8 @@ local function move(p: Player, kind: string, look: Vector3?)
 	flat = if flat.Magnitude > 1e-3 then flat.Unit else root.CFrame.LookVector
 	if own then
 		-- (how long your arms show in first person: the move's own length)
-		local len = ({ wind = 4.0, hold = 1.4, jab = 0.55, hay = 0.75, push = 0.75, super = 1.0, bandage = 1.7, medkit = 2.6 } :: any)[kind] or 0.6
+		local len = ({ wind = 4.0, hold = 1.4, jab = 0.55, hay = 0.75, push = 0.75, super = 1.0 } :: any)[kind] or 0.6
 		armsUntil = math.max(if kind == "unwind" then 0 else armsUntil, os.clock() + (if kind == "unwind" then 0 else len))
-		-- (10 Dec: a bandage or a medkit going on: your arms in first person, nothing more: HuntWounds.client plays it)
-		if kind == "bandage" or kind == "medkit" then return end
 	elseif Sfx then
 		if kind == "jab" or kind == "hay" then Sfx.play("swing", root.Position, if kind == "hay" then 0.8 else 0.5)
 		elseif kind == "push" then Sfx.play("hunt_shove", root.Position, 0.6)
