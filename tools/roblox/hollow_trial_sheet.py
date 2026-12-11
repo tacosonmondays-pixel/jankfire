@@ -63,6 +63,7 @@ def load(item, fit):
     pts = [o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    fit = item.get('fit', fit)
     k = 1.0 if not fit else fit / max(hi - lo)   # no fit: keep the file's own scale (studs)
     ctr = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
     root.matrix_world = Matrix.Scale(k, 4) @ Matrix.Translation(-ctr) @ root.matrix_world

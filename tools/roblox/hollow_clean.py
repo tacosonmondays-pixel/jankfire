@@ -348,6 +348,68 @@ def hull_bm(P):
     return tb
 
 
+def dop_bm(P, center, job):
+    """the piece as a designed block: an oriented box (the piece's own main axes, snapped to the body's axes when
+       within `snap_deg`) with even 45-degree chamfers on its edges (and corners with dop_dirs 26). Chamfer width is
+       the data's, clamped to [chamfer_min, chamfer_frac x the shorter side] so every edge gets a similar bevel."""
+    M0 = P.mean(0); Cc = P - M0
+    w, E = np.linalg.eigh(Cc.T @ Cc)
+    E = E[:, ::-1].copy()
+    if center:
+        ix = int(np.argmax(np.abs(E[0, :])))
+        E = np.column_stack([E[:, ix]] + [E[:, j] for j in range(3) if j != ix])
+        E[:, 0] = (1, 0, 0)
+        for j in (1, 2): E[0, j] = 0.0
+    cs = math.cos(math.radians(job.get('snap_deg', 14)))
+    for k in range(3):
+        e = E[:, k]; j = int(np.argmax(np.abs(e)))
+        if abs(e[j]) > cs:
+            u = np.zeros(3); u[j] = np.sign(e[j]); E[:, k] = u
+    q, _ = np.linalg.qr(E)
+    for k in range(3):
+        if q[:, k] @ E[:, k] < 0: q[:, k] *= -1
+    E = q
+    faces_d = [E[:, k] * sg for k in range(3) for sg in (1, -1)]
+    sup = {}
+    for k in range(3):
+        for sg in (1, -1): sup[(k, sg)] = float(np.max(P @ (E[:, k] * sg)))
+    ext = [sup[(k, 1)] + sup[(k, -1)] for k in range(3)]
+    D, S = [], []
+    for k in range(3):
+        for sg in (1, -1): D.append(E[:, k] * sg); S.append(sup[(k, sg)])
+    cmin, cfrac = job.get('chamfer_min', 0.08), job.get('chamfer_frac', 0.3)
+    for i in range(3):
+        for j in range(i + 1, 3):
+            for si in (1, -1):
+                for sj in (1, -1):
+                    d = (E[:, i] * si + E[:, j] * sj) / math.sqrt(2)
+                    corner = (sup[(i, si)] + sup[(j, sj)]) / math.sqrt(2)
+                    wd = (corner - float(np.max(P @ d))) * math.sqrt(2)
+                    wv = min(max(wd, cmin), cfrac * min(ext[i], ext[j]))
+                    D.append(d); S.append(corner - wv / math.sqrt(2))
+    if job.get('dop_dirs', 18) == 26:
+        for si in (1, -1):
+            for sj in (1, -1):
+                for sk in (1, -1):
+                    d = (E[:, 0] * si + E[:, 1] * sj + E[:, 2] * sk) / math.sqrt(3)
+                    D.append(d); S.append(float(np.max(P @ d)))
+    D, S = np.array(D), np.array(S)
+    m = len(D)
+    tri = np.array([(a, b, c) for a in range(m) for b in range(a + 1, m) for c in range(b + 1, m)])
+    A = D[tri]; bb = S[tri]
+    det = np.linalg.det(A)
+    ok = np.abs(det) > 1e-6
+    pts = np.linalg.solve(A[ok], bb[ok][..., None])[..., 0]
+    feas = np.all(pts @ D.T <= S[None, :] + 1e-5, axis=1)
+    pts = pts[feas]
+    if len(pts) < 4: return None
+    pts = np.unique(np.round(pts, 5), axis=0)
+    tb = hull_bm(pts)
+    if tb is None: return None
+    bmesh.ops.dissolve_limit(tb, angle_limit=math.radians(1), verts=tb.verts[:], edges=tb.edges[:])
+    return tb
+
+
 def hulls(bm, bvh_full, job, rng):
     """'hulls' mode: rebuild the machine as solid armour pieces. The surface is split into plates (VSA), then
        neighbouring plates merge into one piece while the convex hull of the piece would fill no more than `tol`
@@ -487,6 +549,17 @@ def hulls(bm, bvh_full, job, rng):
         if tb is None:
             continue
         bmesh.ops.dissolve_limit(tb, angle_limit=flat, verts=tb.verts[:], edges=tb.edges[:])
+        shape = job.get('shape', 'hull')
+        dw = job.get('dop_where')
+        if dw and float(P[:, 2].mean()) < dw.get('zmax', 99) and float(np.linalg.norm(P.max(0) - P.min(0))) >= dw.get('min_span', 0):
+            shape = 'dop'
+        if shape in ('dop', 'mixed'):
+            db = dop_bm(P, center, job)
+            if db is not None:
+                if shape == 'dop' or db.calc_volume() <= job.get('dop_ratio', 1.35) * max(tb.calc_volume(), 1e-6):
+                    tb.free(); tb = db
+                else:
+                    db.free()
         # tuck smaller pieces a little under bigger ones (no chips where two pieces cross at a shallow angle)
         sp = float(np.linalg.norm(P.max(0) - P.min(0)))
         ins = max(0.0, min(job.get('tuck', 0.05), job.get('tuck', 0.05) * (job.get('tuck_span', 4.0) - sp) / job.get('tuck_span', 4.0)))
@@ -513,7 +586,9 @@ def hulls(bm, bvh_full, job, rng):
     if side_faces:
         sv = {v for f in side_faces for v in f.verts}
         se = {e for f in side_faces for e in f.edges}
-        bmesh.ops.mirror(out, geom=list(sv) + list(se) + side_faces, axis='X', merge_dist=0.0)
+        res = bmesh.ops.mirror(out, geom=list(sv) + list(se) + side_faces, axis='X', merge_dist=0.0)
+        for g in res['geom']:
+            if isinstance(g, bmesh.types.BMFace): g[reg] = g[reg] + 100000
     return out, tone, {'plates': K, 'pieces': len(pieces), 'merges': merges}
 
 
@@ -646,9 +721,33 @@ def run(job):
     bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     wn = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True
     bpy.ops.object.modifier_apply(modifier='wn')
-    me.attributes.remove(me.attributes['region'])
     me.calc_loop_triangles()
     tris = len(me.loop_triangles)
+    if job.get('split') and mode == 'hulls':
+        # one object per armour piece: p<id> (its right or centre half), p<id>_L (the mirrored left copy)
+        rl = [a.value for a in me.attributes['region'].data]
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+        groups = {}
+        for p_ in me.polygons: groups.setdefault(rl[p_.index], []).append(p_.index)
+        src = ob
+        made = []
+        for rid, fl in groups.items():
+            bm2 = bmesh.new(); bm2.from_mesh(me)
+            bm2.faces.ensure_lookup_table()
+            keep = set(fl)
+            bmesh.ops.delete(bm2, geom=[f for f in bm2.faces if f.index not in keep], context='FACES')
+            bmesh.ops.delete(bm2, geom=[v for v in bm2.verts if not v.link_faces], context='VERTS')
+            m2 = bpy.data.meshes.new('p'); bm2.to_mesh(m2); bm2.free()
+            for mt in me.materials: m2.materials.append(mt)
+            o2 = bpy.data.objects.new('p%03d' % (rid % 100000) + ('_L' if rid >= 100000 else ''), m2)
+            bpy.context.scene.collection.objects.link(o2); made.append(o2)
+        bpy.data.objects.remove(src)
+        for o2 in made:
+            if 'region' in o2.data.attributes: o2.data.attributes.remove(o2.data.attributes['region'])
+        bpy.ops.object.select_all(action='DESELECT')
+        for o2 in made: o2.select_set(True)
+    else:
+        me.attributes.remove(me.attributes['region'])
     bpy.ops.export_scene.gltf(filepath=job['out'], use_selection=True, export_format='GLB')
     print('CLEAN', json.dumps({'out': job['out'], 'k': job.get('k', 1400), 'tris': tris, 'mirror_x': round(float(c), 3),
                                'mean_move': round(mean_move, 4), 'clamped': clamped,
