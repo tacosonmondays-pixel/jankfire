@@ -1509,6 +1509,13 @@ and part contract as before, so no game code changed for them. The realistic bui
   old `WeaponModels.FILES` box, so a new bounding box needs nothing more. Checked in Play: the jar is Glass at 0.6,
   the 14 marbles go 14, 9, 0 over the two shots and refill to 14 with the pour, and the lid flips 109 degrees
   (1.9 rad) on its front hinge and closes. The cauldron and gumball skins arm with hats, each with its 14 marbles.
+- **The Minigun (v1991):** guns-exporter's hand-held M134-type rotary with a link chute from the can (`gun_rotary.rotary`,
+  93b99721, asset 80836655250734, old 125451323090974), in `MIX` and byte-identical to the judged file. Its rubber has
+  the default roughness, so it exports 'r' with no `KIT_KIND` line. The hat seat height is unchanged (y 0.148, now on
+  the handle's rubber sleeve); only the eye heights moved. Two hub copies (the Ring's case and the Grand lobby's
+  case). Checked in Play: the barrels spin about z in place (0.3 mm drift of their centre), and the can with its throat
+  and chute drops 0.5 m and comes back on the reload. **The Old Gatling skin (`minigun_gatling`, asset 102641212775759
+  in assets.json) has no model in Studio's JankfireSkins**, so JankTest can't arm it. That predates this install.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
