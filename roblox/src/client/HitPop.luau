@@ -8,7 +8,7 @@
 --   HitPop.number(at, amount, crit, model)   the damage number over their head, in our own comic treatment (LuckiestGuy,
 --                               each digit tipped and sized a touch differently, a thick black edge, a hard shadow
 --                               offset down-right): white, a crit red on a jagged black burst with a white rim
---                               (tools/roblox/crit_burst.py). It pops (x1.4 to x1 in 0.08 s), drifts up and a little
+--                               (tools/roblox/crit_burst.py). It pops (x1.4 to x1 in 0.08 s, a crit x1.25), drifts up and a little
 --                               sideways and fades. Hits on one target close together add up into one running total.
 --                               It hangs over the head and is lifted clear of the point it's pinned to, so it never sits
 --                               on the crosshair. Off: HUD > DAMAGE NUMBERS (FightHud asks first)
@@ -105,7 +105,7 @@ local function draw(p: Pop)
 	for _, c in p.box:GetChildren() do if not c:IsA("UIScale") then c:Destroy() end end
 	local k = sizeK()
 	local text = tostring(math.floor(p.total + 0.5))
-	local base = (if p.crit then 46 else 38) * k -- (critic round 1: a size up, it read cramped at range)
+	local base = (if p.crit then 42 else 38) * k -- (critic round 1: a size up, it read cramped at range; a crit 46 -> 42, 11 Dec)
 	if #text <= 2 then base = math.max(base, HP.MIN_PX + (if p.crit then 4 else 0)) end
 	base = math.floor(base + 0.5)
 	local seed = p.total * 7.31 + #text
@@ -127,7 +127,10 @@ local function draw(p: Pop)
 	end
 	local h = math.floor(base * 1.5)
 	local wAll = total + base * 0.5
-	p.bb.Size = UDim2.fromOffset(math.floor(wAll * (if p.crit then 2.1 else 1.2)), math.floor(h * (if p.crit then 1.9 else 1.2))) -- (the burst ~1.5x, critic)
+	p.bb.Size = UDim2.fromOffset(math.floor(wAll * (if p.crit then 1.7 else 1.2)), math.floor(h * (if p.crit then 1.6 else 1.2)))
+	-- (the crit burst: 2.1 x 1.9 of the digit row until 11 Dec 2026, the owner: "the big effect for when you land a headshot can be a
+	-- bit smaller so its not as big and jarring during gameplay". 1.7 x 1.6 frames the number instead of filling the view round it;
+	-- 1.5 x 1.4 let the digits run onto the white rim)
 	if p.crit then
 		local b = Instance.new("ImageLabel")
 		b.Name = "Burst"; b.BackgroundTransparency = 1; b.Image = HP.BURST; b.ScaleType = Enum.ScaleType.Stretch
@@ -220,7 +223,7 @@ function HP.number(at: Vector3, amount: number, crit: boolean, model: Instance?)
 	local pp = p :: Pop
 	pp.tok += 1
 	draw(pp)
-	pp.scale.Scale = 1.4
+	pp.scale.Scale = if pp.crit then 1.25 else 1.4 -- (a crit's pop x1.4 -> x1.25 with the smaller burst, 11 Dec)
 	TweenService:Create(pp.scale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	fade(pp, pp.tok)
 end
