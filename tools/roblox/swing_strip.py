@@ -13,6 +13,7 @@ from holds_lib import angles, read_vm, read_anims, EASE
 from PIL import Image, ImageDraw
 
 out, wid, key, src, name = sys.argv[1:6]
+wid, _, skin = wid.partition('@')  # (wid@skin: the held skin's own place in the hand, holds.json <wid>.skins.<skin>)
 times = [float(x) for x in sys.argv[6].split(',')] if len(sys.argv) > 6 else None
 clips = read_anims() if src == 'anims' else json.load(open(src))
 c = clips[name]
@@ -21,6 +22,7 @@ dur = c.get('dur') or keys[-1]['t']
 if not times: times = [0, 0.08, 0.16, 0.2, 0.24, 0.27, 0.3, 0.4, 0.55, dur]
 holds = json.load(open(os.path.join(HERE, 'holds.json'), encoding='utf-8'))
 row = holds[wid]
+if skin: row = dict(row, **row.get('skins', {}).get(skin, {}))
 p, r, s = read_vm()[wid]
 S = 3
 k = S * s * holds.get('_size', 1) * row.get('scale', 1)
@@ -74,13 +76,17 @@ rows = (len(times) + cols - 1) // cols
 img = Image.new('RGB', (FW * cols, FH * rows), (40, 42, 46))
 tipv = None
 bl = tris.get('blade_wzB__steel')
-if bl is not None:
+if bl is not None and not skin:
     v = bl.reshape(-1, 3); tipv = v[np.argmin(v[:, 0])]
+elif skin:  # (a skin's blade: the point of any blade piece farthest from the grip)
+    bv = [t.reshape(-1, 3) for n, t in tris.items() if 'blade' in n.lower()] or [t.reshape(-1, 3) for t in tris.values()]
+    v = np.concatenate(bv); tipv = v[np.argmax(np.linalg.norm(v, axis=1))]
 tf = math.tan(math.radians(fov) / 2)
 info = []
 for i, t in enumerate(times):
     dp, dr = sample(t)
-    R = sample_rot(t) if SL else np.array(angles([r[j] + tilt[j] + dr[j] for j in range(3)]))
+    rf = row.get('clipRot', 1) if skin else 1  # (Viewmodel.sample's rf: a skin's share of a plain clip's turn)
+    R = sample_rot(t) if SL else np.array(angles([r[j] + tilt[j] + dr[j] * rf for j in range(3)]))
     pos = np.array([(p[j] + shift[j]) * S for j in range(3)]) + dp * S
     fr = Image.new('RGB', (FW, FH), (58, 60, 66))
     for n, tv in tris.items():

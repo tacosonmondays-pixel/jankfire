@@ -770,8 +770,11 @@ local function swing(now: number, heavy: boolean?)
 	if now < nextSwing or now < staggerUntil or guard.up or now < guard.close or now < (tonumber(me:GetAttribute("KatanaCast")) or 0) then return end
 	nextSwing = now + ((if hv then hv.cd else w.cd) :: number)
 	local clip: string
+	-- (10 Dec 2026, the owner: "karambit doesn't have proper attack animations!") a held skin with moves of its own
+	-- (Anims swing_<skin>, swing_<skin>2.., stab_<skin>: the Karambit's, from mocap) plays them instead of its weapon's
+	local pre = if VM.skin and VM.wid == held and Anims["swing_" .. (VM.skin :: string)] then VM.skin :: string else held
 	if hv then
-		clip = "stab_" .. held
+		clip = if Anims["stab_" .. pre] then "stab_" .. pre else "stab_" .. held
 	else
 		-- the swing chain while you keep swinging (within 0.75 s, or the weapon's own cooldown + 0.35 s for a slow one: the
 		-- Scythe's 0.95 s cooldown never let its second swing play): swing_<id>, swing_<id>2, then swing_<id>3 and
@@ -780,7 +783,7 @@ local function swing(now: number, heavy: boolean?)
 		-- is the same swing to the server: damage, reach and timing don't change along the chain
 		local within = now - lastSwing < math.max(0.75, ((if hv then hv.cd else w.cd) :: number) + 0.35)
 		local len = 1
-		while len < 4 and Anims["swing_" .. held .. tostring(len + 1)] do len += 1 end
+		while len < 4 and Anims["swing_" .. pre .. tostring(len + 1)] do len += 1 end
 		if held == "scythe" and workspace:GetAttribute("ScytheExtras") == false then len = math.min(len, 2) end
 		if held == "katana" and Anims.kat_light3 then len = 3 end -- (20 Nov 2026: the pack's 3-hit combo, kat_light1..3)
 		local at = if within then ((minigun :: any).swingN or 1) + 1 else 1
@@ -788,7 +791,7 @@ local function swing(now: number, heavy: boolean?)
 		;(minigun :: any).swingN = at
 		swingAlt = at == 2
 		lastSwing = now
-		clip = if at == 1 then "swing_" .. held else "swing_" .. held .. tostring(at)
+		clip = if at == 1 then "swing_" .. pre else "swing_" .. pre .. tostring(at)
 		if held == "katana" and Anims["kat_light" .. tostring(at)] then clip = "kat_light" .. tostring(at) end
 	end
 	VM.play(clip)

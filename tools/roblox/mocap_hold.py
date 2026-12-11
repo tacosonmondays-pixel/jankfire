@@ -4,7 +4,7 @@
 # the head (an inspect shows what the body looks at)
 #   py mocap_hold.py <clip.json from tools/blender/mocap_sample.py> <name> --wid ar --win a,e --dur d
 #        [--ref t | --grip <clip.json>@t] [--rotref t] [--hand L] [--posk 0.6] [--rotk 1] [--turnk 1] [--devk 1] [--slerp] [--blend 0.3,0.3] [--every 2]
-#        [--warp s:t,s:t,...] [--event t,name ...] [--mjs out.txt] [--json out.json]
+#        [--warp s:t,s:t,...] [--event t,name ...] [--mjs out.txt] [--json out.json] [--skin id] [--eyefix t]
 # how:
 #   * the gun sits rigidly in the fist (the hand bone's frame times a fixed turn O; the grip point is the fist's middle,
 #     mocap_lib.grip_frames' g). O is found at a reference frame where the gun is at the ready: --ref t (a time in this
@@ -18,6 +18,12 @@
 #   * --blend a,b: the window doesn't start or end at the ready (a gun raised to the face): the clip eases from rest into
 #     the window's first frame over a s and back out over b s. without it the window's ends are taken as rest
 #   * keys every --every source frames, linear between (the source is 30 fps); the first and last are smooth
+#   * --skin id: the weapon's rest with that skin's own place in the hand (holds.json <wid>.skins.<id>: shift, tilt,
+#     scale), so a skin's own clip (gun-models, 10 Dec 2026: the karambit's attacks) starts and ends where it is held
+#   * --eyefix t: the eye stays where the head was at t (its place and its turn) for the whole clip, instead of riding
+#     the head: an attack, where your camera holds still on the target while your body twists through the strike
+#   * --zk k: the grip's travel toward and away from the eye, of posk's (a punch drives the fist half a metre ahead, and
+#     a knife that far off shrinks to nothing on the screen; across and up and down stay posk)
 import sys, math, json, os
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,10 +66,14 @@ def frames(pos, rot):
 d, pos, rot = body(src, left)
 fps = d['fps']; n = len(d['frames'])
 g, H, eye, Rc = frames(pos, rot)
+if '--eyefix' in args:
+    jf = min(n - 1, int(round(float(opt('--eyefix', '0')) * fps)))
+    eye = np.repeat(eye[jf:jf + 1], n, axis=0); Rc = np.repeat(Rc[jf:jf + 1], n, axis=0)
 
 holds = json.load(open(os.path.join(HERE, 'holds.json'), encoding='utf-8'))
 row = holds.get(wid, {})
 look = row.get('looks', {}).get(row.get('use', ''), row)
+if '--skin' in args: look = dict(look, **row.get('skins', {}).get(opt('--skin', ''), {}))
 p_vm, r_vm, s_vm = read_vm()[wid]
 shrink = s_vm * holds.get('_size', 1) * look.get('scale', 1)
 p_rest = np.array(p_vm) + np.array(look.get('shift', [0, 0, 0]))
@@ -124,7 +134,7 @@ devk = float(opt('--devk', '1'))
 Rv0 = None
 wPrev = None
 for i in idx:
-    pc = p_rest + posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref)
+    pc = p_rest + posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref) * np.array([1.0, 1.0, float(opt('--zk', '1'))])
     near = max(near, -pc[2])
     pc[2] = min(pc[2], -0.18)  # (never into the camera)
     Rv = Rc[i].T @ H[i] @ O

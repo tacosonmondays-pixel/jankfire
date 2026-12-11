@@ -2,7 +2,7 @@
 
 run:  blender.exe -b --factory-startup -P tools/blender/mixamo_r15.py -- <in.fbx | in.json> <out.rbxm> [--name N] [--hip 2.2]
       [--priority idle|movement|action|core] [--no-loop] [--blend 6] [--every 1] [--keep-drift]
-      [--from F] [--to F] [--warp "s:t,s:t,..."] [--upper]
+      [--from F] [--to F] [--warp "s:t,s:t,..."] [--upper] [--mirror]
 then: upload <out.rbxm> through Open Cloud as assetType "Animation" (approved at once; the id plays on any R15 Animator).
       Open Cloud refuses an XML file for an Animation ("not supported yet"), so a .rbxm out is built from the .rbxmx it
       writes beside it with Rojo (ROJO, or ~/.aftman/tool-storage/rojo-rbx/rojo/7.7.1/rojo.exe). an .rbxmx out is just
@@ -30,6 +30,9 @@ how (17 Nov 2026, the shopkeeper's and the hub regulars' mocap idles):
   time (seconds from --from) through a piecewise-linear line of source:clip pairs, so a strike's hit can land when
   the game judges it; --upper keys only the waist, the head and the arms (the hips, the legs and the root are left
   unkeyed: weight 0), so the legs keep walking under it.
+  (10 Dec 2026, the karambit's attacks) --mirror: the whole body mirrored across its own middle (Roblox x), left and
+  right swapped, so a lead-hand (left) punch is thrown with the right hand: a part's world turn W'(p) = X W(p~) X with
+  X = diag(-1, 1, 1) and p~ its other side (the arms' rest turns RZ(+-90) mirror into each other), the hips' x negated.
 """
 import bpy, sys, math, json
 from mathutils import Matrix, Vector, Quaternion
@@ -56,6 +59,8 @@ HEAD_ONLY = '--head-only' in argv
 NO_ARMS = '--no-arms' in argv
 ARMS = { 'LeftUpperArm', 'RightUpperArm', 'Left Arm', 'Right Arm' }
 WARP = [tuple(float(x) for x in kv.split(':')) for kv in opt('--warp', '').split(',') if kv]
+MIRROR = '--mirror' in argv
+MX = Matrix(((-1, 0, 0), (0, 1, 0), (0, 0, 1)))
 
 # (19 Nov 2026, the MotionBricks trial) a .json in = tools/motionbricks/mixamo_rot_sample.py's shape (every bone's world
 # turn per frame and the hips' head, Blender axes, with the rest), e.g. mb_gen.py's takes: no Blender import needed
@@ -141,6 +146,10 @@ for f in frames:
         W[part] = M @ turn_of(bone) @ M.transposed() @ Q
     h = mw @ arm.pose.bones[P + 'Hips'].head if JS is None else Vector(JS['frames'][f]['head']['Hips'])
     off = M @ (h - hips_rest) * scale
+    if MIRROR:
+        sw = lambda k: k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
+        W = { p: MX @ W[sw(p)] @ MX for p in W }
+        off = Vector((-off.x, off.y, off.z))
     raw.append((W, Vector(off)))
 
 def joint_poses(W):

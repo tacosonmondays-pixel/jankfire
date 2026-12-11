@@ -669,6 +669,7 @@ local function buildGun(r: Rig, wid: string, src: Instance?)
 	r.sight = if sa then sa.Position else r.gripPt + V(0, 0.12 * r.k, 0.02 * r.k)
 	r.muzzle = root:FindFirstChild("Muzzle") :: Attachment?
 	local sk = if type(skin) == "string" then skin else nil
+	;(r :: any).skin = sk -- (10 Dec 2026: a skin's own melee moves, swingRig)
 	r.holdR, r.poseR, r.turnR = holdFrame(wid, "Right", r.k, nil, sk)
 	r.holdL, r.poseL, r.turnL = holdFrame(wid, "Left", r.k, nil, sk)
 	-- (gun-models, 27 Nov 2026) a skin's own turn in the hand, about the grip (holds.json skins.<id>.tp, degrees): the
@@ -947,13 +948,31 @@ end
 local function swingRig(r: Rig, alt: boolean?, name: string?)
 	local now = os.clock()
 	local cdw = W[r.wid] and tonumber(W[r.wid].cd) or 0 -- (a slow weapon's swings still alternate: Arsenal's rule)
-	local a = if alt == nil then (now - r.lastSwing < math.max(0.75, cdw + 0.35) and not r.katAlt) else alt
+	local within = now - r.lastSwing < math.max(0.75, cdw + 0.35)
+	local a = if alt == nil then (within and not r.katAlt) else alt
 	r.katAlt = a
 	r.lastSwing = now
 	-- (the hold session) a melee weapon plays its own first-person clip: the slash (every other one the backhand) or
 	-- the one named (the knife's stab)
 	if r.cls == "melee" then
 		local n = name or ("swing_" .. r.wid .. (if a then "2" else ""))
+		-- (10 Dec 2026) a held skin with moves of its own (the Karambit's mocap: Anims swing_<skin>.., stab_<skin>): its own
+		-- stab, or the link of its own chain, counted here as Arsenal counts it (everyone else's swings arrive as the
+		-- weapon's; your own already name the skin's)
+		local sk = (r :: any).skin
+		if type(sk) == "string" and string.sub(sk, 1, #r.wid + 1) == r.wid .. "_" and Anims["swing_" .. sk] and not string.find(n, sk, 1, true) then
+			if string.sub(n, 1, 5) == "stab_" then
+				if Anims["stab_" .. sk] then n = "stab_" .. sk end
+			else
+				local len = 1
+				while len < 4 and Anims["swing_" .. sk .. tostring(len + 1)] do len += 1 end
+				local at = if within then (tonumber((r :: any).skinN) or 1) + 1 else 1
+				if at > len then at = 1 end
+				local ra: any = r
+				ra.skinN = at
+				n = if at == 1 then "swing_" .. sk else "swing_" .. sk .. tostring(at)
+			end
+		end
 		if not Anims[n] then n = "swing_" .. r.wid end
 		if Anims[n] and Anims[n].tp and mocapSwing(r, Anims[n]) then r.clip = nil; return end -- (the Scythe's mocap)
 		if Anims[n] and Anims[n].r6 and Anims[Anims[n].r6] then n = Anims[n].r6 end -- (an R6 body: the hand-keyed swing)
@@ -1750,7 +1769,7 @@ local function stepRig(r: Rig, dt: number, now: number)
 			local UA = Ar.sh.c0 * aSh * Ar.sh.c1:Inverse()
 			local LA = UA * Ar.elb.c0 * aElb * Ar.elb.c1:Inverse()
 			local H = LA * Ar.wr.c0 * aWr * Ar.wr.c1:Inverse()
-			G = G:Lerp(H * Ar.grip * (r.holdR :: CFrame):Inverse(), moW)
+			G = G:Lerp(H * Ar.grip * (r.holdR :: CFrame):Inverse() * (tpt or CFrame.identity), moW) -- (a skin's own turn in the fist: the claw-grip Karambit's)
 		end
 		-- the kick about the grip, then the sprint's lowering about the grip
 		local gp = r.gripPt
