@@ -1459,6 +1459,18 @@ and part contract as before, so no game code changed for them. The realistic bui
   - **Sight polish (v1961):** guns-exporter's de2e3589 (asset 122062133068206) puts the front ramp's top and the rear
     sight's top both on the eye line (0.0833), and drops the hammer spur 6.5 mm under the sight line (it rose into the
     rear notch in the aimed view and hid most of the blade). Pivots, spots and the hat seat are unchanged.
+- **The DMR, Second Opinion (v1965):** the first joke gun in the mix look (owner 11 Dec: "Do the joke guns in the mix
+  look too"). guns-exporter's SVD-type build (`gun_svd.svd`, e0676a53, asset 82298280443150, old 103182498196208),
+  added to `MIX` and byte-identical to the judged file. It keeps the short scope and the lit violet dot; the live
+  gun's `rivet` and `trim` nodes are gone. The hat seat rose 2.3 mm onto the new scope (y 0.14161, the 4 mm saddle
+  kept). Five hub copies swapped (four training niches and the Ring's rack, Box collision). Checked in Play: the
+  charge cycles 75 mm and returns home, the mag drops 0.29 and returns home, aiming centres the lens on the screen
+  before the scope overlay hides the model, and the nighttide and pen skins arm with hats. No `Weapons.luau` change.
+- **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
+  has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
+  has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
+  lmg, revolver, AK and 870 are clean. Three brims touch by under a millimetre: the cowboy hat on the MP5 (0.2 mm)
+  and the cowboy (0.1 mm) and duck (0.2 mm) on the 1911.
 - **Traps:** a side camera for third-person checks must bind after every camera mover
   (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
   range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:
