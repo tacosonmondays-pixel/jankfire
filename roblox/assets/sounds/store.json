@@ -442,11 +442,11 @@
   ],
   "kill": [
    {
-    "id": 9126074189,
-    "title": "Synth Sparkle Tone High Pitch Tone Burst Din (SFX)",
+    "id": 9116224467,
+    "title": "Large Metal Triangle Single Ringing Hits 12 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": null,
-    "L": -19
+    "L": -23
    }
   ],
   "swing": [
@@ -568,47 +568,50 @@
   ],
   "loot_win_common": [
    {
-    "id": 9119802022,
-    "title": "Synth Chime Single Synth Tone 2 (SFX)",
+    "id": 9116224196,
+    "title": "Large Metal Triangle Single Ringing Hits 9 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": [
      0,
-     0.9
+     1.5
     ],
-    "L": -30
+    "L": -22
    }
   ],
   "loot_win_rare": [
    {
-    "id": 9126073318,
-    "title": "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)",
+    "id": 9119642669,
+    "title": "Store Entry Bell 2 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": [
-     0.1,
-     1.2
+     0,
+     2.2
     ],
-    "L": -22
+    "L": -36
    }
   ],
   "loot_win_epic": [
    {
-    "id": 9126072698,
-    "title": "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)",
+    "id": 9125493209,
+    "title": "Door Chime Various Two Three Note Melodies 2 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": [
-     0.3,
-     2
+     0.1,
+     3.6
     ],
-    "L": -22
+    "L": -9
    }
   ],
   "loot_win_legendary": [
    {
-    "id": 9125641284,
-    "title": "Magic Synth Stinger Glassine Multi Tone Burs (SFX)",
+    "id": 9119447936,
+    "title": "Sparkle Bell Tree Wind Chimes 1 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
-    "region": null,
-    "L": -23
+    "region": [
+     0.25,
+     4.5
+    ],
+    "L": -33
    }
   ],
   "step_metal": [
@@ -900,11 +903,11 @@
   ],
   "whoops": [
    {
-    "id": 75097487812181,
-    "title": "\"quick woosh\" by florianreichelt (683101)",
-    "source": "Freesound, CC0",
+    "id": 9126283592,
+    "title": "Wood Swish Ruler Whoosh Fast Movement In Air (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
     "region": null,
-    "L": -21
+    "L": -34
    }
   ],
   "clatter": [
@@ -943,20 +946,26 @@
   ],
   "round_start": [
    {
-    "id": 92945871327015,
-    "title": "\"Transition Hit SFX -001.wav\" by AudioPapkin (648534)",
-    "source": "Freesound, CC0",
-    "region": null,
-    "L": -9
+    "id": 9113966184,
+    "title": "Crash Cymbal Metal Hit Various Hits 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     2.1
+    ],
+    "L": -21
    }
   ],
   "round_end": [
    {
-    "id": 109925122413355,
-    "title": "\"Transition (hit and whoosh)\" by xkeril (736852)",
-    "source": "Freesound, CC0",
-    "region": null,
-    "L": -14
+    "id": 9125557416,
+    "title": "Finger Cymbal Single Hits With Triangle Striker (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     3.4
+    ],
+    "L": -22
    }
   ],
   "loot_land": [
@@ -979,11 +988,11 @@
   ],
   "death": [
    {
-    "id": 94891602211657,
-    "title": "\"Low impact.wav\" by AudioPapkin (430978)",
-    "source": "Freesound, CC0",
+    "id": 9113551983,
+    "title": "Boom Thump Rattling Impacts Light Crunch 4 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
     "region": null,
-    "L": -13
+    "L": -15
    }
   ],
   "step_hard": [
@@ -1246,14 +1255,11 @@
   ],
   "skin_revolver_ducky_fire": [
    {
-    "id": 9126076030,
-    "title": "Synth Sparkle Tone High Pitch Tone Burst Pin (SFX)",
+    "id": 9119536579,
+    "title": "Squeaky Toy Abuse 3 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
-    "region": [
-     0,
-     0.6
-    ],
-    "L": -29
+    "region": null,
+    "L": -30
    }
   ],
   "skin_revolver_ducky_cycle": [
@@ -1306,11 +1312,14 @@
   ],
   "skin_lever_dust_fire": [
    {
-    "id": 113029612758053,
-    "title": "\"Musket Explosion\" by Willlewis (244345)",
-    "source": "Freesound, CC0",
-    "region": null,
-    "L": -9
+    "id": 9118173988,
+    "title": "Rifle Single Shots 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0,
+     1.2
+    ],
+    "L": -22
    }
   ],
   "skin_lever_dust_cycle": [
@@ -1375,35 +1384,38 @@
   ],
   "skin_sniper_triangulum_fire": [
    {
-    "id": 9116394876,
-    "title": "Magic Glows Soft Clusters Of Chiming Hits 2 (SFX)",
+    "id": 9125670504,
+    "title": "Metal Impacts Chime- Like Against Each Other (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": [
      0,
-     1
+     1.4
     ],
-    "L": -30
+    "L": -21
    }
   ],
   "skin_sniper_triangulum_cycle": [
    {
-    "id": 9126072453,
-    "title": "Synth Sparkle Tone High Pitch Bell Tone Burs (SFX)",
+    "id": 9116223900,
+    "title": "Large Metal Triangle Single Ringing Hits 4 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": [
-     0.25,
-     0.7
+     0,
+     0.6
     ],
-    "L": -20
+    "L": -23
    }
   ],
   "zone_training": [
    {
-    "id": 113734560794871,
-    "title": "\"Air Hiss\" by Jofae (367125)",
-    "source": "Freesound, CC0",
-    "region": null,
-    "L": -9
+    "id": 9114887944,
+    "title": "Jet Boots Pneumatic Air Hisses 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.1,
+     1.8
+    ],
+    "L": -19
    }
   ],
   "zone_playground": [
@@ -1417,11 +1429,14 @@
   ],
   "zone_lot": [
    {
-    "id": 93553869070157,
-    "title": "\"Wind Gust\" by crashoverride6 (146932)",
-    "source": "Freesound, CC0",
-    "region": null,
-    "L": -12
+    "id": 9120698415,
+    "title": "Whoosh By Howling Wind Light Rumbling 12 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.4,
+     3.6
+    ],
+    "L": -13
    }
   ],
   "zone_vip": [
@@ -1483,11 +1498,11 @@
   ],
   "ranked_fire": [
    {
-    "id": 139573953220947,
-    "title": "\"Fire Trap\" by qubodup (739487)",
-    "source": "Freesound, CC0",
+    "id": 9114446277,
+    "title": "Fire Whoosh 6 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
     "region": null,
-    "L": -14
+    "L": -19
    }
   ],
   "hook_empty": [
@@ -3335,11 +3350,14 @@
   ],
   "zm_wind": [
    {
-    "id": 75933475633293,
-    "title": "\"Polar Wind\" by Fission9 (521820), 41.5-57.0 s (a loop; 117136 was rejected by Roblox moderation, 27 Nov)",
-    "source": "Freesound, CC0",
-    "region": null,
-    "L": null
+    "id": 9114057104,
+    "title": "Desert Wind Whistley Light Gusts 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     1,
+     36
+    ],
+    "L": -41
    }
   ],
   "zm_board": [
@@ -3791,26 +3809,23 @@
   ],
   "zm_term_sel": [
    {
-    "id": 9119802022,
-    "title": "Synth Chime Single Synth Tone 2 (SFX)",
+    "id": 9113874782,
+    "title": "Computer Keyboard 1 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
-    "region": [
-     0,
-     0.35
-    ],
-    "L": -30
+    "region": null,
+    "L": -45
    }
   ],
   "zm_term_ready": [
    {
-    "id": 9119802022,
-    "title": "Synth Chime Single Synth Tone 2 (SFX)",
+    "id": 9116224196,
+    "title": "Large Metal Triangle Single Ringing Hits 9 (SFX)",
     "source": "Pro Sound Effects (Roblox licensed library)",
     "region": [
      0,
-     0.9
+     1.5
     ],
-    "L": -30
+    "L": -22
    }
   ],
   "zm_term_off": [
@@ -4287,11 +4302,11 @@
   ],
   "golf_tp": [
    {
-    "id": 109780279093404,
-    "title": "\"Fast Warp In\" by GammaGool (735062)",
-    "source": "Freesound, CC0",
+    "id": 9125807267,
+    "title": "Rising Whoosh Hissing Suck Burst Swooshing In (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
     "region": null,
-    "L": null
+    "L": -21
    }
   ],
   "golf_fan": [
@@ -4357,7 +4372,7 @@
   "squeak": 0.08,
   "parry": 0.25,
   "shutter": 6,
-  "loot_win_common": 3.5,
+  "loot_win_common": 1.39,
   "click": 2.6,
   "empty": 3.2,
   "gun_smg": 4.5,
@@ -4371,7 +4386,7 @@
   "gun_revolver": 0.75,
   "headshot": 1.6,
   "headshot_ko": 1.5,
-  "kill": 0.9,
+  "kill": 1.6,
   "hurt": 0.12,
   "headshot_taken_ko": 0.16,
   "heal": 1,
@@ -4380,8 +4395,8 @@
   "whirr": 1.6,
   "land": 1.4,
   "loot_pop": 2.4,
-  "loot_win_epic": 1.8,
-  "loot_win_legendary": 2,
+  "loot_win_epic": 0.4,
+  "loot_win_legendary": 6.21,
   "framepop": 0.18,
   "minigun_spinup": 0.12,
   "minigun_spin": 0.12,
@@ -4395,12 +4410,14 @@
   "zm_door": 0.9,
   "zm_flicker": 0.5,
   "zm_heli": 0.9,
-  "zm_wind": 0.32,
+  "zm_wind": 8.75,
   "zm_board": 1,
   "zm_planks": 0.7,
   "golf_cup": 0.6,
-  "golf_tp": 0.5,
-  "golf_fan": 0.3
+  "golf_tp": 1.77,
+  "golf_fan": 0.3,
+  "loot_win_rare": 4.4,
+  "zm_term_sel": 4.6
  },
  "targets": {
   "skin_ar_seraph_fire": -28,

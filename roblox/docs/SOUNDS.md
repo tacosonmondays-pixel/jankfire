@@ -1,3 +1,519 @@
+# Sound audit: real recordings only (11 Dec 2026, place version 1948)
+
+The owner's rules, all in force: no code-generated or synth sounds (16 Nov); no crowd, murmur or voice sounds except the
+zombie creature vocals in ZOMBIES (17 Nov); no pitch tricks faking one sound from another (27 Nov); no AI or
+text-to-audio sounds, real recordings only (11 Dec, "No ai sfx").
+
+**What was checked:**
+- **The library:** every take in `store.json` (301 names, 400 takes: 354 Pro Sound Effects, 46 Freesound CC0 cuts we
+  uploaded).
+- **Freesound:** every Freesound page, read for its description, tags and equipment (41 sounds, plus the two putts the
+  golf cup was mixed from).
+- **Pro Sound Effects:** checked by title and description. Every take whose title or description says synth, magic,
+  sci-fi, UI tone or laser was looked up.
+- **The code:** every audio id written in `roblox/src` was named with `GetProductInfo`, and every `Sfx.play` or
+  `PlaybackSpeed` with a pitch far from 1 was checked.
+- **The place:** every Sound, AudioPlayer and sound attribute was scanned (93,329 instances).
+- **Old upload:** the old loot arpeggio (`jf_loot_win_legendary`, 85564397490700) is used nowhere.
+
+**Verdicts:**
+- **PASS:** a real recording, trimmed, layered, EQ'd or lightly processed. Pro Sound Effects, APM and Roblox's UI pack
+  pass unless the take itself is a synth.
+- **FAIL:** AI, text-to-audio, synth or DAW-made, a pitch trick faking another sound, or no traceable real source.
+- **WARN:** heavily processed real sound. It was replaced where a clean real take exists, and listed otherwise.
+
+**How the swaps were matched:**
+- **Level:** each new take was measured the same way as the old one (AudioPlayer into an AudioAnalyzer, silent; the
+  loudest 0.4 s, dB) and given the Volume that plays it as loud as the take it replaces.
+- **Length:** cut to about the old length, ending where the sound has died away.
+- **Studio:** swapped with `node tools/roblox/store_sounds.mjs only=<names>`.
+
+## FAIL, replaced (all Pro Sound Effects recordings now)
+
+| name | was | why | now: id, title, cut (s) |
+| --- | --- | --- | --- |
+| `zone_lot` (entering the training lot) | Freesound 146932 "Wind Gust" | a synth: "self generated", Xpand2 plug-in in Pro Tools, tagged midi/synth | 9120698415 Whoosh By Howling Wind Light Rumbling 12, 0.4–3.6 |
+| `zone_training` (entering the training hall) | Freesound 367125 "Air Hiss" | no source given ("sounded like air hissing from something") | 9114887944 Jet Boots Pneumatic Air Hisses 1, 0.1–1.8 (the first burst) |
+| `skin_lever_dust_fire` (Iron Horse shot layer) | Freesound 244345 "Musket Explosion" | "An explosion made with audacity" | 9118173988 Rifle Single Shots 3 (a Barrett .50 cal), 0–1.2 |
+| `ranked_fire` (the RANKED switch's flames) | Freesound 739487 "Fire Trap" | slowed and pitched-down fragments of another clip (a pitch trick) | 9114446277 Fire Whoosh 6 (a kerosene-and-air torch burst) |
+| `death` | Freesound 430978 "Low impact" | "cinematic" design, no recording given | 9113551983 Boom Thump Rattling Impacts Light Crunch 4 |
+| `whoops` (a slip, out of bounds, GO GO GO) | Freesound 683101 "quick woosh" | the page is only an advert, no source | 9126283592 Wood Swish Ruler Whoosh Fast Movement In Air |
+| `golf_tp` (the golf ball warping back) | Freesound 735062 "Fast Warp In" | metal and glass "obliterated" with effects | 9125807267 Rising Whoosh Hissing Suck Burst Swooshing In |
+| `kill` | PSE 9126074189 Synth Sparkle Tone … Ding 4 | a synth tone (category User Interface) | 9116224467 Large Metal Triangle Single Ringing Hits 12 |
+| `loot_win_common` | PSE 9119802022 Synth Chime Single Synth Tone 2 | a synth chime | 9116224196 Large Metal Triangle Single Ringing Hits 9, 0–1.5 |
+| `loot_win_rare` | PSE 9126073318 Synth Sparkle Tone … Bell Tone Ding 1 | a synth tone | 9119642669 Store Entry Bell 2 (a high double ding), 0–2.2 |
+| `loot_win_epic` | PSE 9126072698 Synth Sparkle Tone … Bell Tone Ding 2 | a synth tone | 9125493209 Door Chime Various Two Three Note Melodies 2, 0.1–3.6 |
+| `loot_win_legendary` | PSE 9125641284 Magic Synth Stinger Glassine Multi Tone Burst 1 | a synth stinger | 9119447936 Sparkle Bell Tree Wind Chimes 1, 0.25–4.5 (a real bell-tree run) |
+| `skin_revolver_ducky_fire` (Royal Duck layer) | PSE 9126076030 Synth Sparkle Tone … Ping 4 | a synth tone | 9119536579 Squeaky Toy Abuse 3 (a rubber toy squeak) |
+| `skin_sniper_triangulum_cycle` | PSE 9126072453 Synth Sparkle Tone … Bell Tone Burst 7 | a synth tone | 9116223900 Large Metal Triangle Single Ringing Hits 4, 0–0.6 |
+| `skin_sniper_triangulum_fire` | PSE 9116394876 Magic Glows Soft Clusters Of Chiming Hits 2 | "magic glow", category Energy: designed | 9125670504 Metal Impacts Chime-Like Against Each Other, 0–1.4 |
+| `zm_term_sel` (ZOMBIES briefing terminal) | PSE 9119802022 Synth Chime Single Synth Tone 2, 0–0.35 | a synth chime | 9113874782 Computer Keyboard 1 (one key) |
+| `zm_term_ready` | the same synth chime, 0–0.9 | a synth chime | 9116224196 Large Metal Triangle Single Ringing Hits 9, 0–1.5 |
+| `round_start` | Freesound 648534 "Transition Hit SFX" (WARN) | a "cinematic" processed hit | 9113966184 Crash Cymbal Metal Hit Various Hits 2, 0–2.1 (the first crash) |
+| `round_end` (also a finisher cue) | Freesound 736852 "Transition (hit and whoosh)" (WARN) | "a highly processed metal jar" | 9125557416 Finger Cymbal Single Hits With Triangle Striker, 0–3.4 |
+| `zm_wind` (the ZOMBIES films' wind bed) | our upload 75933475633293 of Freesound 521820 "Polar Wind" | "wind sounds I made from white noise" | 9114057104 Desert Wind Whistley Light Gusts 1, 1–36, Looped, Volume 8.75. (ZOMBIES.md says the library has no natural wind: its search ran with the default AudioSubType Music) |
+
+Also swapped in the place (asset swaps, no code changed):
+- The training lot's door-panel `Buzz` (Timer) played the old `whoops` file; it now plays the new take at Volume 3.7
+  (level-matched).
+- Desert v2's `WindSound` is now the Pro Sound Effects desert wind (see WARN).
+
+Checks (Studio, place version 1948):
+- **Edit:** the 20 Sounds were read back before the swap and matched `store.json`.
+- **Play:** every one of the 20 loads (`IsLoaded`, real `TimeLength`) and plays with a real `PlaybackLoudness` (local
+  copies at Volume 0.01).
+- **Play, by walking:** the test character walked into the training lot. The sound-start log shows the new `zone_lot`
+  (9120698415), and the lot timer's `Buzz`, `Start` and `End` copies on the new takes.
+- **Not checked:** nobody heard them (the sessions can't listen); the owner's ears are the real test.
+
+**Search tip:** `AudioSearchParams.AudioSubType` defaults to **Music**. Set it to `Enum.AudioSubType.SoundEffect`
+for Pro Sound Effects, or the search shows only long clips and misses most words.
+
+## WARN
+
+| what | id, source | why | what it needs |
+| --- | --- | --- | --- |
+| `hunt_bounce` (HOUSE HUNT bed bounce) | Freesound 540276 "trampoline bounce.wav" by zepurple | no recording info on its page | Pro Sound Effects has no trampoline or spring bounce. A real Freesound CC0 recording needs the owner's own yes to a download list |
+| `laser_fire`, `skin_revolver_star_fire` | PSE 9116236630 / 9116235979 Laser Cannon 1702 / 1406 | designed sci-fi lasers ("Sci Fi Weapon, Whistley, Air Pressure"), not called synth | no real-recorded laser in the library. Kept; the owner's call |
+| THE HOUSE's piano (24 notes, `HuntConfig` `H.PIANO.notes`) | Creator Store uploads by I_AmKota, "piano note c4" … "c6" | no source given | Pro Sound Effects has no single piano notes. Real ones (Freesound CC0) need the owner's yes |
+| The Gut's train (arena attribute `TrainSound`) | 5870203641 "NYC Subway Passing Express Train (Short)", a SolarZone upload | no source given | Pro Sound Effects has only subway interiors and doors, no pass-by. A Freesound CC0 pass-by needs the owner's yes |
+| HOUSE HUNT washing machine (`HuntFun.luau` line 178) | `minigun_spin` at PlaybackSpeed 0.55 | a pitch trick: a minigun motor slowed to pass as a washer drum | real washer recordings exist (PSE "1990 Whirlpool Washer", "Sears Washing Machine"). It needs a new library name and a one-line code change in the hunt session's file |
+| Desert v2 sandstorm wind (arena attribute `WindSound`) | now PSE 9114057104 Desert Wind Whistley Light Gusts 1 (was our upload 75933475633293 of Freesound 521820 "Polar Wind", made from white noise: FAIL) | the real wind is about 28 dB quieter than the white-noise loop, and `DesertStorm.client.luau` line 164 plays it at a fixed 0.7 | that Volume raised to about 10 (vehicles session's file). Until then the sandstorm is nearly silent |
+
+## Passed after a closer look
+
+- **Freesound CC0 cuts kept (each page names a real recording):**
+  - 26349 party popper (Sony Minidisc); 183531 fridge door (Zoom H1); 213181 heartbeat (Tascam DR-07).
+  - 221650 foot drag; 235618 tap into a sink; 240313 and 334222 marbles; 266682 and 344360 doors.
+  - 271370 a singing bowl struck; 276600 a gloved hand on a helmet; 325274 a wood plank hit; 339365 basement hits.
+  - 349698 breath into the mic; 383828 an old garage door; 418509 a duck (field recording); 440499 a light switch.
+  - 478238 planks dropped (phone); 481789 a latch (Sony PCM-A10); 484157 a fluorescent tube; 494797 a jacket (Zoom H4N).
+  - 521587 and 521590 boots (H4n); 533044 boots on wood (H5); 548340 a police helicopter; 648957 marbles on a floor.
+  - 843295 an air vent (MKH 60 into a Zoom F3, "minimally EQ'd").
+  - 512505 golf cup: mixed from two real putts (21878, and 408260 on a Zoom H6).
+  - The hub fountain, 676173 (Zoom H5): our uploads 100024139167669 and 110264836521979.
+- **Audio ids in the code** (named with `GetProductInfo`; all pass):
+  - Pro Sound Effects: the finisher beds (Waterfall Steady Stream 2, Desert Wind Whistley Light Gusts 1, Wood Door Creak Squeak 3), the owner whistle (Referee Whistle 2), and the HOUSE HUNT intro and house beds (Command Room Tone, Morning Birds 2, Television Static, Whoosh Slam 1, Apple Keyboard 28, Switches, Leather Sofa 4, Hand Clap ×4, Wagon Slow 1).
+  - APM: Gunslingers, HEARTBEAT 02 96BPM, and the five emote tracks.
+- **Pro Sound Effects takes named after machines** are real recordings: Electric Zaps 4, 6 and 8 (category Electric - Arcs & Zaps), Robot Impact and Robot Debris (metal clangs).
+- **Pitch on a sound's own recording is fine**, not a trick:
+  - the swing creak, the reel rush, the speed-lines wind, the T-bag and the victory heartbeat follow their motion;
+  - the HOUSE HUNT stove plays its flame loop at 0.8;
+  - the chess piece's gavel at 1.7 is only a fallback that never plays, because `mini_piece` exists.
+- **The old loot arpeggio upload** (`jf_loot_win_legendary`, 85564397490700) is used nowhere.
+- **Studio:** the place holds no other sound outside the library.
+
+## Every take in the library after the audit
+
+<details><summary>400 takes</summary>
+
+| name | id | source | verdict |
+| --- | --- | --- | --- |
+| `arrow_hit` | 9113999366 | PSE: Crossbow Bolts Impact 30 | PASS |
+| `arrow_hit` | 9113999645 | PSE: Crossbow Bolts Impact 38 | PASS |
+| `arrow_wall` | 9113161857 | PSE: Arrow In And Hit 19 | PASS |
+| `arrow_wall` | 9113161406 | PSE: Arrow In And Hit 13 | PASS |
+| `banana_fire` | 9117841338 | PSE: Pop Airy 1 | PASS |
+| `bigpop` | 9113263454 | PSE: Balloon Pop 1 | PASS |
+| `blood_boom` | 9119481494 | PSE: Splash Slightly Boomy 1 | PASS |
+| `blood_erupt` | 9125498766 | PSE: Drain Bubbling Liquid Gurgle Emptying Drain | PASS |
+| `blood_fire` | 9120629100 | PSE: Web Shoot Short Juicy Launch 1 | PASS |
+| `blood_fire` | 9120629317 | PSE: Web Shoot Short Juicy Launch 3 | PASS |
+| `blood_stick` | 9113489280 | PSE: Body Hit 6 | PASS |
+| `blood_stick` | 9113514756 | PSE: Body Hit Sloshy 11 | PASS |
+| `bloop` | 9112751731 | PSE: Bubble Bloop High Pitched Cute 6 | PASS |
+| `blow` | 9117895638 | PSE: Pressure Blast 43 | PASS |
+| `blower_loop` | 9114743130 | PSE: Hair Dryer 3 | PASS |
+| `blub` | 9120310416 | PSE: Underwater Bubbles Deeper Med Short Bursts 6 | PASS |
+| `boing` | 73569430599391 | Freesound CC0: "marble.wav" by jradcoolness (334222) | PASS |
+| `bonk` | 9119747120 | PSE: Sword Impact 102 | PASS |
+| `boom` | 9114087096 | PSE: Dirt Explosion 3 | PASS |
+| `bow_draw` | 9125405163 | PSE: Bow Stretches Wood Creaking Ripping Tearing | PASS |
+| `bowl_hit` | 9113535217 | PSE: Body Slam Low End Thump 2 | PASS |
+| `bowl_roll` | 9116620884 | PSE: Metal Drum 50 Gallon Rolling On Blacktop 1 | PASS |
+| `bowl_strike` | 9113559265 | PSE: Bowling Ping 1 | PASS |
+| `box_bell` | 9113804421 | PSE: Church Bell Soft Clanking Hits 1 | PASS |
+| `bread_bonk` | 9113497639 | PSE: Body Hit Ham Hits 12 | PASS |
+| `bread_bonk` | 9113487557 | PSE: Body Hit 7 | PASS |
+| `breath_loop` | 9114429860 | PSE: Fire Burst 9 | PASS |
+| `burst_ding` | 9125485591 | PSE: Desk Bell Counter Service Single Ringing Ding | PASS |
+| `card_blast` | 9116490163 | PSE: Meaty Thud 4 | PASS |
+| `card_blast` | 9116489362 | PSE: Meaty Thud 6 | PASS |
+| `card_dash` | 9120704978 | PSE: Whooshes Fast Wipes Quick Airy Slices 3 | PASS |
+| `card_dash` | 9120704709 | PSE: Whooshes Fast Wipes Quick Airy Slices 2 | PASS |
+| `card_deal` | 9114035348 | PSE: Deck Of Cards 2 | PASS |
+| `card_heal` | 9119447936 | PSE: Sparkle Bell Tree Wind Chimes 1 | PASS |
+| `card_throw` | 9114035710 | PSE: Deck Of Cards 9 | PASS |
+| `card_throw` | 9114035590 | PSE: Deck Of Cards 6 | PASS |
+| `card_tp` | 9117830355 | PSE: Pop Airy 32 | PASS |
+| `cart_hit` | 9119088927 | PSE: Shopping Cart 2 | PASS |
+| `cart_hit` | 9119089217 | PSE: Shopping Cart 5 | PASS |
+| `cart_roll` | 9119096399 | PSE: Shopping Cart Roll By 2 | PASS |
+| `chicken_fire` | 9114659666 | PSE: Grenade Launcher 2 | PASS |
+| `chicken_squeak` | 9125994570 | PSE: Squeeze Toy Squeaky Rubber With Noisemaker H | PASS |
+| `clatter` | 117109690226189 | Freesound CC0: "Marbles Rolling.wav" by DANGEROUSmusicKC (648957) | PASS |
+| `click` | 9117396968 | PSE: Pistol Handling 7 | PASS |
+| `crit_return` | 9119028721 | PSE: Sever Metal Hit 2 | PASS |
+| `crit_return` | 9119746759 | PSE: Sword Hit 3 | PASS |
+| `crunch` | 9113958797 | PSE: Crack Egg Crunchy 4 | PASS |
+| `death` | 9113551983 | PSE: Boom Thump Rattling Impacts Light Crunch 4 | PASS |
+| `door_vip_bell` | 9125485591 | PSE: Desk Bell Counter Service Single Ringing Din | PASS |
+| `door_vip_slide` | 9119203830 | PSE: Sliding Glass Door 1 | PASS |
+| `draw_minigun` | 9116357621 | PSE: Machine Gun Bolt 4 | PASS |
+| `edge_full` | 9119076918 | PSE: Shing Ringy 4 | PASS |
+| `empty` | 9117396574 | PSE: Pistol Handling 2 | PASS |
+| `fl_spin` | 9119712550 | PSE: Swish Thin 10 | PASS |
+| `fl_spin` | 9119749263 | PSE: Sword Swish 5 | PASS |
+| `flame_burn` | 9114438917 | PSE: Fire Sheet 3 | PASS |
+| `framepop` | 9118833449 | PSE: Scrapbook Close 3 | PASS |
+| `fuse_tick` | 9114071134 | PSE: Dial Switch Twisting Sharp Ticking 79 | PASS |
+| `fuse_tick` | 9114068074 | PSE: Dial Switch Twisting Sharp Ticking 26 | PASS |
+| `gas_hiss` | 9113045715 | PSE: Aerosol Spray Can 4 | PASS |
+| `gavel_charge` | 9120768499 | PSE: Wind Suck Backwards Swooshing Build Up 1 | PASS |
+| `gavel_strike` | 9114559395 | PSE: Gavel Hits Big Impacts Reverberant 3 | PASS |
+| `gavel_strike` | 9114559389 | PSE: Gavel Hits Big Impacts Reverberant 5 | PASS |
+| `glorp` | 9119990452 | PSE: Tentacle Slime 1 | PASS |
+| `glug` | 9117645587 | PSE: Plastic Water Jug Glugs 4 | PASS |
+| `golf_cup` | 79710434336505 | Freesound CC0: "Minigolf putt, right into the hole!" by pfranzen (512505), 0.88-2.53 s | PASS |
+| `golf_fan` | 90617606831514 | Freesound CC0: "Air Return Vent (loop)" by NickTayloe (843295), 0.5-6.1 s crossfaded into a loop | PASS |
+| `golf_tp` | 9125807267 | PSE: Rising Whoosh Hissing Suck Burst Swooshing In | PASS |
+| `gun_akimbo` | 9113029162 | PSE: 9 Mm Gun Firing 3 | PASS |
+| `gun_akimbo` | 9113029223 | PSE: 9 Mm Gun Firing 4 | PASS |
+| `gun_ar` | 9116337104 | PSE: Machine Gun 1 | PASS |
+| `gun_ar` | 9116337462 | PSE: Machine Gun 6 | PASS |
+| `gun_ar` | 9116337319 | PSE: Machine Gun 4 | PASS |
+| `gun_autoshot` | 9112912844 | PSE: 12 Gauge Shotgun 301 | PASS |
+| `gun_autoshot` | 9112912379 | PSE: 12 Gauge Shotgun 101 | PASS |
+| `gun_bow` | 9114001369 | PSE: Crossbow Fire 12 | PASS |
+| `gun_bowling` | 9116476627 | PSE: Massive Footstep Impact 1 | PASS |
+| `gun_burst` | 9113178194 | PSE: Assault Rifle 3 | PASS |
+| `gun_burst` | 9113180776 | PSE: Assault Rifle 9 | PASS |
+| `gun_burst` | 9113180934 | PSE: Assault Rifle 13 | PASS |
+| `gun_cart` | 9113535176 | PSE: Body Slam Low End Thump 1 | PASS |
+| `gun_dmr` | 9114725315 | PSE: Gun Retort 1 | PASS |
+| `gun_lever` | 9116335036 | PSE: Machine Gun 1 | PASS |
+| `gun_lmg` | 9116343569 | PSE: Machine Gun 4 | PASS |
+| `gun_lmg` | 9116343230 | PSE: Machine Gun 6 | PASS |
+| `gun_lmg` | 9116340968 | PSE: Machine Gun 2 | PASS |
+| `gun_marbles` | 9114706742 | PSE: Gun Live Ammunition 3 | PASS |
+| `gun_minigun` | 9116922304 | PSE: Minigun Metallic Reflections 1 | PASS |
+| `gun_minigun` | 9116922596 | PSE: Minigun Metallic Reflections 2 | PASS |
+| `gun_minigun` | 9116922611 | PSE: Minigun Metallic Reflections 3 | PASS |
+| `gun_nailgun` | 9117052716 | PSE: Nail Gun Pneumatic Air Bursts 4 | PASS |
+| `gun_nailgun` | 9117051336 | PSE: Nail Gun Pneumatic Air Bursts 7 | PASS |
+| `gun_nailgun` | 9117052397 | PSE: Nail Gun Pneumatic Air Bursts 1 | PASS |
+| `gun_pistol` | 9114720229 | PSE: Gun Live Ammunition 101 | PASS |
+| `gun_pistol` | 9114692535 | PSE: Gun 9 Mm Beretta 101 | PASS |
+| `gun_redline_k0` | 9116335315 | PSE: Machine Gun 5 | PASS |
+| `gun_redline_k10` | 9113852816 | PSE: Colt 22 Revolver 1 | PASS |
+| `gun_redline_k5` | 9117399569 | PSE: Pistol Single Shots 1 | PASS |
+| `gun_revolver` | 9119297472 | PSE: Smith Wesson 357 Magnum 11 | PASS |
+| `gun_sawnoff` | 9112910526 | PSE: 12 Gauge Shotgun 4 | PASS |
+| `gun_scythe` | 9114720370 | PSE: Gun Live Ammunition 302 | PASS |
+| `gun_scythe` | 9114724063 | PSE: Gun Live Ammunition 4 | PASS |
+| `gun_shotgun` | 9114724430 | PSE: Gun Live Ammunition 5 | PASS |
+| `gun_smg` | 9113029078 | PSE: 9 Mm Gun Firing 1 | PASS |
+| `gun_smg` | 9113029461 | PSE: 9 Mm Gun Firing 2 | PASS |
+| `gun_smg` | 9113029219 | PSE: 9 Mm Gun Firing 5 | PASS |
+| `gun_sniper` | 9118173739 | PSE: Rifle Single Shots 1 | PASS |
+| `gun_water` | 9119518756 | PSE: Spray Bottle 1 | PASS |
+| `gun_water` | 9119519807 | PSE: Spray Bottle 2 | PASS |
+| `gun_water` | 9119519818 | PSE: Spray Bottle 4 | PASS |
+| `headshot` | 9113133466 | PSE: Anvil Hits Ringing Metal Clinks Blacksmith 4 | PASS |
+| `headshot_ko` | 9113133643 | PSE: Anvil Hits Ringing Metal Clinks Blacksmith 8 | PASS |
+| `headshot_taken` | 9119072899 | PSE: Shield Impacts 2 | PASS |
+| `headshot_taken_ko` | 9125819216 | PSE: Robot Impact Miscellaneous Metal Clangs Clun | PASS |
+| `heal` | 9113046623 | PSE: Aerosol Spray Can 4 | PASS |
+| `hit` | 9119072631 | PSE: Shield Impacts 1 | PASS |
+| `hole` | 9126102694 | PSE: Time Warp Searing Build Up Large Suck Rumble | PASS |
+| `hook_empty` | 9126267420 | PSE: Wood Hit Giant Wood Beam Dull Thuds Knocks 1 | PASS |
+| `hook_ready` | 9116785204 | PSE: Metal Ratchet Small Ratchet Clicks 13 | PASS |
+| `hunt_bounce` | 105646371686054 | Freesound CC0: "trampoline bounce.wav" by zepurple (540276) | WARN: no recording info on its page |
+| `hunt_door_open` | 75676413243392 | Freesound CC0: "Door Open Close" by amholma (344360), the opening | PASS |
+| `hunt_door_shut` | 75676413243392 | Freesound CC0: "Door Open Close" by amholma (344360), the closing | PASS |
+| `hunt_door_shut` | 137576334443201 | Freesound CC0: "door_close" by wjtaylor (266682) | PASS |
+| `hunt_flush` | 9120104604 | PSE: Toilet Blast Water Flush Drips Drain Glug 3 | PASS |
+| `hunt_fridge` | 107397061633315 | Freesound CC0: "refrigerator door open" by Yoyodaman234 (183531) | PASS |
+| `hunt_punch_hit` | 133264076660655 | Freesound CC0: "body_hit.wav" by insanity54 (276600) | PASS |
+| `hunt_shove` | 81612895656573 | Freesound CC0: "Jacket/Cloth Rustle 9" by brandondelehoy (494797) | PASS |
+| `hunt_switch` | 123796104635630 | Freesound CC0: "Light Switch Turn Off Sound" by ChrisTutorials (440499) | PASS |
+| `hunt_tap` | 139861520283494 | Freesound CC0: "Water Out of Faucet Into Sink" by vmgraw (235618) | PASS |
+| `hurt` | 9117969584 | PSE: Punch Kit Beefy Hit 1 | PASS |
+| `ice_shatter` | 9114855626 | PSE: Ice Block Drop To Concrete Shatter 1 | PASS |
+| `ice_shatter` | 9114856749 | PSE: Ice Block Drop To Concrete Shatter 9 | PASS |
+| `jump` | 9114890978 | PSE: Jump Swish 1 | PASS |
+| `jump` | 9114890995 | PSE: Jump Swish 2 | PASS |
+| `kill` | 9116224467 | PSE: Large Metal Triangle Single Ringing Hits 12 | PASS |
+| `land` | 9114742182 | PSE: Gym Bag Thudding 5 | PASS |
+| `land` | 9113481839 | PSE: Body Fall Wood 2 | PASS |
+| `laser_fire` | 9116236630 | PSE: Laser Cannon 1702 | WARN: designed sci-fi laser (no real-recorded laser in the library) |
+| `laser_fire` | 9116235979 | PSE: Laser Cannon 1406 | WARN: designed sci-fi laser (no real-recorded laser in the library) |
+| `laser_whine` | 9125981170 | PSE: Spaceship Pre Blast Electric Charge Up Glass | PASS |
+| `lasso_catch` | 9113463271 | PSE: Block Tackle Rope Pulls Movement 2 | PASS |
+| `lasso_slam` | 9113518403 | PSE: Body Hit Wall 1 | PASS |
+| `lasso_slam` | 9113518407 | PSE: Body Hit Wall 2 | PASS |
+| `lasso_spin` | 9118723476 | PSE: Rope Zuzz Twirl Flap 1 | PASS |
+| `lasso_throw` | 9125419776 | PSE: Cable Swish Telephone Wires Whip Thick Spinning | PASS |
+| `lasso_throw` | 9113611449 | PSE: Buggy Whip Light Crack Swish Many Versions 6 | PASS |
+| `loot_land` | 111288200935954 | Freesound CC0: "drop05.wav" by newagesoup (339365) | PASS |
+| `loot_pop` | 121491351821695 | Freesound CC0: "Metallic latch release.wav" by Crinkem (481789) | PASS |
+| `loot_tick` | 9119717523 | PSE: Switch Click On Or Off Toggle Button 2 | PASS |
+| `loot_win_common` | 9116224196 | PSE: Large Metal Triangle Single Ringing Hits 9 | PASS |
+| `loot_win_epic` | 9125493209 | PSE: Door Chime Various Two Three Note Melodies 2 | PASS |
+| `loot_win_legendary` | 9119447936 | PSE: Sparkle Bell Tree Wind Chimes 1 | PASS |
+| `loot_win_rare` | 9119642669 | PSE: Store Entry Bell 2 | PASS |
+| `marble` | 139494817928770 | Freesound CC0: "marble drop" by D.S.G. (240313) | PASS |
+| `marble` | 78937454002710 | Freesound CC0: "marble.wav" by jradcoolness (334222) | PASS |
+| `mini_piece` | 9125575925 | PSE: Gavel Movement Set Down Drop Light Wood Bounce | PASS |
+| `mini_slam` | 9114459038 | PSE: Fist Pounds Table Wooden Impacts 3 | PASS |
+| `mini_slam` | 9114460468 | PSE: Fist Pounds Table Wooden Impacts 11 | PASS |
+| `minigun_spin` | 9116980359 | PSE: Motor Whine Electric Whirring Buzzing 11 | PASS |
+| `minigun_spindown` | 9116980359 | PSE: Motor Whine Electric Whirring Buzzing 11 | PASS |
+| `minigun_spinup` | 9116980359 | PSE: Motor Whine Electric Whirring Buzzing 11 | PASS |
+| `nail_pinned` | 9117053526 | PSE: Nail Gun Single And Rapid Fire Nails 1 | PASS |
+| `nail_wall` | 9119579178 | PSE: Staple Gun 1 | PASS |
+| `pad_launch` | 9113050965 | PSE: Air Bolt Gun 4 | PASS |
+| `parry` | 9119072660 | PSE: Shield Clang As Hit Metal Sword Hubcap 1 | PASS |
+| `parry_perfect` | 9119072674 | PSE: Shield Clang As Hit Metal Sword Hubcap 2 | PASS |
+| `photoin` | 9126228631 | PSE: Whoosh Back Zoom Swoosh Fast Camera In And O | PASS |
+| `photoout` | 9126228631 | PSE: Whoosh Back Zoom Swoosh Fast Camera In And O | PASS |
+| `pin` | 9114659833 | PSE: Grenade Pull Pin 2 | PASS |
+| `plip` | 9117838079 | PSE: Pop Airy 9 | PASS |
+| `pop` | 9125625388 | PSE: Layered Rips High End Short Energy Bursts Sp | PASS |
+| `popper` | 109274868324153 | Freesound CC0: "partypopper.flac" by Streety (26349) | PASS |
+| `quack` | 93542098146921 | Freesound CC0: "single quack from a duck" by Mikes-MultiMedia (418509) | PASS |
+| `ranked_fire` | 9114446277 | PSE: Fire Whoosh 6 | PASS |
+| `reload` | 9113104337 | PSE: Ammo Magazine 3 | PASS |
+| `reload_minigun` | 9113103014 | PSE: Ammo Box Movement 2 | PASS |
+| `remote_click` | 9118149753 | PSE: Remote Control Button 1 | PASS |
+| `remote_click` | 9118150100 | PSE: Remote Control Button 2 | PASS |
+| `remote_pause` | 9118090423 | PSE: Record Scratch Variety Pack 4 | PASS |
+| `remote_rewind` | 9126093771 | PSE: Tape Machine Flutter Moviola Spinning Rotati | PASS |
+| `rev_up` | 9119682372 | PSE: Surreal Car Rev 3 | PASS |
+| `reverse` | 9125981170 | PSE: Spaceship Pre Blast Electric Charge Up Glass | PASS |
+| `ricochet` | 9118168612 | PSE: Ricochet Metal 1 | PASS |
+| `ricochet` | 9118168943 | PSE: Ricochet Metal 4 | PASS |
+| `rig_break` | 9118201103 | PSE: Robot Debris Metal Parts Target Drone 1 | PASS |
+| `rig_charge` | 9114246115 | PSE: Electric Hum 15 | PASS |
+| `rig_denied` | 9119717950 | PSE: Switch Clicks Metallic Dull Pops 7 | PASS |
+| `rig_denied` | 9119717971 | PSE: Switch Clicks Metallic Dull Pops 9 | PASS |
+| `rig_missile` | 9120009750 | PSE: Thruster Blast 13 | PASS |
+| `rig_missile_boom` | 9119236749 | PSE: Small Explosion 1 | PASS |
+| `rig_missile_boom` | 9119236757 | PSE: Small Explosion 2 | PASS |
+| `rig_off` | 9125925568 | PSE: Servo Shut Off Giant Machine Mechanical Quick | PASS |
+| `rig_on` | 9114583506 | PSE: Giant Servo Motor Powering Up 1 | PASS |
+| `rig_punch` | 9120006280 | PSE: Thruster Blast 1 | PASS |
+| `rig_punch` | 9120009348 | PSE: Thruster Blast 6 | PASS |
+| `rig_punch_hit` | 9116673944 | PSE: Metal Impact Heavy Clunking Hits Scraping 4 | PASS |
+| `rl_belt` | 9113102913 | PSE: Ammo Box Movement 1 | PASS |
+| `rl_bolt_close` | 9119197326 | PSE: Slide Lock 3 | PASS |
+| `rl_bolt_open` | 9116357383 | PSE: Machine Gun Bolt 3 | PASS |
+| `rl_break_close` | 9119115425 | PSE: Shotgun Handle 3 | PASS |
+| `rl_break_open` | 9119115425 | PSE: Shotgun Handle 3 | PASS |
+| `rl_casings` | 9113630796 | PSE: Bullet Casings Drop 3 | PASS |
+| `rl_charge_back` | 9116357348 | PSE: Machine Gun Bolt 1 | PASS |
+| `rl_charge_home` | 9116357355 | PSE: Machine Gun Bolt 2 | PASS |
+| `rl_cover_slam` | 9116642648 | PSE: Metal Hatch 2 | PASS |
+| `rl_cover_up` | 9114004212 | PSE: Crossbow Movement Latches 8 | PASS |
+| `rl_cyl_in` | 9119197255 | PSE: Slide Lock 2 | PASS |
+| `rl_cyl_out` | 9119197255 | PSE: Slide Lock 2 | PASS |
+| `rl_cyl_spin` | 9116784304 | PSE: Metal Ratchet Small Ratchet Clicks 2 | PASS |
+| `rl_hammer` | 9117396530 | PSE: Pistol Handling 1 | PASS |
+| `rl_lever` | 9119197532 | PSE: Slide Lock 5 | PASS |
+| `rl_mag_out` | 9113104208 | PSE: Ammo Magazine 2 | PASS |
+| `rl_pump_back` | 9119115171 | PSE: Shotgun Handle 1 | PASS |
+| `rl_pump_home` | 9119115164 | PSE: Shotgun Handle 2 | PASS |
+| `rl_shell_drop` | 9113631067 | PSE: Bullet Drops 4 | PASS |
+| `rl_shell_drop` | 9113631202 | PSE: Bullet Drops 5 | PASS |
+| `rl_shell_in` | 9119116176 | PSE: Shotgun Shells 1 | PASS |
+| `rl_slide` | 9119197577 | PSE: Slide Lock 6 | PASS |
+| `rope_creak` | 9118714213 | PSE: Rope Creaks Handling Various Creaks 2 | PASS |
+| `ropesnap` | 9120200619 | PSE: Towel Cracks Low Intensity Whipping Hits 2 | PASS |
+| `round_end` | 9125557416 | PSE: Finger Cymbal Single Hits With Triangle Striker | PASS |
+| `round_start` | 9113966184 | PSE: Crash Cymbal Metal Hit Various Hits 2 | PASS |
+| `scales_hit` | 9116518524 | PSE: Metal Bangs 2 | PASS |
+| `scales_swing` | 9120728883 | PSE: Whoosh Heavy Punches 2 | PASS |
+| `scales_swing` | 9120729007 | PSE: Whoosh Heavy Punches 3 | PASS |
+| `scythe_dash` | 9126229255 | PSE: Whoosh By Fast Airy Swooshing Whipping Thuds | PASS |
+| `scythe_dash` | 9126229490 | PSE: Whoosh By Fast Airy Swooshing Whipping Thuds | PASS |
+| `scythe_form` | 9119197267 | PSE: Slide Lock 1 | PASS |
+| `scythe_hit` | 9119746592 | PSE: Sword Hit 2 | PASS |
+| `scythe_hit` | 9119746751 | PSE: Sword Hit 4 | PASS |
+| `scythe_swing` | 9119751240 | PSE: Sword Whip 302 | PASS |
+| `scythe_swing` | 9119752176 | PSE: Sword Whip 702 | PASS |
+| `shutter` | 9113678227 | PSE: Camera Shutter 1 | PASS |
+| `skin_ar_infernal_fire` | 9114446852 | PSE: Fire Whoosh 15 | PASS |
+| `skin_ar_infernal_reload` | 9119166435 | PSE: Sizzle Short And Explosive Sear 12 | PASS |
+| `skin_ar_seraph_fire` | 9114619050 | PSE: Glass Tinks 2 | PASS |
+| `skin_ar_seraph_reload` | 9120433172 | PSE: Violin String Pluck Single Notes 3 | PASS |
+| `skin_duck_origami_land` | 9125723704 | PSE: Paper Packet Handling Unfolding Crumpled She | PASS |
+| `skin_duck_origami_throw` | 9118835414 | PSE: Scrapbook Open And Turn Pages 2 | PASS |
+| `skin_frag_lantern_blast` | 9114447104 | PSE: Fireworks Fast 2 | PASS |
+| `skin_frag_lantern_blast` | 9114447096 | PSE: Fireworks Fast 1 | PASS |
+| `skin_frag_lantern_throw` | 9117202183 | PSE: Paper Bag Movement Opening Bag Movement 6 | PASS |
+| `skin_katana_ducky_hit` | 9125994553 | PSE: Squeeze Toy Squeaky Rubber With Noisemaker H | PASS |
+| `skin_katana_sakura_hit` | 9120917813 | PSE: Wood Impacts Soft Impacts On Temple Blocks 6 | PASS |
+| `skin_katana_sakura_swing` | 9120751432 | PSE: Wind Chimes Random Metal Ceramic Clinks 1 | PASS |
+| `skin_lever_dust_cycle` | 9119623306 | PSE: Steam Piston Pump 10 | PASS |
+| `skin_lever_dust_fire` | 9118173988 | PSE: Rifle Single Shots 3 | PASS |
+| `skin_lever_star_cycle` | 9118138365 | PSE: Relay Clicks 9 | PASS |
+| `skin_lever_star_fire` | 9117405979 | PSE: Plasma Swish 1 | PASS |
+| `skin_lmg_ducky_fire` | 9117838079 | PSE: Pop Airy 9 | PASS |
+| `skin_lmg_ducky_reload` | 9125702803 | PSE: Mud Puddle Splash Shallow Water Impacts Hits | PASS |
+| `skin_lmg_ducky_squeak` | 9125994310 | PSE: Squeeze Toy Squeaky Rubber With Noisemaker H | PASS |
+| `skin_medkit_bento_open` | 9120873789 | PSE: Wooden Chest Open Close Cedar Box 9 | PASS |
+| `skin_revolver_ducky_cycle` | 9125994553 | PSE: Squeeze Toy Squeaky Rubber With Noisemaker H | PASS |
+| `skin_revolver_ducky_fire` | 9119536579 | PSE: Squeaky Toy Abuse 3 | PASS |
+| `skin_revolver_dust_fire` | 9118169272 | PSE: Ricochet Reverberant 3 | PASS |
+| `skin_revolver_dust_reload` | 9114826593 | PSE: Horse Harness Bells Small Metallic Ringing 3 | PASS |
+| `skin_revolver_star_fire` | 9116236630 | PSE: Laser Cannon 1702 | WARN: designed sci-fi laser (no real-recorded laser in the library) |
+| `skin_revolver_star_reload` | 9118941667 | PSE: Servo Motor 1 | PASS |
+| `skin_smg_pumpkin_fire` | 9120917438 | PSE: Wood Impacts Soft Impacts On Temple Blocks 1 | PASS |
+| `skin_smg_pumpkin_reload` | 9126263691 | PSE: Wood Groan Creak Opening Wood Chest Coffin 1 | PASS |
+| `skin_smoke_censer_cloud` | 9125740669 | PSE: Pipe Ring Offs Soft Ringing Clinking Impacts | PASS |
+| `skin_smoke_censer_throw` | 9125597331 | PSE: Hand Bell Small Cast Iron Buddhist Temple Be | PASS |
+| `skin_sniper_triangulum_cycle` | 9116223900 | PSE: Large Metal Triangle Single Ringing Hits 4 | PASS |
+| `skin_sniper_triangulum_fire` | 9125670504 | PSE: Metal Impacts Chime- Like Against Each Other | PASS |
+| `slap_hit` | 9114771792 | PSE: Hand Slap Claps 3 | PASS |
+| `slap_hit` | 9114772106 | PSE: Hand Slap Claps 10 | PASS |
+| `slap_whoosh` | 9120972321 | PSE: Wood Whoosh Slicing Air Quick Swings 4 | PASS |
+| `sleep_hit` | 9113532998 | PSE: Body Pats Cloth Hits 4 | PASS |
+| `slide` | 9119197706 | PSE: Slide On Wood 1 | PASS |
+| `slipper_catch` | 9113819689 | PSE: Cloth Flap 12 | PASS |
+| `slipper_hit` | 9120003720 | PSE: Thigh Slap 2 | PASS |
+| `slipper_throw` | 9120972323 | PSE: Wood Whoosh Slicing Air Quick Swings 3 | PASS |
+| `slipper_throw` | 9120972724 | PSE: Wood Whoosh Slicing Air Quick Swings 5 | PASS |
+| `snow_throw` | 9120972444 | PSE: Wood Whoosh Slicing Air Quick Swings 1 | PASS |
+| `splash` | 9125702439 | PSE: Mud Puddle Splash Shallow Water Impacts Hits | PASS |
+| `squeak` | 9125994310 | PSE: Squeeze Toy Squeaky Rubber With Noisemaker H | PASS |
+| `step_hard` | 85913962863798 | Freesound CC0: "Hiking Boot Footsteps on Stone" by Fission9 (521590) | PASS |
+| `step_hard` | 82842044505739 | Freesound CC0: "Hiking Boot Footsteps on Stone" by Fission9 (521590) | PASS |
+| `step_hard` | 95197296619204 | Freesound CC0: "Hiking Boot Footsteps on Stone" by Fission9 (521590) | PASS |
+| `step_hard` | 78105880921323 | Freesound CC0: "Hiking Boot Footsteps on Stone" by Fission9 (521590) | PASS |
+| `step_metal` | 9114523167 | PSE: Footsteps Truck Bed 3 | PASS |
+| `step_metal` | 9114523167 | PSE: Footsteps Truck Bed 3 | PASS |
+| `step_metal` | 9114523167 | PSE: Footsteps Truck Bed 3 | PASS |
+| `step_metal` | 9114523167 | PSE: Footsteps Truck Bed 3 | PASS |
+| `step_soft` | 105250715056292 | Freesound CC0: "Hiking Boot Footsteps on Grass" by Fission9 (521587) | PASS |
+| `step_soft` | 79429759852152 | Freesound CC0: "Hiking Boot Footsteps on Grass" by Fission9 (521587) | PASS |
+| `step_soft` | 119511201769403 | Freesound CC0: "Hiking Boot Footsteps on Grass" by Fission9 (521587) | PASS |
+| `step_soft` | 133013021994977 | Freesound CC0: "Hiking Boot Footsteps on Grass" by Fission9 (521587) | PASS |
+| `step_wood` | 101782137690892 | Freesound CC0: "Footsteps_Boots_Wood_Mono.wav" by Nox_Sound (533044) | PASS |
+| `step_wood` | 129017087260573 | Freesound CC0: "Footsteps_Boots_Wood_Mono.wav" by Nox_Sound (533044) | PASS |
+| `step_wood` | 80734730022649 | Freesound CC0: "Footsteps_Boots_Wood_Mono.wav" by Nox_Sound (533044) | PASS |
+| `step_wood` | 88542980715169 | Freesound CC0: "Footsteps_Boots_Wood_Mono.wav" by Nox_Sound (533044) | PASS |
+| `swing` | 9126013644 | PSE: Swish Med High End Sharp Swords Fast Punches | PASS |
+| `swing` | 9126013382 | PSE: Swish Med High End Sharp Swords Fast Punches | PASS |
+| `taser_arc` | 9114277338 | PSE: Electric Zaps 4 | PASS |
+| `taser_buzz` | 9114277402 | PSE: Electric Zaps 6 | PASS |
+| `taser_buzz` | 9114277623 | PSE: Electric Zaps 8 | PASS |
+| `taser_fire` | 9113622104 | PSE: Bulb Air Air Suction And Release 31 | PASS |
+| `tennis_bounce` | 9119984265 | PSE: Tennis Ball Bounces Int. Apartment 6 | PASS |
+| `tennis_bounce` | 9119984230 | PSE: Tennis Ball Bounces Int. Apartment 5 | PASS |
+| `tennis_bounce` | 9119984004 | PSE: Tennis Ball Bounces Int. Apartment 4 | PASS |
+| `tennis_fire` | 9113050696 | PSE: Air Bolt Gun 2 | PASS |
+| `tennis_fire` | 9113050770 | PSE: Air Bolt Gun 3 | PASS |
+| `thwack` | 9116642648 | PSE: Metal Hatch 2 | PASS |
+| `ting` | 9119744718 | PSE: Sword Draw Clang Unsheathing Two Sabers 30 | PASS |
+| `tink` | 9125361455 | PSE: Anvil Hits Ringing Metal Clinks Blacksmith 1 | PASS |
+| `tink` | 9125362690 | PSE: Anvil Hits Ringing Metal Clinks Some Muted 3 | PASS |
+| `water_soak` | 9117946641 | PSE: Puddle Stomps Small Water Splashes 3 | PASS |
+| `water_soak` | 9117947974 | PSE: Puddle Stomps Small Water Splashes 18 | PASS |
+| `wave_cast` | 9120728815 | PSE: Whoosh Heavy Punches 1 | PASS |
+| `wave_cast` | 9120729339 | PSE: Whoosh Heavy Punches 7 | PASS |
+| `wave_fly` | 9119227910 | PSE: Slow Whoosh Beefy Airy Pass By 4 | PASS |
+| `wave_fly` | 9119228137 | PSE: Slow Whoosh Beefy Airy Pass By 6 | PASS |
+| `wave_hit` | 9113502506 | PSE: Body Hits 8 | PASS |
+| `wave_wall` | 9114857473 | PSE: Ice Chunk Drop Onto Concrete Some Break 3 | PASS |
+| `wave_wall` | 9114857058 | PSE: Ice Chunk Drop Onto Concrete Some Break 5 | PASS |
+| `whirr` | 9117733988 | PSE: Polaroid Camera 2 | PASS |
+| `whistle` | 9119198140 | PSE: Slide Whistle 4 | PASS |
+| `whistle` | 9119197920 | PSE: Slide Whistle 3 | PASS |
+| `whoops` | 9126283592 | PSE: Wood Swish Ruler Whoosh Fast Movement In Air | PASS |
+| `zm_arc` | 9114277338 | PSE: Electric Zaps 4 | PASS |
+| `zm_ballast` | 9118138365 | PSE: Relay Clicks 9 | PASS |
+| `zm_board` | 91871213409913 | Freesound CC0: "Wood impact 2.wav" by deleted_user_2104797 (325274), 0.46-1.55 s | PASS |
+| `zm_bomb` | 9114614830 | PSE: Glass Smashes 3 | PASS |
+| `zm_bomb_fall` | 9120629728 | PSE: Web Whoosh Fast Heavy Swooshes 4 | PASS |
+| `zm_bomb_fizz` | 9125805781 | PSE: Rising Whoosh Hissing Build Up Ascending Swo | PASS |
+| `zm_bomb_wind` | 9114590010 | PSE: Glass Bottles Rattle 8 | PASS |
+| `zm_bossroar` | 9116967076 | PSE: Monster Vocals 7 | PASS |
+| `zm_bossroar` | 9116967078 | PSE: Monster Vocals 6 | PASS |
+| `zm_buy` | 9113704271 | PSE: Candy Machine Coin Drops Insert Vending 7 | PASS |
+| `zm_charge` | 9113535048 | PSE: Body Slam 2 | PASS |
+| `zm_charge_wind` | 9113634952 | PSE: Bull Goblin Snorts 7 | PASS |
+| `zm_claw` | 9117969717 | PSE: Punch Kit Beefy Hit 3 | PASS |
+| `zm_claw` | 9117969878 | PSE: Punch Kit Beefy Hit 4 | PASS |
+| `zm_claw` | 9117970193 | PSE: Punch Kit Beefy Hit 7 | PASS |
+| `zm_crate` | 9120881116 | PSE: Wood Groan Creak Opening Wood Chest Coffin 6 | PASS |
+| `zm_credit` | 9113849651 | PSE: Coin Throws 3 | PASS |
+| `zm_door` | 115101696115437 | Freesound CC0: "Opening Old Garage Door" by deleted_user_7146007 (383828), 1.1-4.9 s | PASS |
+| `zm_downed` | 9113470178 | PSE: Body Fall Heavy 3 | PASS |
+| `zm_downed` | 9113480915 | PSE: Body Fall Thud 2 | PASS |
+| `zm_flicker` | 107687250463666 | Freesound CC0: "fluorescent light flickering 1.wav" by TemperMode (484157), 2.86-4.30 s | PASS |
+| `zm_flicker` | 133294831401437 | Freesound CC0: "fluorescent light flickering 1.wav" by TemperMode (484157), 0.62-1.40 s | PASS |
+| `zm_gong` | 9125585534 | PSE: Gong Chinese Style Single Hits Various Versions | PASS |
+| `zm_groan` | 9116966503 | PSE: Monster Vocals 1 | PASS |
+| `zm_groan` | 9116968241 | PSE: Monster Vocals 10 | PASS |
+| `zm_groan` | 9116966525 | PSE: Monster Vocals 2 | PASS |
+| `zm_groan` | 9116966789 | PSE: Monster Vocals 3 | PASS |
+| `zm_groan` | 9116967966 | PSE: Monster Vocals 6 | PASS |
+| `zm_groan` | 9116967624 | PSE: Monster Vocals 3 | PASS |
+| `zm_gunbuy` | 9113104176 | PSE: Ammo Magazine 1 | PASS |
+| `zm_heart` | 105380785242792 | Freesound CC0: "Human Heartbeat (60 BPM)" by FenrirFangs (213181), 1.00-1.85 s | PASS |
+| `zm_heli` | 104866422830095 | Freesound CC0: "helicopter hovering (close)" by thegreatbelow (548340), 2.0-58.0 s | PASS |
+| `zm_limb` | 9113535217 | PSE: Body Slam Low End Thump 2 | PASS |
+| `zm_planks` | 71149051809226 | Freesound CC0: "Planks Clattering" by Fission9 (478238), 0.06-1.70 s | PASS |
+| `zm_power` | 9113808115 | PSE: Circuit Breaker 1 | PASS |
+| `zm_relay` | 9113808115 | PSE: Circuit Breaker 1 | PASS |
+| `zm_revive` | 81612895656573 | Freesound CC0: "Jacket/Cloth Rustle 9" by brandondelehoy (494797) | PASS |
+| `zm_revpat` | 9113532998 | PSE: Body Pats Cloth Hits 4 | PASS |
+| `zm_round` | 9125404320 | PSE: Boom Impact Deep Distant Thumping Hits Booming 1 | PASS |
+| `zm_round` | 9125402735 | PSE: Boom Impact Deep Distant Thumping Hits Booming 2 | PASS |
+| `zm_round` | 9125403433 | PSE: Boom Impact Deep Distant Thumping Hits Booming 3 | PASS |
+| `zm_roundbell` | 9113804175 | PSE: Church Bell Single Hits Double At Head 2 | PASS |
+| `zm_roundboss` | 9116892160 | PSE: Metal Tank Impact Deep Metallic Boom 1 | PASS |
+| `zm_roundend` | 9114630316 | PSE: Gong Hit Resonant Trail 1 | PASS |
+| `zm_shriek` | 9116965782 | PSE: Monster Vocals 11 | PASS |
+| `zm_shriek` | 9116968466 | PSE: Monster Vocals 13 | PASS |
+| `zm_shriek` | 9116965514 | PSE: Monster Vocals 8 | PASS |
+| `zm_snarl` | 9116965959 | PSE: Monster Vocals 14 | PASS |
+| `zm_snarl` | 9116966011 | PSE: Monster Vocals 15 | PASS |
+| `zm_snarl` | 9116965140 | PSE: Monster Vocals 2 | PASS |
+| `zm_snarl` | 9116965289 | PSE: Monster Vocals 5 | PASS |
+| `zm_spark` | 9114277402 | PSE: Electric Zaps 6 | PASS |
+| `zm_spark` | 9114277623 | PSE: Electric Zaps 8 | PASS |
+| `zm_spit` | 9120628323 | PSE: Web Shoot Big Juicy Splat Impact 7 | PASS |
+| `zm_spit_bubble` | 9125409816 | PSE: Bubbles Small Underwater Above Water Quality | PASS |
+| `zm_spit_fizz` | 9119166424 | PSE: Sizzle Short And Explosive Sear 11 | PASS |
+| `zm_spit_wind` | 9120005520 | PSE: Throat Gurgle 1 | PASS |
+| `zm_step` | 82254078949851 | Freesound CC0: "Footstep Drag Indoors .wav" by abbahoot (221650), 0.6-8.6 s: drag 1 | PASS |
+| `zm_step` | 82254078949851 | Freesound CC0: "Footstep Drag Indoors .wav" by abbahoot (221650), 0.6-8.6 s: drag 3 | PASS |
+| `zm_step` | 82254078949851 | Freesound CC0: "Footstep Drag Indoors .wav" by abbahoot (221650), 0.6-8.6 s: drag 4 | PASS |
+| `zm_step` | 82254078949851 | Freesound CC0: "Footstep Drag Indoors .wav" by abbahoot (221650), 0.6-8.6 s: drag 5 | PASS |
+| `zm_swipe` | 9120728815 | PSE: Whoosh Heavy Punches 1 | PASS |
+| `zm_swipe` | 9120728883 | PSE: Whoosh Heavy Punches 2 | PASS |
+| `zm_term_hum` | 9114246115 | PSE: Electric Hum 15 | PASS |
+| `zm_term_key` | 9118138365 | PSE: Relay Clicks 9 | PASS |
+| `zm_term_off` | 9119717950 | PSE: Switch Clicks Metallic Dull Pops 7 | PASS |
+| `zm_term_on` | 9119717523 | PSE: Switch Click On Or Off Toggle Button 2 | PASS |
+| `zm_term_ready` | 9116224196 | PSE: Large Metal Triangle Single Ringing Hits 9 | PASS |
+| `zm_term_sel` | 9113874782 | PSE: Computer Keyboard 1 | PASS |
+| `zm_tick` | 9116466272 | PSE: Mantle Clock 2 | PASS |
+| `zm_tubehum` | 9114246115 | PSE: Electric Hum 15 | PASS |
+| `zm_wind` | 9114057104 | PSE: Desert Wind Whistley Light Gusts 1 | PASS |
+| `zm_zdie` | 9116968247 | PSE: Monster Vocals 11 | PASS |
+| `zm_zdie` | 9116966797 | PSE: Monster Vocals 4 | PASS |
+| `zone_lobby` | 9119378289 | PSE: Soft Suck Explosion Med Whoosh 8 | PASS |
+| `zone_lot` | 9120698415 | PSE: Whoosh By Howling Wind Light Rumbling 12 | PASS |
+| `zone_playground` | 123953342057278 | Freesound CC0: "light slow swoosh.mp3" by Mikes-MultiMedia (349698) | PASS |
+| `zone_training` | 9114887944 | PSE: Jet Boots Pneumatic Air Hisses 1 | PASS |
+| `zone_vip` | 83005532415755 | Freesound CC0: "singing bowl strike sound" by inoshirodesign (271370) | PASS |
+
+</details>
+
+---
+
 # Code-sound sweep, and the Overdrive Rig (19 Nov 2026, place version 1045)
 
 The owner: "update any code sfx for non-code ones". The sweep:
@@ -19,7 +535,7 @@ Roblox can't synthesize audio, so a "code sound" here means one of three things:
 
 Checked and kept:
 - The fountain trickle (Freesound 676173, CC0) is a recording.
-- The Gut's subway train (store audio 5870203641) is a store recording. Desert v2's sandstorm wind is Freesound CC0 "Polar Wind" by Fission9 (our upload 75933475633293, the same loop as zm_wind) since 11 Dec 2026: the old store "Howling Wind" (81404060588532, a DistroKid upload with no source given) went under the owner's no-AI-SFX rule (real recordings only).
+- The Gut's subway train (store audio 5870203641) is a store recording. Desert v2's sandstorm wind: the store "Howling Wind" (81404060588532, a DistroKid upload with no source given) went on 11 Dec 2026 under the owner's no-AI-SFX rule. It became Freesound CC0 "Polar Wind" (75933475633293), which turned out to be made from white noise; since the same day's sound audit (above) it is Pro Sound Effects "Desert Wind Whistley Light Gusts 1" (9114057104).
 - The other runtime Sounds are Pro Sound Effects: the egg toy top, the portal hum, HR Guy's hiss and drone, the speed-lines wind.
 - These are recordings with a pitch step, not made sounds: the gun-handling clicks at 0.8–1.5, the CHAIN ding rising with the multiplier, the long-jump ding by distance, and jitter.
 - The rendered `.ogg` / `.wav` files in `roblox/assets/sounds/` and the tools that made them stay in git as history. Nothing in the place uses them.
