@@ -632,11 +632,19 @@ models, so `Weapons` `mdl.parts` works on them unchanged.
   One tiny piece, `sawnoff_beta`'s `body_wzN__dark` mesh (125932924050094, 0.1 stud), would not fetch on the client
   that day (HTTP 503 then "type does not match"); the gun reads fine without it. Re-checked later that day: it loads
   (a real Mesh asset, client preload Success), so it was a passing Roblox outage and the gun is whole.
+- **Checked 11 Dec (v2040, wave 2):** with `BetaTest = "own"` (the loadout's Studio hook: the save as a player sees
+  it, owner unlock off, unowned BETA cards hidden) each of the three guns' SKINS strip shows its BETA card, so the save
+  got them. In hand, Peel Shooter BETA + crown + Tiger, Bowling Ball Launcher BETA + party hat + Ice (loaded ball at
+  the mouth), Shopping Cart Cannon BETA + cowboy + Cherry in first person; the cart in third person with its hat on the
+  barrel top.
 - **Play-test trap (11 Dec, twice):** about a minute into a Play, a Client `execute_luau` that called
   `Loot:InvokeServer("inventory")` and required `Shared.Shop` / `TradeRules` came just before Studio's main thread
   hung, with the log's hang report naming Roblox's own Explorer plugin (`LuaHangedScript ExplorerPlugin ... React`).
-  Every MCP call then timed out, Stop did nothing, and Studio had to be closed. The cause is not proven. Check owned
-  skins through instances or a test hook, and keep client checks short.
+  Every MCP call then timed out, Stop did nothing, and Studio had to be closed. The cause is not proven. The safe
+  recipe (used for wave 2): no InvokeServer or game-module require from execute_luau in Play. Prove ownership in the
+  real loadout with `BetaTest = "own"`; for looks, set the player's `Hats` ("w=hat;...") and `Wraps` ("w=id/normal;...")
+  attributes on the server, then `ServerStorage.JankTest:Invoke("arm", p, { primary =, secondary =, melee =, skins =
+  { [w] = "<w>_beta" } })`. Put the attributes back afterwards. The save is never touched.
 - **Loadout:** the card uses KitStyle's grey fallback for the new rarity (no `KitStyle.RARITY.beta` yet), and players
   who do not own the set (after launch) would see locked BETA cards: hide unowned BETA skins in `LoadoutUI` when that
   screen's rebuild lands.
