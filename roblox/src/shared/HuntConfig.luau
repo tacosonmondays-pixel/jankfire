@@ -346,10 +346,13 @@ H.TRAPS = {
 -- death once a certain point unless you have bandage or medkit"; "We need animations for bandage application")
 -- server/HuntWounds + client/HuntWounds.client: a survivor runs at 1 - slowMax x the share of health gone; under
 -- SPLAT.trailBelow they lose bleedRate health a second in the hunt till a bandage or a medkit treats it (till the next
--- hit). anims = the apply clips (mocap, upper body; the vault's object-examine takes for now: the owner's Mixamo
--- picks to come), played to fit the item's time; label = the word on your screen while you bleed
+-- hit). anims = the apply clips (mocap, upper body; the vault's object-examine take for now: the owner's Mixamo
+-- picks to come), from..to = the stretch of the clip played (s: here both hands together at the chest), paced to fit
+-- the item's time; label = the word on your screen while you bleed. (The one-hand examine 124650658623680 /
+-- 139270711908273 held an arm out to the side: not a medkit going on, so the medkit uses the same stretch, longer)
 H.WOUNDS = { slowMax = 0.35, bleedRate = 1.0, label = "BLEEDING",
-	anims = { bandage = { R15 = 70711655469801, R6 = 118267716992724 }, medkit = { R15 = 124650658623680, R6 = 139270711908273 } } }
+	anims = { bandage = { R15 = 70711655469801, R6 = 118267716992724, from = 1.5, to = 3.4 },
+		medkit = { R15 = 70711655469801, R6 = 118267716992724, from = 1.5, to = 3.6 } } }
 -- (10 Dec 2026, the owner: "Allow other players to shelter grab you, they have to button mash to get out, stealth grab
 -- has a long cooldown for survivors"; their reference: a Roblox zombies game's STEALTH GRAB) server/HuntGrab +
 -- client/HuntGrab.client: a survivor in the hunt sneaks up BEHIND someone (the hunter or another survivor: within

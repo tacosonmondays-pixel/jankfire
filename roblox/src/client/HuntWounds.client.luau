@@ -57,17 +57,40 @@ local function apply(kind: string?, secs: number)
 	local tr = t :: AnimationTrack
 	tr.Priority = Enum.AnimationPriority.Action2
 	tr.Looped = false
-	tr:Play(0.15, 1, 1)
+	-- (10 Dec, the Studio films: the whole clip squeezed into the item's time twisted the body about at 3x, and its own
+	-- pace showed only the lead-in; the set's from..to stretch is played, paced to fill the item's time)
+	local from = tonumber(set.from) or 0
+	local to = tonumber(set.to)
+	local speed = if to and secs > 0 then math.clamp((to - from) / secs, 0.5, 2) else 1
+	tr:Play(0.15, 1, speed)
+	tr.TimePosition = from
 	track = tr
 	stopAt = os.clock() + secs
-	-- (stretched to the item's time once the clip's length is known)
-	task.spawn(function()
-		local t0 = os.clock()
-		while tr.Length <= 0 and os.clock() - t0 < 2 do task.wait() end
-		if track == tr and tr.Length > 0 and secs > 0 then tr:AdjustSpeed(math.clamp(tr.Length / secs, 0.4, 4)) end
-	end)
+	if from > 0 then
+		task.spawn(function() -- (a clip still loading ignores the jump: again once it has its length)
+			local t0 = os.clock()
+			while tr.Length <= 0 and os.clock() - t0 < 2 do task.wait() end
+			if track == tr and tr.TimePosition < from then tr.TimePosition = from end
+		end)
+	end
 	me:SetAttribute("HuntMv", kind .. "@" .. string.format("%.3f", os.clock())) -- (your arms in first person: HuntMoveFx)
 end
+-- (the clips fetched as a round starts, so an apply never waits on a download: the film's first one began 0.8 s late)
+local fetched = false
+me:GetAttributeChangedSignal("Hunt"):Connect(function()
+	if fetched or me:GetAttribute("Hunt") ~= "round" then return end
+	fetched = true
+	local list: { Instance } = {}
+	for _, set in (W.anims or {}) :: any do
+		for _, rig in { "R15", "R6" } do
+			local id = set[rig]
+			if type(id) == "number" then
+				local a = Instance.new("Animation"); a.AnimationId = "rbxassetid://" .. tostring(id); table.insert(list, a)
+			end
+		end
+	end
+	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end) end)
+end)
 Remote.OnClientEvent:Connect(function(op: string, a: any, b: any)
 	if op ~= "apply" then return end
 	apply(if type(a) == "string" then a else nil, tonumber(b) or 1.6)
