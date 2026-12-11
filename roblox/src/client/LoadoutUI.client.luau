@@ -33,7 +33,7 @@ local T = setmetatable({
 		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 0); c.Parent = o; return c
 	end,
 }, { __index = require(script.Parent:WaitForChild("Theme")) }) :: any
-local ACCENT, TEXT, GREY, DIM, RED = Color3.fromRGB(245, 221, 138), Color3.fromRGB(240, 240, 236), Color3.fromRGB(150, 152, 156), Color3.fromRGB(92, 94, 99), Color3.fromRGB(235, 96, 86)
+local ACCENT, TEXT, GREY, DIM, RED = Color3.fromRGB(124, 77, 236), Color3.fromRGB(240, 240, 236), Color3.fromRGB(150, 152, 156), Color3.fromRGB(92, 94, 99), Color3.fromRGB(235, 96, 86)
 local PANEL, CARD, INK, WHITE = Color3.fromRGB(13, 14, 16), Color3.fromRGB(24, 26, 30), Color3.fromRGB(16, 17, 19), Color3.new(1, 1, 1)
 local FONT, FONT_BOLD, FONT_TITLE = T.FONT, T.FONT_BOLD, Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 local KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.G] = 4 }
@@ -78,7 +78,7 @@ local function button(parent: Instance, text: string, kind: string, pos: UDim2, 
 	local face = new("TextButton", {
 		AutoButtonColor = false, BackgroundColor3 = base, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), FontFace = FONT_BOLD,
 		TextSize = math.floor(size.Y.Offset * (if kind == "chip" then 0.5 else 0.32)), Text = text,
-		TextColor3 = if kind == "main" then INK else TEXT, ZIndex = 2,
+		TextColor3 = if kind == "main" then WHITE else TEXT, ZIndex = 2,
 	}, holder)
 	T.corner(face)
 	-- (b.mark: a short amber line under the words, shown on the one of a row that's picked. amber FILL is kept for the
@@ -96,7 +96,7 @@ local function button(parent: Instance, text: string, kind: string, pos: UDim2, 
 		self.enabled = enabled ~= false
 		self.base = col or (if self.kind == "main" and self.enabled then ACCENT else CARD)
 		self.face.BackgroundColor3 = self.base
-		self.face.TextColor3 = if self.base == ACCENT then INK elseif self.enabled or col ~= nil then TEXT else DIM
+		self.face.TextColor3 = if self.base == ACCENT then WHITE elseif self.enabled or col ~= nil then TEXT else DIM
 	end
 	return b
 end
@@ -1292,7 +1292,7 @@ refresh = function()
 			cardModel(c, id)
 		end)
 	end
-	News.guard("armory", buildArmory)
+	if not (News.L and News.L.ok) then News.guard("armory", buildArmory) end -- (11 Dec: the frame's list is the armory now)
 	for _, a in armCards do
 		News.guard("armory tile " .. tostring(a.id), function()
 			local e = Roster.byId[a.id]
@@ -1452,6 +1452,7 @@ do
 			lastErr = tostring(err)
 			warn("[jankfire] loadout refresh: " .. lastErr)
 		end
+		if News.L and News.L.ok then News.guard("frame", News.L.refresh) end
 	end
 end
 
@@ -1822,7 +1823,7 @@ local function setTab(t: string)
 	wbar.Parent.Visible = t == "wraps"
 	hHolder.Visible = t == "hats"
 	sHolder.Visible = t == "skins"
-	armBody.Parent.Visible = t == "armory"
+	armBody.Parent.Visible = t == "armory" and not (News.L and News.L.ok)
 	state.hover, state.hatHover, state.modeHover, state.skinHover = nil, nil, nil, nil
 	for name, b in tabBtns do
 		local words = if name == "armory" then (News.PLURAL[state.slot] or "WEAPONS") else string.upper(name)
@@ -2134,10 +2135,10 @@ setOpen = function(v: boolean)
 			task.delay((i - 1) * 0.02, function() if state.open then tw(x.o, 0.22, { Position = x.to }) end end)
 		end
 		catcher.BackgroundTransparency = 1
-		tw(catcher, 0.35, { BackgroundTransparency = 0.28 })
+		tw(catcher, 0.35, { BackgroundTransparency = News.dim or 0.28 })
 		blur.Enabled = true; tint.Enabled = true
 		tw(blur, 0.45, { Size = 22 })
-		tw(tint, 0.45, { Brightness = -0.05, Saturation = -0.75, TintColor = Color3.fromRGB(232, 236, 244) })
+		tw(tint, 0.45, { Brightness = -0.05, Saturation = News.sat or -0.75, TintColor = Color3.fromRGB(232, 236, 244) })
 		local c = workspace.CurrentCamera :: Camera
 		local h = head()
 		cam.saved, cam.savedHead = c.CFrame, if h then h.Position else c.CFrame.Position
@@ -2180,7 +2181,7 @@ do -- (round 2: another screen, so a plain link beside DONE, not a row in the sl
 	flairBtn.face.FontFace = FONT_TITLE; flairBtn.face.TextSize = 24; flairBtn.face.TextXAlignment = Enum.TextXAlignment.Center
 	flairBtn.face.TextColor3 = TEXT
 end
-flairBtn.face.MouseButton1Click:Connect(function()
+News.flair = function() -- (the frame's Effects button too)
 	local m = script.Parent:FindFirstChild("FlairUI")
 	if not m then return end
 	local home = cam.saved -- (your own view from before the loadout: the flair screen comes back to it, not to the loadout's)
@@ -2189,7 +2190,8 @@ flairBtn.face.MouseButton1Click:Connect(function()
 		local ok, F = pcall(require, m)
 		if ok and type(F) == "table" then (F :: any).open(nil, home) end
 	end)
-end)
+end
+flairBtn.face.MouseButton1Click:Connect(function() News.flair() end)
 UIS.InputBegan:Connect(function(io, gp)
 	if require(script.Parent:WaitForChild("Binds")).is("loadout", io) and not UIS:GetFocusedTextBox() then -- (L, or the player's own key)
 		if gp and not state.open then return end
@@ -2258,7 +2260,7 @@ RunService.RenderStepped:Connect(function(dt)
 			-- a flick coasts; left alone, it eases back to a three-quarter side view and sways a little there, so the
 			-- weapon is never left edge-on to you
 			if now - spin.dragT > 1.2 then
-				local rest = math.pi / 2 + 0.45 + math.sin(now * 0.45) * 0.28
+				local rest = math.pi / 2 + (News.yaw0 or 0.45) + math.sin(now * 0.45) * (News.sway or 0.28)
 				local turn = ((rest - spin.yaw + math.pi) % (2 * math.pi)) - math.pi
 				spin.vel = 0
 				spin.yaw += turn * math.min(1, dt * 2.4)
@@ -2269,7 +2271,7 @@ RunService.RenderStepped:Connect(function(dt)
 			spin.pitch += (0.12 - spin.pitch) * math.min(1, dt * 0.8)
 		end
 		local bob = math.sin(now * 1.2) * 0.04
-		shown.model:PivotTo(CFrame.new(0, -0.3 + bob, 0) * CFrame.Angles(spin.pitch, spin.yaw, 0) * shown.rel:Inverse())
+		shown.model:PivotTo(CFrame.new(0, (News.lift or -0.3) + bob, 0) * CFrame.Angles(0, 0, News.roll or 0) * CFrame.Angles(spin.pitch, spin.yaw, 0) * shown.rel:Inverse())
 	end
 end)
 
@@ -2288,6 +2290,21 @@ RunService.Heartbeat:Connect(function()
 	local show = not state.open and me:GetAttribute("Zone") ~= "match"
 	if hubBtn.holder.Visible ~= show then hubBtn.holder.Visible = show end
 end)
+
+-- ---------------------------------------------------------------- the frame (11 Dec 2026)
+-- the owner: "make it look like the rivals one. Large gun, buttons on the bottom for skins and stuff, mastery on the side,
+-- on the left you can search through the other guns and your profile at the top": LoadoutFrame.luau places and dresses
+-- this screen's pieces in that layout (and a phone's); everything above still decides what they say and do
+News.L = require(script.Parent:WaitForChild("LoadoutFrame")) :: any
+News.guard("frame build", News.L.build, {
+	gui = gui, stage = stage, uiScale = uiScale, state = state, News = News, titleBox = titleBox, subtitle = subtitle, saveLbl = saveLbl,
+	done = done, flairBtn = flairBtn, cards = cards, armHolder = armBody.Parent, previewBox = previewBox, vcam = vcam,
+	info = info, infoName = infoName, words = words, gimBox = gimBox, gimText = gimText, statRows = statRows,
+	equipBtn = equipBtn, brassBtn = News.brassBtn, tabBtns = tabBtns, bars = { wraps = wbar.Parent, hats = hHolder, skins = sHolder },
+	panelsIn = panelsIn, setTab = setTab, getTab = function() return tab end, setOpen = setOpen, refresh = function() refresh() end,
+	pick = pick, wrapOf = wrapOf, hatOf = hatOf, skinOf = skinOf, onKey = onKey, keyOf = keyOf, trying = trying,
+	previewModel = previewModel, viewport = viewport, play = play, WeaponModels = WeaponModels, GunHats = GunHats,
+})
 
 -- ---------------------------------------------------------------- the phone layout (touch controls, 17 Nov)
 -- the 1920 x 1080 screen above, scaled down to fit a phone, left every button a third of its size (DONE: 18 points tall
@@ -2409,5 +2426,5 @@ local function phoneLayout()
 		deskFit()
 	end
 end
-phoneLayout()
+if News.L and News.L.ok then fit = News.L.fit else phoneLayout() end -- (the frame lays out a phone itself)
 end
