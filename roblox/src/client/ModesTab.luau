@@ -256,6 +256,26 @@ function ModesTab.draw(ctx: any): number
 		end)
 		y += hH + 8
 	end
+	-- HOLLOWFRAME (11 Dec 2026, docs/HOLLOWFRAME.md: the owner's mech fighter, milestone 1): only while it's switched on
+	-- (ReplicatedStorage HollowOn, PlayConfig.HOLLOWFRAME). the card takes you into its training arena
+	if not ctx.pon and ReplicatedStorage:GetAttribute("HollowOn") == true then
+		local fH = if c then 50 else 66
+		local fb = new("TextButton", { Name = "Hollowframe", AutoButtonColor = false, BorderSizePixel = 0, Text = "", ZIndex = 2,
+			BackgroundColor3 = T.CARD, BackgroundTransparency = 0.2, Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(W - 24, fH) }, left)
+		frame(fb, false)
+		local title = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HollowConfig")).TITLE
+		local fn = text(fb, "Name", title, if c then 16 else 21, T.TEXT, T.FONT_TITLE); fn.ZIndex = 3
+		fn.Position = UDim2.fromOffset(14, if c then 5 else 9); fn.Size = UDim2.new(1, -24, 0, if c then 20 else 26)
+		local fs = text(fb, "Sub", "build a machine · training arena", if c then 10 else 12, T.MUTED, T.FONT); fs.ZIndex = 3
+		fs.Position = UDim2.fromOffset(14, if c then 25 else 36); fs.Size = UDim2.new(1, -24, 0, 16); fs.TextTruncate = Enum.TextTruncate.AtEnd
+		fb.MouseButton1Click:Connect(function()
+			local rf = ReplicatedStorage:FindFirstChild("JankfireRemotes")
+			local r = rf and rf:FindFirstChild("Hollow")
+			if not r then ctx.notice(title .. " isn't open yet"); return end
+			(r :: RemoteEvent):FireServer("go")
+		end)
+		y += fH + 8
+	end
 	-- (PARTY RANKED's one rule of its own: the grapple's charges, shared/HookCharges.luau)
 	if ctx.pon then
 		local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HookCharges")) :: any

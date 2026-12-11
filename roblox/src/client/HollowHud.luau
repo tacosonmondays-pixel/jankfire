@@ -94,6 +94,7 @@ function H.build()
 	local spd = T.text(right, "Speed", "", 14, T.MUTED, T.FONT_BOLD)
 	spd.Position = UDim2.fromOffset(14, 48); spd.Size = UDim2.new(1, -28, 0, 16)
 	W.wl, W.wr, W.spd = wl, wr, spd
+	W.weapons = right
 	-- leave
 	local leave = T.new("TextButton", {
 		Name = "Leave", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 24), Size = UDim2.fromOffset(110, 36),
@@ -124,6 +125,13 @@ end
 
 -- a confirmed hit (the server's word): the marker, and the damage added up while hits keep coming
 local hitT, hitSum = 0, 0
+-- on a touch screen the machine's buttons take the bottom-right corner (client/HollowTouch): the weapon lines go up
+-- under ASSEMBLY / LEAVE
+function H.touchLayout(on: boolean)
+	if not W.weapons then H.build() end
+	W.weapons.Position = if on then UDim2.new(1, -274, 0, 92) else UDim2.new(1, -274, 1, -96)
+end
+
 function H.hit(dmg: number)
 	H.build()
 	local now = os.clock()

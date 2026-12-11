@@ -85,6 +85,18 @@ local function onFree(_, state: Enum.UserInputState): Enum.ContextActionResult
 	D.freeCursor = state == Enum.UserInputState.Begin
 	return Enum.ContextActionResult.Sink
 end
+-- touch (client/HollowTouch): the same inputs from the on-screen controls
+D.touchMove = Vector3.zero -- (like the pad's left stick: x right, z back, length up to 1)
+function D.press(name: string, down: boolean)
+	local st = if down then Enum.UserInputState.Begin else Enum.UserInputState.End
+	if name == "boost" then onBoost(nil, st) elseif name == "up" then onUp(nil, st) elseif name == "down" then onDown(nil, st) end
+end
+function D.look(dx: number, dy: number) -- (a drag on the screen, in pixels)
+	if D.hold then return end
+	local sens = 0.0055 * UserSettings():GetService("UserGameSettings").MouseSensitivity
+	D.yaw -= dx * sens
+	D.pitch = math.clamp(D.pitch - dy * sens, -1.1, 1.2)
+end
 local function onPad(_, state: Enum.UserInputState, io: InputObject): Enum.ContextActionResult
 	if io.KeyCode == Enum.KeyCode.Thumbstick1 then
 		local p = io.Position
@@ -108,7 +120,7 @@ local function moveInput(): Vector3
 		if UIS:IsKeyDown(Enum.KeyCode.A) then x -= 1 end
 		if UIS:IsKeyDown(Enum.KeyCode.D) then x += 1 end
 	end
-	local local3 = Vector3.new(x, 0, z) + inp.padMove
+	local local3 = Vector3.new(x, 0, z) + inp.padMove + D.touchMove
 	if local3.Magnitude < 0.05 then return Vector3.zero end
 	if local3.Magnitude > 1 then local3 = local3.Unit end
 	local fwd = Vector3.new(-math.sin(D.yaw), 0, -math.cos(D.yaw))
@@ -256,6 +268,7 @@ function D.stop(keepCam: boolean?)
 	pcall(function() RunService:UnbindFromRenderStep("HollowCam") end)
 	for _, n in { "HollowBoost", "HollowUp", "HollowDown", "HollowFree", "HollowPad" } do CAS:UnbindAction(n) end
 	inp.boostDown, inp.qb, inp.up, inp.down = false, false, false, false
+	D.touchMove = Vector3.zero
 	inp.padMove, inp.padLook = Vector3.zero, Vector2.zero
 	D.model, D.root = nil, nil
 	if keepCam then return end

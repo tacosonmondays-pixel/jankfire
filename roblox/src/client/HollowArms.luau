@@ -4,8 +4,8 @@
 --   LMB (pad RT) the right hand's weapon, RMB (pad LT) the left hand's: each weapon on its own, its own ammo and rate
 --   R (pad X)    reload the rifle(s)
 --   X (pad RB)   lock assist on / off. on: a machine held near the crosshair, in the head's lock range and in sight,
---                locks after the head's lock time (the HUD's box fills); missiles home on it. off: missiles fly at
---                the aim point
+--                locks after the head's lock time (the HUD's box fills); missiles home on it and rifle shots go to
+--                its middle. off: both go to the aim point
 -- rifle: hitscan from the muzzle to the crosshair's point with spread; this client casts and claims, the server
 -- checks (server/HollowWeapons). heat: every shot adds the weapon's heat; an overheated machine can't fire. recoil
 -- kicks the view by the arm's recoil.
@@ -154,7 +154,13 @@ local function fireRifle(k: string, s: any)
 	if not origin then return end
 	local wp = s.wp
 	local spread = math.rad(wp.spread + s.bloom)
-	local base = CFrame.lookAt(origin, D.aim)
+	-- locked (the box full): the rifle's control system puts the shot on the machine's middle; the spread still
+	-- applies, and the lock only holds while that machine stays near the crosshair (A.step), so it's an assist, not a
+	-- free hit. free aim: the crosshair's point
+	local goal = D.aim
+	local lt = A.lockTarget
+	if A.lockOn and A.lockK >= 1 and lt and lt.PrimaryPart then goal = lt.PrimaryPart.Position + Vector3.new(0, 3, 0) end
+	local base = CFrame.lookAt(origin, goal)
 	local dir = (base * CFrame.Angles((math.random() - 0.5) * 2 * spread, (math.random() - 0.5) * 2 * spread, 0)).LookVector
 	shotParams.FilterDescendantsInstances = { D.model, fx, workspace.CurrentCamera }
 	local r = workspace:Raycast(origin, dir * wp.range, shotParams)

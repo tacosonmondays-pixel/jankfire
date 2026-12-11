@@ -17,6 +17,7 @@ local Hud = require(script.Parent:WaitForChild("HollowHud")) :: any
 local Arms = require(script.Parent:WaitForChild("HollowArms")) :: any
 local Sfx = require(script.Parent:WaitForChild("Sfx")) :: any
 local Garage = require(script.Parent:WaitForChild("HollowGarage")) :: any
+local Touch = require(script.Parent:WaitForChild("HollowTouch")) :: any
 local CAS = game:GetService("ContextActionService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
@@ -280,10 +281,13 @@ local function take(model: Model)
 	if #hidden == 0 then hideGame(true) end
 	arenaLook(true)
 	CAS:BindActionAtPriority("HollowGarage", onGarageKey, false, Enum.ContextActionPriority.High.Value + 50, Enum.KeyCode.G, Enum.KeyCode.ButtonY)
+	Touch.start(Drive, Arms)
+	Hud.touchLayout(Touch.wanted())
 end
 local function release()
 	driving = nil
 	CAS:UnbindAction("HollowGarage")
+	Touch.stop()
 	if Garage.isOpen() then Garage.close() end
 	Drive.hold = false
 	Arms.stop()
@@ -306,10 +310,12 @@ local function garage(open: boolean)
 			if d:IsA("BasePart") and type(d:GetAttribute("Ch")) == "string" and not paint[d:GetAttribute("Ch")] then paint[d:GetAttribute("Ch")] = d.Color end
 		end
 		Drive.hold = true
+		Touch.stop()
 		Garage.open(if okB and type(b) == "table" then b else nil, paint)
 	else
 		Garage.close()
 		Drive.hold = false
+		if driving then Touch.start(Drive, Arms) end
 	end
 end
 Hud.onGarage = function() garage(not Garage.isOpen()) end
@@ -319,6 +325,9 @@ Garage.onApply = function(b, paint)
 	for ch, c in paint do hexes[ch] = c:ToHex() end
 	ev:FireServer("paint", hexes)
 	ev:FireServer("build", b)
+	-- (APPLY closes the screen: the rebuilt machine is ready to drive; step 5 Play, 11 Dec, left it open and the
+	-- machine held still under it)
+	garage(false)
 end
 onGarageKey = function(_, state: Enum.UserInputState): Enum.ContextActionResult
 	if state == Enum.UserInputState.Begin and driving then garage(not Garage.isOpen()) end

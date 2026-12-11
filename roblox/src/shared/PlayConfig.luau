@@ -16,6 +16,9 @@ PlayConfig.GLOBAL_RANKED = false
 -- TRADING (18 Nov 2026, the owner: "we need trading"; server/Trading.luau, docs/TRADING.md). built and tested, held OFF:
 -- the game's content questionnaire says "no trading" today and must say yes before this turns on (the main session)
 PlayConfig.TRADING_ON = false
+-- HOLLOWFRAME (11 Dec 2026, the owner's mech fighter, docs/HOLLOWFRAME.md): milestone 1's slice, held OFF until the
+-- owner has played it and says so. off: no MODES card, and the server refuses "go" (server/HollowServer.server.luau)
+PlayConfig.HOLLOWFRAME = false
 
 export type Mode = { id: string, name: string, teams: number, size: number, ranked: boolean, pad: string }
 -- pad = the queue pads' Mode attribute it plays like (Matches.startQueued takes that pad's rules and arena rotation)

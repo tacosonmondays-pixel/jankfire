@@ -12,10 +12,10 @@ The owner asked: "Can we try building this within jankfire? Same thing download 
 |---|---|---|
 | 1 | Rig and socket convention | verified in Studio (11 Dec, 859dd116) |
 | 2 | Three part families (light, medium, heavy), registry and validator | verified in Studio (11 Dec, 859dd116) |
-| 3 | Movement, camera, energy and heat | Studio Play 11 Dec: walk, quick boost, lift, fall, landing, energy checked; boost speed and heavy feel in the next Play |
-| 4 | Assault rifle and missile pod, lock-on, damage, stagger | |
-| 5 | Assembly screen, save and load, training arena | |
-| 6 | 1v1 test, touch, gamepad, limits | |
+| 3 | Movement, camera, energy and heat | verified in Studio Play (11 Dec): medium and all-heavy builds measured |
+| 4 | Assault rifle and missile pod, lock-on, damage, stagger | verified in Studio Play (11 Dec): rifle, salvo, lock, targets, sparring machine |
+| 5 | Assembly screen, save and load, training arena | verified in Studio Play (11 Dec): pick, stat changes, paint, APPLY, save; MODES card is written but stays hidden while the flag is off |
+| 6 | 1v1 test, touch, gamepad, limits | started: touch controls drawn (desktop test); bot 1v1 runs; a real phone, a pad and two players still to test |
 
 ## 1. Where it lives
 
@@ -169,6 +169,70 @@ Found and fixed in that Play:
 - The arena was nearly black under the hub's look. Fixed by the arena look above.
 - At rest, the thruster flames showed as two solid yellow blocks on the machine's back. Flames are now off at rest, and a plume is a thin hot core inside a fainter, wider sleeve.
 - The training start (z 420) faced the hip-height cover at z 280, so the first boost ran into it. The start is now at z 230, 90-120 studs short of the targets, with open lanes to its sides.
+
+Second Play (same day), ground boost and the heavy build:
+
+| What | Medium (weight 10120) | All heavy (weight 14480) |
+|---|---|---|
+| quick boost burst | 189 studs/s | 166 studs/s |
+| ground boost top speed | 87.7 studs/s | 75.2 studs/s |
+| boost to a stop after letting go | about 0.5 s | about 0.75 s |
+| boost energy | about 7% of the tank a second | about 7% a second |
+| boost view | 80 to 86 degrees, eased | same |
+
+## 6. Weapons, lock-on, damage and stagger (step 4)
+
+Each hand holds one weapon with its own ammo, rate, reload and cooldown (`server/HollowWeapons`, `client/HollowArms`).
+
+| Input (keys / pad) | What it does |
+|---|---|
+| left mouse / RT | right-hand weapon |
+| right mouse / LT | left-hand weapon |
+| R / X | reload the rifle(s) |
+| X / RB | lock assist on or off |
+| G / Y | the assembly screen |
+
+- **Assault rifle**: hitscan, 95 damage, 7.5 shots a second, 30 a magazine and 270 spare, 2.2 s reload, 0.7 degrees of spread plus bloom while the trigger is held. The pilot's client casts the shot and claims the hit. The server checks the claim: the rate, the ammo, that the shot starts near the machine, that nothing solid (`Shared.Solid`) is in the way, and that the hit point is on the target's body. Then it deals the damage. The recoil kicks the view up, and the view takes the kick back on its own, so a held trigger bobs and doesn't climb.
+- **Missile pod**: a salvo of 4, fanned and staggered 0.09 s apart, 2.5 s cooldown. Missiles fly on the server. After 0.18 s they turn toward the locked machine (or fly at the aim point when nothing is locked). They burst on walls (`Shared.Solid`), on their target, or near any machine but the shooter's, and the burst's damage falls off with distance. Every client draws the same flight from the launch message, and the burst message puts the explosion where the server's missile ended.
+- **Lock assist**: a machine near the crosshair (7 degrees), inside the head's lock range and in sight, fills the HUD's box over the head's lock time. Once it's full, missiles home on it and rifle shots go to its middle (spread still applies). The lock holds only while that machine stays near the crosshair. Off (FREE): both weapons go to the aim point.
+- **Damage and stagger**: the segment hit picks the zone multiplier. Impact adds to a stagger meter that drains over time; when it passes the build's stability, the machine staggers. At 0 armour the machine is wrecked and its pilot respawns at a start mark.
+- **Training targets**: three still machines on Dummy1-3 while anyone is in the arena, and a sparring machine on request (`server/HollowBots`). The sparring machine moves by the same `HollowMove` rules, keeps 120-260 studs away, strafes, boosts, fires bursts with lead, and fires salvos when it can see you.
+
+### Step 4 results (Studio Play, 11 Dec)
+
+Medium build against the training targets, 90-120 studs away:
+
+| What | Measured |
+|---|---|
+| rifle, first try (lock not used by the rifle, old recoil) | 5 hits of 30; the view climbed off the target and stayed up |
+| rifle, after the fixes (locked) | 30 of 30 hit, 2850 damage; the view's pitch stayed within 0.3 degrees through the magazine |
+| missile salvo (locked) | 4 missiles, 856 damage to the locked target |
+| server and client ammo | matched (no refused shots) |
+| sparring machine | fought from 120-260 studs, strafing and lifting; took 2518 armour off an all-heavy build in 14 s |
+| stagger | the meter rose under the sparring machine's fire (547); a full stagger wasn't seen in this Play |
+
+Found and fixed:
+- The recoil kick added up with nothing taking it back, so a held trigger walked the view into the sky. The view now takes its kick back on its own (fast), and bloom is capped lower.
+- With the lock full, rifle shots now go to the locked machine's middle (spread still applies). Before, the lock only steered missiles.
+
+## 7. Assembly screen and saves (step 5)
+
+G (pad Y), or the ASSEMBLY button, opens the assembly screen (`client/HollowGarage`) while you drive. Your machine stops while it's open.
+
+- Slots on the left. The selected slot lists its parts by family, with each part's line of description.
+- A turning preview of the build you're making (a ViewportFrame with a WorldModel).
+- Every stat row with its value and the change against your current build: green is better, red is worse. The validator's verdict sits under the stats. APPLY is hidden while the build fails (over load, over energy draw, a part in the wrong slot).
+- Five paint channels (primary, secondary, frame, accent, lights) and 20 swatches. The preview repaints as you pick.
+- APPLY sends the paint, then the build, and closes the screen. The server checks the build again and rebuilds your machine at its mark.
+- Saves (`server/HollowSave`): one DataStore key a player (`JankHollowframe_v1`, `_studio` in Studio) holding part ids and paint hex codes, never models. It's written 5 s after the last change and when the player leaves. A saved build is checked again on load, and anything unknown or invalid falls back to the starter build.
+
+### Step 5 results (Studio Play, 11 Dec)
+
+- G opened the screen and the machine held still. Picking the heavy legs (COLUMN) showed every stat's change: armour +700, weight +1200, braking -71, turn speed -88, stability +100.
+- Accent paint set to red; the preview repainted.
+- APPLY: the server rebuilt the machine with the heavy legs (weight 11320) and the red accent, and the DataStore held `LEGS = "L_H"` and `accent = "c44034"` 6 s later.
+- Found: the screen stayed open after APPLY, so the machine stayed held. APPLY now closes it.
+- The MODES card and `PlayConfig.HOLLOWFRAME` are in, and the card is hidden while the flag is off. The card itself hasn't been seen on screen yet: it needs the flag on.
 
 ## 8. Studio tools
 
