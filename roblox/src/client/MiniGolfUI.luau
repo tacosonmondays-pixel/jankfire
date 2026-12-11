@@ -276,7 +276,9 @@ function M.world(model: Model, api: any): ((number) -> ())?
 				end
 			end
 		elseif kind == "done" then
-			sfx("loot_win_rare", root.Position + Vector3.new(0, 8, 0), 0.5)
+			-- (11 Dec, the owner: "No ai sfx", real recordings only, nothing synthetic: loot_win_rare is a synth tone. A real
+			-- party popper, Freesound CC0)
+			sfx("popper", root.Position + Vector3.new(0, 8, 0), 0.6)
 		end
 	end)
 	-- the aim line: round dots from the dummy whose shot it is, along the aim, on the lawn, a diamond at the end
