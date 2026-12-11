@@ -171,9 +171,10 @@ function GW.build(K, parent, site, live)
 	wallRun("WallW", Z0, Z1, "z", X0, 1, { { door.z[1], door.z[2], door.h } })
 	-- the golf door's frame on the hall's side (the bar's side is the lobby's own)
 	for _, z in { door.z[1], door.z[2] } do
-		K.box(F, "Scenery", "DoorJamb", X0, X0 + 0.9, 0, door.h + 0.9, z - (if z == door.z[1] then 0.9 else 0), z + (if z == door.z[2] then 0.9 else 0), WOOD2, MAT.Wood)
+		-- (live ZFight: the jamb's back on the wall's face: set 0.1 into the wall)
+		K.box(F, "Scenery", "DoorJamb", X0 - 0.1, X0 + 0.9, 0, door.h + 0.9, z - (if z == door.z[1] then 0.9 else 0), z + (if z == door.z[2] then 0.9 else 0), WOOD2, MAT.Wood)
 	end
-	K.box(F, "Scenery", "DoorHead", X0, X0 + 0.9, door.h, door.h + 0.9, door.z[1] - 0.9, door.z[2] + 0.9, WOOD2, MAT.Wood)
+	K.box(F, "Scenery", "DoorHead", X0 - 0.1, X0 + 0.9, door.h, door.h + 0.9, door.z[1] - 0.9, door.z[2] + 0.9, WOOD2, MAT.Wood)
 
 	-- ---------------------------------------------------------------- the roof: a slab, deep beams across, light panels
 	-- (critic round 4: the fields between the beams read as a black void round hot panels: a mid grey)
@@ -218,8 +219,9 @@ function GW.build(K, parent, site, live)
 		-- the gap's sides: low parapets (people on the gallery, not the dummy's way)
 		for _, x in { g[1] - 1, g[2] } do K.box(F, "Scenery", "GapParapet", x, x + 1, gy, gy + 1.4, g[3], g[4], WALNUT, MAT.Wood, { solid = true }) end
 		-- the gap's own lip: the slab's cut faces in cream
-		K.box(F, "Scenery", "GapLip", g[1], g[2], gy - 1.1, gy, g[3] - 0.3, g[3], CREAM, MAT.Concrete)
-		K.box(F, "Scenery", "GapLip", g[1], g[2], gy - 1.1, gy, g[4], g[4] + 0.3, CREAM, MAT.Concrete)
+		-- (live ZFight, 11 Dec: flush with the slab's top and cut face: a hair under the top, a hair proud of the cut)
+		K.box(F, "Scenery", "GapLip", g[1], g[2], gy - 1.1, gy - 0.04, g[3] - 0.3, g[3] + 0.04, CREAM, MAT.Concrete)
+		K.box(F, "Scenery", "GapLip", g[1], g[2], gy - 1.1, gy - 0.04, g[4] - 0.04, g[4] + 0.3, CREAM, MAT.Concrete)
 	end
 	-- the stair landing joins the slab at its north end
 	local st = MZ.stairs
@@ -275,7 +277,7 @@ function GW.build(K, parent, site, live)
 			-- (round 11: grey concrete columns) walnut shafts with brass collars
 			K.box(F, "Scenery", "GalleryColumnPlinth", cx - 1.6, cx + 1.6, 0, 0.6, z - 1.6, z + 1.6, CREAM2, MAT.SmoothPlastic, { solid = true })
 			K.cyl(F, "Scenery", "GalleryColumnBase", cx, 0.6, 1.3, z, 3.0, "b08a4a", MAT.Metal, { solid = true })
-			K.cyl(F, "Shell", "GalleryColumn", cx, 1.3, gy - 1.6, z, 2.6, "5a3a26", MAT.Wood)
+			K.cyl(F, "Shell", "GalleryColumn", cx, 1.3, gy - 1.7, z, 2.6, "5a3a26", MAT.Wood) -- (its top inside the neck: no shared face)
 			K.cyl(F, "Scenery", "GalleryColumnNeck", cx, gy - 2.0, gy - 1.6, z, 3.0, "b08a4a", MAT.Metal, { ghost = true })
 			K.box(F, "Scenery", "GalleryColumnCap", cx - 1.6, cx + 1.6, gy - 1.6, gy - 1.0, z - 1.6, z + 1.6, CREAM2, MAT.SmoothPlastic, { ghost = true })
 		end
@@ -320,7 +322,7 @@ function GW.build(K, parent, site, live)
 	do
 		local c = C.clubhouse
 		local x0, x1, z0, z1 = c[1], c[2], c[3], c[4]
-		K.box(F, "Shell", "ClubDeck", x0, x1, 0, 0.5, z0, z1, WOOD, MAT.WoodPlanks)
+		K.box(F, "Shell", "ClubDeck", x0, x1, -0.1, 0.5, z0, z1, WOOD, MAT.WoodPlanks) -- (live ZFight: its foot sunk into the floor, off the border)
 		local dz = (door.z[1] + door.z[2]) / 2
 		-- the front wall (east): an opening in line with the door, two steps down
 		for _, r in { { z0, dz - 6 }, { dz + 6, z1 } } do
@@ -350,8 +352,9 @@ function GW.build(K, parent, site, live)
 			K.light(l, 22, 0.7, "ffd7a0")
 		end
 		-- the counter against the west wall, south of the door
-		K.box(F, "Shell", "ClubCounter", x0, x0 + 2.4, 0.5, 4, z0 + 2, dz - 7, WOOD2, MAT.Wood)
-		K.box(F, "Scenery", "ClubCounterTop", x0, x0 + 2.8, 4, 4.3, z0 + 1.8, dz - 6.8, CREAM, MAT.Marble)
+		-- (live Clip, 11 Dec: a wall pilaster (1.4 proud) ran through it: the counter stands in front of the pilasters)
+		K.box(F, "Shell", "ClubCounter", x0 + 1.5, x0 + 3.9, 0.5, 4, z0 + 2, dz - 7, WOOD2, MAT.Wood)
+		K.box(F, "Scenery", "ClubCounterTop", x0 + 1.5, x0 + 4.3, 4, 4.3, z0 + 1.8, dz - 6.8, CREAM, MAT.Marble)
 		-- benches facing the board (north)
 		for _, z in { z1 - 9, z1 - 14 } do bench(x0 + 3, x1 - 3, 0.5, z, 1) end
 	end
