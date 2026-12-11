@@ -1207,6 +1207,58 @@ see the M4 (the build is byte-identical to the hand-off file).
   sight), a reload with the magazine out and nothing left behind. The satin teal reads as metal with no neon streak.
   The damascus wrap's stretched band on the top chamfer (seen on the old toy too) was not looked at.
 
+## Every gun wobbling on phones (11 December 2026)
+
+The owner, after the phone playtest: "Wiggly effect is on all guns during gameplay!!" (v1888's forearm-shirt and skin
+preload fix was for the fuzzy part, not this). Measured in Play with touch forced on (StarterPlayer `TouchForce`, finger
+turns through `TouchTest "look:dx,dy"`), graphics quality 2, logging the gun's angle on the screen every frame from a
+probe bound at Camera + 10. Probe: `wiggle_probe.luau` in the session's scratch (`%MODE%` before / after).
+
+What it was, three ways the gun left the screen's frame:
+1. **The finger's turn could land after the gun.** `JankTouchLook` (TouchControls) turned the camera at Camera + 2, the
+   gun's own priority (`JankfireArsenal`); two steps at one priority have no set order (in the test the one bound later
+   ran later, so it hangs on which script loads first). When the touch look ran second, the gun was a frame of finger turn behind the screen,
+   a different amount each frame. In the test join it happened to run first; a step bound after the gun at Camera + 2
+   (a stand-in for that order, and what the game's screen shakes are: Utility, FxBlast, HrGuy, ZombieSpecialFx,
+   ScytheDash) left the gun jerking **5.3 px a frame on average (9.9 max), 0.64 deg a frame**.
+   Fix: the touch look is at Camera + 1 (with the gun's kick; both are changes, either order), and `VM.sync`
+   (Viewmodel, bound at Camera + 4: after the shakes, before the cinematic cameras at + 5 on) carries the whole
+   viewmodel and the reload prop along with any camera move made after the gun was placed.
+2. **The look sway followed the turn per frame.** Its target was the frame's turn x 0.6, so uneven turns (touch events
+   land 0, 1 or 2 to a frame; a phone's frames come uneven) flickered it: turns alternating 2x / 0 a frame jerked the
+   gun **0.35 deg a frame**. Now it follows the turn per second (x 0.01: the same at 60 fps), smoothed at 25/s first,
+   then 9/s as before (frame-rate-free exponentials).
+3. **Other players' guns in third person** move with their look, which arrives in whole degrees ~12 times a second;
+   one ease at 14/s moved them in stops and starts (offline sim, 40 deg/s look: turn speed rippling 40% at 60 fps,
+   max 0.87 deg a frame). Now two eases at 20/s: 15%, 0.24 deg, about 0.03 s more lag. (Their guns and arms are posed
+   in one pass after the animation, Stepped or the CrouchPoses hook, so the gun and hands never part.)
+
+Checked and not the cause:
+- Standing still, the gun's angle moves under 0.0002 deg a frame; the gun region of the 30 fps clip changes 0.24-0.45
+  grey levels a frame (0.1-0.25% of its pixels visibly), which is the slow idle breathing; an empty wall reads 0.04.
+- The first-person hands copy drifts 0.2-0.8 mm a frame against the gun (the wrist turning to face the elbow).
+- Nothing moves the camera between Camera + 1 and + 3 when nothing is shaking.
+- Z-fighting: the kit build pulls coplanar faces of two looks apart (gun_zfix, at least 0.04 studs on the smallest
+  display), and in first person the gun is 1-2 studs from the eye, where depth precision is ~1e-5 studs.
+  `zfight_glb.py` over all kit glbs at tol 0.001: 12 of 180 have exact-coplanar slivers under
+  0.005 square units each (the Burst's barrel underside in classic and infernal, the bokken's guard against its cord,
+  the sniper bolt against the stock in default, golden, star and dust, the shotgun's trim in default and bone, the
+  musket lock, the cue stock, the infernal sniper's glow): specks at most, on those guns only, not the cause. Not fixed.
+- Shimmer at quality 2: consecutive frames of the default rifle show clean, steady edges; no sparkle on the metal.
+
+After (same probe, fixed scripts): place v1946. The gun's angle on the screen, a frame to the next:
+  | test (touch forced, quality 2, 60 fps) | before | after |
+  |---|---|---|
+  | still | 0.0000 deg | 0.0000 deg |
+  | finger turn, alternating 2x / 0 a frame | 0.35 deg (tip 0.70 px) | 0.067 deg (tip 0.18 px) |
+  | finger turn, random steps | 0.117 deg (tip 0.26 px) | 0.032 deg (tip 0.16 px) |
+  | finger turn, even | 0.006 deg | 0.006 deg |
+  | camera shaken after the gun was placed | 0.64 deg (tip 5.3 px, max 9.9) | 0.011 deg (tip 0.12 px) |
+  Standing still the gun region's frame-to-frame change is the same before and after (0.3-0.4 grey levels, the idle
+  breathing). Clip: the shared notes folder's `wobble_before_after_phone.mp4` (844 px wide, before on top in a red
+  frame, after below in green; a random finger turn, then the shake). Not seen: a real phone, and other players'
+  guns in a two-player test (the third-person change is the offline sim's numbers only).
+
 ## How it was judged
 
 An independent judge (a separate agent that saw only the pictures and the style notes) scored every weapon against

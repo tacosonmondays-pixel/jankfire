@@ -302,7 +302,7 @@ type Rig = {
 	gun: Model?, groot: BasePart?, weld: Weld?, parts: any, sight: Vector3, gripPt: Vector3, muzzle: Attachment?,
 	holdR: CFrame?, holdL: CFrame?, poseR: string?, poseL: string?, turnR: number, turnL: number, ride: Grab?, grab: { [string]: Grab },
 	hidden: { [BasePart]: number }, shown: { [BasePart]: number },
-	pitch: number, yaw: number, aim: number, low: number, on: number, lastFire: number, flags: number,
+	pitch: number, yaw: number, pS: number, yS: number, aim: number, low: number, on: number, lastFire: number, flags: number,
 	clip: { name: string, t: number, rate: number }?, follow: { name: string, at: number }?,
 	kat: { name: string, t: number }?, katAlt: boolean, lastSwing: number,
 	rec: { p: Vector3, pv: Vector3, r: Vector3, rv: Vector3 },
@@ -763,7 +763,7 @@ local function newRig(ch: Model): Rig?
 		src = nil, wid = "", cls = "", k = 3,
 		gun = nil, groot = nil, weld = nil, parts = nil, sight = Vector3.zero, gripPt = Vector3.zero, muzzle = nil,
 		holdR = nil, holdL = nil, poseR = nil, poseL = nil, turnR = 0, turnL = 0, ride = nil, grab = {}, hidden = {}, shown = {},
-		pitch = 0, yaw = 0, aim = 0, low = 0, on = 0, lastFire = -10, flags = 0,
+		pitch = 0, yaw = 0, pS = 0, yS = 0, aim = 0, low = 0, on = 0, lastFire = -10, flags = 0,
 		clip = nil, follow = nil, kat = nil, katAlt = false, lastSwing = -10,
 		rec = { p = Vector3.zero, pv = Vector3.zero, r = Vector3.zero, rv = Vector3.zero },
 		item = nil, leftW = 0, frame = 0, tool = nil, toolFrame = nil, kKat = 0,
@@ -1223,9 +1223,14 @@ local function readState(r: Rig, dt: number)
 	local v = r.ch:GetAttribute("TP")
 	local p, y, f = 0, 0, 0
 	if typeof(v) == "Vector3" then p, y, f = math.rad(v.X), math.rad(v.Y), math.floor(v.Z + 0.5) end
-	local a = math.min(1, dt * 14)
-	r.pitch += (p - r.pitch) * a
-	r.yaw += (y - r.yaw) * a
+	-- (11 Dec 2026, the owner: "wiggly effect is on all guns during gameplay") eased in two steps: the look comes in
+	-- whole degrees ~12 times a second, and one ease (14/s) moved the gun in stops and starts on every update (its
+	-- turn speed rippled 40% at 60 fps; two at 20/s: 15%, ~0.03 s more lag; tools sim in docs/GUN-MODELS.md)
+	local a = 1 - math.exp(-dt * 20)
+	r.pS += (p - r.pS) * a
+	r.yS += (y - r.yS) * a
+	r.pitch += (r.pS - r.pitch) * a
+	r.yaw += (r.yS - r.yaw) * a
 	local was = r.flags
 	r.flags = f
 	r.aim = math.clamp(r.aim + (if bit32.band(f, FLAG_AIM) ~= 0 then 7 else -8) * dt, 0, 1)

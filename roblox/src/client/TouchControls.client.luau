@@ -746,9 +746,11 @@ end
 -- ---------------------------------------------------------------- looking
 -- the web's rate (main.js: 0.0088 rad per finger point x the look speed; sights up past half way: x the ADS speed /
 -- the zoom; x the aim assist's slow-down), plus the assist's tug. turned as a change from this frame's look, after the
--- camera module and the gun's kick (Camera + 2), so the camera reads it back next frame like everything else that
--- moves it
-RunService:BindToRenderStep("JankTouchLook", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+-- camera module (Camera + 1, with the gun's kick: both are changes, either order), so the camera reads it back next
+-- frame like everything else that moves it. (11 Dec 2026, the owner: "wiggly effect is on all guns during gameplay":
+-- at Camera + 2, the gun's own priority, it could run after the gun was placed, leaving the gun a frame of finger turn
+-- behind the screen, a different amount every frame: every gun wobbled while a thumb turned)
+RunService:BindToRenderStep("JankTouchLook", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local d = lookAcc
 	lookAcc = Vector2.zero
 	if not active then return end

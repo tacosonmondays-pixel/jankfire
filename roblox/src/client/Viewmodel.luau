@@ -83,6 +83,8 @@ local function mirrorX(cf: CFrame): CFrame
 	return CFrame.new(-x, y, z, r00, -r01, -r02, -r10, r11, r12, -r20, r21, r22)
 end
 local lastLook: Vector3? = nil
+local turnRate = Vector2.zero -- (the look's turn, rad/s, smoothed: the sway's input)
+local camAt: CFrame? = nil -- (the camera the gun was placed with this frame: VM.sync)
 local needles: { Weld } = {}
 local needleAng = -2.3
 local hubCF = CFrame.identity
@@ -1108,13 +1110,20 @@ function VM.update(dt: number, c: Ctx)
 	breathT += dt
 	px += math.sin(breathT * 1.3) * 0.0025 * S; py += math.sin(breathT * 2.1) * 0.0018 * S; rz += math.sin(breathT * 1.1) * 0.008
 	-- look sway: the gun trails the mouse
+	-- (11 Dec 2026, the owner: "wiggly effect is on all guns during gameplay") it follows the turn per SECOND, smoothed
+	-- twice. it took the turn per frame: a finger's turn lands in uneven steps (touch events come 0, 1 or 2 to a frame)
+	-- and a phone's frames come uneven, so the target flickered every frame and the gun buzzed on every turn (Studio,
+	-- turns alternating 2x / 0 a frame: the gun's angle jerked 0.50 deg a frame). the same feel at 60 fps
 	local look = camera.CFrame.LookVector
 	if lastLook then
 		local dyaw = math.atan2(-look.X, -look.Z) - math.atan2(-lastLook.X, -lastLook.Z)
 		if dyaw > math.pi then dyaw -= 2 * math.pi elseif dyaw < -math.pi then dyaw += 2 * math.pi end
 		local dpitch = math.asin(math.clamp(look.Y, -1, 1)) - math.asin(math.clamp(lastLook.Y, -1, 1))
-		local tgt = Vector2.new(math.clamp(dyaw * 0.6, -0.07, 0.07), math.clamp(dpitch * 0.6, -0.07, 0.07))
-		sway = sway:Lerp(tgt, math.min(1, dt * 9))
+		local hd = math.max(dt, 1 / 240)
+		local rate = Vector2.new(math.clamp(dyaw / hd, -12, 12), math.clamp(dpitch / hd, -12, 12)) -- (rad/s)
+		turnRate = turnRate:Lerp(rate, 1 - math.exp(-dt * 25))
+		local tgt = Vector2.new(math.clamp(turnRate.X * 0.01, -0.07, 0.07), math.clamp(turnRate.Y * 0.01, -0.07, 0.07))
+		sway = sway:Lerp(tgt, 1 - math.exp(-dt * 9))
 	end
 	lastLook = look
 	px += 0.2 * sway.X * S; py -= 0.12 * sway.Y * S; rx -= 0.8 * sway.Y; ry += 1.3 * sway.X; rz += 0.6 * sway.X
@@ -1224,6 +1233,7 @@ function VM.update(dt: number, c: Ctx)
 		held, bowUp = bowPose(bow :: Bow, draw, held, pos - base, dt, nSub, h)
 	end
 	m.PrimaryPart.CFrame = camera.CFrame * held
+	camAt = camera.CFrame
 	if #adsTuck > 0 then -- (a skin's tuck groups: folded out of the sight picture by the aim, placed with the gun)
 		local f = c.aim * c.aim * (3 - 2 * c.aim)
 		local R = m.PrimaryPart.CFrame
@@ -1462,5 +1472,27 @@ function VM.adsPos(wid: string): Vector3?
 	if sight then return Vector3.new(0, -sight.Y * s, -back - sight.Z * s) * S end
 	return Vector3.new(0.06, math.min(-0.1, -0.03 - 0.1479 * s), -back - 0.13) * S -- no sights: under and right of the middle
 end
+
+-- (11 Dec 2026, the owner: "wiggly effect is on all guns during gameplay") the gun is placed at Camera + 2 with the
+-- camera as it is then. whatever turns or shakes the camera later in the frame (the screen shakes bound at Camera + 2
+-- run in no set order with the gun) left it a frame behind the screen: a buzz on every gun while it moved. this
+-- carries the whole viewmodel (and the reload prop) along with any such move, after the shakes and before the
+-- cinematic cameras (Camera + 5 on)
+function VM.sync()
+	local at = camAt
+	camAt = nil
+	local m = VM.model
+	if not at or not m or not m.Parent then return end
+	local now = camera.CFrame
+	if now == at then return end
+	local d = now * at:Inverse()
+	m:PivotTo(d * m:GetPivot())
+	if prop and prop.Parent then prop:PivotTo(d * prop:GetPivot()) end
+end
+local syncWarned = false
+game:GetService("RunService"):BindToRenderStep("JankfireVMSync", Enum.RenderPriority.Camera.Value + 4, function()
+	local ok, err = pcall(VM.sync)
+	if not ok and not syncWarned then syncWarned = true; warn("[jankfire] viewmodel sync: " .. tostring(err)) end
+end)
 
 return VM
