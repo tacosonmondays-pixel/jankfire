@@ -49,7 +49,8 @@ function GW.build(K, parent, site, live)
 	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "6e737b", "5c616a"
 	local WOOD, WOOD2 = "8a6e55", "6f5844"
 	-- (11 Dec, critic round 2: the benches' orange planks were the loudest thing in the room; lit faces blew out white)
-	local WALNUT, WALNUT2, BRONZE, RAILC, MOSS, LIT = "5a3a26", "47301f", "4a3f35", "968f84", "4e5a3a", "d8ccb4"
+	-- (turn 7: 5a3a26 still read orange-red under the warm lamps through the Wood grain: darker)
+	local WALNUT, WALNUT2, BRONZE, RAILC, MOSS, LIT = "3e2a1c", "2f2016", "4a3f35", "968f84", "4e5a3a", "d8ccb4"
 	-- a bench: a walnut seat slab with a rounded front edge on two chunky legs, a backrest on the side away from `face`
 	-- (+1: people look toward +z, -1: toward -z); x0..x1 long, its seat top at y + 1.9, centred on z
 	local function bench(x0, x1, y, z, face)
@@ -172,7 +173,7 @@ function GW.build(K, parent, site, live)
 	end
 	for k = 0, nb - 1 do
 		local z = Z0 + (k + 0.5) * (Z1 - Z0) / nb
-		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 42, bright = 0.75, hex = "dedad2" }) end
+		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 30, bright = 0.75, hex = "dedad2" }) -- (range 30, was 42: it washed the gallery's lawns pale, 26 under it; the floor is lit by the hole lamps) end
 	end
 
 	-- ---------------------------------------------------------------- the gallery: a slab 12 up down the east side, its
@@ -229,6 +230,8 @@ function GW.build(K, parent, site, live)
 		if sp[2] - sp[1] > 1 then
 			K.box(F, "Scenery", "GalleryParapet", mr[1], mr[1] + 0.9, gy, gy + 3.2, sp[1], sp[2], WALL, MAT.Plaster, { solid = true })
 			K.box(F, "Scenery", "GalleryParapetCap", mr[1] - 0.15, mr[1] + 1.05, gy + 3.2, gy + 3.6, sp[1] - 0.1, sp[2] + 0.1, CREAM, MAT.Concrete)
+			-- (critic round 3: a rounded top edge, like the course's rails)
+			K.rod(F, "Scenery", "GalleryParapetRoll", Vector3.new(mr[1] + 0.45, gy + 3.6, sp[1] - 0.1), Vector3.new(mr[1] + 0.45, gy + 3.6, sp[2] + 0.1), 1.0, CREAM, MAT.Concrete, { ghost = true })
 		end
 	end
 	-- columns under its edge (clear of the vents' column and the jump's pool)
@@ -263,19 +266,22 @@ function GW.build(K, parent, site, live)
 			local z1 = za + k * run
 			K.box(F, "Shell", "Stair", x0, x1, math.max(0, y1 - 0.6), y1, z1, z1 + run, if k % 2 == 0 then "6e737b" else "6a6f77", MAT.Concrete)
 			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.02, z1 + run - 0.25, z1 + run, CREAM, MAT.Concrete, { ghost = true })
-			-- the stringer on the open side, stepping with the treads
-			K.box(F, "Scenery", "StairStringer", x0 - 0.7, x0, math.max(0, y1 - 1.6), y1 + 0.5, z1, z1 + run, WALNUT, MAT.Wood, { solid = true })
+			-- (critic round 3: a maroon sawtooth stringer with spindles) a closed cream-stone side up from the floor, a
+			-- step of cap on it
+			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, CREAM, MAT.Concrete, { solid = true })
+			K.box(F, "Scenery", "StairSideCap", x0 - 1.35, x0 + 0.15, y1 + 0.7, y1 + 0.95, z1, z1 + run, CREAM2, MAT.Concrete, { ghost = true })
 		end
 		-- the handrail: posts on the stringer every few steps, a round rail along the slope (the course rails' colour)
 		local RH = 3.1
-		local top, foot = Vector3.new(x0 - 0.35, gy + RH, za), Vector3.new(x0 - 0.35, rise + RH, zb)
-		K.rod(F, "Scenery", "StairRail", top, foot, 0.45, RAILC, nil, { ghost = true })
-		for k = 0, n - 1, 3 do
+		local top, foot = Vector3.new(x0 - 0.6, gy + RH, za), Vector3.new(x0 - 0.6, rise + RH, zb)
+		K.rod(F, "Scenery", "StairRail", top, foot, 0.7, RAILC, nil, { ghost = true })
+		for k = 0, n - 1, 4 do -- (chunky stone posts, few)
 			local y1 = gy - k * rise
 			local z = za + (k + 0.5) * run
-			K.cyl(F, "Scenery", "StairRailPost", x0 - 0.35, y1 + 0.5, y1 + RH, z, 0.3, BRONZE, MAT.Metal, { solid = true })
+			K.box(F, "Scenery", "StairRailPost", x0 - 0.95, x0 - 0.25, y1 + 0.95, y1 + RH, z - 0.35, z + 0.35, CREAM2, MAT.Concrete, { solid = true })
 		end
-		K.cyl(F, "Scenery", "StairRailPost", x0 - 0.35, 0, rise + RH, zb - 0.3, 0.42, BRONZE, MAT.Metal, { solid = true })
+		K.box(F, "Scenery", "StairNewel", x0 - 1.35, x0 + 0.15, 0, rise + RH + 0.3, zb - 0.75, zb + 0.75, CREAM2, MAT.Concrete, { solid = true })
+		K.ball(F, "Scenery", "StairNewelCap", x0 - 0.6, rise + RH + 0.55, zb, 1.2, CREAM, MAT.Concrete, { ghost = true })
 		-- a wall rail along the hall's side of it
 		K.rod(F, "Scenery", "StairWallRail", Vector3.new(x1 - 0.4, gy + RH, za), Vector3.new(x1 - 0.4, rise + RH, zb), 0.35, RAILC, nil, { ghost = true })
 	end
@@ -353,7 +359,8 @@ function GW.build(K, parent, site, live)
 		-- (critic round 2: the neon lens and the lawns and rings under it blew out white) a cream lens, a softer spot, the
 		-- gallery's holes (nearer the lamp) softer still
 		local lens = K.cyl(F, "Scenery", "LampLens", cx, ly - 0.1, ly + 0.05, cz, 3.0, LIT, nil, { ghost = true, noshadow = true })
-		K.light(lens, 50, if y > 6 then 1.1 else 1.6, "ffe6c4", { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
+		K.light(lens, 50, if y > 6 then 0.8 else 1.6, "fff0de", -- (round 3: the room read sepia: a cleaner warm white)
+			 { kind = "SpotLight", face = Enum.NormalId.Bottom, angle = 80 })
 		drum.CastShadow = false
 		-- the hole's number on a dark bronze block on the rod above the lamp, cream numerals on the two faces toward the
 		-- door and the gallery (critic round 2: on all four sides two showed at once from a corner, "44")

@@ -21,15 +21,18 @@ local C = {
 	sand = Color3.fromRGB(205, 186, 142), water = Color3.fromRGB(70, 124, 150), poolFloor = Color3.fromRGB(46, 70, 84),
 	belt = Color3.fromRGB(52, 56, 64), roller = Color3.fromRGB(150, 154, 160), chevron = Color3.fromRGB(226, 172, 72),
 	bumper = Color3.fromRGB(196, 86, 72), bumperCap = Color3.fromRGB(236, 230, 218), bumperBase = Color3.fromRGB(70, 74, 82),
-	spinHub = Color3.fromRGB(70, 74, 82), spinBar = Color3.fromRGB(166, 128, 88), spinTip = Color3.fromRGB(226, 172, 72),
-	gate = Color3.fromRGB(128, 104, 140), pocket = Color3.fromRGB(176, 168, 154),
+	-- (11 Dec, critic round 3: too many colours, no single accent: the gates cream, the bars walnut; amber tips/chevrons
+	-- and the red bumpers the only strong colours on the floor)
+	spinHub = Color3.fromRGB(70, 74, 82), spinBar = Color3.fromRGB(70, 50, 36), spinTip = Color3.fromRGB(226, 172, 72),
+	gate = Color3.fromRGB(214, 204, 186), pocket = Color3.fromRGB(150, 143, 132),
 	-- (11 Dec, critic round 2: one cheek read milky, the cyan streamers like debug lines, the black frame harsh) even
 	-- clear glass, cream ribbons, a dark bronze frame with round posts
 	grille = Color3.fromRGB(58, 62, 70), ventWall = Color3.fromRGB(214, 220, 218), streamer = Color3.fromRGB(232, 224, 206),
-	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(212, 202, 182),
+	ventFrame = Color3.fromRGB(92, 78, 62), cupRim = Color3.fromRGB(178, 168, 150),
 	ramp = Color3.fromRGB(110, 130, 96),
 	tee = Color3.fromRGB(176, 168, 154), rim = Color3.fromRGB(236, 232, 224), hole = Color3.fromRGB(28, 31, 38),
 	flag = Color3.fromRGB(255, 196, 61), plaque = Color3.fromRGB(46, 50, 58), plaqueText = Color3.fromRGB(240, 236, 228),
+	post = Color3.fromRGB(204, 196, 180), postText = Color3.fromRGB(52, 46, 40), postPar = Color3.fromRGB(122, 92, 52),
 	tele = { Color3.fromRGB(124, 102, 168), Color3.fromRGB(78, 142, 136), Color3.fromRGB(186, 116, 94) }, -- (matte, one colour a pair: no neon bars)
 }
 local SP, Glass, Neon, Metal, Wood, Sand = Enum.Material.SmoothPlastic, Enum.Material.Glass, Enum.Material.Neon,
@@ -216,11 +219,13 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	local right = aimDir:Cross(Vector3.yAxis)
 	local spot = if h.plaque then Vector3.new(h.plaque[1], t[2], h.plaque[2]) else Vector3.new(t[1], t[2], t[3]) + right * 5.6 - aimDir * 0.4
 	local pcf = K.cf * CFrame.lookAt(spot + Vector3.new(0, 1.35, 0), spot + Vector3.new(0, 1.35, 0) + aimDir)
-	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-10), 0, 0), Vector3.new(2.2, 1.9, 0.45), C.plaque, { CanCollide = false })
+	-- (critic round 3: the black boxes stood on the green in the shot's line: a low cream-stone post, dark numbers)
+	pcf = pcf * CFrame.new(0, -0.3, 0)
+	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-14), 0, 0), Vector3.new(1.7, 1.35, 0.5), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
 	local g = gui(plaque, Enum.NormalId.Back, 50)
-	label(g, tostring(i), C.plaqueText, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.62))
-	label(g, "PAR " .. h.par, C.flag, UDim2.fromScale(0.15, 0.68), UDim2.fromScale(0.7, 0.24), Enum.Font.GothamBold)
-	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(2.2, 0.4, 0.9), C.plaque, { CanCollide = false })
+	label(g, tostring(i), C.postText, UDim2.fromScale(0.1, 0.02), UDim2.fromScale(0.8, 0.62))
+	label(g, "PAR " .. h.par, C.postPar, UDim2.fromScale(0.12, 0.66), UDim2.fromScale(0.76, 0.28), Enum.Font.GothamBold)
+	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(1.9, 0.4, 0.9), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
 end
 
 -- the path the auto aim follows: the tee, the via points, the cup (x, z)
@@ -302,6 +307,21 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	-- walls (the bank's divider)
 	for _, w in h.walls or {} do
 		box(K, f, "Divider", w[1], w[2], w[5] - 0.2, w[5] + w[6], w[3], w[4], C.rail)
+		-- (critic round 3: where a divider met a rail two round ends pinched into a bow tie: a round post on each end)
+		local alongX = math.abs(w[2] - w[1]) >= math.abs(w[4] - w[3])
+		local th = if alongX then math.abs(w[4] - w[3]) else math.abs(w[2] - w[1])
+		for _, e in { 1, 2 } do
+			local px = if alongX then w[e] else (w[1] + w[2]) / 2
+			local pz = if alongX then (w[3] + w[4]) / 2 else w[e + 2]
+			-- (only an end on a lawn's railed edge: the other end stands in play, e.g. hole 1's in the bank's bowl)
+			local onEdge = false
+			for _, l in lawns do
+				local lr = l.r
+				if alongX and (math.abs(px - lr[1]) < 0.6 or math.abs(px - lr[2]) < 0.6) then onEdge = true end
+				if not alongX and (math.abs(pz - lr[3]) < 0.6 or math.abs(pz - lr[4]) < 0.6) then onEdge = true end
+			end
+			if onEdge then disc(f, "DividerPost", at(K, px, w[5] + w[6] / 2, pz), th / 2 + 0.45, w[6] + 0.5, C.rail) end
+		end
 	end
 	-- the banked bowl: a flat half-disc, then a ring of wedges rising to its rim, a rail round the top
 	if h.bank then
@@ -445,16 +465,23 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		end
 		-- the glass cheeks up both sides, the back wall below the gallery's lip
 		local gh = math.min(v.y1, 18)
+		-- (critic round 3: thin frames over a dark pit read as two empty goalposts) one built duct: a frosted pane up each
+		-- side, chunky stone pillars at its four corners, a stone collar round its foot (sides and back: the front is
+		-- where the dummy comes in) and a stone ring round its top, below the gallery's lip
+		local STONE = C.bedTop
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
-			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = Glass, Transparency = 0.72, Reflectance = 0, CastShadow = false })
-			-- (its frame: round bronze posts at both ends, a round beam along the top and a sill at the foot, the course
-			-- rails' shape, so it reads as one built duct)
+			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = SP, Transparency = 0.5, Reflectance = 0, CastShadow = false })
+			local e = if zz < r[3] then -1 else 1 -- (outward: nothing of the frame stands inside the column)
+			local zp = zz + e * 0.4
 			for _, xx in { r[1], r[2] } do
-				cyl(f, "VentPost", P(K, xx, 0, zz), P(K, xx, gh + 0.4, zz), 0.45, C.ventFrame)
+				box(K, f, "VentPillar", xx - 0.7, xx + 0.7, 0, gh + 1.2, zp - 0.7, zp + 0.7, STONE, { Material = Enum.Material.Concrete })
+				disc(f, "VentPillarCap", at(K, xx, gh + 1.35, zp), 0.95, 0.3, C.bed, { CanCollide = false })
 			end
-			cyl(f, "VentBeam", P(K, r[1] - 0.45, gh + 0.3, zz), P(K, r[2] + 0.45, gh + 0.3, zz), 0.4, C.ventFrame, { CanCollide = false })
-			cyl(f, "VentSill", P(K, r[1], 0.35, zz), P(K, r[2], 0.35, zz), 0.35, C.ventFrame, { CanCollide = false })
+			box(K, f, "VentCollar", r[1], r[2], 0, 0.9, math.min(zz + e * 0.15, zz + e * 1.0), math.max(zz + e * 0.15, zz + e * 1.0), STONE, { Material = Enum.Material.Concrete })
+			box(K, f, "VentRing", r[1] - 0.7, r[2] + 0.7, gh, gh + 1.0, zz - 0.6, zz + 0.6, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
 		end
+		box(K, f, "VentRing", r[2] - 0.6, r[2] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+		box(K, f, "VentRing", r[1] - 0.6, r[1] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
 		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
 		-- the wind: streaks rising off the grille (on while a round runs)
 		local em = mk(f, "Wind", at(K, (r[1] + r[2]) / 2, yg + 0.3, (r[3] + r[4]) / 2), Vector3.new(r[2] - r[1] - 1, 0.2, r[4] - r[3] - 1), C.streamer,
@@ -493,7 +520,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		for _, which in { "i", "o" } do
 			local p = tp[which]
 			-- (critic round 2: the near-white rings read as neon halos under the lamps: the pad's own tint on the bed's stone)
-			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.bed:Lerp(col, 0.3), { CanCollide = false, CanQuery = false })
+			disc(f, if which == "i" then "GateIn" else "GateOut", at(K, p[1], p[2] + 0.02, p[3]), 2.6, 0.12, C.rail:Lerp(col, 0.3), { CanCollide = false, CanQuery = false })
 			local glow = disc(f, if which == "i" then "GateInGlow" else "GateOutGlow", at(K, p[1], p[2] + 0.05, p[3]), 2.1, 0.08, col,
 				{ Transparency = if which == "i" then 0 else 0.3, CanCollide = false, CanQuery = false })
 			glow:SetAttribute("Pair", k)
@@ -501,11 +528,11 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			local side = dir:Cross(Vector3.yAxis)
 			for _, s in { -1, 1 } do
 				local pp = Vector3.new(p[1], p[2], p[3]) + side * s * 2.9
-				box(K, f, "GatePost", pp.X - 0.35, pp.X + 0.35, p[2], p[2] + 4.6, pp.Z - 0.35, pp.Z + 0.35, C.tele[1]:Lerp(C.plaque, 0.7))
+				box(K, f, "GatePost", pp.X - 0.35, pp.X + 0.35, p[2], p[2] + 4.6, pp.Z - 0.35, pp.Z + 0.35, C.ventFrame)
 			end
 			local l0 = Vector3.new(p[1], p[2], p[3]) - side * 3.25
 			local l1 = Vector3.new(p[1], p[2], p[3]) + side * 3.25
-			mk(f, "GateLintel", K.cf * CFrame.lookAt((l0 + l1) / 2 + Vector3.new(0, 4.85, 0), l1 + Vector3.new(0, 4.85, 0)), Vector3.new(0.9, 0.7, 6.6), col, { CanCollide = false })
+			mk(f, "GateLintel", K.cf * CFrame.lookAt((l0 + l1) / 2 + Vector3.new(0, 4.85, 0), l1 + Vector3.new(0, 4.85, 0)), Vector3.new(0.9, 0.7, 6.6), C.ventFrame, { CanCollide = false })
 		end
 		table.insert(run.teleports, { hole = i, i = Vector3.new(tp.i[1], tp.i[2], tp.i[3]), o = Vector3.new(tp.o[1], tp.o[2], tp.o[3]), dir = dir, pair = k })
 	end

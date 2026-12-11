@@ -376,9 +376,10 @@ function M.world(model: Model, api: any): ((number) -> ())?
 		params.FilterDescendantsInstances = { model:FindFirstChild("Course") :: Instance }
 		local hit = workspace:Raycast(torso.Position + Vector3.new(0, 1, 0), Vector3.new(0, -10, 0), params)
 		local y = if hit then hit.Position.Y + 0.06 else torso.Position.Y - 2.5
-		local len = 3 + (if mineTurn then (M.charge or 0) * 7 else 0)
+		-- (11 Dec, critic round 3: no aim line read in the aim view: 3 studs hid behind the golfers) longer and wider
+		local len = 5.5 + (if mineTurn then (M.charge or 0) * 7 else 0)
 		local from = Vector3.new(torso.Position.X, y, torso.Position.Z) + d * 1.2
-		line.Size = Vector3.new(0.35, 0.05, len)
+		line.Size = Vector3.new(0.5, 0.05, len)
 		line.CFrame = CFrame.lookAt(from + d * len / 2, from + d * len)
 		tip.CFrame = CFrame.lookAt(from + d * (len + 0.2), from + d * (len + 1)) * CFrame.Angles(0, math.rad(45), 0)
 		line.Transparency = 0.25; tip.Transparency = 0.25
