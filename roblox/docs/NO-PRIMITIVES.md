@@ -422,6 +422,80 @@ the side-session notes, `mix-handoff.md`.
 - Booleans: unions inside one `hs()` multiply tris. Add overlapping clean bodies separately. Cut a body alone, then
   add its plate as its own body: cutting a union can drop a body (the AWM's mag lost its floorplate that way).
 
+## The joke guns in the mix (11 Dec 2026, fifth ask)
+
+The owner: "Do the joke guns in the mix look too". The recipe, the four judges and the skin-fit panel are the same as for
+the base guns, with two changes:
+- each joke gun is a believable real object first (a cannon built from a shopping cart, a launcher whose body is a
+  bowling pin), so the gag survives as real construction rather than as a sticker;
+- the tri cap is 10k (most land at 5-10k): the gag objects carry more parts than a rifle.
+
+Wave 1 was the joke rifles and shotguns; wave 2 was the gag launchers. Every one keeps the live key, nodes, spots and
+moving parts. The hand-off notes, with each gun's game differences up front, are in the side-session notes,
+`mix-handoff.md`.
+
+| key | object | builder | commit | tris |
+|---|---|---|---|---|
+| dmr | Second Opinion | `gun_svd.svd` | e0676a53 | 6,366 |
+| lever | Yeehaw | `gun_yeehaw.yeehaw` | 2a188386 | 4,852 |
+| sawnoff | Half a Shotgun | `gun_coach.coach` | c157e43a | 5,268 |
+| autoshot | Lawn Mower | `gun_mower.mower` | 5ba0f502 | 7,804 |
+| redline | Redline | `gun_redline.redline` | 2ad1c949, 17ee2aed | 9,890 |
+| marbles | Marble Shotgun | `gun_blunder.blunder` | 64298918 | 8,464 |
+| minigun | Minigun | `gun_rotary.rotary` | 93b99721 | 8,444 |
+| nailgun | Nail Gun | `gun_framer.framer` | 4a7c6430 | 9,691 |
+| water | Water Pistol | `gun_sprayer.sprayer` | a1b69777 | 8,408 |
+| akimbo | Lefty & Righty | `gun_mac.mac` | 261160f8 | 9,610 |
+| taser | Taser | `gun_stun.stun` | 858fa43e | 9,690 |
+| blower | Leaf Blower | `gun_blower.blower` | ee8a65ee | 8,790 |
+| remote | TV Remote | `gun_remote.remote` | c5574776 | 8,436 |
+| cig | Hot Sauce | `gun_hotsauce.cig` | 7799612d | 5,622 |
+| laser | Big Laser Pointer | `gun_laser.laser` | 2f2382ed | 9,744 |
+| tennis | Tennis Ball Launcher | `gun_tennis.tennis` | 3fcc35f2 | 9,868 |
+| chicken | Chicken Air Cannon | `gun_chicken.chicken` | 5e255b6f | 9,886 |
+| banana | Peel Shooter | `gun_banana.banana` | e25b5cb3 | 8,724 |
+| bowling | Bowling Ball Launcher | `gun_bowling.bowling` | dc200839 | 9,796 |
+| cart | Shopping Cart Cannon | `gun_cart.cart` | 58465d75 | 9,540 |
+
+**What the judges caught:**
+- Keep the live gun's shape cue as real construction. The bowling launcher's first round, an olive military tube with a
+  flat trough, lost the gag ("a military launcher with a ball stuck on"). Round 2 brought the live pin back as the
+  tube's own body (an ivory turning ending in a pin's neck, stripes and head) and passed.
+- A part that looks like an everyday object reads as that object. A flat trough read as a dustpan; round lightening
+  holes next to a bowling ball read as more finger holes (slots fixed it); a flat bolt head read as a battery icon;
+  full-width grooves across a butt read as bricks.
+- The black pad, plate or cap nearest the eye fills the first-person view. Make the end the player looks down the
+  body's own tone.
+
+**Building traps:**
+- `K.slab` anchors: a 2-tuple is a smooth point, a 3-tuple `(a, b, r)` a corner (`r=0` sharp). Rounded joins on a
+  thin arm cross and leave holes: use sharp joins there.
+- A lathe ring cut by a plane boolean can come back empty. Draw the arc band's outline and extrude it instead.
+- A cutter whose end sits inside a wall leaves its end cap there as a sliver. End every cutter in the hollow or the air.
+- A bevel eats a strip narrower than about twice the bevel, and leaves a hole: make the strip wider or bury its end.
+- A chamfer prism set just off a face leaves a sliver between them: sink it in or keep it clear.
+- A loft's bent quads are split one way on one side and the other way on the mirror side, and a cut through them
+  leaves slivers on one side only. Triangulate the loft (BEAUTY) before cutting.
+- A welded wire grid in one `hs()` cost about 6k tris at its crossings. Add the rails and uprights as loose rods of one
+  colour instead (about 1.2k).
+- Where an SDF-fused part is split into wrap zones, the split seams stop decimation from thinning it: set its density
+  at the fuse.
+- A square-to-round reducer lofted point to point shades like crumpled sheet: its quads are twisted. Build it as it is
+  made: a flat triangle off each side and a cone off each corner (`gun_cart.sq2round`). Every face is flat, and it is
+  cheaper.
+- A grid over a pale face reads as a moulded grille, however it is drawn. Open wire needs darkness behind it: let a dark
+  recess into the face under the wires, and make the wires brighter than the body. Satin, not mirror metal: `'s'` wires
+  clipped to white slivers along every lit edge, and the judges read those as glowing slits.
+- Hats sit where `hat_spots.json` says (its z, scale and pitch), not at the meta point. A gun whose seat is pitched
+  needs a top that rises at that pitch, or the brim sinks into it: the cart's barrel top rises 2.2 degrees. Wires on
+  top: put one at the seat's z, so the hat sits level on it and its neighbours.
+- Live helpers that build with Blender objects (`gun_batch_e.cart_body`, `gun_batch_d.bowling_ball`) leave their
+  full-size working solids in the scene. An export resets the scene, so the glb is clean, but `hat_preview` builds and
+  renders in one scene and drew them as giant stray parts. Snapshot the scene's objects before the helper and remove
+  the new ones after (`gun_bowling.tidy`).
+- Glass: the importer (WeaponImport.paint) turns a colour's alpha into Transparency = clamp(1 - a, 0.2, 0.75), so 0.75
+  is the clearest glass can be. Anything clearer has to come through the colour.
+
 ## Preset shapes
 
 The owner's other question ("preset shapes out there can help with making things look less ai?") is answered in the
