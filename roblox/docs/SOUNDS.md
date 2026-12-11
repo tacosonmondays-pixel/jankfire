@@ -229,11 +229,13 @@ for Pro Sound Effects, or the search shows only long clips and misses most words
 | `hook_empty` | 9126267420 | PSE: Wood Hit Giant Wood Beam Dull Thuds Knocks 1 | PASS |
 | `hook_ready` | 9116785204 | PSE: Metal Ratchet Small Ratchet Clicks 13 | PASS |
 | `hunt_bounce` | 105646371686054 | Freesound CC0: "trampoline bounce.wav" by zepurple (540276) | WARN: no recording info on its page |
+| `hunt_cloth` | 81612895656573 | Freesound CC0: "Jacket/Cloth Rustle 9" by brandondelehoy (494797), the shove's clip cut to 0.03-0.30 s (11 Dec: bandage, medkit, hiding in and out) | PASS |
 | `hunt_door_open` | 75676413243392 | Freesound CC0: "Door Open Close" by amholma (344360), the opening | PASS |
 | `hunt_door_shut` | 75676413243392 | Freesound CC0: "Door Open Close" by amholma (344360), the closing | PASS |
 | `hunt_door_shut` | 137576334443201 | Freesound CC0: "door_close" by wjtaylor (266682) | PASS |
 | `hunt_flush` | 9120104604 | PSE: Toilet Blast Water Flush Drips Drain Glug 3 | PASS |
 | `hunt_fridge` | 107397061633315 | Freesound CC0: "refrigerator door open" by Yoyodaman234 (183531) | PASS |
+| `hunt_pop` | 121491351821695 | Freesound CC0: "Metallic latch release.wav" by Crinkem (481789), loot_pop's clip (11 Dec: taking an item, the prop gun disguise) | PASS |
 | `hunt_punch_hit` | 133264076660655 | Freesound CC0: "body_hit.wav" by insanity54 (276600) | PASS |
 | `hunt_shove` | 81612895656573 | Freesound CC0: "Jacket/Cloth Rustle 9" by brandondelehoy (494797) | PASS |
 | `hunt_switch` | 123796104635630 | Freesound CC0: "Light Switch Turn Off Sound" by ChrisTutorials (440499) | PASS |

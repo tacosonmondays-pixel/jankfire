@@ -4365,6 +4365,27 @@
     ],
     "L": -14
    }
+  ],
+  "hunt_cloth": [
+   {
+    "id": 81612895656573,
+    "title": "\"Jacket/Cloth Rustle 9\" by brandondelehoy (494797), the rustle without its silent ends (the shove's clip)",
+    "source": "Freesound, CC0",
+    "region": [
+     0.03,
+     0.3
+    ],
+    "L": -34
+   }
+  ],
+  "hunt_pop": [
+   {
+    "id": 121491351821695,
+    "title": "\"Metallic latch release.wav\" by Crinkem (481789) (loot_pop's clip)",
+    "source": "Freesound, CC0",
+    "region": null,
+    "L": -28
+   }
   ]
  },
  "vol": {
@@ -4643,7 +4664,9 @@
   "zm_spit_fizz": -26,
   "zm_spit_bubble": -34,
   "zm_bomb_fizz": -26,
-  "zm_bomb_fall": -23
+  "zm_bomb_fall": -23,
+  "hunt_cloth": -28,
+  "hunt_pop": -24
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,
