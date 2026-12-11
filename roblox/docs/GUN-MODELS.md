@@ -1608,6 +1608,14 @@ and part contract as before, so no game code changed for them. The realistic bui
   front of the camera, far from the near plane. The lid is wider (x ±0.0935) with its top still at y 0.2, so the hat
   line is unchanged (hat_clip foot 2.0, body 0, gun 0). One hub copy (the Ring's case). Checked in Play: the model and
   hat show in first and third person, and balls fire.
+- **Chicken Air Cannon (v2017), wave 2 (key `chicken`, the Chicken Rocket):** guns-exporter's stadium T-shirt cannon
+  loaded with the rubber chicken (`gun_chicken.chicken`, 5e255b6f, asset 89682195767683, old 115405268587259), in
+  `MIX` and byte-identical to the judged file. All 8 live nodes are kept; the bird pivot is unchanged (0, 0, -0.62), so
+  `parts.refill` (node bird, back 0.7) works as before. The bird is the live chicken's own field, decimated to 2,774
+  tris. The back is 14 cm shorter (hi z 0.478); the pressure gauge rises to y 0.1675. In first person it sits low right,
+  under the SWAP button and well below the eye line. Hat seat unchanged (ey/ey3 refreshed); hat_clip foot 2.0, body 0,
+  gun 0. One hub copy (the Ring's case). Checked in Play: the model and hat show in first and third person, and it
+  fires.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
