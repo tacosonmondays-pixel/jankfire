@@ -31,6 +31,7 @@ local MenuCursor = require(J:WaitForChild("MenuCursor")) :: any
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Weapons = require(Shared:WaitForChild("Weapons")) :: any
 local Hitbox = require(Shared:WaitForChild("Hitbox")) :: any
+local SightLine = require(J:WaitForChild("SightLine")) :: any -- (11 Dec 2026: aim assist only on what you can see)
 local W = Weapons.list :: { [string]: any }
 local SM = Weapons.S :: number
 local S = Settings.get
@@ -96,8 +97,6 @@ local function aimState(): (number, number)
 end
 
 -- ------------------------------------------------------------------ aim assist
-local assistParams = RaycastParams.new()
-assistParams.FilterType = Enum.RaycastFilterType.Include
 local function wrapA(a: number): number
 	while a > math.pi do a -= 2 * math.pi end
 	while a < -math.pi do a += 2 * math.pi end
@@ -120,8 +119,6 @@ local function target(cam: Camera): Target?
 	local zoom = if aim > 0.5 then z else 1
 	local yaw, pitch = math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1))
 	local myTeam = me:GetAttribute("Team")
-	local map = workspace:FindFirstChild("Map")
-	if map then assistParams.FilterDescendantsInstances = { map } end
 	local best: Target? = nil
 	local bestAng = math.huge
 	local function try(m: Model, pl: Player?)
@@ -137,7 +134,7 @@ local function target(cam: Camera): Target?
 		local size = math.atan2(0.45 * SM, d) -- (up close the ring grows with them)
 		local ang = math.acos(math.clamp(dir:Dot(l), -1, 1))
 		if ang > (RING + size) / zoom or ang >= bestAng then return end -- (scoped in, the ring shrinks with the zoom)
-		if map and workspace:Raycast(e, to, assistParams) then return end -- (a wall in the way)
+		if not SightLine.seen(c, m) then return end -- (11 Dec 2026, ui-mocks: a wall in the way, any map's or a kit mesh, from the camera or your head; it was workspace.Map alone)
 		bestAng = ang
 		best = { ang = ang, size = size, zoom = zoom, dir = dir, model = m,
 			yawErr = wrapA(math.atan2(-dir.X, -dir.Z) - yaw), pitchErr = math.asin(dir.Y) - pitch }

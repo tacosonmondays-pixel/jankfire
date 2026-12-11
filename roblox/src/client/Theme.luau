@@ -106,21 +106,97 @@ function T.scaleNow(): number
 	local cam = workspace.CurrentCamera
 	return math.clamp((if cam then cam.ViewportSize.Y else 720) / 720, 1, 2)
 end
+-- ---------------------------------------------------------------- the safe area (11 Dec 2026, ui-mocks)
+-- the owner, from a 19.5:9 phone with a notch and a home bar: "The ui isn't built for wide screens yet!". the device's
+-- unsafe strips (a notch or a punch-hole camera on a short side, the rounded corners, the home bar) as insets in points
+-- from the screen's edges: left, top, right, bottom. Roblox's own DeviceSafeInsets, read off two empty probe guis (one
+-- over the whole screen, one inside the safe area); 0s on a PC, a console and most tablets. a Studio test pretends with
+-- the player attribute FakeInsets "l,t,r,b" (TouchTest "fake:932x430@59,0,59,21": a phone-sized box with its strips)
+local Players = game:GetService("Players")
+local probeAll: ScreenGui? = nil
+local probeSafe: ScreenGui? = nil
+T.insetsChanged = Instance.new("BindableEvent") -- (the safe area moved: a turned phone, a test's fake strips)
+local function probes(): boolean
+	if probeAll and probeAll.Parent and probeSafe and probeSafe.Parent then return true end
+	local me = Players.LocalPlayer
+	local pg = me and me:FindFirstChildOfClass("PlayerGui")
+	if not pg then return false end
+	local function probe(name: string, ins: Enum.ScreenInsets): ScreenGui
+		local g = pg:FindFirstChild(name)
+		if not (g and g:IsA("ScreenGui")) then
+			g = T.new("ScreenGui", { Name = name, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = -100 }, pg)
+		end
+		local sg = g :: ScreenGui
+		sg.ScreenInsets = ins
+		sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() T.insetsChanged:Fire() end)
+		sg:GetPropertyChangedSignal("AbsolutePosition"):Connect(function() T.insetsChanged:Fire() end)
+		return sg
+	end
+	probeAll = probe("JankSafeAll", Enum.ScreenInsets.None)
+	probeSafe = probe("JankSafe", Enum.ScreenInsets.DeviceSafeInsets)
+	local me2 = Players.LocalPlayer
+	me2:GetAttributeChangedSignal("FakeInsets"):Connect(function() T.insetsChanged:Fire() end)
+	return true
+end
+function T.insets(): (number, number, number, number)
+	local me = Players.LocalPlayer
+	local f = me and me:GetAttribute("FakeInsets")
+	if type(f) == "string" then
+		local p = string.split(f, ",")
+		return tonumber(p[1]) or 0, tonumber(p[2]) or 0, tonumber(p[3]) or 0, tonumber(p[4]) or 0
+	end
+	if me and typeof(me:GetAttribute("FakeScreen")) == "Vector2" then return 0, 0, 0, 0 end -- (a test's box: its own strips only)
+	if not probes() then return 0, 0, 0, 0 end
+	local A, S = probeAll :: ScreenGui, probeSafe :: ScreenGui
+	local ap, as, sp, ss = A.AbsolutePosition, A.AbsoluteSize, S.AbsolutePosition, S.AbsoluteSize
+	if ss.X < 10 or as.X < 10 then return 0, 0, 0, 0 end
+	return math.max(0, sp.X - ap.X), math.max(0, sp.Y - ap.Y), math.max(0, (ap.X + as.X) - (sp.X + ss.X)), math.max(0, (ap.Y + as.Y) - (sp.Y + ss.Y))
+end
+-- the screen a menu can lay itself out in, in points: the camera's view (or a test's box) less the unsafe strips. use it
+-- where a layout read workspace.CurrentCamera.ViewportSize
+function T.view(): Vector2
+	local me = Players.LocalPlayer
+	local f = me and me:GetAttribute("FakeScreen")
+	local cam = workspace.CurrentCamera
+	local v = if typeof(f) == "Vector2" then f else (if cam then cam.ViewportSize else Vector2.new(1280, 720))
+	local l, t, r, b = T.insets()
+	return Vector2.new(math.max(1, v.X - l - r), math.max(1, v.Y - t - b))
+end
+-- how far a gui's own rect has to come in from each side to be clear of the strips (none past what it already is in)
+function T.guiInsets(gui: Instance): (number, number, number, number)
+	local l, t, r, b = T.insets()
+	if l + t + r + b <= 0 or not gui:IsA("ScreenGui") or not probes() then return 0, 0, 0, 0 end
+	local me = Players.LocalPlayer
+	if me and typeof(me:GetAttribute("FakeScreen")) == "Vector2" then return l, t, r, b end
+	local A = probeAll :: ScreenGui
+	local gp, gs, ap, as = gui.AbsolutePosition, gui.AbsoluteSize, A.AbsolutePosition, A.AbsoluteSize
+	return math.max(0, l - (gp.X - ap.X)), math.max(0, t - (gp.Y - ap.Y)),
+		math.max(0, r - ((ap.X + as.X) - (gp.X + gs.X))), math.max(0, b - ((ap.Y + as.Y) - (gp.Y + gs.Y)))
+end
+
 -- a full-screen holder for plates: its children are placed in those 720-tall "design pixels" and grow with the screen.
 -- it is exactly the screen's size, so a child anchored to an edge or the centre lands where it should. the crosshair
--- and anything that must stay pixel-exact goes straight in the ScreenGui, not in here
+-- and anything that must stay pixel-exact goes straight in the ScreenGui, not in here. (11 Dec 2026: on a phone with a
+-- notch or a home bar it is the safe area's size and place, so an edge is the safe area's edge; the gui itself no
+-- longer clips at the strips, so its full-screen shades, rims and scrims reach the real edges)
 function T.scaled(gui: Instance): Frame
 	local f = T.new("Frame", { Name = "Scaled", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, gui)
 	local sc = T.new("UIScale", {}, f)
+	if gui:IsA("ScreenGui") then pcall(function() (gui :: ScreenGui).ClipToDeviceSafeArea = false end) end
 	local function fit()
 		local s = T.scaleNow() * T.hudScale * (T.guiK[gui.Name] or 1)
 		sc.Scale = s
-		f.Size = UDim2.fromScale(1 / s, 1 / s)
+		local me = Players.LocalPlayer
+		if me and typeof(me:GetAttribute("FakeScreen")) == "Vector2" and f:GetAttribute("Boxed") then return end -- (a test's box owns it: TouchControls)
+		local l, t, r, b = T.guiInsets(gui)
+		f.Position = UDim2.fromOffset(l, t)
+		f.Size = UDim2.new(1 / s, -(l + r) / s, 1 / s, -(t + b) / s)
 	end
 	fit()
 	local cam = workspace.CurrentCamera
 	if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
 	T.rescaled.Event:Connect(fit)
+	T.insetsChanged.Event:Connect(function() task.defer(fit) end)
 	return f
 end
 

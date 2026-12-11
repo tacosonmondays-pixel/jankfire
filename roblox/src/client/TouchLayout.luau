@@ -99,8 +99,11 @@ TL.byId = byId
 -- it on in settings under mobile section"): the setting touch.assisted. on, GRAPPLE takes FIRE's big thumb spot and
 -- FIRE goes (auto fire shoots: TouchControls); off, the classic layout. TouchControls sets TL.assisted from the setting,
 -- and the editor reads the same. a button the player moved keeps its own place either way
+-- (11 Dec 2026, the owner from a phone: "Disable auto fire for mobile, it tracks through walls": FIRE is back in its big
+-- spot in assisted mode too, so nothing moves; assisted mode is aim assist now, TouchControls. add a place here to give
+-- assisted mode its own layout again)
 TL.assisted = false
-TL.ASSISTED = { hook = { x = 106, y = 98, d = 84 } } :: { [string]: { [string]: number } }
+TL.ASSISTED = {} :: { [string]: { [string]: number } }
 local assistedById: { [string]: any } = {}
 function TL.base(id: string): any
 	local b = byId[id]

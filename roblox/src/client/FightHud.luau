@@ -159,8 +159,10 @@ T.corner(hpBar, 5)
 -- with the health and ammo)
 for side = 0, 1 do
 	-- (a true corner fade: a CanvasGroup fading across, a frame in it fading up; the two multiply, so no edge shows)
+	-- (11 Dec 2026, ui-mocks: in the gui itself, not the safe-area holder, so on a phone with a notch the fade runs on to
+	-- the screen's real edge; it stopped at the safe area in a hard line, the owner's 19.5:9 phone)
 	local sh = T.new("CanvasGroup", { Name = if side == 0 then "ShadeL" else "ShadeR", BackgroundTransparency = 1, BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(side, 1), Position = UDim2.new(side, 0, 1, 0), Size = UDim2.fromScale(0.3, 0.34), ZIndex = 0 }, hud)
+		AnchorPoint = Vector2.new(side, 1), Position = UDim2.new(side, 0, 1, 0), Size = UDim2.fromScale(0.3, 0.34), ZIndex = 0 }, gui)
 	T.new("UIGradient", { Rotation = if side == 0 then 0 else 180,
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.3), NumberSequenceKeypoint.new(1, 1) }) }, sh)
 	local fill = T.new("Frame", { Name = "Fill", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.28, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, sh)

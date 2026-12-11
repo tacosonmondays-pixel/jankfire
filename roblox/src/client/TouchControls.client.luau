@@ -14,7 +14,8 @@
 --     so the look speed setting and FIRE-steering work).
 --   * auto fire (autofire.js, rules kept): pulls the same trigger as FIRE when the crosshair is on an enemy in range and
 --     in plain sight, after a short human-ish delay; never through walls, never a friend, snipers only when scoped in.
---     your thumb on FIRE always wins.
+--     your thumb on FIRE always wins. OFF since 11 Dec 2026 (AUTO_FIRE below; the owner from a phone: "Disable auto
+--     fire for mobile, it tracks through walls"): FIRE is a button again in every layout
 --   * settings: the settings page's MOBILE rows (Settings.luau: touch.assisted, touch.sens, touch.size, touch.alpha,
 --     touch.aimToggle, touch.lefty), saved per player there.
 --   * the hub: no weapons, so the fight buttons go and the PLAY / PARTY / PROFILE / SHOP / LOADOUT stack moves to the
@@ -46,6 +47,7 @@ local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Weapons = require(Shared:WaitForChild("Weapons"))
 local Config = require(Shared:WaitForChild("Config")) -- (4 Dec 2026: the yank's cooldown on YANK)
 local Hitbox = require(Shared:WaitForChild("Hitbox"))
+local SightLine = require(script.Parent:WaitForChild("SightLine")) -- (11 Dec 2026: aim assist and auto fire only on what you can see)
 
 local me = Players.LocalPlayer
 local pg = me:WaitForChild("PlayerGui")
@@ -65,7 +67,7 @@ local function tablet(): boolean local v = viewport(); return math.min(v.X, v.Y)
 -- the settings live in the settings page's store (Settings.luau, saved per player by SettingsServer; its TOUCH rows):
 --   touch.sens   look speed            touch.size   button size, times the device's own (1, or 1.2 on a tablet: web)
 --   touch.alpha  button opacity        touch.aimToggle  AIM is a tap toggle (holding a button while steering is a
---   touch.assisted  ASSISTED MODE: auto fire + GRAPPLE on the big button (off: classic FIRE)   hand cramp)
+--   touch.assisted  ASSISTED MODE: aim assist on (off: none; 11 Dec)                            hand cramp)
 --   touch.lefty  the stick on the right, the buttons on the left
 --   touch.assist aim assist strength (0 = off; aimassist.js)
 -- (until Settings.luau is in the place, the web's defaults below hold)
@@ -91,7 +93,8 @@ local function set(k: string, v: any)
 	if SettingsMod and type(SettingsMod.set) == "function" then pcall(SettingsMod.set, k, v) else DEF[k] = v end
 end
 -- what this frame uses (read from the store every frame; a change shows at once)
-local S = { sens = 1, size = if tablet() then 1.2 else 1, alpha = 0.75, aim = true, auto = true, lefty = false, assist = 1, assisted = true }
+local AUTO_FIRE = false -- (11 Dec 2026: auto fire off on phones; its code below is kept, with the line-of-sight fix)
+local S = { sens = 1, size = if tablet() then 1.2 else 1, alpha = 0.75, aim = true, auto = false, lefty = false, assist = 1, assisted = true }
 local function readSettings(): boolean
 	findSettings()
 	local sens = tonumber(get("touch.sens")) or 1
@@ -101,14 +104,16 @@ local function readSettings(): boolean
 	local changed = size ~= S.size or alpha ~= S.alpha or lefty ~= S.lefty
 	S.sens, S.size, S.alpha, S.lefty = math.clamp(sens, 0.1, 5), size, alpha, lefty
 	S.aim = get("touch.aimToggle") ~= false
-	-- (3 Dec 2026, the owner's ASSISTED MODE, touch.assisted: on, auto fire and GRAPPLE in FIRE's big spot (TL.assisted);
-	-- off, the classic buttons and no auto fire. touch.autofire is no longer read)
+	-- (3 Dec 2026, the owner's ASSISTED MODE, touch.assisted. 11 Dec 2026, the owner from a phone: "Disable auto fire
+	-- for mobile, it tracks through walls": on, aim assist at the AIM ASSIST strength, only on enemies in plain sight
+	-- (SightLine); off, no aim assist. FIRE keeps its big spot either way and auto fire is off (AUTO_FIRE).
+	-- touch.autofire is no longer read)
 	local assisted = get("touch.assisted") ~= false
 	if assisted ~= S.assisted then changed = true end
 	S.assisted = assisted
 	TL.assisted = assisted
-	S.auto = assisted
-	S.assist = math.clamp(tonumber(get("touch.assist")) or 1, 0, 1.5)
+	S.auto = AUTO_FIRE and assisted
+	S.assist = if assisted then math.clamp(tonumber(get("touch.assist")) or 1, 0, 1.5) else 0
 	return changed
 end
 
@@ -168,6 +173,7 @@ local fakeEdge: Frame? = nil
 local function fakeScreen(sz: Vector2?)
 	for o, v in fakeSaved do
 		if o.Parent then
+			o:SetAttribute("Boxed", nil) -- (Theme.scaled fits it again: the safe area)
 			o.AnchorPoint, o.Position, o.Size = v[1], v[2], v[3]
 			local sc = o:FindFirstChildOfClass("UIScale")
 			if sc and v[4] then sc.Scale = v[4] end
@@ -183,18 +189,24 @@ local function fakeScreen(sz: Vector2?)
 		return
 	end
 	local s0 = math.max(1, sz.Y / 720)
+	-- (11 Dec 2026: a phone's unsafe strips, Theme's FakeInsets: the HUD keeps inside them, as Theme.scaled does on the
+	-- phone itself; SafeArea draws them black)
+	local il, it, ir, ib = T.insets()
+	local inner = Vector2.new(sz.X - il - ir, sz.Y - it - ib)
+	local shift = UDim2.fromOffset((il - ir) / 2, (it - ib) / 2)
 	local function box(o: GuiObject, k: number)
 		local sc = o:FindFirstChildOfClass("UIScale")
 		fakeSaved[o] = { o.AnchorPoint, o.Position, o.Size, if sc then sc.Scale else nil }
-		o.AnchorPoint, o.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		o:SetAttribute("Boxed", true)
+		o.AnchorPoint, o.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5) + shift
 		local s = s0 * k
-		if sc then sc.Scale = s; o.Size = UDim2.fromOffset(sz.X / s, sz.Y / s) else o.Size = UDim2.fromOffset(sz.X, sz.Y) end
+		if sc then sc.Scale = s; o.Size = UDim2.fromOffset(inner.X / s, inner.Y / s) else o.Size = UDim2.fromOffset(inner.X, inner.Y) end
 	end
 	for _, g in pg:GetChildren() do
 		local f = g:IsA("ScreenGui") and g:FindFirstChild("Scaled")
 		if f and f:IsA("GuiObject") then box(f, T.hudScale * (T.guiK[g.Name] or 1)) end -- (the phone HUD's own size: phoneScale)
 	end
-	pad.AnchorPoint, pad.Position, pad.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(sz.X, sz.Y)
+	pad.AnchorPoint, pad.Position, pad.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5) + shift, UDim2.fromOffset(inner.X, inner.Y)
 	local e = T.new("Frame", { Name = "FakeScreen", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(sz.X, sz.Y), BackgroundTransparency = 1 }, full) :: Frame
 	T.new("UIStroke", { Color = T.ACCENT, Thickness = 2, Transparency = 0.2 }, e)
@@ -375,7 +387,7 @@ end
 
 local function applyLook()
 	if not built then return end
-	for _, b in BTNS do style(b.face, b.lit, b.act == (if S.assisted then "hook" else "fire"), b.rec.a) end -- (3 Dec: the big thumb button's rim: GRAPPLE in assisted mode)
+	for _, b in BTNS do style(b.face, b.lit, b.act == "fire", b.rec.a) end -- (the big thumb button's rim: FIRE's in every layout since 11 Dec)
 	for _, p in pills do style(p.face, p.lit, nil, if p.rec then p.rec.a else 1) end
 	if pills.auto then pills.auto.face.Text = if S.assisted then "ASSIST ON" else "ASSIST OFF" end -- (3 Dec: ASSISTED MODE, the setting's own words)
 end
@@ -656,8 +668,6 @@ local PULL = 0.085 -- rad: ...and inside this one the crosshair gets tugged
 local RANGE = 90 * SM
 local RATE = 0.38 -- rad/s: the fastest the tug ever turns you, at full strength
 local AS = { t = nil :: any, at = -1, activeUntil = 0 }
-local assistParams = RaycastParams.new()
-assistParams.FilterType = Enum.RaycastFilterType.Include
 local function wrapA(a: number): number
 	while a > math.pi do a -= 2 * math.pi end
 	while a < -math.pi do a += 2 * math.pi end
@@ -687,8 +697,6 @@ local function assistTarget(now: number): any
 	local zoom = if aim > 0.5 then math.max(1, z) else 1
 	local yaw, pitch = math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1))
 	local myTeam = me:GetAttribute("Team")
-	local map = workspace:FindFirstChild("Map")
-	if map then assistParams.FilterDescendantsInstances = { map } end
 	local best, bestAng = nil, math.huge
 	local function try(m: Model, pl: Player?)
 		if pl and myTeam ~= nil and pl:GetAttribute("Team") == myTeam then return end
@@ -703,7 +711,7 @@ local function assistTarget(now: number): any
 		local size = math.atan2(0.45 * SM, d) -- how wide the body looks from here: up close the ring grows with them
 		local ang = math.acos(math.clamp(dir:Dot(l), -1, 1))
 		if ang > (RING + size) / zoom or ang >= bestAng then return end -- (scoped in, the ring shrinks with the zoom)
-		if map and workspace:Raycast(e, to, assistParams) then return end -- a wall in the way: not a target
+		if not SightLine.seen(c, m) then return end -- (11 Dec 2026: a wall, a kit mesh or a game copy's wall in the way, from the camera or your head: not a target)
 		bestAng = ang
 		best = { ang = ang, size = size, zoom = zoom, yawErr = wrapA(math.atan2(-dir.X, -dir.Z) - yaw), pitchErr = math.asin(dir.Y) - pitch }
 	end
@@ -786,8 +794,6 @@ local function ruleFor(id: string): Rule?
 	if w.kind == "duo" then return { mode = "hold", range = 26 * SM, grace = 0.17 } end -- (26 Nov 2026, Soak & Shock: the Water Pistol's stream; ZAP is the aim button)
 	return nil
 end
-local mapParams = RaycastParams.new()
-mapParams.FilterType = Enum.RaycastFilterType.Include
 -- the enemy under the crosshair: the nearest hit box (the game's own two boxes) the look ray touches, nothing solid
 -- in between. a friend (same Team) never counts
 local function underCrosshair(maxT: number): (Model?, number?)
@@ -814,12 +820,7 @@ local function underCrosshair(maxT: number): (Model?, number?)
 	local dm = workspace:FindFirstChild("Dummies")
 	if dm then for _, m in dm:GetChildren() do if m:IsA("Model") then try(m, nil) end end end
 	if not best or not bestT then return nil end
-	local map = workspace:FindFirstChild("Map")
-	if map then
-		mapParams.FilterDescendantsInstances = { map }
-		local wall = workspace:Raycast(o, d * bestT, mapParams)
-		if wall and wall.Distance < bestT - PAD * 2 then return nil end
-	end
+	if not SightLine.seen(o + d * bestT, best) then return nil end -- (11 Dec 2026: every map and kit wall, not workspace.Map alone)
 	return best, bestT
 end
 local function scoped(id: string): boolean
@@ -1091,7 +1092,6 @@ RunService.Heartbeat:Connect(function()
 	for _, b in BTNS do
 		local A = b.A
 		local vis = (fight or not A.fight) and not watching and not b.rec.hid and (not A.q or kat or scy) and (not A.body or onBody) and (not A.rope or onRope) and (not A.lock or lockOn or hunt) and (not A.melee or swung)
-			and not (b.act == "fire" and S.assisted) -- (3 Dec 2026, ASSISTED MODE: auto fire does the shooting; FIRE is back with it off)
 			and (not A.zm or (me:GetAttribute("ZmOn") == true and not onRope)) -- (the flashlight: ZOMBIES, not mid-rope)
 			and not (hunt and b.act == "yank") and TL.huntShows(b.rec, hider)
 		if b.face.Visible ~= vis then b.face.Visible = vis end
@@ -1127,7 +1127,7 @@ RunService.Heartbeat:Connect(function()
 			if b.face.Text ~= word then b.face.Text = word end
 		end
 		local lit = (b.act == "aim" and aimOn) or (b.act == "wave" and kat and edgeFull) or (b.act == "light" and me:GetAttribute("ZmLight") == true)
-		if lit ~= b.lit or b.face.BackgroundColor3 ~= (if lit then T.ACCENT else T.BG) then b.lit = lit; style(b.face, lit, b.act == (if S.assisted then "hook" else "fire"), b.rec.a) end
+		if lit ~= b.lit or b.face.BackgroundColor3 ~= (if lit then T.ACCENT else T.BG) then b.lit = lit; style(b.face, lit, b.act == "fire", b.rec.a) end
 	end
 	for id, p in pills do
 		local hid = p.rec ~= nil and p.rec.hid
@@ -1250,10 +1250,11 @@ me:GetAttributeChangedSignal("TouchTest"):Connect(function()
 	elseif cmd == "settings" then releaseAll(); Keys.tap(Enum.KeyCode.P)
 	elseif cmd == "pill" then pillPress(a or "")
 	elseif cmd == "assist" then set("touch.assist", tonumber(a) or 1)
-	elseif cmd == "fake" then
-		local w, h = string.match(a or "", "^(%d+)x(%d+)$")
+	elseif cmd == "fake" then -- ("fake:932x430" or, with a phone's unsafe strips, "fake:932x430@59,0,59,21": left, top, right, bottom)
+		local w, h, ins = string.match(a or "", "^(%d+)x(%d+)@?([%d,]*)$")
+		me:SetAttribute("FakeInsets", if ins and ins ~= "" then ins else nil) -- (Theme.insets reads it)
 		fakeScreen(if w then Vector2.new(tonumber(w) :: number, tonumber(h) :: number) else nil)
-	elseif cmd == "real" then fakeScreen(nil)
+	elseif cmd == "real" then me:SetAttribute("FakeInsets", nil); fakeScreen(nil)
 	elseif cmd == "state" then
 		local cam = workspace.CurrentCamera
 		me:SetAttribute("TouchState", HttpService:JSONEncode({

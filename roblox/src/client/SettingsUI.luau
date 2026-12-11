@@ -685,11 +685,12 @@ tabs = {
 			or me:GetAttribute("SettingsAllTabs") == true
 	end, build = function()
 		-- (3 Dec 2026, the owner: "a way to enable different version of play that can be called assisted mode")
-		switch({ key = "touch.assisted", label = "ASSISTED MODE", sub = "auto fire on, GRAPPLE on the big button" })
+		-- (11 Dec 2026, the owner from a phone: "Disable auto fire for mobile, it tracks through walls": aim assist now)
+		switch({ key = "touch.assisted", label = "ASSISTED MODE", sub = "aim assist on enemies in plain sight" })
 		UI.touchEditRow()
 		slider({ key = "touch.sens", label = "TOUCH SENSITIVITY", min = 0.3, max = 3, step = 0.05, fmt = times })
 		slider({ key = "touch.size", label = "BUTTON SIZE", sub = "on top of the device's own size", min = 0.7, max = 1.4, step = 0.05, fmt = pct, scale = 100 })
-		slider({ key = "touch.assist", label = "AIM ASSIST", min = 0, max = 1.5, step = 0.05,
+		slider({ key = "touch.assist", label = "AIM ASSIST", sub = "its strength in assisted mode", min = 0, max = 1.5, step = 0.05,
 			fmt = function(v) return if v <= 0 then "OFF" else ("%.2fx"):format(v) end })
 		slider({ key = "touch.alpha", label = "BUTTON OPACITY", min = 0.2, max = 1, step = 0.05, fmt = pct, scale = 100 })
 		switch({ key = "touch.aimToggle", label = "TOGGLE AIM DOWN SIGHTS", sub = "off: hold to aim" })
