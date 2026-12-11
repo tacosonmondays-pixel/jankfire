@@ -47,10 +47,12 @@ function GW.build(K, parent, site, live)
 	local PLASTER = nil -- (4 Dec, the critic: the TrPlaster grain read as cheap stucco this close; plain Plaster)
 	local function plaster(p) if PLASTER then p.MaterialVariant = PLASTER end; return p end
 	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "6e737b", "5c616a"
-	local WOOD, WOOD2 = "8a6e55", "6f5844"
+	-- (turn 8 + critic round 4: the clubhouse rafters glowed orange cherry: one walnut for all the hall's wood)
+	local WOOD, WOOD2 = "5b4636", "4a392c"
 	-- (11 Dec, critic round 2: the benches' orange planks were the loudest thing in the room; lit faces blew out white)
-	-- (turn 7: 5a3a26 still read orange-red under the warm lamps through the Wood grain: darker)
-	local WALNUT, WALNUT2, BRONZE, RAILC, MOSS, LIT = "3e2a1c", "2f2016", "4a3f35", "968f84", "4e5a3a", "d8ccb4"
+	-- (turn 7: 5a3a26 read orange-red under the warm lamps; turn 8: 3e2a1c went black in the seats' shade: a mid,
+	-- greyer walnut)
+	local WALNUT, WALNUT2, BRONZE, RAILC, MOSS, LIT = "5b4636", "4a392c", "4a3f35", "968f84", "4e5a3a", "d8d4ca"
 	-- a bench: a walnut seat slab with a rounded front edge on two chunky legs, a backrest on the side away from `face`
 	-- (+1: people look toward +z, -1: toward -z); x0..x1 long, its seat top at y + 1.9, centred on z
 	local function bench(x0, x1, y, z, face)
@@ -145,8 +147,10 @@ function GW.build(K, parent, site, live)
 					local c2 = a0 + (k + 1) * (a1 - a0) / n
 					local w0, w1 = c + 2.6, c2 - 2.6
 					bx(w0 - 0.4, w1 + 0.4, 22.6, 31.4, 0, 0.5, CREAM, MAT.Concrete)
-					local pane = bx(w0, w1, 23, 31, 0.5, 0.62, "e4e9ec", MAT.SmoothPlastic, { ghost = true, noshadow = true })
-					for _, m in { (w0 + w1) / 2 } do bx(m - 0.2, m + 0.2, 23, 31, 0.5, 0.75, CREAM, MAT.Concrete) end
+					-- (critic round 4: blown-out white blanks) a frosted grey pane set back, deep mullions and a transom
+					local pane = bx(w0, w1, 23, 31, 0.3, 0.42, "aab3b8", MAT.SmoothPlastic, { ghost = true, noshadow = true })
+					for _, m in { w0 + (w1 - w0) / 3, w0 + 2 * (w1 - w0) / 3 } do bx(m - 0.3, m + 0.3, 23, 31, 0.3, 1.0, CREAM, MAT.Concrete) end
+					bx(w0, w1, 28.2, 28.7, 0.3, 1.0, CREAM, MAT.Concrete)
 					K.light(pane, 26, 0.35, "eef3f6", { kind = "SurfaceLight", face = if inward > 0 then Enum.NormalId.Front else Enum.NormalId.Back, angle = 120 })
 				end
 			end
@@ -163,7 +167,8 @@ function GW.build(K, parent, site, live)
 	K.box(F, "Scenery", "DoorHead", X0, X0 + 0.9, door.h, door.h + 0.9, door.z[1] - 0.9, door.z[2] + 0.9, WOOD2, MAT.Wood)
 
 	-- ---------------------------------------------------------------- the roof: a slab, deep beams across, light panels
-	K.box(F, "Shell", "Roof", X0 - WT, X1 + WT, H, H + 1.5, Z0 - WT, Z1 + WT, "727a86", MAT.Concrete)
+	-- (critic round 4: the fields between the beams read as a black void round hot panels: a mid grey)
+	K.box(F, "Shell", "Roof", X0 - WT, X1 + WT, H, H + 1.5, Z0 - WT, Z1 + WT, "989a98", MAT.Concrete)
 	local nb = 9
 	for k = 0, nb do
 		local z = Z0 + k * (Z1 - Z0) / nb
@@ -174,7 +179,7 @@ function GW.build(K, parent, site, live)
 	for k = 0, nb - 1 do
 		local z = Z0 + (k + 0.5) * (Z1 - Z0) / nb
 		-- (range 30, was 42: it washed the gallery's lawns pale, 26 under it; the floor is lit by the hole lamps)
-		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 30, bright = 0.75, hex = "dedad2" }) end
+		for _, x in { -40, -12, 16, 44 } do K.panel(F, x, H, z, 9, 6, { range = 30, bright = 0.75, hex = "e6e6e2" }) end
 	end
 
 	-- ---------------------------------------------------------------- the gallery: a slab 12 up down the east side, its
@@ -205,10 +210,10 @@ function GW.build(K, parent, site, live)
 			K.box(F, "Shell", "GallerySlab", r[1], r[2], gy - 1, gy, r[3], r[4], "6e737b", MAT.Concrete)
 		end
 	end
-	K.box(F, "Scenery", "GalleryFascia", mr[1] - 0.6, mr[1], gy - 1.6, gy + 0.3, mr[3], mr[4], CREAM, MAT.Concrete)
-	-- (critic round 2: a thin flat slab) a two-step moulding under the fascia: a proud band, then a smaller step back in
-	K.box(F, "Scenery", "GalleryMould", mr[1] - 1.0, mr[1] - 0.6, gy - 1.25, gy - 0.35, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
-	K.box(F, "Scenery", "GalleryMould2", mr[1] - 0.8, mr[1] - 0.6, gy - 1.95, gy - 1.6, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
+	-- (critic round 4: still a plank on sticks) a deep beam along the edge, 3 down, then the two-step moulding
+	K.box(F, "Scenery", "GalleryFascia", mr[1] - 1.0, mr[1], gy - 3.0, gy + 0.3, mr[3], mr[4], CREAM, MAT.Concrete)
+	K.box(F, "Scenery", "GalleryMould", mr[1] - 1.4, mr[1] - 1.0, gy - 1.25, gy - 0.35, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
+	K.box(F, "Scenery", "GalleryMould2", mr[1] - 1.2, mr[1] - 1.0, gy - 3.35, gy - 3.0, mr[3], mr[4], CREAM2, MAT.Concrete, { ghost = true })
 	-- the parapet along the gallery's open edge, where no hole's lawn reaches it
 	local spans = { { mr[3], mr[4] } }
 	for _, h in C.holes do
@@ -240,17 +245,18 @@ function GW.build(K, parent, site, live)
 	for _, h in C.holes do
 		for _, v in h.vents or {} do table.insert(blocked, { math.min(v.r[3], v.r[4]) - 1.5, math.max(v.r[3], v.r[4]) + 1.5 }) end
 	end
-	for z = mr[3] + 4, mr[4] - 2, 12 do
+	for z = mr[3] + 4, mr[4] - 2, 24 do -- (critic round 4: matchsticks: every other one of the old 12-stud spots, fatter)
 		local ok = true
 		for _, b in blocked do if z > b[1] and z < b[2] then ok = false end end
 		if ok then
 			-- (critic round 2: plain square posts) round columns: a plinth, a torus-ish base ring, the shaft, a capital
 			local cx = mr[1] + 1.3
-			K.box(F, "Scenery", "GalleryColumnPlinth", cx - 1.3, cx + 1.3, 0, 0.5, z - 1.3, z + 1.3, CREAM2, MAT.Concrete, { solid = true })
-			K.cyl(F, "Scenery", "GalleryColumnBase", cx, 0.5, 1.1, z, 2.3, CREAM2, MAT.Concrete, { solid = true })
-			K.cyl(F, "Shell", "GalleryColumn", cx, 1.1, gy - 1.9, z, 1.8, CREAM, MAT.Concrete)
-			K.cyl(F, "Scenery", "GalleryColumnNeck", cx, gy - 2.3, gy - 1.9, z, 2.1, CREAM2, MAT.Concrete, { ghost = true })
-			K.box(F, "Scenery", "GalleryColumnCap", cx - 1.25, cx + 1.25, gy - 1.9, gy - 1.6, z - 1.25, z + 1.25, CREAM2, MAT.Concrete, { ghost = true })
+			-- (up to the slab's underside at gy - 1: the old capital stopped 0.6 short)
+			K.box(F, "Scenery", "GalleryColumnPlinth", cx - 1.6, cx + 1.6, 0, 0.6, z - 1.6, z + 1.6, CREAM2, MAT.Concrete, { solid = true })
+			K.cyl(F, "Scenery", "GalleryColumnBase", cx, 0.6, 1.3, z, 3.0, CREAM2, MAT.Concrete, { solid = true })
+			K.cyl(F, "Shell", "GalleryColumn", cx, 1.3, gy - 1.6, z, 2.6, CREAM, MAT.Concrete)
+			K.cyl(F, "Scenery", "GalleryColumnNeck", cx, gy - 2.0, gy - 1.6, z, 3.0, CREAM2, MAT.Concrete, { ghost = true })
+			K.box(F, "Scenery", "GalleryColumnCap", cx - 1.6, cx + 1.6, gy - 1.6, gy - 1.0, z - 1.6, z + 1.6, CREAM2, MAT.Concrete, { ghost = true })
 		end
 	end
 	-- the light under it
@@ -269,13 +275,13 @@ function GW.build(K, parent, site, live)
 			K.box(F, "Scenery", "StairNosing", x0, x1, y1 - 0.12, y1 + 0.02, z1 + run - 0.25, z1 + run, CREAM, MAT.Concrete, { ghost = true })
 			-- (critic round 3: a maroon sawtooth stringer with spindles) a closed cream-stone side up from the floor, a
 			-- step of cap on it
-			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, CREAM, MAT.Concrete, { solid = true })
+			K.box(F, "Scenery", "StairSide", x0 - 1.2, x0, 0, y1 + 0.7, z1, z1 + run, BEAM, MAT.Concrete, { solid = true }) -- (round 4: darker than the wall)
 			K.box(F, "Scenery", "StairSideCap", x0 - 1.35, x0 + 0.15, y1 + 0.7, y1 + 0.95, z1, z1 + run, CREAM2, MAT.Concrete, { ghost = true })
 		end
 		-- the handrail: posts on the stringer every few steps, a round rail along the slope (the course rails' colour)
 		local RH = 3.1
 		local top, foot = Vector3.new(x0 - 0.6, gy + RH, za), Vector3.new(x0 - 0.6, rise + RH, zb)
-		K.rod(F, "Scenery", "StairRail", top, foot, 0.7, RAILC, nil, { ghost = true })
+		K.rod(F, "Scenery", "StairRail", top, foot, 0.95, WALNUT, MAT.Wood, { ghost = true }) -- (round 4: a pencil line into the wall)
 		for k = 0, n - 1, 4 do -- (chunky stone posts, few)
 			local y1 = gy - k * rise
 			local z = za + (k + 0.5) * run

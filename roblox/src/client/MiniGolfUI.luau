@@ -279,17 +279,31 @@ function M.world(model: Model, api: any): ((number) -> ())?
 			sfx("loot_win_rare", root.Position + Vector3.new(0, 8, 0), 0.5)
 		end
 	end)
-	-- the aim line: from the dummy whose shot it is, along the aim, on the lawn
-	local line = Instance.new("Part")
-	line.Name = "GolfAim"; line.Anchored = true; line.CanCollide = false; line.CanQuery = false; line.CanTouch = false
-	line.CastShadow = false; line.Material = Enum.Material.SmoothPlastic; line.Color = Color3.fromRGB(240, 238, 232)
-	line.Transparency = 1; line.Size = Vector3.new(0.35, 0.05, 4)
-	local tip = line:Clone()
-	tip.Name = "GolfAimTip"; tip.Size = Vector3.new(0.9, 0.05, 0.9)
-	line.Parent = workspace; tip.Parent = workspace
+	-- the aim line: round dots from the dummy whose shot it is, along the aim, on the lawn, a diamond at the end
+	-- (critic round 4: one short solid stick read as a club in the golfer's hand: dots, longer, the flags' amber, the
+	-- course's one accent; cream vanished on the stone tee mats)
+	local AIM_COL = Color3.fromRGB(255, 196, 61)
+	local aimF = Instance.new("Folder")
+	aimF.Name = "GolfAimDots"
+	local function aimPart(name: string, size: Vector3): Part
+		local d = Instance.new("Part")
+		d.Name = name; d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+		d.CastShadow = false; d.Material = Enum.Material.SmoothPlastic; d.Color = AIM_COL
+		d.Transparency = 1; d.Size = size; d.Parent = aimF
+		return d
+	end
+	local DOT_GAP = 1.25
+	local dots: { Part } = {}
+	for k = 1, 16 do
+		local d = aimPart("GolfAimDot", Vector3.new(0.06, 0.62, 0.62))
+		d.Shape = Enum.PartType.Cylinder
+		dots[k] = d
+	end
+	local tip = aimPart("GolfAimTip", Vector3.new(1.0, 0.06, 1.0))
+	aimF.Parent = workspace
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	model.Destroying:Connect(function() line:Destroy(); tip:Destroy() end)
+	model.Destroying:Connect(function() aimF:Destroy() end)
 	-- THE GRAND's wing: what moves while a round runs (the server moves the bars, gates and belts' grip; these are
 	-- looks only): the fans under the vents' grilles turn, their streamers stand up and flutter, the belts' chevrons
 	-- run, the gates' glows breathe, the fans hum (a looped recording at each vent)
@@ -369,20 +383,32 @@ function M.world(model: Model, api: any): ((number) -> ())?
 		local turn = model:GetAttribute("Turn")
 		local show = model:GetAttribute("State") == "play" and model:GetAttribute("Phase") == "aim" and type(turn) == "string" and turn ~= ""
 		local torso = show and dummyTorso(model, turn :: string)
-		if not torso then line.Transparency = 1; tip.Transparency = 1; return end
+		if not torso then
+			for _, dt in dots do dt.Transparency = 1 end
+			tip.Transparency = 1
+			return
+		end
 		local mineTurn = me:GetAttribute("MiniGameId") == model:GetAttribute("Id") and me:GetAttribute("MiniSide") == turn
 		local yaw = if mineTurn and M.aimYaw then M.aimYaw else (model:GetAttribute("Aim") :: number? or 0)
 		local d = dirOf(yaw)
 		params.FilterDescendantsInstances = { model:FindFirstChild("Course") :: Instance }
 		local hit = workspace:Raycast(torso.Position + Vector3.new(0, 1, 0), Vector3.new(0, -10, 0), params)
 		local y = if hit then hit.Position.Y + 0.06 else torso.Position.Y - 2.5
-		-- (11 Dec, critic round 3: no aim line read in the aim view: 3 studs hid behind the golfers) longer and wider
-		local len = 5.5 + (if mineTurn then (M.charge or 0) * 7 else 0)
+		-- (critic rounds 3-4: 3 studs hid behind the golfers) 9 studs at rest, out to 18 at full power
+		local len = 9 + (if mineTurn then (M.charge or 0) * 9 else 0)
 		local from = Vector3.new(torso.Position.X, y, torso.Position.Z) + d * 1.2
-		line.Size = Vector3.new(0.5, 0.05, len)
-		line.CFrame = CFrame.lookAt(from + d * len / 2, from + d * len)
-		tip.CFrame = CFrame.lookAt(from + d * (len + 0.2), from + d * (len + 1)) * CFrame.Angles(0, math.rad(45), 0)
-		line.Transparency = 0.25; tip.Transparency = 0.25
+		for k, dt in dots do
+			local u = (k - 0.5) * DOT_GAP
+			if u < len then
+				-- (a flat disc: the cylinder's axis up)
+				dt.CFrame = CFrame.new(from + d * u) * CFrame.Angles(0, 0, math.rad(90))
+				dt.Transparency = 0.1
+			else
+				dt.Transparency = 1
+			end
+		end
+		tip.CFrame = CFrame.lookAt(from + d * (len + 0.4), from + d * (len + 1.4)) * CFrame.Angles(0, math.rad(45), 0)
+		tip.Transparency = 0.1
 	end
 end
 
@@ -445,7 +471,7 @@ local function skipList(model: Model): { Instance }
 		if d:IsA("Model") and (string.match(d.Name, "^Dummy_") ~= nil or d.Name == "StandIn") then table.insert(list, d) end
 	end
 	for _, p in Players:GetPlayers() do if p.Character then table.insert(list, p.Character) end end
-	for _, n in { "GolfAim", "GolfAimTip", "GolfFx" } do
+	for _, n in { "GolfAim", "GolfAimTip", "GolfAimDots", "GolfFx" } do
 		local x = workspace:FindFirstChild(n)
 		if x then table.insert(list, x) end
 	end

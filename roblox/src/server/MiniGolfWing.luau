@@ -125,6 +125,8 @@ local function lawn(K: Ctx, f: Instance, r: Rect, y: number)
 		local b0, b1 = math.max(a0, s), math.min(a1, s + 3)
 		if b1 - b0 > 0.02 then
 			local col = if (math.floor(s / 3) % 2 == 0) then C.lawnA else C.lawnB
+			-- (turn 8: the gallery's lawns, nearer the roof's light, still read lemon next to the floor's: a shade darker up there)
+			if y > 6 then col = col:Lerp(Color3.fromRGB(60, 74, 52), 0.3) end
 			if alongX then box(K, f, "Lawn", b0, b1, y - 0.2, y, r[3], r[4], col)
 			else box(K, f, "Lawn", r[1], r[2], y - 0.2, y, b0, b1, col) end
 		end
@@ -208,7 +210,14 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	disc(f, "CupRim", at(K, c[1], c[2] + 0.03, c[3]), 3.0, 0.06, C.cupRim, { CanCollide = false, CanQuery = false })
 	disc(f, "Cup", at(K, c[1], c[2] + 0.04, c[3]), 2.6, 0.08, C.hole, { CanCollide = false, CanQuery = false })
 	disc(f, "FlagPole", at(K, c[1], c[2] + 3.8, c[3]), 0.15, 7.6, C.rim, { CanCollide = false, CanQuery = false })
-	local flag = mk(f, "Flag", at(K, c[1] + 1.3, c[2] + 6.8, c[3]), Vector3.new(2.5, 1.6, 0.1), C.flag, { CanCollide = false, CanQuery = false })
+	-- (critic round 4: flags all faced one way, so some showed edge-on from their own tee) each faces its tee, flying
+	-- to the right as the tee sees it
+	local toTee = Vector3.new(t[1] - c[1], 0, t[3] - c[3])
+	if toTee.Magnitude < 0.1 then toTee = Vector3.new(-1, 0, 0) end
+	toTee = toTee.Unit
+	local fly = Vector3.yAxis:Cross(toTee) -- (the tee's left-to-right, seen from the tee looking at the cup)
+	local fc = Vector3.new(c[1], c[2] + 6.8, c[3]) + fly * 1.3
+	local flag = mk(f, "Flag", K.cf * CFrame.lookAt(fc, fc + toTee), Vector3.new(2.5, 1.6, 0.1), C.flag, { CanCollide = false, CanQuery = false })
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		label(gui(flag, face, 60), tostring(i), C.hole, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 	end
@@ -320,7 +329,8 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 				if alongX and (math.abs(px - lr[1]) < 0.6 or math.abs(px - lr[2]) < 0.6) then onEdge = true end
 				if not alongX and (math.abs(pz - lr[3]) < 0.6 or math.abs(pz - lr[4]) < 0.6) then onEdge = true end
 			end
-			if onEdge then disc(f, "DividerPost", at(K, px, w[5] + w[6] / 2, pz), th / 2 + 0.45, w[6] + 0.5, C.rail) end
+			-- (critic round 4: a knob over the rail) a round cap the divider's own width, its height
+			if onEdge then disc(f, "DividerPost", at(K, px, w[5] + w[6] / 2 - 0.1, pz), th / 2, w[6] + 0.2, C.rail) end
 		end
 	end
 	-- the banked bowl: a flat half-disc, then a ring of wedges rising to its rim, a rail round the top
@@ -470,7 +480,7 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 		-- where the dummy comes in) and a stone ring round its top, below the gallery's lip
 		local STONE = C.bedTop
 		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
-			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = SP, Transparency = 0.5, Reflectance = 0, CastShadow = false })
+			box(K, f, "VentGlass", r[1], r[2], 0, gh, zz - 0.15, zz + 0.15, C.ventWall, { Material = SP, Transparency = 0.38, Reflectance = 0, CastShadow = false })
 			local e = if zz < r[3] then -1 else 1 -- (outward: nothing of the frame stands inside the column)
 			local zp = zz + e * 0.4
 			for _, xx in { r[1], r[2] } do
@@ -481,6 +491,12 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			box(K, f, "VentRing", r[1] - 0.7, r[2] + 0.7, gh, gh + 1.0, zz - 0.6, zz + 0.6, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
 		end
 		box(K, f, "VentRing", r[2] - 0.6, r[2] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+		-- (critic round 4: still an empty glass cage) a stone band round its sides at a third of its height, so it reads
+		-- as a built duct in storeys
+		for _, zz in { r[3] - 0.3, r[4] + 0.3 } do
+			local e = if zz < r[3] then -1 else 1
+			box(K, f, "VentBand", r[1] - 0.7, r[2] + 0.7, gh / 3, gh / 3 + 0.9, math.min(zz, zz + e * 1.1), math.max(zz, zz + e * 1.1), STONE, { Material = Enum.Material.Concrete, CanCollide = false })
+		end
 		box(K, f, "VentRing", r[1] - 0.6, r[1] + 0.6, gh, gh + 1.0, r[3] - 0.9, r[4] + 0.9, STONE, { Material = Enum.Material.Concrete, CanCollide = false })
 		box(K, f, "VentBack", r[2], r[2] + 0.4, 0, 12.05, r[3], r[4], C.bed, { Transparency = 1, CastShadow = false })
 		-- the wind: streaks rising off the grille (on while a round runs)
