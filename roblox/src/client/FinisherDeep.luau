@@ -41,8 +41,19 @@ local CineKit: any = opt("CineKit")
 -- ------------------------------------------------------------------ the knobs
 local CFG = {
 	-- the two films (uploaded KeyframeSequences, creator 2833796200). k: the killer, every frame; v: the cook, K1-K3
-	anims = { k = nil :: string?, v = "113102885104165" :: string? },
+	anims = { k = "104400806062302" :: string?, v = "113102885104165" :: string? },
 	ship = "DeepSpaceShip", -- (ReplicatedStorage.JankfireFinisherSets: the hull, pivot = the stage's origin)
+	-- the ship's paint by piece role (<take>_<role>_<n>): v10's dark violet plates (hull0-3 = its four plate tones),
+	-- bronze strakes and ring, warm windows, violet recess glow, dark bells round lavender engine fire
+	paint = {
+		hull0 = { 104, 100, 120, "SmoothPlastic" }, hull1 = { 126, 122, 142, "SmoothPlastic" },
+		hull2 = { 150, 146, 166, "SmoothPlastic" }, hull3 = { 174, 170, 190, "SmoothPlastic" },
+		trim = { 232, 178, 104, "Metal" }, ring = { 232, 178, 104, "Metal" },
+		window = { 255, 214, 160, "Neon" }, dark = { 44, 30, 78, "Neon" },
+		engine = { 50, 46, 64, "Metal" }, engine_core = { 186, 148, 255, "Neon" },
+		-- (the core a dark ball - its hot edge is a glow behind it; the flat disc read as a plate, so it goes)
+		core = { 16, 11, 9, "SmoothPlastic" }, disc = { 0, 0, 0, "Neon", "hide" },
+	} :: { [string]: { any } },
 	short = 336, -- (a round win's short version: from the shot, F1)
 	barsIn = 0.4,
 	-- the sounds, on v10's frames: Pro Sound Effects recordings from Roblox's licensed library (no AI, no voices, no
@@ -420,6 +431,13 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false
+				local pt = CFG.paint[string.match(p.Name, "^%w+_(.-)_%d+$") or ""]
+				if pt and pt[5] == "hide" then p:Destroy(); continue end
+				if pt then
+					p.Color = Color3.fromRGB(pt[1], pt[2], pt[3])
+					p.Material = Enum.Material[pt[4]]
+					p.CastShadow = pt[4] ~= "Neon"
+				end
 				local j = tonumber(string.match(p.Name, "^J(%d)_"))
 				if j then
 					takes[j] = takes[j] or {}
@@ -445,6 +463,27 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 				local d = part({ Name = "RingDash", Size = Vector3.new(0.5, 3.2, 0.9), Color = Color3.fromRGB(205, 180, 255), Material = Enum.Material.Neon }, m)
 				table.insert(sp.dashes, { p = d, base = CFrame.Angles(a, 0, 0) * CFrame.new(rp.Size.X * 0.52, rr, 0) })
 			end
+		end
+		-- the core's hot edge (v10: a black ball, its rim glowing): a warm glow through its centre - the ball's front hides
+		-- the middle - and a warm light on the jaws and the ring, both kept on the open take's core each frame
+		sp.coreOf = {}
+		for _, c in cores do sp.coreOf[tonumber(string.match(c.Name, "^J(%d)_")) or 0] = c end
+		local cg = part({ Name = "CoreGlow", Size = Vector3.one, Transparency = 1 }, m)
+		sp.coreGlow = cg
+		sp.coreBB, sp.coreIm = glowBoard(cg, GLOW_IMG, 30, Color3.fromRGB(255, 196, 128), 2)
+		local cl = Instance.new("PointLight")
+		cl.Color = Color3.fromRGB(255, 184, 112); cl.Range = 60; cl.Shadows = false; cl.Brightness = 0
+		cl.Parent = cg
+		sp.coreLight = cl
+		-- the engines' plumes (v10's violet glow behind the five nozzles; ship units x 3.125 = studs)
+		local pa = part({ Name = "PlumeAnchor", Size = Vector3.one, Transparency = 1, CFrame = STAGE }, m)
+		for _, q in { { 0, 3.0, 3.0 }, { -3.9, -2.4, 2.5 }, { 3.9, -2.4, 2.5 }, { -14.2, -0.4, 2.4 }, { 14.2, -0.4, 2.4 } } do
+			local r = q[3] * 3.125
+			local a = Instance.new("Attachment")
+			a.Position = Vector3.new(-54 * 3.125 - 2.5 * r, q[2] * 3.125, -q[1] * 3.125)
+			a.Parent = pa
+			local _, im = glowBoard(a, GLOW_IMG, 3.4 * r, Color3.fromRGB(196, 170, 255), 3)
+			im.ImageTransparency = 0.1
 		end
 	end
 	if step and not step() then return nil end
@@ -1224,8 +1263,17 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 			d.p.Color = Color3.fromRGB(60, 48, 90):Lerp(Color3.fromRGB(236, 222, 255), math.clamp(0.25 + dk, 0, 1))
 		end
 		local ck = fxN("ck", f)
-		local cc = Color3.fromRGB(120, 60, 24):Lerp(Color3.fromRGB(255, 226, 180), math.clamp(ck / 140, 0, 1))
+		local cc = Color3.fromRGB(16, 11, 9):Lerp(Color3.fromRGB(92, 46, 20), math.clamp(ck / 140, 0, 1))
 		for _, p in sp.cores do p.Color = cc end
+		local cp = sp.coreOf and sp.coreOf[js]
+		if cp and sp.coreGlow then
+			local k = math.clamp(ck / 120, 0, 1)
+			local d = cp.Size.X * (1.45 + 1.1 * k)
+			sp.coreGlow.CFrame = CFrame.new(cp.Position)
+			sp.coreBB.Size = UDim2.fromScale(d, d)
+			sp.coreIm.ImageTransparency = 0.7 - 0.7 * k
+			sp.coreLight.Brightness = 0.4 + 4.5 * k
+		end
 	end
 	-- the planet (gone at the burst), its towns' glow
 	local onP = fxN("planet", f) > 0.5 and not kitchen
