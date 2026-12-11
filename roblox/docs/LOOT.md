@@ -599,13 +599,15 @@ strip (52 cards) had the prize at its `stop`.
 **Not tested:** two real servers fighting over a lock (the steal path is code-read only); real Robux; a phone; a death
 or a match interrupting an opening; the shop's screen calling the opening (the shop session tested that path).
 
-## The BETA set (11 Dec 2026, place v2018)
+## The BETA set (11 Dec 2026, place v2018; all 28 since v2040)
 
 The owner: "keep the old gun skins as skins for realy beta players". On 11 Dec every base and joke gun was rebuilt in
 the MIX recipe (guns-remodel). The model each gun had just before its MIX, the last one where there were several, stays
 as a skin of its own: `<weapon>_beta`, named "<gun> BETA" ("Assault Rifle BETA", "Lefty & Righty BETA"), rarity
-`beta` (copper, `LootTable.RARITY.beta` weight 0, `Roster.RARITY.beta`). 25 guns so far; banana, bowling and the cart
-join as their MIX builds go live.
+`beta` (copper, `LootTable.RARITY.beta` weight 0, `Roster.RARITY.beta`). All 28 MIX guns: the first 25 in v2018, then
+wave 2 in v2040: Peel Shooter (banana, pre-MIX 84597179508391), Bowling Ball Launcher (139193546832282) and Shopping
+Cart Cannon BETA (120131669855207). Their refill pieces (bowling `ball`, cart `load`) carry the same names as the MIX
+models, so `Weapons` `mdl.parts` works on them unchanged.
 
 - **Where:** `Shared.BetaSkins` (the list in set order, names, and each old gun's hat seat: its `GunHatData` line from
   `git show <first MIX commit>^`, which `GunHats` adds to `GunHatData.SPOTS`). The models are in
@@ -628,7 +630,13 @@ join as their MIX builds go live.
 - **Checked 11 Dec (v2018):** the Studio save got all 25 (NEW), none in any shop list, set, rotation or container;
   AR / Burst / Lefty & Righty / Sniper BETA in first and third person with a hat and a wrap; the old Burst's reload.
   One tiny piece, `sawnoff_beta`'s `body_wzN__dark` mesh (125932924050094, 0.1 stud), would not fetch on the client
-  that day (HTTP 503 then "type does not match"); the gun reads fine without it. Re-check it.
+  that day (HTTP 503 then "type does not match"); the gun reads fine without it. Re-checked later that day: it loads
+  (a real Mesh asset, client preload Success), so it was a passing Roblox outage and the gun is whole.
+- **Play-test trap (11 Dec, twice):** about a minute into a Play, a Client `execute_luau` that called
+  `Loot:InvokeServer("inventory")` and required `Shared.Shop` / `TradeRules` came just before Studio's main thread
+  hung, with the log's hang report naming Roblox's own Explorer plugin (`LuaHangedScript ExplorerPlugin ... React`).
+  Every MCP call then timed out, Stop did nothing, and Studio had to be closed. The cause is not proven. Check owned
+  skins through instances or a test hook, and keep client checks short.
 - **Loadout:** the card uses KitStyle's grey fallback for the new rarity (no `KitStyle.RARITY.beta` yet), and players
   who do not own the set (after launch) would see locked BETA cards: hide unowned BETA skins in `LoadoutUI` when that
   screen's rebuild lands.
