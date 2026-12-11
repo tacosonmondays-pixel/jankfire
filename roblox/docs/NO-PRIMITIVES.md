@@ -108,6 +108,257 @@ py tools/roblox/noprim_compose.py <panel_dir> <sheet.png> "<live caption>" "<new
     - small shape misses: the belly 37-48 % from the muzzle about 2 % low; the cover's back about 1.5 % early; the
       butt's top back corner a little round.
 
+## Solid guns: merging the parts (11 Dec 2026, second ask)
+
+The owner, on a first-person phone screenshot of the Toy Blaster skin: "something about some of these gun models dont look
+very good.." and "Can you merge parts to make a solid gun?".
+
+### The audit: every live gun in first person
+
+`tools/roblox/fp_audit.py` renders each live model (`roblox/assets/weapons-kit/w_<key>.glb`, turned back from
+`rbxglb.PRE_TURN`) exactly where the game holds it at rest:
+- the hold maths are `hold_screen.py`'s and `Viewmodel.luau`'s;
+- a skin's `near` shrink is applied;
+- FOV is 80 on a 16:9 screen;
+- live models are painted from `export_report.json`, as Studio's WeaponImport paints them.
+
+It also prints numbers for "stacked pieces":
+- loose islands per piece;
+- the share of surface facing straight along an axis;
+- metres of hard 8-40° facet edges.
+
+`--views` adds a three-quarter view and a flat side view. `tools/roblox/fp_compose.py` lays the renders out as contact sheets, worst
+first.
+
+All 105 gun models were rendered: base guns and skins. The numbers sorted them, and a critic agent ranked them by eye.
+
+The worst three:
+1. **the Toy Blaster** (`ar@ar_toy`): the owner's screenshot;
+2. **the Peel Shooter** (`banana`): a flat black butt-pad slab fills the corner of the screen;
+3. **the Water Pistol** (`water`): a big flat chamfered grey slab is the back of the gun at the camera.
+
+The base Burst Rifle also ranked near the top, but it already has its no-primitives rebuild (above). Both base guns
+also fix their skins, which reuse the same body.
+
+Faults repeated across many models (for the live kit's owner):
+- **The octagon rear peep ring.** It shows on 13 models: ar, ar_toy, ar_cute_a-d, ar_infernal, ar_keytar, cardboard, and
+  lmg with 3 skins. It comes from one default, `gun_sights.rifle_rear(..., sides=8)`, which has 22 call sites. This is
+  the cheapest big fix.
+- **Octagon scope objectives:** sniper, dmr, sniper_infernal, sniper_seraph; and marbles' muzzle bell.
+- **Hard-faceted two-tone wooden stocks** at the camera: lmg, dmr, sniper, lever, shotgun.
+- **The live banana's hand of bananas is wound inside out.** In `w_banana.glb`, 9285 of the `mag_wzN__nana` piece's
+  9342 corners face inward. The bunch skin's file is fine. Roblox lights meshes from the file's normals, so the live
+  bananas very likely render dark or see-through in game. Re-export the hand with its faces recalculated.
+
+### How a solid gun is built: `tools/roblox/gun_solid.py`
+
+New in `curvekit.py`:
+- **`merge(parts, cuts, through, bevel, segs, angle, cut_bevel, cut_segs)`.** It takes closed parts of one colour and
+  makes one closed body:
+  1. an exact BOOLEAN union;
+  2. the holes that go right through (`through`);
+  3. ONE bevel over the whole union, limited by angle. Every join becomes a fillet, and no box sits on a box;
+  4. then the `cuts`: vents, grooves and pockets, each with a small bevel of its own.
+- **`slab()`**: a plain prism for merge; its round comes after the union.
+- **`lathe(axis='x', closed=True)`**: drums, screws and rings.
+- **`circle()`**: round outlines for slabs.
+- **`SolidGun`**: the slot kind says what each part is made of.
+  - `m` / `s` are metal (Metallic 1; the paint code becomes Roblox Metal);
+  - `p` is polymer;
+  - `r` is rubber (roughness 0.92);
+  - weighted normals on every piece;
+  - Batch's pivots (`origins`) and hat seat.
+
+The rules the rebuilds follow:
+- same-colour parts are **one merged body**;
+- side outlines are `solid(..., ri=)` oval rounds, so the sides crown and don't read as flat plates;
+- round things get 20-48 sides;
+- vents, grooves, rail slots and serrations are **cut in**, not boxes set on top;
+- dark insets are real 5-6 mm pockets with a plate on the floor (`inlay()`);
+- each keeps its live model's key, spots, moving nodes (`mag`, `charge`, `pump`, `water`), pivots, hat seat and side
+  silhouette.
+
+### Lessons from the solid builds
+
+- **A cutter whose corner radius is near half its short side came out as a broken outline.** The exact boolean then
+  returned *nothing*, and the whole body it cut vanished (the banana's butt pad). Short spans now get enough points
+  for their fillets (`curve()`: at least 8 per span), and `gun_solid.rect()` holds the radius under 0.4 of the
+  short side.
+- `merge()` with a single part and no bevel is the safe way to cut into a `solid()`. The union step welds the solid's
+  seams first.
+- In `to_track_quat` for a camera, the up axis is `'Y'`, not `'Z'`.
+- Fused SDF pieces from the live builders keep their own odd normals. Recalculate the winding when reusing them.
+
+### Every part connects and has a job
+
+The owner, after round 1: "make sure pieces connect and make sense, like the water gun: there's a piece that just
+sticks out down, like where you push up and down". That piece was the live Water Pistol's thin grey plate hanging
+under the nozzle, in front of the pump, with the pump's rod ending in mid-air. Round 2 tried a moulded blue nose; the
+critics still found the rod loose, so rounds 3-4 run the pump on a tube held at both ends (see below).
+
+`tools/roblox/connect_check.py` is the automatic half of that check. Every loose solid in a model must cross, touch
+(within 0.6 mm) or sit inside another one; anything else prints a FLOAT line with where it is and how far it is from
+the nearest part. "Inside" is a ray-parity test: the first nearest-face test let the water float in its tank. It caught
+the Toy Blaster's slide riding 1 mm above its channel, and the water 2 mm clear of its tank walls. All three rebuilds
+pass, as do the three live models. Whether a part *makes sense* stays the critics' job: their brief asks them to name
+every part that floats, hangs down, pokes out or has no job, and `fp_audit.py --views` now adds a view from below at the
+front right (`<key>_low.png`), where the underside parts join.
+
+### Round 2 (critics' notes on round 1)
+
+- **Toy Blaster:** a raised teal spine down the top, part of the body, with the dark rail inlaid ahead and the orange
+  slide (three bumps) riding in a channel down it, so no plate sits on a plate. The peep ring is the live size, round, with a
+  thin wall, on a tapered teal post filleted into the body. The stock carries on the receiver's top line, so there's no
+  ledge under the sight. A parting groove runs round each side, and the steel pins are recessed in counterbores.
+- **Peel Shooter:** the live stock outline and flat butt pad, the pad in a lighter rubber than the grip and domed
+  across its width; the top deck lies flush in a channel, its slots below the top line; the grip gets the live one's
+  black window panel back; the bananas are a riper yellow.
+- **Water Pistol:** the live back line with big fillets; the grip moulded into the grey body with stippled rubber
+  panels set in; the front as above; the water fills its tank.
+- **All:** polymer is semi-gloss (roughness 0.38), rubber 0.9.
+
+### Rounds 3 and 4 (critics' notes on round 2)
+
+- **Water Pistol:**
+  - The pump runs on a tube held at both ends: an upright blue bracket rings the nozzle and drops to the tube's
+    front end, and the tube's back end goes into a lug moulded into the body's chin, with a collar where it enters.
+  - The pump line is 3 mm lower, so the tank's clamp rings clear the sleeve and it can slide.
+  - The tank is held by two full rings round the barrel, each with a post or saddle up to it.
+  - The grip is a separate charcoal rubber piece with raked ribs.
+- **Toy Blaster:** a stout trigger guard behind the drum (the live thickness) and a thicker trigger.
+- **Peel Shooter:** the bananas' stems sit in a flared clip with a socket cut into it; a dark trigger; a steel
+  mag-release button.
+
+### The checks
+
+Per gun:
+- the silhouette against the live model's own side view;
+- `connect_check.py`;
+- two critics;
+- the in-hand view next to the live one.
+
+The sheet is `roblox/docs/no-primitives/solid-before-after.jpg`, with four panels per gun: in hand, three-quarter,
+side, and from below.
+
+![solid before and after](no-primitives/solid-before-after.jpg)
+
+| gun | IoU | p95 | band | connect | tris (live → solid) |
+|---|---|---|---|---|---|
+| Toy Blaster `ar@ar_toy` | 0.933 | 0.78 % | near-match | ok | 4,620 → 15,180 |
+| Peel Shooter `banana` | 0.964 | 0.66 % | near-match | ok | 7,266 → 15,110 |
+| Water Pistol `water` | 0.944 | 1.41 % | near-match | ok | 8,016 → 18,980 |
+
+The kit export to a scratch folder passed:
+- wrap UVs are true;
+- the part contract is ok for all three;
+- `WeaponKit.luau` was not written.
+
+Rubber stays SmoothPlastic until `weapon_paint.web_code` maps a rough plastic (roughness > 0.9) to `r`. That is a
+one-line change at upload time.
+
+The critics' scores, out of 10. Critic A is a hard-surface modeller and critic B a hard-to-please player. GO needs both
+scores at 8+.
+
+| gun | A: sense / crafted | B: sense / crafted | where it stands |
+|---|---|---|---|
+| Toy Blaster | 7 / 7 | 6 / 6 | no GO: same silhouette as live, a bare side in first person, a smooth grip |
+| Peel Shooter | 8 / 7 | 6 / 6 | no GO: windows like stickers, no barrel, the butt fills first person |
+| Water Pistol | 9 / 7 | better each round | no GO on crafted: a smooth body, windows like stickers |
+
+- The Toy Blaster and Peel Shooter numbers are from round 4. Both were held there when the direction changed.
+- The water's numbers are from the final round. Its part that "sticks out down" is gone, and both critics agree the pump
+  and the tank's mounts now make mechanical sense.
+- **None of the three goes live.** The owner then asked for real guns (below), and that supersedes the toy rebuilds.
+
+## Actual guns: the M4 test (11 Dec 2026, third ask)
+
+The owner turned down a smooth solid rebuild: "It just doesnt look like an actual gun do you know what I mean". The new
+direction is chunky but mechanical, the way Rivals guns are:
+- iconic real silhouettes;
+- flat faces with crisp bevels;
+- every part that makes a gun read as a gun, modelled;
+- joins left visible as panel lines;
+- metal, polymer and rubber told apart.
+
+Main asked for ONE scratch test before any more rebuilds: the screenshot's teal rifle as a flat-top M4.
+
+![M4 test](no-primitives/m4-test.jpg)
+
+`tools/roblox/gun_m4test.py` builds it under the same key and spots as the live gun, so the part contract passes:
+
+```
+blender -b --factory-startup -P tools/roblox/gun_m4test.py -- <out_dir>
+```
+
+**Upper:**
+- side step and chamfered shoulders;
+- dark Picatinny rail with slots;
+- ejection port with dust cover, hinge and latch;
+- brass deflector and round forward assist;
+- T charging handle with its latch raised on the left.
+
+**Lower:**
+- AR outline with a vertical face at the buffer tower;
+- flared mag well;
+- pin bosses with steel pins;
+- mag release with its fence, bolt-catch paddle, ambi selector;
+- grip boss.
+
+**Front:**
+- hollow M-LOK handguard with clamp screws;
+- the barrel and gas block show through the handguard;
+- A2 front sight on a triangular base, with U ears round the post;
+- birdcage with five slots;
+- windowed flip-up rear sight.
+
+**Hand parts:**
+- A2 grip with raked grooves;
+- thick guard and trigger;
+- curved, ribbed 30-round mag with a baseplate.
+
+**Stock:**
+- buffer tube with a castle nut;
+- M4 sleeve stock on a thin leg, with cheek pads and a lever;
+- ribbed rubber buttpad.
+
+**Tones and slots:** teal 3e8a92, gunmetal 3b3f47, satin polymer 1f2125, rubber 131416, steel pins.
+
+The checks:
+- connect ok;
+- part contract ok;
+- UVs true;
+- 28,259 tris in 16 pieces. The live model is 4,620, so trim before any upload.
+
+Three judges looked at it over three rounds:
+
+| round | actual gun? | A: gun / crafted / sense | B: gun / crafted / sense |
+|---|---|---|---|
+| 1 | YES | 8 / 6 / 7 | 7 / 6 / 7 |
+| 2 | YES | 9 / 7 / 8 | 8 / 7 / 8 |
+| 3 | YES | **9 / 8 / 8, GO** | 8 / 7 / 8 |
+
+The third judge's only question was main's "does this look like an actual gun at a glance, yes or no". It said YES
+every round and read it as an AR-15 / M4. It read the live gun as a Nerf toy.
+
+What's left for a next round, if the owner picks this direction:
+- the flat teal receiver wall that fills first person. All three judges name it. It needs:
+  - a parting line between upper and lower;
+  - bevelled top and bottom edges;
+  - a touch of satin sheen;
+- the rear sight's clamp sits on a small teal step;
+- the stock's leg is a little thin.
+
+Lessons:
+- Big same-colour planes read as toy plastic in first person, so put the darks where the camera looks (rail, sight,
+  charging handle).
+- A part that's mechanically right still reads wrong if it's a plate seen flat: the charging handle and the first sight
+  both did.
+- From the side, an A2 sight is a tapered tower. Its "A" shows only from the front and three-quarter views, so give
+  the ears a U section.
+- Some faults only show from one direction:
+  - the side view finds silhouette faults (stock, lower, mag curve);
+  - first person finds plane and plate faults.
+
 ## Preset shapes
 
 The owner's other question ("preset shapes out there can help with making things look less ai?") is answered in the

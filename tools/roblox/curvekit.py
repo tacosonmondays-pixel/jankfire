@@ -67,7 +67,7 @@ def curve(anchors, min_r=0.0, tol=0.00035, max_seg=0.03):
         t0 = ch if corner[i] else dirs[i]
         t1 = ch if corner[(i + 1) % n] else dirs[(i + 1) % n]
         m0 = (t0[0] * L, t0[1] * L); m1 = (t1[0] * L, t1[1] * L)
-        steps = max(2, int(L / 0.0015))
+        steps = max(8, int(L / 0.0015))   # (short spans too: a fillet walks back along these points)
         for s in range(steps):
             t = s / steps
             h00 = 2 * t ** 3 - 3 * t ** 2 + 1; h10 = t ** 3 - 2 * t ** 2 + t
@@ -321,18 +321,21 @@ def solid(anchors, axes, n0, n1, r=0.004, seg=3, pockets=(), min_fillet=None, ha
     return bm, floors
 
 
-def lathe(profile, y=0.0, x=0.0, sides=16, start=0.0):
-    """a solid of revolution about the z axis line through (x, y): profile [(z, radius)] from the axis round to the
-       axis (a radius of 0 is a pole). returns a bm"""
+def lathe(profile, y=0.0, x=0.0, sides=16, start=0.0, axis='z', z=0.0, closed=False):
+    """a solid of revolution: profile [(along, radius)] from the axis round to the axis (a radius of 0 is a pole), or a
+       closed loop (closed=True: a ring, a tyre, a peep sight). axis 'z' turns about the z line through (x, y) (a
+       barrel); axis 'x' about the x line through (y, z) (a drum, a screw head, a dart). returns a bm"""
     bm = bmesh.new()
     loops = []
-    for z, rad in profile:
-        if rad <= 1e-9:
-            loops.append([bm.verts.new(_P(x, y, z))])
-        else:
-            loops.append([bm.verts.new(_P(x + rad * math.cos(start + 2 * math.pi * i / sides),
-                                          y + rad * math.sin(start + 2 * math.pi * i / sides), z)) for i in range(sides)])
-    for A, B in zip(loops, loops[1:]):
+
+    def pt(al, rad, i):
+        a = start + 2 * math.pi * i / sides
+        if axis == 'x': return _P(al, y + rad * math.cos(a), z + rad * math.sin(a))
+        return _P(x + rad * math.cos(a), y + rad * math.sin(a), al)
+    for al, rad in profile:
+        loops.append([bm.verts.new(pt(al, 0, 0))] if rad <= 1e-9 else [bm.verts.new(pt(al, rad, i)) for i in range(sides)])
+    pairs = list(zip(loops, loops[1:])) + ([(loops[-1], loops[0])] if closed else [])
+    for A, B in pairs:
         if len(A) == 1 and len(B) == 1: continue
         if len(A) == 1:
             for i in range(sides): bm.faces.new((A[0], B[i], B[(i + 1) % sides]))
@@ -345,6 +348,11 @@ def lathe(profile, y=0.0, x=0.0, sides=16, start=0.0):
     return bm
 
 
+def circle(cz, cy, r, n=12):
+    """a round outline (smooth anchors) for slab(): a hole cutter, a screw head, a disc"""
+    return [(cz + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
 def _shade(bm, sharp_deg=40.0):
     """smooth everywhere; edges sharper than sharp_deg stay hard (a one-step chamfer, a lathed step)"""
     bm.normal_update()
@@ -353,6 +361,85 @@ def _shade(bm, sharp_deg=40.0):
     for e in bm.edges:
         fs = e.link_faces
         e.smooth = not (len(fs) == 2 and fs[0].normal.angle(fs[1].normal, 0) > lim)
+
+
+# ---------------------------------------------------------------------------------------------------- one solid
+# (owner, 11 Dec: "Can you merge parts to make a solid gun?") Parts of one colour drawn as plain slabs, joined by an exact
+# boolean union into ONE closed body, then rounded by ONE bevel over the whole: the outer edges and the creases where
+# parts meet get the same round (a fillet in the inside corners), so nothing reads as a box set on a box. Recesses are
+# cut after the round with a small bevel of their own (a recess cut first would clamp every round to its depth).
+def slab(anchors, axes='zy', n0=-0.01, n1=0.01, min_fillet=0.0):
+    """a drawn outline pushed straight from n0 to n1 with sharp edges (for merge(): the round comes after the union)"""
+    place = _plane(axes)
+    P = curve(anchors, min_r=min_fillet)
+    bm = bmesh.new()
+    A = [bm.verts.new(place(a, b, n0)) for a, b in P]
+    B = [bm.verts.new(place(a, b, n1)) for a, b in P]
+    m = len(P)
+    for i in range(m): bm.faces.new((A[i], A[(i + 1) % m], B[(i + 1) % m], B[i]))
+    bm.faces.new(A); bm.faces.new(list(reversed(B)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def turned_solid(profile, y=0.0, x=0.0, sides=24, start=0.0, axis='z', z=0.0, closed=False):
+    """lathe() as a bm for merge() (a barrel, a ring's tube, a knob)"""
+    return lathe(profile, y=y, x=x, sides=sides, start=start, axis=axis, z=z, closed=closed)
+
+
+def _ob(bm):
+    me = bpy.data.meshes.new('m'); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _bake(ob):
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    return bm
+
+
+def _drop(*obs):
+    for o in obs:
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if d.users == 0: bpy.data.meshes.remove(d)
+
+
+def merge(parts, cuts=(), bevel=0.006, segs=3, angle=30, cut_bevel=0.0015, clamp=True, through=(), cut_segs=2):
+    """closed bms of one colour -> ONE closed body (a bm): exact union, `through` (holes right through: rounded with the
+       body) taken away, one bevel over all of it (edges turning more than `angle` degrees: the outline's own gentle
+       curve stays as drawn), then `cuts` (closed bms, let them overshoot the surface) taken away with a small bevel of
+       their own"""
+    obs = [_ob(b) for b in parts]
+    main = obs[0]
+    for o in obs[1:]:
+        m = main.modifiers.new('u', 'BOOLEAN'); m.operation = 'UNION'; m.solver = 'EXACT'; m.object = o
+    ths = [_ob(b) for b in through]
+    for o in ths:
+        m = main.modifiers.new('h', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = o
+    bm = _bake(main); _drop(*obs, *ths)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts, edges=bm.edges)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+    def rounded(bm, width, sg, ang):
+        ob = _ob(bm)
+        bv = ob.modifiers.new('b', 'BEVEL'); bv.width = width; bv.segments = sg; bv.limit_method = 'ANGLE'
+        bv.angle_limit = math.radians(ang); bv.profile = 0.5; bv.miter_outer = 'MITER_ARC'; bv.use_clamp_overlap = clamp
+        out = _bake(ob); _drop(ob)
+        return out
+    if bevel > 0: bm = rounded(bm, bevel, segs, angle)
+    if cuts:
+        ob = _ob(bm); cos = [_ob(c) for c in cuts]
+        for c in cos:
+            m = ob.modifiers.new('c', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = c
+        bm = _bake(ob); _drop(ob, *cos)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        if cut_bevel > 0: bm = rounded(bm, cut_bevel, cut_segs, 60)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _shade(bm)
+    return bm
 
 
 # ---------------------------------------------------------------------------------------------------- into a Gun
@@ -386,6 +473,63 @@ def turned(g, piece, profile, y=0.0, x=0.0, sides=16):
 
 
 # ---------------------------------------------------------------------------------------------------- the look
+from gunkit import Gun as _Gun
+
+
+class SolidGun(_Gun):
+    """a Gun whose slots say what they're made of (slot kind): 'm' dark metal / 's' bright metal (Metallic 1, the paint
+       code becomes Roblox Metal), 'p' polymer (SmoothPlastic), 'r' rubber (rough; Roblox Plastic once weapon_paint's
+       web_code maps a rough plastic to 'r', until then SmoothPlastic). Weighted normals on every piece"""
+    ROUGH = {'m': 0.38, 's': 0.26, 'p': 0.38, 'r': 0.9}     # (polymer semi-gloss: critics, 11 Dec)
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.origins = {}     # moving node -> its pivot (weapon frame), as gun_batch_a.Batch: the glb keeps them
+        self.hat = None       # ((x, y, z), size): the hat seat, as Batch
+
+    def export(self, out_dir):
+        """Gun.export plus Batch's pivots and hat seat (the moving nodes' meshes sit about their own origins)"""
+        import json, os
+        from mathutils import Matrix
+        if self.hat: self.spots['hat'] = tuple(round(v, 4) for v in self.hat[0])
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        objs = self.to_scene()
+        for o in objs:
+            base = o.name.split('.')[0].split('_wz')[0]
+            if base in self.origins:
+                at = _P(*self.origins[base])
+                o.data.transform(Matrix.Translation(-at)); o.matrix_world = Matrix.Translation(at)
+        root = bpy.data.objects.new(self.name, None)
+        bpy.context.scene.collection.objects.link(root)
+        lo, hi = self.bounds()
+        meta = {'kind': 'weapon', 'id': self.name[2:], 'set': 'kit', 'lo': lo, 'hi': hi, 'spots': self.spots}
+        if self.origins: meta['pivots'] = {k: [round(v, 5) for v in at] for k, at in self.origins.items()}
+        if self.hat:
+            meta['hatAt'] = [[round(v, 4) for v in self.hat[0]], self.hat[1]]; meta['hat_size'] = self.hat[1]
+        root['jf'] = json.dumps(meta)
+        for o in objs: o.parent = root
+        path = os.path.join(out_dir, self.name + '.glb')
+        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=False, export_apply=True,
+                                  export_animations=False, export_yup=True, export_extras=True,
+                                  export_vertex_color='NONE')
+        return path, lo, hi, self.tris(), len(self.pieces)
+
+    def to_scene(self, *a, **kw):
+        objs = super().to_scene(*a, **kw)
+        done = set()
+        for (node, slot), o in zip(list(self.pieces.keys()), objs):
+            kind = self.slots[slot]['kind']
+            if not o.data.materials or kind not in self.ROUGH: continue
+            m = o.data.materials[0]
+            if m.name in done: continue
+            done.add(m.name)
+            b = m.node_tree.nodes['Principled BSDF']
+            b.inputs['Metallic'].default_value = 1.0 if kind in 'ms' else 0.0
+            b.inputs['Roughness'].default_value = self.ROUGH[kind]
+        weighted(objs)
+        return objs
+
+
 def weighted(objs):
     """Weighted Normal on every object (big flat faces stay flat, rounded edges shade into them); export applies it"""
     for o in objs:
