@@ -500,6 +500,18 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 		local r = workspace:Raycast(pos, d * 4, params)
 		if r and r.Instance:IsA("BasePart") and solid(r.Instance :: BasePart) then pos -= d * (4 - r.Distance) end
 	end
+	-- (10 Dec: a tee near a wall left the camera crammed behind the dummy, the golfer filling the screen) no room
+	-- behind: up instead, looking down past the dummy
+	local flatD = Vector3.new(pos.X - target.X, 0, pos.Z - target.Z).Magnitude
+	if flatD < back * 0.75 then
+		local want = target.Y + up + (back - flatD) * 1.4
+		if ceil then want = math.min(want, ceil) end
+		if want > pos.Y then
+			local upPos = Vector3.new(pos.X, want, pos.Z)
+			local _, over = along(target, upPos, skip, 6)
+			pos = if over then over.Position + (target - upPos).Unit * 0.9 else upPos
+		end
+	end
 	return CFrame.lookAt(pos, look)
 end
 -- each frame: what stands between the camera and the dummy (or the cup) fades; the rest comes back
