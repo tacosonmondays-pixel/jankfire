@@ -1434,6 +1434,17 @@ and part contract as before, so no game code changed for them. The realistic bui
   its stripper-clip reload (no magazine channel: the magazine stays put, as before); the burst's three-round burst,
   its reload (the magazine 0.365 m out and home, the charging handle home) and a peep-sight aim (the rear ring with
   the front post in it); third person with two or three skins each and hats.
+- **The LMG (v1957):** an M249 (`gun_m249.m249`, asset 110365543234688, old 108246320826950) in `MIX`, byte-identical
+  to the judged file. It keeps the game parts: twelve belt rounds on the live link places, the feed cover on the live
+  hinge (0, 0.065, 0.08), `lmg_heat` as the vented barrel shield; no `Weapons.luau` change. 5 hub copies swapped (four
+  training niches, the Ring's rack). The hat seat moved 6 mm up onto the new feed cover (`hat_clip`, every hat: feet at
+  the 2 mm sink, 0 mm into the gun or body). Checked in Play: auto fire with the belt running and the shield glowing,
+  the reload (cover open and home, the box 0.43 m out and home), aim (the post tip on the centre; the rear aperture's
+  middle is about 3 mm above the post, so the receiver top fills its lower third), third person in default, classic,
+  ducky and leaf.
+- **Hub copies keep Box collision:** the kit templates' pieces use `Default` collision, but every hub gun uses `Box`
+  (decorative: no collide, query or touch), or it ships a collision hull at join (`[JoinLoad]` line). A swap must set
+  `CollisionFidelity = Box` on the new copy's pieces; the 35 mix copies from v1951/v1955 were fixed in v1957.
 - **Traps:** a side camera for third-person checks must bind after every camera mover
   (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
   range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:
