@@ -31,6 +31,13 @@ To resume:
 - Start with a design-first pass: draw a deliberate silhouette (head sunk into a collar, one wedge backpack, weapons on the forearms where the game camera sees them), then model it.
 - The open critic list and every round's sheet are in the side-session notes folder, under `hollowframe-11dec/models/README.md`.
 - Build the light and heavy families only after the medium mech gets a GO.
+- Later on 11 Dec there was an AI trial, then a clean-up of the Meshy takes.
+  - Meshy take 1 was rebuilt as clean plates with our own parts: `tools/roblox/hollow_mix.py`, build `HF5`, commit b7c0a870.
+  - It plateaued at 6.5/5.5: ahead of raw Meshy, level with r7, still short of GO.
+  - The owner said "Keep paused".
+  - A resume starts from that v5. The models are vault-only, at `meshy-11dec-mech/clean/`.
+  - First settle its three open design calls: the boxy back from the game camera, the Gundam-cousin read, and the V back fins.
+  - The notes are at `hollowframe-11dec/clean/README.md`.
 
 ## 1. Where it lives
 
