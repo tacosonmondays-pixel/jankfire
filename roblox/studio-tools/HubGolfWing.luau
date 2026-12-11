@@ -183,7 +183,8 @@ function GW.build(K, parent, site, live)
 		-- under them) 30 still, or its lawns wash pale. A neutral white, not the kit's warm)
 		for _, x in { -40, -12, 16, 44 } do
 			local overGallery = x > C.mezz.rect[1] and z < C.mezz.rect[4]
-			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.6 else 0.9, hex = "e6e6e2", lightHex = "f6f1e8" })
+			-- (turn 11: 0.9 flooded the floor pale; tuned live under the hotel look, 0.37 (x 1.5 = 0.55) reads clean)
+			K.panel(F, x, H, z, 9, 6, { range = if overGallery then 30 else 48, bright = if overGallery then 0.6 else 0.37, hex = "e6e6e2", lightHex = "f6f1e8" })
 		end
 	end
 
