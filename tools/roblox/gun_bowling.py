@@ -52,6 +52,15 @@ def obj_bm(o):
     return bm
 
 
+def tidy(before):
+    """remove the scratch solids a live helper left in the scene (an export resets the scene, but the in-process
+       previews, hat_preview's say, would draw them)"""
+    for o in [o for o in bpy.data.objects if o.name not in before]:
+        me = o.data if o.type == 'MESH' else None
+        bpy.data.objects.remove(o)
+        if me is not None and me.users == 0: bpy.data.meshes.remove(me)
+
+
 def raked(cz, cy, rk):
     s, c = math.sin(rk), math.cos(rk)
     return lambda u, v: (cz + u * c + v * s, cy + v * c - u * s)
@@ -217,11 +226,13 @@ def bowling():
     add(g, 'fore_wzB__rubber', hs([K.slab(fore, 'zy', -0.019, 0.019)], bevel=0.006, segs=2, cb=0.0))
 
     # ---------------------------------------------------------------- THE LOADED BALL (node ball): live's, origin at its centre
+    before = set(o.name for o in bpy.data.objects)
     shell, holes = bowling_ball((0.0, 0.0, BALL_Z))
     for pc, o in (('ball_wzN__ball', shell), ('ball_wzN__black', holes)):
         bm = obj_bm(o)                                                  # (rolled 40 degrees on its axis: the holes face up
         bmesh.ops.rotate(bm, verts=bm.verts, cent=K._P(0.0, 0.0, BALL_Z), matrix=Matrix.Rotation(math.radians(-40), 3, 'Y'))
         add(g, pc, bm)                                                  # and out to the shooter's side)
+    tidy(before)
     g.origins['ball'] = (0.0, 0.0, BALL_Z)
     g.hat = ((0.0, RT + 0.008, -0.207), 0.09)                          # (the top rib at live's z)
     return g
