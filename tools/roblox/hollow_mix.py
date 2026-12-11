@@ -8,7 +8,8 @@ import bpy, bmesh, json, math, sys
 from mathutils import Vector, Matrix
 
 CFG = json.load(open(sys.argv[sys.argv.index('--') + 1]))
-PAINT = {'armour': (186, 190, 196), 'frame': (58, 61, 68), 'accent': (214, 138, 52), 'glow': (255, 172, 72)}
+PAINT = {'armour': (186, 190, 196), 'mid': (138, 143, 150), 'frame': (58, 61, 68), 'accent': (214, 138, 52),
+         'glow': (255, 172, 72)}
 
 
 def lin(c):
@@ -23,7 +24,7 @@ def mat(ch):
     m = bpy.data.materials.new('hf_' + ch); m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = lin(PAINT[ch])
-    b.inputs['Roughness'].default_value = {'armour': 0.42, 'frame': 0.55, 'accent': 0.4, 'glow': 0.3}[ch]
+    b.inputs['Roughness'].default_value = {'armour': 0.42, 'mid': 0.48, 'frame': 0.55, 'accent': 0.4, 'glow': 0.3}[ch]
     if ch == 'glow':
         b.inputs['Emission Color'].default_value = lin(PAINT[ch]); b.inputs['Emission Strength'].default_value = 5.0
     MATS[ch] = m
@@ -293,6 +294,34 @@ def hf1(base):
     cyl((1.85, -0.45, 8.85), (3.75, -0.45, 8.85), 0.72, 'frame', name='knee')
 
 
+def cut(ob, tubes, ch='frame'):
+    """bores round holes into one kit object (its mirror copy, if any, is left alone): tubes = [(p0, p1, r)]; the
+       hole walls take the `ch` paint. The object's own modifiers are applied first"""
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.clear(); ob.data = me
+    cutters = []
+    for (p0, p1, r) in tubes:
+        p0, p1 = Vector(p0), Vector(p1)
+        a = (p1 - p0).normalized(); u = a.orthogonal().normalized(); v = a.cross(u)
+        bm = bmesh.new()
+        vs = [bm.verts.new(p + (u * math.cos(2 * math.pi * i / 16) + v * math.sin(2 * math.pi * i / 16)) * r)
+              for p in (p0, p1) for i in range(16)]
+        bmesh.ops.convex_hull(bm, input=vs)
+        m2 = bpy.data.meshes.new('cutter'); bm.to_mesh(m2); bm.free()
+        m2.materials.append(mat(ch))
+        c = bpy.data.objects.new('cutter', m2); bpy.context.scene.collection.objects.link(c)
+        cutters.append(c)
+        bo = ob.modifiers.new('hole', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = c; bo.solver = 'EXACT'
+        try: bo.material_mode = 'TRANSFER'
+        except Exception: pass
+    dg = bpy.context.evaluated_depsgraph_get()
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.clear(); ob.data = me2
+    for c in cutters: bpy.data.objects.remove(c)
+    ob.modifiers.new('wn', 'WEIGHTED_NORMAL').keep_sharp = True
+
+
 # ---------------------------------------------------------------------------------------------------- HF2
 def gather2(base, pred, sym=False):
     """points of the kept-side base pieces whose centre passes pred(cx, cy, cz), all in +X terms (the kept side is
@@ -310,7 +339,7 @@ def gather2(base, pred, sym=False):
 
 
 def refit2(pts, axis, poss, ch='armour', cham=0.3, pad=0.0, q=0.04, slab=0.3, fwd=0.0, flare=None, centre=False,
-           name='refit', shrink=None, mk=True):
+           name='refit', shrink=None, mk=True, flipx=False):
     """an AI part refit as one designed solid: sliced across `axis` at poss, each slice fitted with a chamfered
        rectangle (quantiles q..1-q of its points), the slices hulled. flare caps every slice's half-extents at flare x
        the first slice's; shrink scales a slice about its centre (per slice list); fwd cuts the front corners deeper
@@ -346,7 +375,8 @@ def refit2(pts, axis, poss, ch='armour', cham=0.3, pad=0.0, q=0.04, slab=0.3, fw
             p = [0.0, 0.0, 0.0]; p[ax] = pos; p[uv[0]] = u; p[uv[1]] = v
             sec.append(tuple(p))
         secs.append(sec); info.append((pos, u0, u1, v0, v1))
-    ob = hullp([p for sec in secs for p in sec], ch, name=name, mirror=not centre) if mk and secs else None
+    if flipx: secs = [[(-a, b_, c_) for (a, b_, c_) in sec] for sec in secs]
+    ob = hullp([p for sec in secs for p in sec], ch, name=name, mirror=not (centre or flipx)) if mk and secs else None
     return ob, info
 
 
@@ -492,7 +522,570 @@ def hf2(base):
     cbox((3.6, -1.2, cz - 0.6), (0.6, 0.9, 0.5), 'frame', cham=0.08, mirror=False, name='cannonmount')
 
 
-BUILDS = {'HF1': hf1, 'HF2': hf2}
+def beam(p0, p1, w, d, ch, **kw):
+    p0, p1 = Vector(p0), Vector(p1)
+    a = (p1 - p0).normalized(); u = a.orthogonal().normalized(); v = a.cross(u)
+    return hullp([p + u * (su * w / 2) + v * (sv * d / 2) for p in (p0, p1) for su in (-1, 1) for sv in (-1, 1)], ch, **kw)
+
+
+def shell_over(info, inner=0.08, out=0.12, z0=None, z1=None, ch='armour', name='shell', **kw):
+    """an armour shell wrapped round a refit core's sections, leaving its inner `inner` share bare (dark frame)"""
+    pts = []
+    for (z, x0, x1, y0, y1) in info:
+        if z0 is not None: z = min(max(z, z0), z1)
+        xm = x0 + (x1 - x0) * inner
+        pts += [(xm, y1 + out, z), (x1 + out, y1 + out, z), (x1 + out, y0 - out, z), (xm, y0 - out, z)]
+    return hullp(pts, ch, name=name, **kw)
+
+
+def hf3(base):
+    """v3 after critic round 2: wedge helm with an off-centre sensor cluster sunk in a raised collar; a two-tier pack
+       (the identity piece from the game camera) with deep bells, shoulder struts and a radiator mast; a heavy shoulder
+       cannon with a magazine and feed line; dark cores with white shells; one missile pod (left) with a hinged
+       cover; knee piston, calf thrusters, split feet; no stickers."""
+    C = lambda x0, x1, z0, z1, y0=-9, y1=9: (lambda x, y, z: x0 <= x < x1 and z0 <= z < z1 and y0 <= y < y1)
+    torso = gather2(base, lambda x, y, z: abs(x) < 2.6 and 15.3 <= z < 20.7 and y > -1.8, sym=True)
+    paul = gather2(base, C(2.3, 9, 17.6, 21, -2.5))
+    uarm = gather2(base, C(2.9, 5.4, 15.0, 18.9, -2.0, 1.0))
+    farm = gather2(base, C(3.6, 6.2, 12.0, 15.6))
+    pod = gather2(base, C(6.2, 9, 12.0, 16.8))
+    thigh = gather2(base, C(1.0, 4.3, 8.6, 13.0))
+    shin = gather2(base, C(1.3, 7.2, 2.0, 9.6))
+    for nm in list(base): drop(base, [nm])
+    info = {}
+
+    # ---- torso: dark waist, keel chest with one centre plate, dark pelvis with a white codpiece and hip axle
+    refit2(torso, 'z', [14.5, 15.5], ch='frame', cham=0.25, centre=True, shrink=[0.78, 0.82], name='waist')
+    _, chest = refit2(torso, 'z', [15.8, 17.2, 18.6, 20.0], cham=0.4, fwd=0.35, centre=True, name='chest')
+    stick(base, (0.0, 8.0, 18.3), (0, -1, 0), 1.9, 2.0, 0.22, 'armour', mirror=False, name='chestplate')
+    stick(base, (0.0, 8.0, 16.6), (0, -1, 0), 1.6, 0.14, 0.08, 'frame', mirror=False, name='chestseam')
+    cbox((0, 0.0, 13.4), (3.1, 2.4, 2.4), 'frame', cham=0.25, mirror=False, name='pelvis')
+    cyl((-2.05, 0.0, 12.7), (2.05, 0.0, 12.7), 0.5, 'frame', mirror=False, name='hipaxle')
+    cbox((0, 1.15, 12.25), (1.4, 0.7, 1.7), 'armour', cham=0.18, taper=0.72, mirror=False, name='codpiece')
+
+    # ---- head: a low wedge helm (brow beak over a dark face, off-centre sensor cluster) sunk in a raised collar
+    cyl((0, -0.15, 19.7), (0, -0.15, 20.9), 0.8, 'frame', mirror=False, name='neck')
+    cbox((0, -1.4, 20.6), (2.9, 0.5, 1.35), 'armour', cham=0.18, taper=0.9, mirror=False, name='collarB')
+    cbox((1.5, -0.3, 20.5), (0.45, 2.3, 1.15), 'armour', cham=0.15, taper=0.9, name='collarS')
+    prof = [(1.3, 20.72), (1.68, 21.4), (1.0, 21.98), (-0.7, 22.18), (-1.22, 21.75), (-1.15, 20.78)]
+    hullp([(sx * (1.12 if z < 21.6 else 0.9), y, z) for sx in (-1, 1) for (y, z) in prof], 'armour', mirror=False,
+          name='helm')
+    cbox((0, 1.32, 20.98), (1.8, 0.5, 0.56), 'frame', cham=0.08, mirror=False, name='face')
+    cyl((0.42, 1.5, 21.0), (0.42, 1.66, 21.0), 0.27, 'frame', mirror=False, name='lensring')
+    cyl((0.42, 1.55, 21.0), (0.42, 1.7, 21.0), 0.19, 'glow', bev=0.0, mirror=False, name='lens')
+    for (x, z) in ((-0.15, 21.1), (-0.43, 20.9)):
+        cyl((x, 1.55, z), (x, 1.66, z), 0.085, 'glow', bev=0.0, mirror=False, name='lens2')
+    cbox((0, 1.0, 20.62), (1.2, 0.6, 0.4), 'frame', cham=0.08, mirror=False, name='jaw')
+    cbox((0, -1.22, 21.45), (1.2, 0.16, 0.52), 'frame', cham=0.04, mirror=False, name='headvent')
+    for k in range(3):
+        cbox((0, -1.31, 21.3 + k * 0.15), (1.05, 0.05, 0.05), 'armour', cham=0.0, bev=0.0, mirror=False, name='hvslat')
+    cbox((-0.75, -0.7, 22.18), (0.42, 0.7, 0.36), 'frame', cham=0.06, mirror=False, name='antblock')
+    cyl((-0.8, -0.85, 22.3), (-0.8, -0.85, 23.3), 0.06, 'frame', bev=0.0, mirror=False, name='antenna')
+
+    # ---- shoulders: pauldron refit across x with panel lines, a dark joint under it
+    _, pi = refit2(paul, 'x', [2.5, 3.5, 4.5, 5.5, 6.0], cham=0.35, name='pauldron')
+    cyl((2.1, -0.4, 18.0), (4.2, -0.4, 18.0), 0.95, 'frame', name='shoulderjoint')
+
+    # ---- arms: dark upper-arm core in a white shell, dark elbow, white forearm; one missile pod (left) with a
+    #      recessed launcher face and a hinged cover; a plain plate on the right forearm
+    _, ui = refit2(uarm, 'z', [15.6, 16.8, 18.2], ch='frame', cham=0.3, name='upperarm')
+    shell_over(ui, inner=0.3, z0=15.8, z1=18.0, name='armshell')
+    cyl((3.75, -0.6, 15.25), (5.15, -0.6, 15.25), 0.62, 'frame', name='elbow')
+    _, fi = refit2(farm, 'z', [12.4, 13.6, 14.9], cham=0.3, name='forearm')
+    _, po = refit2(pod, 'z', [12.9, 14.0, 15.3, 16.3], cham=0.32, name='pod', flipx=True)
+    fy = max(p[4] for p in po)
+    pxm = -sum((p[1] + p[2]) / 2 for p in po) / len(po)
+    cbox((pxm, fy + 0.02, 14.55), (1.55, 0.14, 2.7), 'frame', cham=0.03, mirror=False, name='podface')
+    for (x, z) in [(x, z) for x in (pxm - 0.36, pxm + 0.36) for z in (13.65, 14.55, 15.45)]:
+        cyl((x, fy + 0.06, z), (x, fy + 0.16, z), 0.27, 'armour', 14, bev=0.0, mirror=False, name='tuberim')
+        cyl((x, fy + 0.1, z), (x, fy + 0.18, z), 0.18, 'frame', 14, bev=0.0, mirror=False, name='tubein')
+    cyl((pxm - 0.85, fy + 0.05, 16.15), (pxm + 0.85, fy + 0.05, 16.15), 0.13, 'frame', mirror=False, name='coverhinge')
+    cbox((pxm, fy + 0.6, 16.35), (1.7, 1.15, 0.14), 'armour', cham=0.04, R=Matrix.Rotation(math.radians(24), 3, 'X'),
+         mirror=False, name='podcover')
+    stick(base, (9.0, -0.2, 13.7), (-1, 0, 0), 1.5, 1.9, 0.18, 'armour', mirror=False, name='rforearmplate')
+
+    # ---- fists sized to 70% of the forearm; a rifle along the right one
+    f0 = fi[0]
+    fs = max(1.0, min(1.5, 0.7 * (f0[2] - f0[1]) / 1.3))
+    fc = Vector(((f0[1] + f0[2]) / 2, (f0[3] + f0[4]) / 2 + 0.1, f0[0] - 0.55 - 0.6 * fs))
+    info['fist_scale'] = fs
+    F = lambda dx, dy, dz: fc + Vector((dx, dy, dz)) * fs
+    cyl(F(0, -0.05, 0.6), F(0, -0.05, 1.15), 0.5 * fs, 'frame', name='wrist')
+    cbox(F(0, -0.1, 0.1), (1.3 * fs, 1.25 * fs, 1.2 * fs), 'frame', cham=0.16, name='palm')
+    for k in range(4):
+        cbox(F(-0.45 + k * 0.3, 0.55, -0.02), (0.26 * fs, 0.42 * fs, 0.95 * fs), 'frame', cham=0.08, name='finger')
+    cbox(F(-0.72, 0.35, 0.05), (0.34 * fs, 0.6 * fs, 0.5 * fs), 'frame', cham=0.08, name='thumb')
+    cbox(F(0.66, -0.05, 0.25), (0.14 * fs, 1.05 * fs, 0.95 * fs), 'armour', cham=0.05, name='knuckle')
+    rx, ry, rz = fc.x + 0.35, fc.y + 0.2, fc.z + 0.05
+    cbox((rx, ry + 1.8, rz), (1.25, 5.4, 1.75), 'frame', cham=0.2, mirror=False, name='receiver')
+    cbox((rx, ry + 2.4, rz + 0.98), (1.0, 3.2, 0.22), 'armour', cham=0.06, mirror=False, name='riflepanel')
+    cbox((rx, ry + 5.4, rz + 0.15), (0.95, 2.0, 1.0), 'frame', cham=0.14, mirror=False, name='shroud_r')
+    cyl((rx, ry + 6.2, rz + 0.15), (rx, ry + 9.6, rz + 0.15), 0.28, 'frame', mirror=False, name='barrel_r')
+    cbox((rx, ry + 9.6, rz + 0.15), (0.75, 0.8, 0.75), 'frame', cham=0.1, mirror=False, name='brake_r')
+    cbox((rx, ry + 3.2, rz - 1.45), (0.8, 1.15, 1.7), 'frame', cham=0.1, mirror=False,
+         R=Matrix.Rotation(math.radians(-14), 3, 'X'), name='mag')
+    cbox((rx, ry - 1.7, rz - 0.15), (0.9, 2.1, 1.3), 'frame', cham=0.16, mirror=False, name='stock')
+    cbox((rx, ry + 1.0, rz + 1.3), (0.5, 0.9, 0.45), 'frame', cham=0.06, mirror=False, name='sight')
+
+    # ---- legs: thigh core in a white shell (inner strip dark), knee cap + piston, shin (flare held to the knee),
+    #      dark seam, ankle cuff, ankle armour, split toe and heel, a thruster in each calf
+    _, ti = refit2(thigh, 'z', [9.0, 10.4, 12.4], ch='frame', cham=0.35, name='thighcore')
+    shell_over(ti, inner=0.1, z0=9.2, z1=12.3, name='thighplate')
+    _, si = refit2(shin, 'z', [8.8, 7.4, 5.8, 4.2], cham=0.3, fwd=0.15, flare=1.0, shrink=[1.0, 0.97, 0.93, 0.9],
+                   name='shin')
+    info['shin'] = si; info['thigh'] = ti
+    k8 = si[0]
+    kx, ky = (k8[1] + k8[2]) / 2, k8[4]
+    cbox((kx, ky + 0.25, 8.95), (1.5, 0.8, 2.0), 'armour', cham=0.22, taper=0.8, name='kneecap')
+    cyl((kx - 0.7, (k8[3] + k8[4]) / 2, 8.9), (kx + 0.7, (k8[3] + k8[4]) / 2, 8.9), 0.55, 'frame', name='knee')
+    tb, sb = ti[0][3], si[1][3]
+    cyl((kx, tb + 0.3, 10.4), (kx, sb + 0.55, 7.3), 0.17, 'frame', name='piston')
+    cyl((kx, tb + 0.3, 10.4), (kx, (tb + sb) / 2 + 0.4, 8.85), 0.27, 'frame', name='pistonsleeve')
+    s2 = si[2]
+    cxs, bys = (s2[1] + s2[2]) / 2, s2[3]
+    cbox((cxs, bys + 0.05, 6.25), (1.05, 0.35, 1.5), 'frame', cham=0.06, name='calfbay')
+    bell((cxs, bys - 0.02, 5.75), (0, -0.55, -1.0), 0.55, 0.22, 0.34, name='calfnozzle')
+    lo = si[-1]
+    cbox(((lo[1] + lo[2]) / 2, (lo[3] + lo[4]) / 2, 4.3), ((lo[2] - lo[1]) * 0.9, (lo[4] - lo[3]) * 0.9, 0.32),
+         'frame', cham=0.06, name='shinseam')
+    _, ai = refit2(shin, 'z', [2.6, 3.4, 4.15], cham=0.25, flare=1.05, name='ankle', shrink=[1.0, 1.0, 0.96])
+    b0 = ai[0]
+    fx, fyc = (b0[1] + b0[2]) / 2, (b0[3] + b0[4]) / 2
+    w, d = (b0[2] - b0[1]) * 0.92, (b0[4] - b0[3])
+    L = 1.2 * d
+    cyl((fx - w * 0.38, fyc - 0.1, 2.05), (fx + w * 0.38, fyc - 0.1, 2.05), 0.55, 'frame', name='anklejoint')
+    cbox((fx, fyc + 0.42 * L * 0.6, 2.25), (w * 0.7, 0.55, 1.05), 'armour', cham=0.14, taper=0.85, name='anklearmour')
+    hullp([(fx + sx * w / 2 * k, y, z) for sx in (-1, 1) for (y, z, k) in
+           ((fyc - 0.06 * L, 0.0, 1.0), (fyc - 0.06 * L, 1.7, 0.92), (fyc + 0.42 * L, 1.35, 0.86),
+            (fyc + 0.66 * L, 0.0, 0.72), (fyc + 0.7 * L, 0.6, 0.6))], 'armour', name='toe')
+    cbox((fx, fyc - 0.44 * L, 0.62), (w * 0.86, 0.5 * L, 1.24), 'armour', cham=0.2, taper=0.85, name='heel')
+    cbox((fx, fyc + 0.05 * L, 0.16), (w * 0.8, 1.05 * L, 0.32), 'frame', cham=0.05, name='sole')
+
+    # ---- skirt: two front plates splayed 10 degrees, side plates, a rear plate (no loose rods)
+    R = Matrix.Rotation(math.radians(-10), 3, 'Z') @ Matrix.Rotation(math.radians(14), 3, 'X')
+    cbox((0.82, 1.75, 13.25), (1.35, 0.32, 2.9), 'armour', cham=0.14, R=R, name='skirtF')
+    cbox((2.55, 0.0, 13.3), (0.32, 2.2, 2.9), 'armour', cham=0.14, R=Matrix.Rotation(math.radians(-22), 3, 'Y'),
+         name='skirtS')
+    cbox((0, -1.75, 13.35), (2.7, 0.32, 2.8), 'armour', cham=0.14, R=Matrix.Rotation(math.radians(-12), 3, 'X'),
+         mirror=False, name='skirtB')
+
+    # ---- the pack: upper box 1.3 head widths wide, a lower angled thruster housing, two deep bells at its corners,
+    #      a recessed louvred panel, dark struts to the shoulders, a radiator mast on the left
+    cbox((0, -2.55, 18.95), (3.4, 1.7, 2.3), 'armour', cham=0.25, taper=0.92, mirror=False, name='packU')
+    hullp([(sx * 1.6, y, z) for sx in (-1, 1) for (y, z) in
+           ((-1.75, 17.85), (-3.55, 17.85), (-3.2, 16.15), (-1.75, 15.95))], 'armour', mirror=False, name='packL')
+    cbox((0, -3.42, 19.0), (2.3, 0.14, 1.35), 'frame', cham=0.03, mirror=False, name='packpanel')
+    for k in range(3):
+        cbox((0, -3.52, 18.6 + k * 0.4), (2.1, 0.08, 0.26), 'frame', cham=0.0, bev=0.0,
+             R=Matrix.Rotation(math.radians(-35), 3, 'X'), mirror=False, name='louvre')
+    bell((1.0, -3.2, 16.55), (0, -1.0, -0.75), 1.0, 0.45, 0.68, name='bell')
+    beam((1.5, -2.3, 19.7), (2.75, -1.2, 19.25), 0.5, 0.45, 'frame', name='strut')
+    cbox((-1.25, -2.45, 20.65), (0.7, 1.15, 1.65), 'armour', cham=0.12, mirror=False, name='mast')
+    for k in range(3):
+        cbox((-1.25, -3.05, 20.2 + k * 0.38), (0.55, 0.06, 0.1), 'frame', cham=0.0, bev=0.0, mirror=False, name='mastline')
+    cbox((-1.25, -2.45, 21.5), (0.74, 1.2, 0.12), 'accent', cham=0.03, bev=0.0, mirror=False, name='mastcap')
+
+    # ---- the heavy cannon (right shoulder): big orange top panel, a long thick barrel, blocky muzzle, a box
+    #      magazine on its outer side with a feed line into the pack
+    top_p = max(p[4] for p in pi)
+    cz = top_p + 0.62
+    cbox((3.65, -1.4, cz), (1.3, 3.2, 1.15), 'armour', cham=0.2, mirror=False, name='cannonbody')
+    cbox((3.65, -1.4, cz + 0.585), (0.95, 2.2, 0.08), 'accent', cham=0.02, bev=0.0, mirror=False, name='cannontop')
+    cbox((3.65, 1.35, cz + 0.05), (0.95, 2.3, 0.9), 'armour', cham=0.14, mirror=False, name='shroud')
+    cyl((3.65, 0.2, cz + 0.05), (3.65, 6.6, cz + 0.05), 0.4, 'frame', mirror=False, name='barrel')
+    cyl((3.65, 5.7, cz + 0.05), (3.65, 6.0, cz + 0.05), 0.46, 'accent', mirror=False, name='muzzleband')
+    cbox((3.65, 6.75, cz + 0.05), (1.0, 0.8, 1.0), 'frame', cham=0.12, mirror=False, name='brake')
+    cbox((3.65, -1.2, cz - 0.72), (0.7, 1.0, 0.6), 'frame', cham=0.08, mirror=False, name='cannonmount')
+    cbox((4.6, -1.9, cz - 0.1), (0.6, 1.4, 1.0), 'frame', cham=0.1, mirror=False, name='cannonmag')
+    cyl((4.45, -2.55, cz - 0.2), (1.65, -3.0, 19.7), 0.16, 'frame', mirror=False, name='feed')
+    CFG['_info'] = {k: v for k, v in info.items()}
+
+
+def hf4(base):
+    """v4 after critic round 3 (v3 + these): a mid-grey value (forearms, pack, cannon housing, pelvis, rear skirt,
+       calf plates); a notched pack whose towers rise beside the head with the bells at its outer corners and a dark
+       centre slot; a dark neck collar showing; a wedge-backed head; the cannon on a dark yoke; deep launcher tubes;
+       bigger fists and rifle; panel lines; no calf tabs.
+       v3 after critic round 2: wedge helm with an off-centre sensor cluster sunk in a raised collar; a two-tier pack
+       (the identity piece from the game camera) with deep bells, shoulder struts and a radiator mast; a heavy shoulder
+       cannon with a magazine and feed line; dark cores with white shells; one missile pod (left) with a hinged
+       cover; knee piston, calf thrusters, split feet; no stickers."""
+    C = lambda x0, x1, z0, z1, y0=-9, y1=9: (lambda x, y, z: x0 <= x < x1 and z0 <= z < z1 and y0 <= y < y1)
+    torso = gather2(base, lambda x, y, z: abs(x) < 2.6 and 15.3 <= z < 20.7 and y > -1.8, sym=True)
+    paul = gather2(base, C(2.3, 9, 17.6, 21, -2.5))
+    uarm = gather2(base, C(2.9, 5.4, 15.0, 18.9, -2.0, 1.0))
+    farm = gather2(base, C(3.6, 6.2, 12.0, 15.6))
+    pod = gather2(base, C(6.2, 9, 12.0, 16.8))
+    thigh = gather2(base, C(1.0, 4.3, 8.6, 13.0))
+    shin = gather2(base, C(1.3, 7.2, 2.0, 9.6))
+    for nm in list(base): drop(base, [nm])
+    info = {}
+
+    # ---- torso: dark waist, keel chest with one centre plate, dark pelvis with a white codpiece and hip axle
+    refit2(torso, 'z', [14.5, 15.5], ch='frame', cham=0.25, centre=True, shrink=[0.78, 0.82], name='waist')
+    _, chest = refit2(torso, 'z', [15.8, 17.2, 18.6, 20.0], cham=0.4, fwd=0.35, centre=True, name='chest')
+    stick(base, (0.0, 8.0, 18.3), (0, -1, 0), 1.9, 2.0, 0.22, 'armour', mirror=False, name='chestplate')
+    stick(base, (0.0, 8.0, 16.6), (0, -1, 0), 1.6, 0.14, 0.08, 'frame', mirror=False, name='chestseam')
+    stick(base, (0.0, 8.0, 18.1), (0, -1, 0), 1.2, 0.07, 0.3, 'frame', mirror=False, name='chestline')
+    cbox((0, 0.0, 13.4), (3.1, 2.4, 2.4), 'mid', cham=0.25, mirror=False, name='pelvis')
+    cyl((-2.05, 0.0, 12.7), (2.05, 0.0, 12.7), 0.5, 'frame', mirror=False, name='hipaxle')
+    cbox((0, 1.35, 12.45), (1.7, 0.8, 2.0), 'armour', cham=0.2, taper=0.72, mirror=False, name='codpiece')
+
+    # ---- head: a low wedge helm (brow beak over a dark face, off-centre sensor cluster) sunk in a raised collar
+    cyl((0, -0.15, 19.7), (0, -0.15, 20.9), 0.8, 'frame', mirror=False, name='neck')
+    cbox((0, -1.3, 20.25), (2.5, 0.5, 0.9), 'frame', cham=0.14, taper=0.9, mirror=False, name='collarB')
+    cbox((1.5, -0.3, 20.5), (0.45, 2.3, 1.15), 'armour', cham=0.15, taper=0.9, name='collarS')
+    prof = [(1.3, 20.72), (1.68, 21.4), (1.0, 21.98), (-0.45, 22.2), (-1.35, 21.25), (-1.05, 20.78)]
+    hullp([(sx * (1.12 if z < 21.6 else 0.9), y, z) for sx in (-1, 1) for (y, z) in prof], 'armour', mirror=False,
+          name='helm')
+    cbox((0, 1.32, 20.98), (1.8, 0.5, 0.56), 'frame', cham=0.08, mirror=False, name='face')
+    cyl((0.42, 1.5, 21.0), (0.42, 1.66, 21.0), 0.27, 'frame', mirror=False, name='lensring')
+    cyl((0.42, 1.55, 21.0), (0.42, 1.7, 21.0), 0.19, 'glow', bev=0.0, mirror=False, name='lens')
+    for (x, z) in ((-0.15, 21.1), (-0.43, 20.9)):
+        cyl((x, 1.55, z), (x, 1.66, z), 0.085, 'glow', bev=0.0, mirror=False, name='lens2')
+    cbox((0, 1.0, 20.62), (1.2, 0.6, 0.4), 'frame', cham=0.08, mirror=False, name='jaw')
+    cbox((-0.78, -1.05, 21.55), (0.42, 0.62, 0.5), 'frame', cham=0.06, mirror=False, name='antblock')
+    cyl((-0.82, -1.2, 21.75), (-0.82, -1.45, 22.95), 0.06, 'frame', bev=0.0, mirror=False, name='antenna')
+
+    # ---- shoulders: pauldron refit across x with panel lines, a dark joint under it
+    _, pi = refit2(paul, 'x', [2.5, 3.5, 4.5, 5.5, 6.0], cham=0.35, name='pauldron')
+    cyl((2.1, -0.4, 18.0), (4.2, -0.4, 18.0), 0.95, 'frame', name='shoulderjoint')
+
+    # ---- arms: dark upper-arm core in a white shell, dark elbow, white forearm; one missile pod (left) with a
+    #      recessed launcher face and a hinged cover; a plain plate on the right forearm
+    _, ui = refit2(uarm, 'z', [15.6, 16.8, 18.2], ch='frame', cham=0.3, name='upperarm')
+    cyl((3.75, -0.6, 15.25), (5.15, -0.6, 15.25), 0.62, 'frame', name='elbow')
+    _, fi = refit2(farm, 'z', [12.4, 13.6, 14.9], ch='mid', cham=0.3, name='forearm')
+    podob, po = refit2(pod, 'z', [12.9, 14.0, 15.3, 16.3], cham=0.32, name='pod', flipx=True)
+    fy = max(p[4] for p in po)
+    pxm = -sum((p[1] + p[2]) / 2 for p in po) / len(po)
+    holes = [(x, z) for x in (pxm - 0.4, pxm + 0.4) for z in (13.65, 14.55, 15.45)]
+    cut(podob, [((x, fy - 0.65, z), (x, fy + 0.4, z), 0.27) for (x, z) in holes])
+    for (x, z) in holes:
+        cyl((x, fy - 0.66, z), (x, fy - 0.3, z), 0.16, 'mid', 12, r1=0.05, bev=0.0, mirror=False, name='warhead')
+    cyl((pxm - 0.85, fy + 0.05, 16.15), (pxm + 0.85, fy + 0.05, 16.15), 0.13, 'frame', mirror=False, name='coverhinge')
+    cbox((pxm, fy + 0.6, 16.35), (1.7, 1.15, 0.14), 'armour', cham=0.04, R=Matrix.Rotation(math.radians(24), 3, 'X'),
+         mirror=False, name='podcover')
+    stick(base, (9.0, -0.2, 13.7), (-1, 0, 0), 1.5, 1.9, 0.18, 'armour', mirror=False, name='rforearmplate')
+
+    # ---- fists sized to 70% of the forearm; a rifle along the right one
+    f0 = fi[0]
+    fs = 1.25 * max(1.0, min(1.5, 0.7 * (f0[2] - f0[1]) / 1.3))
+    fc = Vector(((f0[1] + f0[2]) / 2, (f0[3] + f0[4]) / 2 + 0.1, f0[0] - 0.55 - 0.6 * fs))
+    info['fist_scale'] = fs
+    F = lambda dx, dy, dz: fc + Vector((dx, dy, dz)) * fs
+    cyl(F(0, -0.05, 0.6), F(0, -0.05, 1.15), 0.5 * fs, 'frame', name='wrist')
+    cbox(F(0, -0.1, 0.1), (1.3 * fs, 1.25 * fs, 1.2 * fs), 'frame', cham=0.16, name='palm')
+    for k in range(4):
+        cbox(F(-0.45 + k * 0.3, 0.55, -0.02), (0.26 * fs, 0.42 * fs, 0.95 * fs), 'frame', cham=0.08, name='finger')
+    cbox(F(-0.72, 0.35, 0.05), (0.34 * fs, 0.6 * fs, 0.5 * fs), 'frame', cham=0.08, name='thumb')
+    cbox(F(0.66, -0.05, 0.25), (0.14 * fs, 1.05 * fs, 0.95 * fs), 'armour', cham=0.05, name='knuckle')
+    rx, ry, rz = fc.x + 0.35, fc.y + 0.2, fc.z + 0.05
+    cbox((rx, ry + 1.8, rz), (1.25, 5.4, 1.75), 'frame', cham=0.2, mirror=False, name='receiver')
+    cbox((rx, ry + 2.4, rz + 0.98), (1.0, 3.2, 0.22), 'armour', cham=0.06, mirror=False, name='riflepanel')
+    cbox((rx, ry + 5.4, rz + 0.15), (1.2, 2.2, 1.3), 'frame', cham=0.16, mirror=False, name='shroud_r')
+    for k in range(3):
+        cbox((rx, ry + 4.75 + k * 0.6, rz + 0.81), (0.8, 0.22, 0.06), 'mid', cham=0.0, bev=0.0, mirror=False, name='shroudvent')
+    cyl((rx, ry + 6.2, rz + 0.15), (rx, ry + 9.6, rz + 0.15), 0.28, 'frame', mirror=False, name='barrel_r')
+    cbox((rx, ry + 9.6, rz + 0.15), (0.75, 0.8, 0.75), 'frame', cham=0.1, mirror=False, name='brake_r')
+    cbox((rx, ry + 3.2, rz - 1.45), (0.8, 1.15, 1.7), 'frame', cham=0.1, mirror=False,
+         R=Matrix.Rotation(math.radians(-14), 3, 'X'), name='mag')
+    cbox((rx, ry - 1.7, rz - 0.15), (0.9, 2.1, 1.3), 'frame', cham=0.16, mirror=False, name='stock')
+    cbox((rx, ry + 1.0, rz + 1.32), (0.7, 1.2, 0.55), 'frame', cham=0.08, mirror=False, name='sight')
+    cbox((rx, ry + 1.62, rz + 1.32), (0.5, 0.05, 0.3), 'glow', cham=0.0, bev=0.0, mirror=False, name='sightlens')
+
+    # ---- legs: thigh core in a white shell (inner strip dark), knee cap + piston, shin (flare held to the knee),
+    #      dark seam, ankle cuff, ankle armour, split toe and heel, a thruster in each calf
+    _, ti = refit2(thigh, 'z', [9.0, 10.4, 12.4], ch='frame', cham=0.35, name='thighcore')
+    shell_over(ti, inner=0.1, z0=9.2, z1=12.3, name='thighplate')
+    _, si = refit2(shin, 'z', [8.8, 7.4, 5.8, 4.2], cham=0.3, fwd=0.15, flare=1.0, shrink=[1.0, 0.97, 0.93, 0.9],
+                   name='shin')
+    info['shin'] = si; info['thigh'] = ti
+    k8 = si[0]
+    kx, ky = (k8[1] + k8[2]) / 2, k8[4]
+    cbox((kx, ky + 0.45, 9.0), (1.75, 1.0, 2.2), 'armour', cham=0.25, taper=0.78, name='kneecap')
+    stick(base, ((ti[1][1] + ti[1][2]) / 2, 8.0, 10.9), (0, -1, 0), 1.1, 0.07, 0.24, 'frame', name='thighline')
+    cyl((kx - 0.7, (k8[3] + k8[4]) / 2, 8.9), (kx + 0.7, (k8[3] + k8[4]) / 2, 8.9), 0.55, 'frame', name='knee')
+    tb, sb = ti[0][3], si[1][3]
+    cyl((kx, tb + 0.3, 10.4), (kx, sb + 0.55, 7.3), 0.17, 'frame', name='piston')
+    cyl((kx, tb + 0.3, 10.4), (kx, (tb + sb) / 2 + 0.4, 8.85), 0.27, 'frame', name='pistonsleeve')
+    s2 = si[2]
+    cxs, bys = (s2[1] + s2[2]) / 2, s2[3]
+    cw = s2[2] - s2[1]
+    stick(base, (cxs, -8.0, 6.3), (0, 1, 0), cw * 0.78, 3.4, 0.2, 'mid', name='calfplate')
+    stick(base, (cxs, -8.0, 6.3), (0, 1, 0), cw * 0.24, 3.0, 0.3, 'frame', name='calfchannel')
+    lo = si[-1]
+    cbox(((lo[1] + lo[2]) / 2, (lo[3] + lo[4]) / 2, 4.3), ((lo[2] - lo[1]) * 0.9, (lo[4] - lo[3]) * 0.9, 0.32),
+         'frame', cham=0.06, name='shinseam')
+    _, ai = refit2(shin, 'z', [2.2, 3.1, 4.15], cham=0.25, flare=1.05, name='ankle', shrink=[1.0, 1.0, 0.96])
+    b0 = ai[0]
+    fx, fyc = (b0[1] + b0[2]) / 2, (b0[3] + b0[4]) / 2
+    w, d = (b0[2] - b0[1]) * 0.92, (b0[4] - b0[3])
+    L = 1.2 * d
+    cyl((fx - w * 0.56, fyc - 0.1, 1.95), (fx + w * 0.56, fyc - 0.1, 1.95), 0.5, 'frame', name='anklejoint')
+    cbox((fx, fyc + 0.42 * L * 0.6, 2.25), (w * 0.7, 0.55, 1.05), 'armour', cham=0.14, taper=0.85, name='anklearmour')
+    hullp([(fx + sx * w / 2 * k, y, z) for sx in (-1, 1) for (y, z, k) in
+           ((fyc - 0.06 * L, 0.0, 1.0), (fyc - 0.06 * L, 1.7, 0.92), (fyc + 0.42 * L, 1.35, 0.86),
+            (fyc + 0.66 * L, 0.0, 0.72), (fyc + 0.7 * L, 0.6, 0.6))], 'armour', name='toe')
+    cbox((fx, fyc - 0.44 * L, 0.62), (w * 0.86, 0.5 * L, 1.24), 'armour', cham=0.2, taper=0.85, name='heel')
+    cbox((fx, fyc + 0.05 * L, 0.16), (w * 0.8, 1.05 * L, 0.32), 'frame', cham=0.05, name='sole')
+
+    # ---- skirt: two front plates splayed 10 degrees, side plates, a rear plate (no loose rods)
+    R = Matrix.Rotation(math.radians(-10), 3, 'Z') @ Matrix.Rotation(math.radians(14), 3, 'X')
+    cbox((0.82, 1.75, 13.25), (1.35, 0.32, 2.9), 'armour', cham=0.14, R=R, name='skirtF')
+    cbox((2.55, 0.0, 13.3), (0.32, 2.2, 2.9), 'armour', cham=0.14, R=Matrix.Rotation(math.radians(-22), 3, 'Y'),
+         name='skirtS')
+    cbox((0, -1.75, 13.35), (2.7, 0.32, 2.8), 'mid', cham=0.14, R=Matrix.Rotation(math.radians(-12), 3, 'X'),
+         mirror=False, name='skirtB')
+
+    # ---- the pack (mid grey): two towers rising beside the head, a centre body dropped below the chin (the dark
+    #      collar shows between), a lower thruster housing, flared bells at its outer corners, a dark centre slot,
+    #      a radiator mast on the left tower, a belt feed from the right tower to the cannon
+    cbox((1.3, -2.5, 19.3), (1.1, 1.6, 2.9), 'mid', cham=0.22, taper=0.88, name='packtower')
+    cbox((0, -2.45, 18.6), (1.6, 1.5, 2.2), 'mid', cham=0.2, mirror=False, name='packbody')
+    hullp([(sx * 1.85, y, z) for sx in (-1, 1) for (y, z) in
+           ((-1.75, 17.85), (-3.45, 17.85), (-3.1, 16.15), (-1.75, 15.95))], 'mid', mirror=False, name='packL')
+    cbox((0, -3.22, 18.4), (0.38, 0.12, 2.6), 'frame', cham=0.03, mirror=False, name='packslot')
+    cbox((1.3, -3.32, 19.6), (0.7, 0.1, 1.6), 'frame', cham=0.03, name='towerpanel')
+    for k in range(3):
+        cbox((1.3, -3.4, 19.05 + k * 0.5), (0.62, 0.08, 0.22), 'mid', cham=0.0, bev=0.0,
+             R=Matrix.Rotation(math.radians(-35), 3, 'X'), name='louvre')
+    for (x0, d0) in (((1.45, -3.05, 16.35), (0.12, -0.9, -0.8)),):
+        bell(x0, d0, 1.05, 0.44, 0.72, name='bell')
+        b0v = Vector(x0) + Vector(d0).normalized() * 1.05
+        cyl(b0v - Vector(d0).normalized() * 0.12, b0v, 0.76, 'mid', 18, bev=0.0, name='bellrim')
+    beam((1.75, -2.2, 20.3), (2.8, -1.2, 19.5), 0.5, 0.45, 'frame', name='strut')
+    cbox((-1.3, -2.5, 21.45), (0.62, 1.0, 1.4), 'armour', cham=0.1, mirror=False, name='mast')
+    for k in range(3):
+        cbox((-1.3, -3.02, 21.05 + k * 0.33), (0.5, 0.06, 0.1), 'frame', cham=0.0, bev=0.0, mirror=False, name='mastline')
+    cbox((-1.3, -2.5, 22.2), (0.66, 1.05, 0.12), 'accent', cham=0.03, bev=0.0, mirror=False, name='mastcap')
+
+    # ---- the heavy cannon on a dark yoke (cheek plates + pivot) on the right shoulder: mid housing with a big orange
+    #      top panel, the barrel 15% shorter, blocky muzzle; a box magazine fed by a link belt from the pack
+    top_p = max(p[4] for p in pi)
+    cx_, cz = 3.85, top_p + 0.95
+    for sx in (-1, 1):
+        cbox((cx_ + sx * 0.6, -1.0, cz - 0.75), (0.18, 1.3, 1.1), 'frame', cham=0.05, mirror=False, name='yokecheek')
+    cyl((cx_ - 0.75, -1.0, cz - 0.55), (cx_ + 0.75, -1.0, cz - 0.55), 0.2, 'frame', mirror=False, name='pivot')
+    cbox((cx_, -1.0, cz - 1.15), (1.4, 1.6, 0.4), 'frame', cham=0.08, mirror=False, name='yokebase')
+    cbox((cx_, -1.3, cz), (1.3, 3.2, 1.15), 'mid', cham=0.2, mirror=False, name='cannonbody')
+    cbox((cx_, -1.3, cz + 0.585), (0.95, 2.2, 0.08), 'accent', cham=0.02, bev=0.0, mirror=False, name='cannontop')
+    cbox((cx_, 1.35, cz + 0.05), (0.95, 2.3, 0.9), 'mid', cham=0.14, mirror=False, name='shroud')
+    cyl((cx_, 0.2, cz + 0.05), (cx_, 5.65, cz + 0.05), 0.4, 'frame', mirror=False, name='barrel')
+    cyl((cx_, 4.85, cz + 0.05), (cx_, 5.15, cz + 0.05), 0.46, 'accent', mirror=False, name='muzzleband')
+    cbox((cx_, 5.8, cz + 0.05), (1.0, 0.8, 1.0), 'frame', cham=0.12, mirror=False, name='brake')
+    cbox((cx_ + 0.95, -1.8, cz - 0.1), (0.6, 1.4, 1.0), 'frame', cham=0.1, mirror=False, name='cannonmag')
+    a_, b_ = Vector((cx_ + 0.8, -2.5, cz - 0.3)), Vector((1.7, -3.0, 20.4))
+    for k in range(7):
+        t = (k + 0.5) / 7
+        p = a_.lerp(b_, t) + Vector((0, -0.25 * math.sin(math.pi * t), 0.25 * math.sin(math.pi * t)))
+        cbox(p, (0.34, 0.3, 0.3), 'frame', cham=0.05, bev=0.0, mirror=False, name='belt')
+    CFG['_info'] = {k: v for k, v in info.items()}
+
+
+
+
+def hf5(base):
+    """v5 after critic round 4: head raised on a dark neck block with a rear fin; squat shoulder-blade thruster pods
+       on the pack and bigger hip bells in dark mounts; no mast; a 1.35x rifle with a thick shrouded barrel; three-
+       finger fists at 80% forearm width; mid-grey rear thigh plates; the pod on a solid bracket with rimmed tubes;
+       one hose to the cannon; the ankle cuff closed over the foot.
+       v4 after critic round 3 (v3 + these): a mid-grey value (forearms, pack, cannon housing, pelvis, rear skirt,
+       calf plates); a notched pack whose towers rise beside the head with the bells at its outer corners and a dark
+       centre slot; a dark neck collar showing; a wedge-backed head; the cannon on a dark yoke; deep launcher tubes;
+       bigger fists and rifle; panel lines; no calf tabs.
+       v3 after critic round 2: wedge helm with an off-centre sensor cluster sunk in a raised collar; a two-tier pack
+       (the identity piece from the game camera) with deep bells, shoulder struts and a radiator mast; a heavy shoulder
+       cannon with a magazine and feed line; dark cores with white shells; one missile pod (left) with a hinged
+       cover; knee piston, calf thrusters, split feet; no stickers."""
+    C = lambda x0, x1, z0, z1, y0=-9, y1=9: (lambda x, y, z: x0 <= x < x1 and z0 <= z < z1 and y0 <= y < y1)
+    torso = gather2(base, lambda x, y, z: abs(x) < 2.6 and 15.3 <= z < 20.7 and y > -1.8, sym=True)
+    paul = gather2(base, C(2.3, 9, 17.6, 21, -2.5))
+    uarm = gather2(base, C(2.9, 5.4, 15.0, 18.9, -2.0, 1.0))
+    farm = gather2(base, C(3.6, 6.2, 12.0, 15.6))
+    pod = gather2(base, C(6.2, 9, 12.0, 16.8))
+    thigh = gather2(base, C(1.0, 4.3, 8.6, 13.0))
+    shin = gather2(base, C(1.3, 7.2, 2.0, 9.6))
+    for nm in list(base): drop(base, [nm])
+    info = {}
+
+    # ---- torso: dark waist, keel chest with one centre plate, dark pelvis with a white codpiece and hip axle
+    refit2(torso, 'z', [14.5, 15.5], ch='frame', cham=0.25, centre=True, shrink=[0.78, 0.82], name='waist')
+    _, chest = refit2(torso, 'z', [15.8, 17.2, 18.6, 20.0], cham=0.4, fwd=0.35, centre=True, name='chest')
+    stick(base, (0.0, 8.0, 18.3), (0, -1, 0), 1.9, 2.0, 0.22, 'armour', mirror=False, name='chestplate')
+    stick(base, (0.0, 8.0, 16.6), (0, -1, 0), 1.6, 0.14, 0.08, 'frame', mirror=False, name='chestseam')
+    stick(base, (0.0, 8.0, 18.1), (0, -1, 0), 1.2, 0.07, 0.3, 'frame', mirror=False, name='chestline')
+    cbox((0, 0.0, 13.4), (3.1, 2.4, 2.4), 'mid', cham=0.25, mirror=False, name='pelvis')
+    cyl((-2.05, 0.0, 12.7), (2.05, 0.0, 12.7), 0.5, 'frame', mirror=False, name='hipaxle')
+    cbox((0, 1.35, 12.45), (1.7, 0.8, 2.0), 'armour', cham=0.2, taper=0.72, mirror=False, name='codpiece')
+
+    # ---- head: a low wedge helm (brow beak over a dark face, off-centre sensor cluster) sunk in a raised collar
+    DZ = 0.6
+    cbox((0, -0.15, 20.55), (1.35, 1.4, 1.4), 'frame', cham=0.15, mirror=False, name='neck')
+    cbox((0, -1.3, 20.25), (2.5, 0.5, 0.9), 'frame', cham=0.14, taper=0.9, mirror=False, name='collarB')
+    cbox((1.5, -0.3, 20.5), (0.45, 2.3, 1.15), 'armour', cham=0.15, taper=0.9, name='collarS')
+    prof = [(1.3, 20.72), (1.68, 21.4), (1.0, 21.98), (-0.45, 22.2), (-1.35, 21.25), (-1.05, 20.78)]
+    prof = [(y, z + DZ) for (y, z) in prof]
+    hullp([(sx * (1.12 if z < 21.6 + DZ else 0.9), y, z) for sx in (-1, 1) for (y, z) in prof], 'armour',
+          mirror=False, name='helm')
+    prism_yz([(0.2, 22.65 + DZ), (-0.6, 23.15 + DZ), (-1.35, 23.05 + DZ), (-1.2, 22.35 + DZ), (-0.4, 22.45 + DZ)],
+             -0.11, 0.11, 'mid', mirror=False, name='headfin')
+    cbox((0, 1.32, 20.98 + DZ), (1.8, 0.5, 0.56), 'frame', cham=0.08, mirror=False, name='face')
+    cyl((0.42, 1.5, 21.0 + DZ), (0.42, 1.66, 21.0 + DZ), 0.27, 'frame', mirror=False, name='lensring')
+    cyl((0.42, 1.55, 21.0 + DZ), (0.42, 1.7, 21.0 + DZ), 0.19, 'glow', bev=0.0, mirror=False, name='lens')
+    for (x, z) in ((-0.15, 21.1 + DZ), (-0.43, 20.9 + DZ)):
+        cyl((x, 1.55, z), (x, 1.66, z), 0.085, 'glow', bev=0.0, mirror=False, name='lens2')
+    cbox((0, 1.0, 20.62 + DZ), (1.2, 0.6, 0.4), 'frame', cham=0.08, mirror=False, name='jaw')
+    cbox((-0.78, -1.05, 21.55 + DZ), (0.42, 0.62, 0.5), 'frame', cham=0.06, mirror=False, name='antblock')
+    cyl((-0.82, -1.2, 21.75 + DZ), (-0.82, -1.45, 22.95 + DZ), 0.06, 'frame', bev=0.0, mirror=False, name='antenna')
+
+    # ---- shoulders: pauldron refit across x with panel lines, a dark joint under it
+    _, pi = refit2(paul, 'x', [2.5, 3.5, 4.5, 5.5, 6.0], cham=0.35, name='pauldron')
+    cyl((2.1, -0.4, 18.0), (4.2, -0.4, 18.0), 0.95, 'frame', name='shoulderjoint')
+
+    # ---- arms: dark upper-arm core in a white shell, dark elbow, white forearm; one missile pod (left) with a
+    #      recessed launcher face and a hinged cover; a plain plate on the right forearm
+    _, ui = refit2(uarm, 'z', [15.6, 16.8, 18.2], ch='frame', cham=0.3, name='upperarm')
+    cyl((3.75, -0.6, 15.25), (5.15, -0.6, 15.25), 0.62, 'frame', name='elbow')
+    _, fi = refit2(farm, 'z', [12.4, 13.6, 14.9], ch='mid', cham=0.3, name='forearm')
+    podob, po = refit2(pod, 'z', [12.9, 14.0, 15.3, 16.3], cham=0.32, name='pod', flipx=True)
+    fy = max(p[4] for p in po)
+    pxm = -sum((p[1] + p[2]) / 2 for p in po) / len(po)
+    holes = [(x, z) for x in (pxm - 0.4, pxm + 0.4) for z in (13.65, 14.55, 15.45)]
+    cut(podob, [((x, fy - 0.65, z), (x, fy + 0.4, z), 0.27) for (x, z) in holes])
+    for (x, z) in holes:
+        cyl((x, fy - 0.02, z), (x, fy + 0.1, z), 0.35, 'frame', 16, bev=0.0, mirror=False, name='tuberim')
+    pin = -max(p[2] for p in po); fout = -fi[1][2]
+    cbox(((pin + fout) / 2, (po[1][3] + po[1][4]) / 2, 14.6), (abs(pin - fout) + 0.5, 1.3, 3.2), 'frame', cham=0.1,
+         mirror=False, name='podbracket')
+    for (x, z) in holes:
+        cyl((x, fy - 0.66, z), (x, fy - 0.3, z), 0.16, 'mid', 12, r1=0.05, bev=0.0, mirror=False, name='warhead')
+    stick(base, (9.0, -0.2, 13.7), (-1, 0, 0), 1.5, 1.9, 0.18, 'armour', mirror=False, name='rforearmplate')
+
+    # ---- fists sized to 70% of the forearm; a rifle along the right one
+    f0 = fi[0]
+    fs = max(1.2, min(1.8, 0.8 * (f0[2] - f0[1]) / 1.3))
+    fc = Vector(((f0[1] + f0[2]) / 2, (f0[3] + f0[4]) / 2 + 0.1, f0[0] - 0.55 - 0.6 * fs))
+    info['fist_scale'] = fs
+    F = lambda dx, dy, dz: fc + Vector((dx, dy, dz)) * fs
+    cyl(F(0, -0.05, 0.6), F(0, -0.05, 1.15), 0.5 * fs, 'frame', name='wrist')
+    cbox(F(0, -0.1, 0.1), (1.3 * fs, 1.25 * fs, 1.2 * fs), 'frame', cham=0.16, name='palm')
+    for k in range(3):
+        cbox(F(-0.4 + k * 0.4, 0.55, -0.02), (0.34 * fs, 0.44 * fs, 0.95 * fs), 'frame', cham=0.08, name='finger')
+    cbox(F(-0.72, 0.35, 0.05), (0.34 * fs, 0.6 * fs, 0.5 * fs), 'frame', cham=0.08, name='thumb')
+    cbox(F(0.66, -0.05, 0.25), (0.14 * fs, 1.05 * fs, 0.95 * fs), 'armour', cham=0.05, name='knuckle')
+    rx, ry, rz = fc.x + 0.45, fc.y + 0.25, fc.z + 0.05
+    G = lambda dy, dz: (rx, ry + dy * 1.35, rz + dz * 1.35)
+    S = lambda a, b, c: (a * 1.35, b * 1.35, c * 1.35)
+    cbox(G(1.8, 0), S(1.25, 5.4, 1.75), 'frame', cham=0.24, mirror=False, name='receiver')
+    cbox(G(2.4, 0.98), S(1.0, 3.2, 0.22), 'armour', cham=0.07, mirror=False, name='riflepanel')
+    cbox(G(6.0, 0.15), S(1.2, 3.4, 1.3), 'frame', cham=0.2, mirror=False, name='shroud_r')
+    for k in range(4):
+        cbox(G(5.0 + k * 0.7, 0.81), S(0.8, 0.24, 0.06), 'mid', cham=0.0, bev=0.0, mirror=False, name='shroudvent')
+    cyl(G(7.6, 0.15), G(9.9, 0.15), 0.42, 'frame', mirror=False, name='barrel_r')
+    cbox(G(9.9, 0.15), S(0.8, 0.85, 0.8), 'frame', cham=0.14, mirror=False, name='brake_r')
+    cbox(G(3.0, -1.45), S(0.8, 1.15, 1.7), 'frame', cham=0.14, mirror=False,
+         R=Matrix.Rotation(math.radians(-14), 3, 'X'), name='mag')
+    cbox(G(-1.7, -0.15), S(0.9, 2.1, 1.3), 'frame', cham=0.2, mirror=False, name='stock')
+    cbox(G(1.0, 1.32), S(0.7, 1.2, 0.55), 'frame', cham=0.1, mirror=False, name='sight')
+    cbox(G(1.62, 1.32), S(0.5, 0.05, 0.3), 'glow', cham=0.0, bev=0.0, mirror=False, name='sightlens')
+
+    # ---- legs: thigh core in a white shell (inner strip dark), knee cap + piston, shin (flare held to the knee),
+    #      dark seam, ankle cuff, ankle armour, split toe and heel, a thruster in each calf
+    _, ti = refit2(thigh, 'z', [9.0, 10.4, 12.4], ch='frame', cham=0.35, name='thighcore')
+    shell_over(ti, inner=0.1, z0=9.2, z1=12.3, name='thighplate')
+    _, si = refit2(shin, 'z', [8.8, 7.4, 5.8, 4.2], cham=0.3, fwd=0.15, flare=1.0, shrink=[1.0, 0.97, 0.93, 0.9],
+                   name='shin')
+    info['shin'] = si; info['thigh'] = ti
+    k8 = si[0]
+    kx, ky = (k8[1] + k8[2]) / 2, k8[4]
+    cbox((kx, ky + 0.45, 9.0), (1.75, 1.0, 2.2), 'armour', cham=0.25, taper=0.78, name='kneecap')
+    stick(base, ((ti[1][1] + ti[1][2]) / 2, 8.0, 10.9), (0, -1, 0), 1.1, 0.07, 0.24, 'frame', name='thighline')
+    stick(base, ((ti[1][1] + ti[1][2]) / 2 + 0.15, -8.0, 10.7), (0, 1, 0), (ti[1][2] - ti[1][1]) * 0.75, 2.4, 0.16,
+          'mid', name='thighrear')
+    cyl((kx - 0.7, (k8[3] + k8[4]) / 2, 8.9), (kx + 0.7, (k8[3] + k8[4]) / 2, 8.9), 0.55, 'frame', name='knee')
+    tb, sb = ti[0][3], si[1][3]
+    cyl((kx, tb + 0.3, 10.4), (kx, sb + 0.55, 7.3), 0.17, 'frame', name='piston')
+    cyl((kx, tb + 0.3, 10.4), (kx, (tb + sb) / 2 + 0.4, 8.85), 0.27, 'frame', name='pistonsleeve')
+    s2 = si[2]
+    cxs, bys = (s2[1] + s2[2]) / 2, s2[3]
+    cw = s2[2] - s2[1]
+    stick(base, (cxs, -8.0, 6.3), (0, 1, 0), cw * 0.78, 3.4, 0.2, 'mid', name='calfplate')
+    stick(base, (cxs, -8.0, 6.3), (0, 1, 0), cw * 0.24, 3.0, 0.3, 'frame', name='calfchannel')
+    lo = si[-1]
+    cbox(((lo[1] + lo[2]) / 2, (lo[3] + lo[4]) / 2, 4.3), ((lo[2] - lo[1]) * 0.9, (lo[4] - lo[3]) * 0.9, 0.32),
+         'frame', cham=0.06, name='shinseam')
+    _, ai = refit2(shin, 'z', [1.75, 2.9, 4.15], cham=0.25, flare=1.05, name='ankle', shrink=[1.0, 1.0, 0.96])
+    b0 = ai[0]
+    fx, fyc = (b0[1] + b0[2]) / 2, (b0[3] + b0[4]) / 2
+    w, d = (b0[2] - b0[1]) * 0.92, (b0[4] - b0[3])
+    L = 1.2 * d
+    cyl((fx - w * 0.4, fyc - 0.1, 1.9), (fx + w * 0.4, fyc - 0.1, 1.9), 0.5, 'frame', name='anklejoint')
+    cbox((fx, fyc + 0.42 * L * 0.6, 2.25), (w * 0.7, 0.55, 1.05), 'armour', cham=0.14, taper=0.85, name='anklearmour')
+    hullp([(fx + sx * w / 2 * k, y, z) for sx in (-1, 1) for (y, z, k) in
+           ((fyc - 0.06 * L, 0.0, 1.0), (fyc - 0.06 * L, 1.7, 0.92), (fyc + 0.42 * L, 1.35, 0.86),
+            (fyc + 0.66 * L, 0.0, 0.72), (fyc + 0.7 * L, 0.6, 0.6))], 'armour', name='toe')
+    cbox((fx, fyc - 0.44 * L, 0.62), (w * 0.86, 0.5 * L, 1.24), 'armour', cham=0.2, taper=0.85, name='heel')
+    cbox((fx, fyc + 0.05 * L, 0.16), (w * 0.8, 1.05 * L, 0.32), 'frame', cham=0.05, name='sole')
+
+    # ---- skirt: two front plates splayed 10 degrees, side plates, a rear plate (no loose rods)
+    R = Matrix.Rotation(math.radians(-10), 3, 'Z') @ Matrix.Rotation(math.radians(14), 3, 'X')
+    cbox((0.82, 1.75, 13.25), (1.35, 0.32, 2.9), 'armour', cham=0.14, R=R, name='skirtF')
+    cbox((2.55, 0.0, 13.3), (0.32, 2.2, 2.9), 'armour', cham=0.14, R=Matrix.Rotation(math.radians(-22), 3, 'Y'),
+         name='skirtS')
+    cbox((0, -1.75, 13.35), (2.7, 0.32, 2.8), 'mid', cham=0.14, R=Matrix.Rotation(math.radians(-12), 3, 'X'),
+         mirror=False, name='skirtB')
+
+    # ---- the pack (mid grey): two towers rising beside the head, a centre body dropped below the chin (the dark
+    #      collar shows between), a lower thruster housing, flared bells at its outer corners, a dark centre slot,
+    #      a radiator mast on the left tower, a belt feed from the right tower to the cannon
+    cbox((1.3, -2.5, 19.3), (1.1, 1.6, 2.9), 'mid', cham=0.22, taper=0.88, name='packtower')
+    cbox((0, -2.45, 18.6), (1.6, 1.5, 2.2), 'mid', cham=0.2, mirror=False, name='packbody')
+    hullp([(sx * 1.85, y, z) for sx in (-1, 1) for (y, z) in
+           ((-1.75, 17.85), (-3.45, 17.85), (-3.1, 16.15), (-1.75, 15.95))], 'mid', mirror=False, name='packL')
+    cbox((0, -3.22, 18.4), (0.38, 0.12, 2.6), 'frame', cham=0.03, mirror=False, name='packslot')
+    cbox((1.3, -3.32, 19.6), (0.7, 0.1, 1.6), 'frame', cham=0.03, name='towerpanel')
+    for k in range(3):
+        cbox((1.3, -3.4, 19.05 + k * 0.5), (0.62, 0.08, 0.22), 'mid', cham=0.0, bev=0.0,
+             R=Matrix.Rotation(math.radians(-35), 3, 'X'), name='louvre')
+    for (x0, d0) in (((1.5, -3.15, 16.3), (0.12, -0.9, -0.8)),):
+        cbox((1.5, -3.0, 16.45), (1.6, 0.5, 1.5), 'frame', cham=0.12, name='bellmount')
+        bell(x0, d0, 1.2, 0.52, 0.84, name='bell')
+        b0v = Vector(x0) + Vector(d0).normalized() * 1.2
+        cyl(b0v - Vector(d0).normalized() * 0.13, b0v, 0.89, 'mid', 18, bev=0.0, name='bellrim')
+    Rp = Matrix.Rotation(math.radians(-20), 3, 'Y') @ Matrix.Rotation(math.radians(-12), 3, 'X')
+    cbox((2.15, -3.0, 20.55), (1.0, 1.3, 2.4), 'mid', cham=0.2, R=Rp, name='bladepod')
+    cbox((2.33, -3.12, 21.55), (0.7, 0.9, 0.3), 'frame', cham=0.06, R=Rp, name='bladevent')
+    cbox((2.2, -3.72, 20.4), (0.62, 0.12, 1.3), 'frame', cham=0.03, R=Rp, name='bladeback')
+    beam((1.75, -2.2, 20.3), (2.8, -1.2, 19.5), 0.5, 0.45, 'frame', name='strut')
+
+    # ---- the heavy cannon on a dark yoke (cheek plates + pivot) on the right shoulder: mid housing with a big orange
+    #      top panel, the barrel 15% shorter, blocky muzzle; a box magazine fed by a link belt from the pack
+    top_p = max(p[4] for p in pi)
+    cx_, cz = 3.85, top_p + 0.95
+    for sx in (-1, 1):
+        cbox((cx_ + sx * 0.6, -1.0, cz - 0.75), (0.18, 1.3, 1.1), 'frame', cham=0.05, mirror=False, name='yokecheek')
+    cyl((cx_ - 0.75, -1.0, cz - 0.55), (cx_ + 0.75, -1.0, cz - 0.55), 0.2, 'frame', mirror=False, name='pivot')
+    cbox((cx_, -1.0, cz - 1.15), (1.4, 1.6, 0.4), 'frame', cham=0.08, mirror=False, name='yokebase')
+    cbox((cx_, -1.3, cz), (1.3, 3.2, 1.15), 'mid', cham=0.2, mirror=False, name='cannonbody')
+    cbox((cx_, -1.3, cz + 0.585), (0.95, 2.2, 0.08), 'accent', cham=0.02, bev=0.0, mirror=False, name='cannontop')
+    cbox((cx_, 1.35, cz + 0.05), (0.95, 2.3, 0.9), 'mid', cham=0.14, mirror=False, name='shroud')
+    cyl((cx_, 0.2, cz + 0.05), (cx_, 5.65, cz + 0.05), 0.4, 'frame', mirror=False, name='barrel')
+    cyl((cx_, 4.85, cz + 0.05), (cx_, 5.15, cz + 0.05), 0.46, 'accent', mirror=False, name='muzzleband')
+    cbox((cx_, 5.8, cz + 0.05), (1.0, 0.8, 1.0), 'frame', cham=0.12, mirror=False, name='brake')
+    cbox((cx_ + 0.95, -1.8, cz - 0.1), (0.6, 1.4, 1.0), 'frame', cham=0.1, mirror=False, name='cannonmag')
+    a_, b_ = Vector((cx_ + 0.8, -2.5, cz - 0.3)), Vector((1.7, -3.0, 20.4))
+    mid_ = a_.lerp(b_, 0.5) + Vector((0, -0.35, 0.3))
+    cyl(a_, mid_, 0.22, 'frame', 12, mirror=False, name='hose')
+    cyl(mid_, b_, 0.22, 'frame', 12, mirror=False, name='hose')
+    CFG['_info'] = {k: v for k, v in info.items()}
+
+
+
+
+
+
+BUILDS = {'HF1': hf1, 'HF2': hf2, 'HF3': hf3, 'HF4': hf4, 'HF5': hf5}
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 base = load_base(CFG['base'])
