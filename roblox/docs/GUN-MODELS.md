@@ -1180,7 +1180,7 @@ Size and CFrame to the builder's place. Attributes, children, hat seats and pain
   In place v1932 it reached 99 template parts and 62 copies (60 on the hub's racks).
 - The sweep also gave the Marble Shotgun's cauldron skin the base gun's round bore trim (the two shared one mesh). The
   cauldron copies the base bell, so its bell, lip and trim are 32-sided now too (`gun_sets_halloween.py`, 9,268
-  triangles), in a second pack, asset 74957704803193.
+  triangles), in a second pack, asset 74957704803193 (place v1935).
 - The kangaroo scales and the Clog slipper are in the book and the loot table but not in the place, so nothing live
   changed. Their book rows now point at fixed full uploads (136378703267175 and 101819620696061), so a later
   `W.kit` import does not bring the inside-out pieces back.
@@ -1203,6 +1203,9 @@ see the M4 (the build is byte-identical to the hand-off file).
 - It is the first kit gun with Metal pieces; WeaponImport's finish check accepts Metal and Plastic now, and wraps
   remember and restore a part's material and reflectance.
 - Its hat drops 2.5 cm onto the rail (z -0.11, the same spot): `hat_solve.py` finds 0.0 mm of clip there.
+- Play-checked in v1935 on the training range: hip, aim (the front hood's ring on the screen's centre over the rear
+  sight), a reload with the magazine out and nothing left behind. The satin teal reads as metal with no neon streak.
+  The damascus wrap's stretched band on the top chamfer (seen on the old toy too) was not looked at.
 
 ## How it was judged
 
