@@ -46,7 +46,8 @@ function GW.build(K, parent, site, live)
 	local WT = C.hall.wall or 2
 	local PLASTER = nil -- (4 Dec, the critic: the TrPlaster grain read as cheap stucco this close; plain Plaster)
 	local function plaster(p) if PLASTER then p.MaterialVariant = PLASTER end; return p end
-	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "6e737b", "5c616a"
+	-- (critic round 5: a dark slate floor read as a basement) a warm stone grey floor
+	local WALL, DADO, CREAM, CREAM2, BEAM, FLOOR, FLOOR2 = "c4c0b6", "5f6773", "b3aea4", "c4bfb5", "8f8a80", "847f77", "736e67"
 	-- (turn 8 + critic round 4: the clubhouse rafters glowed orange cherry: one walnut for all the hall's wood)
 	local WOOD, WOOD2 = "5b4636", "4a392c"
 	-- (11 Dec, critic round 2: the benches' orange planks were the loudest thing in the room; lit faces blew out white)

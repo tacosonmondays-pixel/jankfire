@@ -230,11 +230,12 @@ local function teeAndCup(K: Ctx, f: Instance, i: number, h: any, aimDir: Vector3
 	local pcf = K.cf * CFrame.lookAt(spot + Vector3.new(0, 1.35, 0), spot + Vector3.new(0, 1.35, 0) + aimDir)
 	-- (critic round 3: the black boxes stood on the green in the shot's line: a low cream-stone post, dark numbers)
 	pcf = pcf * CFrame.new(0, -0.3, 0)
-	local plaque = mk(f, "Plaque", pcf * CFrame.Angles(math.rad(-14), 0, 0), Vector3.new(1.7, 1.35, 0.5), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
+	-- (critic round 5: PAR couldn't be read) larger, PAR in the numbers' dark
+	local plaque = mk(f, "Plaque", pcf * CFrame.new(0, 0.2, 0) * CFrame.Angles(math.rad(-14), 0, 0), Vector3.new(2.3, 1.8, 0.5), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
 	local g = gui(plaque, Enum.NormalId.Back, 50)
-	label(g, tostring(i), C.postText, UDim2.fromScale(0.1, 0.02), UDim2.fromScale(0.8, 0.62))
-	label(g, "PAR " .. h.par, C.postPar, UDim2.fromScale(0.12, 0.66), UDim2.fromScale(0.76, 0.28), Enum.Font.GothamBold)
-	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(1.9, 0.4, 0.9), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
+	label(g, tostring(i), C.postText, UDim2.fromScale(0.1, 0.02), UDim2.fromScale(0.8, 0.58))
+	label(g, "PAR " .. h.par, C.postText, UDim2.fromScale(0.08, 0.6), UDim2.fromScale(0.84, 0.36), Enum.Font.GothamBlack)
+	mk(f, "PlaqueFoot", K.cf * CFrame.lookAt(spot + Vector3.new(0, 0.2, 0), spot + Vector3.new(0, 0.2, 0) + aimDir), Vector3.new(2.5, 0.4, 1.0), C.post, { CanCollide = false, Material = Enum.Material.Concrete })
 end
 
 -- the path the auto aim follows: the tee, the via points, the cup (x, z)
@@ -440,7 +441,10 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 			table.insert(segs, { part = seg, e = e })
 			-- the pocket it runs into, outside the rail
 			local za, zb = zc + e * (hw + RAIL_OUT + 0.6), zc + e * (2 * hw + trav + gap / 2 + 0.8)
-			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 3.0, math.min(za, zb), math.max(za, zb), C.pocket, { Material = Enum.Material.Concrete })
+			-- (critic round 5: plain concrete slabs) the rails' colour, a round top like the rails'
+			-- (the half-round cap hides the gate's top inside it: 0.85 wide at the gate's 2.6; the whole no taller than before)
+			box(K, f, "GatePocket", x - 1.1, x + 1.1, y - 0.2, y + 1.9, math.min(za, zb), math.max(za, zb), C.rail)
+			cyl(f, "GatePocketCap", P(K, x, y + 1.9, math.min(za, zb)), P(K, x, y + 1.9, math.max(za, zb)), 1.1, C.rail, { CanCollide = false })
 		end
 		table.insert(run.sliders, { hole = i, x = x, y = y, zc = zc, hw = hw, gap = gap, trav = trav, per = per, ph = ph, segs = segs })
 	end
@@ -450,7 +454,11 @@ local function buildHole(K: Ctx, i: number, h: any, parent: Instance, run: any)
 	for _, v in h.vents or {} do
 		local r = norm(v.r)
 		local yg = v.y0
-		box(K, f, "VentPit", r[1], r[2], 0, 0.05, r[3], r[4], Color3.fromRGB(30, 33, 40), { Material = Metal })
+		local pit = box(K, f, "VentPit", r[1], r[2], 0, 0.05, r[3], r[4], Color3.fromRGB(30, 33, 40), { Material = Metal })
+		-- (critic round 5: a black pit in a glass box) a cool light from under the grille up the shaft
+		local glow = Instance.new("PointLight")
+		glow.Name = "VentGlow"; glow.Brightness = 1.4; glow.Range = 16; glow.Color = Color3.fromRGB(226, 238, 246); glow.Shadows = false
+		glow.Parent = pit
 		local nSlat = math.floor((r[2] - r[1]) / 1.0)
 		for k = 0, nSlat do
 			local x = r[1] + k * (r[2] - r[1]) / nSlat
@@ -569,7 +577,8 @@ local function buildBoard(K: Ctx, B: any, parent: Instance): TextLabel?
 	local look = ({ s = Vector3.new(0, 0, -1), n = Vector3.new(0, 0, 1), e = Vector3.new(1, 0, 0), w = Vector3.new(-1, 0, 0) })[face]
 	local c = Vector3.new(a[1], a[2], a[3])
 	local cf = K.cf * CFrame.lookAt(c, c + look)
-	mk(parent, "BoardFrame", cf * CFrame.new(0, 0, 0.25), Vector3.new(B.w + 0.8, B.h + 0.8, 0.5), C.plaque)
+	-- (critic round 5: a black slab with no frame) a deep walnut frame, the clubhouse's wood
+	mk(parent, "BoardFrame", cf * CFrame.new(0, 0, 0.35), Vector3.new(B.w + 1.4, B.h + 1.4, 0.7), Color3.fromRGB(91, 70, 54), { Material = Wood })
 	local scr = mk(parent, "Board", cf * CFrame.new(0, 0, -0.05), Vector3.new(B.w, B.h, 0.1), Color3.fromRGB(26, 30, 38))
 	local g = gui(scr, Enum.NormalId.Front, 40)
 	label(g, "BEST ROUNDS", C.flag, UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.14), Enum.Font.GothamBlack)
