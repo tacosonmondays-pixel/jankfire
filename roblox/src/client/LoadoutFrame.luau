@@ -28,6 +28,7 @@ local C = {
 	panel = Color3.fromRGB(22, 23, 31),
 	row = Color3.fromRGB(37, 38, 50),
 	rowHi = Color3.fromRGB(52, 54, 69),
+	rowOn = Color3.fromRGB(44, 46, 60), -- (a row you carry)
 	pick = Color3.fromRGB(78, 80, 100),
 	line = Color3.fromRGB(62, 64, 80),
 	white = Color3.fromRGB(244, 244, 250),
@@ -45,16 +46,16 @@ local MED = Font.fromEnum(Enum.Font.GothamMedium)
 local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE", utility = "GADGET" }
 
 -- the two canvases: a desktop's 1080 tall, a phone's 560 (its words and buttons a size up for a thumb)
-local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 420, RW = 440, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
-	BARH = 122, RB = 88, SP = 124, name = 54, line = 17, desc = 19, rowTxt = 22, cap = 15, hdr = 18, word = 18, prof = 26, lvl = 16,
-	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 15, key = 30 }
-local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 292, RW = 300, PROF = 66, AV = 50, SEARCH = 60, ROW = 60, HDR = 30,
-	BARH = 92, RB = 64, SP = 84, name = 34, line = 16, desc = 16, rowTxt = 19, cap = 16, hdr = 16, word = 16, prof = 20, lvl = 16,
-	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 16, key = 24 }
+local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 430, RW = 430, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
+	BARH = 122, RB = 88, SP = 124, name = 54, line = 17, desc = 19, rowTxt = 22, cap = 16, hdr = 18, word = 18, prof = 26, lvl = 17,
+	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 16, key = 30 }
+local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 296, RW = 296, PROF = 66, AV = 50, SEARCH = 64, ROW = 66, HDR = 30,
+	BARH = 92, RB = 64, SP = 84, name = 34, line = 16, desc = 18, rowTxt = 19, cap = 17, hdr = 16, word = 17, prof = 20, lvl = 17,
+	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 17, key = 24 }
 -- (a phone's canvas shows at about 0.73: 60 points = a thumb's 44 px, 16 points = 12 px, the smallest words it has)
 
 local X: any = nil -- (LoadoutUI's pieces and helpers: F.build's argument)
-local S: any = { W = 0, H = 0, phone = false, top = 0, tab = "", stats = false, built = false, iw = {} }
+local S: any = { W = 0, H = 0, phone = false, top = 0, tab = "", stats = nil, built = false, iw = {} }
 
 local function new(class: string, props: { [string]: any }, parent: Instance?): any
 	local o = Instance.new(class)
@@ -102,6 +103,9 @@ local order = { "back", "skin", "wrap", "hat", "effects" }
 local WORD = { back = "Back", skin = "Skin", wrap = "Wrap", hat = "Hat", effects = "Effects" }
 local TRAYS = { skin = "skins", wrap = "wraps", hat = "hats" }
 
+local function touch(): boolean -- (a touch screen: no keys to name)
+	return (UIS.TouchEnabled and not UIS.KeyboardEnabled) or me:GetAttribute("TouchOn") == true
+end
 local function phone(v: Vector2): boolean
 	local touch = (UIS.TouchEnabled and not UIS.KeyboardEnabled) or me:GetAttribute("TouchOn") == true
 	return touch and math.min(v.X, v.Y) < 600
@@ -183,7 +187,7 @@ local function buildList()
 	for si, slot in slots do
 		local h = new("Frame", { Name = "Head_" .. slot, BackgroundTransparency = 1, LayoutOrder = si * 1000 }, list)
 		local t = text(h, "Word", SLOTWORD[slot] or string.upper(slot), HEAVY, C.grey)
-		t.Size = UDim2.new(1, -8, 1, -4); t.Position = UDim2.fromOffset(4, 0)
+		t.Size = UDim2.new(1, -16, 1, -4); t.Position = UDim2.fromOffset(14, 0) -- (in line with the names)
 		new("Frame", { Name = "Rule", BackgroundColor3 = C.line, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(1, -8, 0, 2) }, h)
 		heads[slot] = h
@@ -204,11 +208,18 @@ local function buildList()
 			nm.TextTruncate = Enum.TextTruncate.AtEnd
 			local cap = text(btn, "Cap", "", BOLD, C.grey)
 			local pic = new("Frame", { Name = "PicBox", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5) }, btn)
-			local r = { e = e, btn = btn, st = st, name = nm, cap = cap, pic = pic, looks = "", hover = false }
+			btn.ClipsDescendants = true
+			-- (carried: the key it's on, as the right column's key cap)
+			local key = new("Frame", { Name = "Key", BackgroundColor3 = C.panel, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Visible = false, ZIndex = 3 }, btn)
+			corner(key, 6)
+			new("UIStroke", { Color = C.white, Thickness = 1, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, key)
+			local keyT = text(key, "Cap", "", HEAVY, C.white, Enum.TextXAlignment.Center)
+			keyT.Size = UDim2.fromScale(1, 1); keyT.ZIndex = 3
+			local r = { e = e, btn = btn, st = st, name = nm, cap = cap, pic = pic, key = key, keyT = keyT, looks = "", hover = false, on = false }
 			table.insert(rows, r)
 			local function look()
 				local focused = X.state.focus == e.id
-				btn.BackgroundColor3 = if focused then C.pick elseif r.hover then C.rowHi else C.row
+				btn.BackgroundColor3 = if focused then C.pick elseif r.hover then C.rowHi elseif r.on then C.rowOn else C.row
 			end
 			r.look = look
 			btn.MouseEnter:Connect(function() r.hover = true; look() end)
@@ -240,13 +251,13 @@ local function roundButton(id: string, i: number)
 	local grow = new("UIScale", {}, btn)
 	local word = text(barRoot, "Word_" .. id, WORD[id], BOLD, C.white, Enum.TextXAlignment.Center)
 	word.ZIndex = 10; word.AnchorPoint = Vector2.new(0.5, 0)
-	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.35 }, word)
+	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.15 }, word)
 	local b = { id = id, btn = btn, ring = ring, thumb = thumb, word = word, key = "", grow = grow, i = i }
 	rb[id] = b
 	if id == "back" then
 		-- (a chevron pointing back, white on the charcoal)
-		bar(thumb, "C1", C.white, UDim2.fromScale(0.3, 0.085), -45, UDim2.fromScale(0.46, 0.405), 9)
-		bar(thumb, "C2", C.white, UDim2.fromScale(0.3, 0.085), 45, UDim2.fromScale(0.46, 0.595), 9)
+		bar(thumb, "C1", C.white, UDim2.fromScale(0.26, 0.08), -45, UDim2.fromScale(0.47, 0.408), 9)
+		bar(thumb, "C2", C.white, UDim2.fromScale(0.26, 0.08), 45, UDim2.fromScale(0.47, 0.592), 9)
 	elseif id == "effects" then
 		-- (a burst: two squares a turn apart, a small one off its shoulder)
 		for k, q in { { 0.3, 0, 0.47, 0.55 }, { 0.3, 45, 0.47, 0.55 }, { 0.13, 45, 0.71, 0.3 } } do
@@ -290,9 +301,13 @@ local function thumbs(e: any)
 			Size = UDim2.fromScale(0.6, 0.6), BackgroundColor3 = C.row, ZIndex = 9 }, wr.thumb)
 		corner(disc, 1)
 		if wid == "default" then
-			-- (factory paint: a plain steel disc)
-			disc.BackgroundColor3 = Color3.fromRGB(128, 132, 146)
-			new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 0.3 }, disc)
+			-- (factory paint: three paint chips fanned out, in the steel greys)
+			disc.BackgroundTransparency = 1
+			for i, q in { { -20, Color3.fromRGB(92, 96, 110), -0.09 }, { 0, Color3.fromRGB(128, 132, 146), 0 }, { 20, Color3.fromRGB(176, 180, 194), 0.09 } } do
+				local ch = bar(wr.thumb, "Chip" .. i, q[2], UDim2.fromScale(0.22, 0.4), q[1], UDim2.fromScale(0.5 + q[3], 0.5 + math.abs(q[3]) * 0.25), 9 + i)
+				corner(ch, 4)
+				new("UIStroke", { Color = C.ink, Thickness = 1.5, Transparency = 0.4 }, ch)
+			end
 		else
 			X.News.guard("wrap button", function()
 				X.News.MUI.paint(disc, wid)
@@ -312,8 +327,8 @@ local function thumbs(e: any)
 		for _, d in ht.thumb:GetChildren() do d:Destroy() end
 		if hid == "none" then
 			-- (no hat on it: a plain hat's shape, crown and brim, in grey)
-			corner(bar(ht.thumb, "Crown", C.grey, UDim2.fromScale(0.3, 0.22), 0, UDim2.fromScale(0.5, 0.47), 9), 6)
-			corner(bar(ht.thumb, "Brim", C.grey, UDim2.fromScale(0.52, 0.075), 0, UDim2.fromScale(0.5, 0.6), 9), 1)
+			corner(bar(ht.thumb, "Crown", C.grey, UDim2.fromScale(0.36, 0.26), 0, UDim2.fromScale(0.5, 0.45), 9), 7)
+			corner(bar(ht.thumb, "Brim", C.grey, UDim2.fromScale(0.6, 0.085), 0, UDim2.fromScale(0.5, 0.6), 9), 1)
 		else
 			X.News.guard("hat button", function()
 				local hv, hcam = X.viewport(ht.thumb, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 9, Ambient = Color3.fromRGB(170, 173, 182) })
@@ -406,8 +421,16 @@ end
 
 -- a list row's words: the name alone sits in the middle; with its line under it, the two together do
 local function rowText(r: any)
+	-- (a name with nothing under it may take two lines rather than be cut short; it gives a carried row's key cap its room)
 	local R = r.btn.Size.Y.Offset
-	r.name.Position = UDim2.fromOffset(14, if r.cap.Visible then R * 0.14 else R * 0.29)
+	local w = -math.floor(R * 1.75) - 22 - (if r.key.Visible then math.floor(R * 0.38) + 8 else 0)
+	local two = not r.cap.Visible
+	r.name.TextWrapped = two
+	if two then
+		r.name.Position = UDim2.fromOffset(14, R * 0.08); r.name.Size = UDim2.new(1, w, 0, R * 0.84)
+	else
+		r.name.Position = UDim2.fromOffset(14, R * 0.14); r.name.Size = UDim2.new(1, w, 0, R * 0.42)
+	end
 end
 
 -- an open strip (skins, wraps, hats) is LoadoutUI's own, drawn at its own size and scaled up: as wide as its cards
@@ -425,7 +448,7 @@ local function stripWidth(t: string, h: Frame): number
 	if not lay then return 1260 end
 	local sc0 = h:FindFirstChild("FrameScale") :: UIScale?
 	local k = math.max(0.01, X.uiScale.Scale * (if sc0 then sc0.Scale else 1))
-	return math.floor(math.clamp(lay.AbsoluteContentSize.X / k + 24 + 18, 600, 1260))
+	return math.floor(math.clamp(lay.AbsoluteContentSize.X / k + 24 + 18, if S.phone then 400 else 520, 1260))
 end
 local function fitStrip(t: string, h: Frame): number
 	local g = S.strip
@@ -478,7 +501,7 @@ local function place()
 	local ly = d.PROF + gap + d.SEARCH + gap
 	listPlate.Position = UDim2.fromOffset(0, ly); listPlate.Size = UDim2.new(1, 0, 0, colH - ly)
 	local lp = listPlate:FindFirstChildOfClass("UIPadding")
-	local ip = if S.phone then 6 else 10
+	local ip = if S.phone then 8 else 12
 	lp.PaddingTop = UDim.new(0, ip); lp.PaddingBottom = UDim.new(0, ip); lp.PaddingLeft = UDim.new(0, ip); lp.PaddingRight = UDim.new(0, ip)
 	list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, if S.phone then 5 else 6)
 	list:FindFirstChildOfClass("UIPadding").PaddingRight = UDim.new(0, if S.phone then 6 else 10)
@@ -490,10 +513,12 @@ local function place()
 		w.TextSize = d.hdr
 	end
 	local picW = math.floor(d.ROW * 1.75)
+	local ks = math.floor(d.ROW * 0.38)
 	for _, r in rows do
 		r.btn.Size = UDim2.new(1, 0, 0, d.ROW)
-		r.name.TextSize = d.rowTxt; r.name.Position = UDim2.fromOffset(14, d.ROW * 0.14); r.name.Size = UDim2.new(1, -picW - 22, 0, d.ROW * 0.42)
+		r.name.TextSize = d.rowTxt
 		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(14, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -picW - 22, 0, d.ROW * 0.28)
+		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -picW - 10, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
 		r.pic.Position = UDim2.new(1, -4, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW - 6)
 		r.looks = "" -- (framed again at the new size)
 		rowText(r)
@@ -503,7 +528,7 @@ local function place()
 	right.Position = UDim2.fromOffset(W - pad - d.RW, top); right.Size = UDim2.fromOffset(d.RW, H - top - pad)
 	card.col.Size = UDim2.new(1, 0, 1, -(d.EQ + gap))
 	card.col:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, gap)
-	local q = if S.phone then 12 else 18
+	local q = if S.phone then 12 else 17
 	for _, c in { card.info, card.stats } do
 		local p = c:FindFirstChildOfClass("UIPadding")
 		p.PaddingTop = UDim.new(0, q); p.PaddingBottom = UDim.new(0, q); p.PaddingLeft = UDim.new(0, q); p.PaddingRight = UDim.new(0, q)
@@ -514,7 +539,10 @@ local function place()
 	local kh = d.key
 	card.lineRow.Size = UDim2.new(1, 0, 0, kh)
 	card.key.Size = UDim2.fromOffset(kh, kh); card.keyT.TextSize = math.floor(kh * 0.56)
-	card.line.Position = UDim2.fromOffset(kh + 10, 0); card.line.Size = UDim2.new(1, -kh - 10, 1, 0); card.line.TextSize = d.line
+	local tk = touch() -- (a touch screen has no keys: no key cap)
+	card.key.Visible = not tk
+	local lx = if tk then 0 else kh + 10
+	card.line.Position = UDim2.fromOffset(lx, 0); card.line.Size = UDim2.new(1, -lx, 1, 0); card.line.TextSize = d.line
 	X.gimText.TextSize = d.desc
 	if S.phone then -- (a phone: three lines of it at most)
 		X.gimText.AutomaticSize = Enum.AutomaticSize.None; X.gimText.Size = UDim2.new(1, 0, 0, 3 * d.desc + 6)
@@ -544,7 +572,7 @@ local function place()
 		if lv then lv.Position = UDim2.fromOffset(0, 0); lv.Size = UDim2.new(0.55, 0, 0, d.actT + 6); lv.TextSize = d.actT + 2; lv.FontFace = HEAVY; lv.TextColor3 = C.white end
 		if xp then xp.Position = UDim2.new(0.45, 0, 0, 0); xp.Size = UDim2.new(0.55, 0, 0, d.actT + 6); xp.TextSize = d.actS; xp.FontFace = BOLD
 			xp.TextXAlignment = Enum.TextXAlignment.Right; xp.TextColor3 = C.grey end
-		if tr then tr.Position = UDim2.fromOffset(0, d.actT + 12); tr.Size = UDim2.new(1, 0, 0, th); tr.BackgroundColor3 = C.row; corner(tr, 1)
+		if tr then tr.Position = UDim2.fromOffset(0, d.actT + 12); tr.Size = UDim2.new(1, 0, 0, th); tr.BackgroundColor3 = Color3.fromRGB(58, 58, 72); corner(tr, 1)
 			local fl = tr:FindFirstChild("Fill"); if fl then corner(fl, 1) end end
 	end
 	-- STATS / BREAKDOWN: side by side (one alone: the width); a desktop's glyph beside its word, a phone's over it
@@ -565,8 +593,11 @@ local function place()
 			a.title.Position = UDim2.fromOffset(16 + gs + 12, 0); a.title.Size = UDim2.new(1, -(16 + gs + 16), 1, 0)
 		end
 	end
-	-- the stats: in the column on a desktop; on a phone they float left of it, over the weapon
+	-- the stats: in the column on a desktop, shown from the start (they fill it); on a phone they float left of it,
+	-- over the weapon, when asked for
+	if S.stats == nil then S.stats = not S.phone end
 	local st = card.stats
+	st.Visible = S.stats
 	if S.phone then
 		st.Parent = X.stage
 		st.AnchorPoint = Vector2.new(1, 1)
@@ -596,15 +627,16 @@ local function place()
 	local cx0 = pad + d.LW + gap
 	local cx1 = W - pad - d.RW - gap
 	local mid = (cx0 + cx1) / 2
-	local sp = math.min(d.SP, (cx1 - cx0 - 20) / #order)
-	local barW = sp * #order + 16
+	local apart = d.gap * 2 -- (Back leaves the screen; the other four dress the weapon: a gap between)
+	local sp = math.min(d.SP, (cx1 - cx0 - 20 - apart) / #order)
+	local barW = sp * #order + 16 + apart
 	local barTop = H - pad - d.BARH
 	barRoot.Position = UDim2.fromOffset(mid - barW / 2, barTop); barRoot.Size = UDim2.fromOffset(barW, d.BARH)
 	barPlate.Visible = false -- (no tray: the circles stand on their own, each word under its circle)
 	local rbD = math.min(d.RB, sp - 8)
 	for _, id in order do
 		local b = rb[id]
-		local x = 8 + sp * (b.i - 0.5)
+		local x = 8 + sp * (b.i - 0.5) + (if id == "back" then 0 else apart)
 		b.btn.Size = UDim2.fromOffset(rbD, rbD); b.btn.Position = UDim2.fromOffset(x, rbD / 2)
 		b.word.Position = UDim2.fromOffset(x, rbD + (if S.phone then 4 else 7)); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word
 		if TRAYS[id] then
@@ -622,10 +654,18 @@ local function place()
 	local trayTop = S.strip.bottom
 	for t, h in X.bars do
 		local hh = fitStrip(t, h)
-		if t == S.tabId then trayTop = S.strip.bottom - hh end
+		if t == S.tabId then
+			trayTop = S.strip.bottom - hh
+			S.stripR = (S.strip.x0 + S.strip.x1) / 2 + (S.iw[t] or 0) * hh / 188 / 2 -- (its right edge, for a phone's close button)
+		end
 		for _, dd in h:GetDescendants() do
 			if dd:IsA("TextLabel") and string.sub(dd.Text, 1, 6) == "Hover " then dd.Visible = false end -- (how-to lines: the strip is narrower now)
 		end
+	end
+	-- (a phone's open strip: a close button at its top right)
+	if card.closeX then
+		card.closeX.Visible = sideOff
+		card.closeX.Size = UDim2.fromOffset(60, 60); card.closeX.Position = UDim2.fromOffset(math.min(W - pad, S.stripR or (W - pad)), trayTop - 8)
 	end
 	-- the weapon: big in the room between the columns, above the buttons (or the open strip). its box runs on under
 	-- the columns, so a long weapon passes behind them rather than being cut off at an edge
@@ -635,7 +675,7 @@ local function place()
 	local half = math.min(mid, W - mid)
 	X.previewBox.Position = UDim2.fromOffset(mid - half, py0); X.previewBox.Size = UDim2.fromOffset(2 * half, py1 - py0)
 	-- (framed on the room's width, or on its height when a strip makes it short, so the weapon is never cut off)
-	local span = math.max(1, math.min(ix1 - ix0, (py1 - py0) * (if S.phone then 1.1 else 1.35)))
+	local span = math.max(1, math.min(ix1 - ix0, (py1 - py0) * (if S.phone then 1.6 else 1.35)))
 	local dist = math.clamp((if S.phone then 6 else 6.6) * (py1 - py0) / (2 * math.tan(math.rad(15)) * span), 5, 30)
 	X.vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.9, dist), Vector3.new(0, 0, 0))
 	-- the training line and the save line, top middle / top right
@@ -676,6 +716,14 @@ function F.refresh()
 			r.st.Transparency = if focused then 0 else 1
 			r.look()
 			local s, col, usable = rowCaption(r, p)
+			-- (carried: a desktop shows the key cap, a touch screen the word)
+			r.on = p[r.e.slot] == r.e.id
+			r.key.Visible = r.on and not touch()
+			if r.on then
+				r.keyT.Text = string.match(s, "(%w+)$") or ""
+				s = if touch() then "EQUIPPED" else ""
+			end
+			r.look()
 			r.cap.Text = s; r.cap.TextColor3 = col
 			r.name.TextColor3 = if usable then C.white elseif r.e.live then C.grey else C.dim
 			for _, d in r.pic:GetChildren() do if d:IsA("ViewportFrame") then d.ImageTransparency = if usable then 0 else 0.45 end end
@@ -721,6 +769,11 @@ function F.refresh()
 	X.equipBtn.holder.Position = UDim2.new()
 	X.equipBtn.holder.Size = if half then UDim2.new(0.5, -5, 1, 0) else UDim2.fromScale(1, 1)
 	X.brassBtn.holder.Position = UDim2.new(0.5, 5, 0, 0); X.brassBtn.holder.Size = UDim2.new(0.5, -5, 1, 0)
+	if touch() then -- (no keys to name on a touch screen)
+		local f = X.equipBtn.face
+		local t2 = string.gsub(string.gsub(f.Text, " ON KEY %w+$", ""), " ON G$", "")
+		if t2 ~= f.Text then f.Text = t2 end
+	end
 	-- (EQUIP with nothing to do - it's on already, or can't be: outlined, quiet)
 	local off = not X.equipBtn.enabled
 	if off then X.equipBtn.base = C.panel; X.equipBtn.face.BackgroundColor3 = C.panel; X.equipBtn.face.TextColor3 = C.grey end
@@ -731,7 +784,7 @@ function F.refresh()
 	-- (the name big: on two lines if it needs them, a size down only past that)
 	X.News.guard("name fit", function()
 		local d = if S.phone then DP else DD
-		local w = d.RW - 2 * (if S.phone then 12 else 18)
+		local w = d.RW - 2 * (if S.phone then 12 else 17)
 		local TS = game:GetService("TextService")
 		local n = X.infoName
 		n.TextScaled = false; n.TextWrapped = true
@@ -960,13 +1013,45 @@ function F.build(ctx: any)
 			d.Position = UDim2.fromOffset(fx, 45); d.Size = UDim2.fromOffset(w, 22)
 			fx += w + 26
 		end
-		-- (every card's words on one line, cut short with dots rather than broken in two)
+		-- (the mode chips: their words alone, the little two-block pictures go)
+		for _, d in wb:GetDescendants() do
+			if d:IsA("Frame") and d.Size.X.Offset == 8 and (d.Size.Y.Offset == 10 or d.Size.Y.Offset == 6) then d.Visible = false end
+			if d:IsA("UIPadding") and d.PaddingLeft.Offset == 16 and d.Parent and d.Parent:IsA("TextButton") then d.PaddingLeft = UDim.new(0, 0) end
+		end
+		-- (every card's words on one line, cut short with dots rather than broken in two; the mastery camos by their
+		-- own names, their level badge says the rest; the factory card a steel chip and the factory skin the weapon
+		-- itself, not a word on a blank; the worn one's tick a round purple badge)
 		for t, h in ctx.bars do
 			local row = stripRow(h)
 			if not row then continue end
+			row.ScrollBarThickness = 0 -- (its arrows page it)
 			local function one(d: Instance)
-				if d:IsA("TextLabel") and d.TextWrapped and d.Parent ~= row then
-					d.TextWrapped = false; d.TextTruncate = Enum.TextTruncate.AtEnd
+				if not d:IsA("TextLabel") or d.Parent == row then return end
+				if d.TextWrapped then d.TextWrapped = false; d.TextTruncate = Enum.TextTruncate.AtEnd end
+				if string.sub(d.Text, 1, 8) == "Mastery " then d.Text = string.sub(d.Text, 9) end
+				if d.Text == "\u{2713}" then
+					d.BackgroundColor3 = C.accent; d.BackgroundTransparency = 0; corner(d, 1)
+					d.TextSize = 15; d.TextStrokeTransparency = 1; d.FontFace = HEAVY
+					d.Position = UDim2.fromOffset(5, 5); d.Size = UDim2.fromOffset(22, 22)
+				elseif d.Text == "OG" and t == "wraps" then
+					d.Visible = false
+					local chip = d.Parent :: GuiObject
+					if chip:IsA("GuiObject") then chip.BackgroundColor3 = Color3.fromRGB(128, 132, 146) end
+				elseif d.Text == "DEFAULT" and t == "skins" then
+					d.Visible = false
+					local chip = d.Parent :: GuiObject
+					local id = ctx.state.focus
+					N.guard("default skin card", function()
+						local sv, scam = ctx.viewport(chip, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
+						local m, rel = ctx.previewModel(id, nil, "default")
+						if m then
+							local wid, md = ctx.wrapOf(id)
+							pcall(ctx.WeaponModels.wrap, m, wid, md)
+							m:PivotTo(CFrame.Angles(0.18, math.pi / 2, 0) * rel:Inverse())
+							m.Parent = sv
+							scam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, 5.8), Vector3.new(0, 0, 0))
+						end
+					end)
 				end
 			end
 			for _, d in row:GetDescendants() do one(d) end
@@ -981,6 +1066,14 @@ function F.build(ctx: any)
 			end
 		end
 	end)
+
+	-- (a phone's strip takes the screen: its close button)
+	card.closeX = new("TextButton", { Name = "StripClose", Text = "", AutoButtonColor = false, BackgroundColor3 = C.row, BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(1, 1), Visible = false, ZIndex = 8, Selectable = true }, stage)
+	corner(card.closeX, 1)
+	new("UIStroke", { Color = C.white, Thickness = 1.5, Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card.closeX)
+	glyphX(card.closeX, C.white, 0.8, 9)
+	card.closeX.MouseButton1Click:Connect(function() ctx.play("click"); ctx.setTab("armory"); ctx.refresh() end)
 
 	-- the training line (TRY ANYTHING HERE) and the save line
 	tryL = text(stage, "TryLine", "", BOLD, C.white, Enum.TextXAlignment.Center)
