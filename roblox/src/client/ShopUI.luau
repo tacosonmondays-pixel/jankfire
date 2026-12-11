@@ -2178,7 +2178,7 @@ function ShopUI.fillInspect()
 		local have = Till.count(o.id)
 		local bs = Till.boxState(o.id)
 		local n = S.count[o.id] or 1
-		UI.inspNote.Text = if bs == "soon" then "nothing in it is on roblox yet" elseif have > 0 then "you have " .. have .. " to open" elseif c then "" else "these are the odds for you, right now"
+		UI.inspNote.Text = if bs == "soon" then "nothing in it is on roblox yet" elseif have > 0 then "you have " .. have .. " to open" else ""
 		UI.inspOpen.face.Visible = have > 0 and bs == nil
 		UI.inspOpen.set("OPEN  x" .. math.min(n, math.max(have, 1)), have > 0 and bs == nil)
 		if UI.inspOpen.face.Visible then UI.inspBuy.face.Position = UDim2.new(0.4, 4, 1, -48); UI.inspBuy.face.Size = UDim2.new(0.6, -4, 0, 48) end
@@ -2188,7 +2188,9 @@ function ShopUI.fillInspect()
 		elseif S.restricted and not Shop.free() then if Purse.price(o.id) then UI.inspBuy.set("REDEEM", true) else UI.inspBuy.set("NOT AVAILABLE HERE", false) end
 		else UI.inspBuy.set((if Shop.free() then "CLAIM" else "BUY") .. word .. "  " .. Purse.cost(o, n), true) end
 		-- (a phone's inspect has room for one line under the name: there the table is behind ODDS. 10 Dec 2026)
-		if not c then ShopUI.oddsRows(UI.inspList, o.id, 24) end
+		if not c and ShopUI.oddsRows(UI.inspList, o.id, 24) and have == 0 then
+			local l = txt(UI.inspList, "these are the odds for you, right now", 12, T.MUTED); l.Size = UDim2.new(1, -6, 0, 22); l.LayoutOrder = 99; l.ZIndex = 25
+		end
 	else
 		local own = Till.owns(o.kind, o.item, o.weapon)
 		local onSale = Shop.onSale(o.id)
@@ -2281,7 +2283,7 @@ do
 	UI.oddsTitle.Position = UDim2.fromOffset(22, 18); UI.oddsTitle.Size = UDim2.new(1, -44, 0, 28)
 	-- (no accent dash under the title: 10 Dec 2026, the odds list's AI-look pass)
 	-- (it scrolls: the rarities, then every item with its chance)
-	UI.oddsList = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(22, 66), Size = UDim2.new(1, -44, 1, -162), ZIndex = 31,
+	UI.oddsList = new("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(22, 66), Size = UDim2.new(1, -44, 1, -128), ZIndex = 31,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollingDirection = Enum.ScrollingDirection.Y }, UI.odds)
 	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, UI.oddsList)
 	UI.oddsFoot = txt(UI.odds, "", 12, T.MUTED); UI.oddsFoot.ZIndex = 31
@@ -2291,10 +2293,9 @@ do
 	UI.oddsOk.face.ZIndex = 31
 	UI.oddsOk.face.MouseButton1Click:Connect(function() UI.odds.Visible = false; ShopUI.layer() end)
 end
--- the odds into any list (the odds panel, the inspect panel, the confirm panel) as one plain table: a header, then a
--- line per rarity (its name in its own colour, how many things in it you could still get, the chance), hairlines between.
--- (10 Dec 2026, the owner on the old look, a stack of cards with a coloured stripe down each one and a TOTAL row: "this
--- screams ai".) nil from the loot module = say so rather than show numbers the server might not use
+-- the odds into any list (odds, inspect, confirm panels) as one plain table: a header, a line per rarity (its name in
+-- its colour, how many you could still get, the chance, two places), hairlines between. (10 Dec 2026, the owner: the
+-- old striped cards "scream ai".) nil from the loot module = say so rather than show numbers the server might not use
 function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?): boolean
 	local rows, info = Shop.odds(cid, Till.ownedSets())
 	if not rows or #rows == 0 or (info and (info.soon or info.empty)) then
@@ -2313,8 +2314,7 @@ function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?):
 	local function line(i: number, a: string, b: string, c: string, colour: Color3?, rh: number)
 		local head = colour == nil
 		local row = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, -6, 0, rh), LayoutOrder = i, ZIndex = z + 1 }, list)
-		-- (the hairline sits in the gap above the row: under the header and between rarities, none after the last. a 1 px
-		-- stroke on a zero-tall frame: a 1-tall frame under the shop's scale lands on half pixels, 1 or 2 px by row)
+		-- (a hairline in the gap above, none after the last: a 1 px stroke, as a 1-tall frame drew 1 or 2 px under UIScale)
 		if i > 1 then
 			local hl = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, -(gap // 2)), Size = UDim2.new(1, 0, 0, 0), ZIndex = z + 1 }, row)
 			new("UIStroke", { Color = T.TEXT, Transparency = 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, hl)
@@ -2330,7 +2330,7 @@ function ShopUI.oddsRows(list: Instance, cid: string, z: number, rowH: number?):
 	line(1, "RARITY", "UNOWNED", "CHANCE", nil, math.max(18, math.floor(h * 0.7)))
 	for i, r in sorted do
 		local pct = r.pct or 0
-		line(i + 1, rarityName(r.rarity), if r.count then tostring(r.count) else "", (if pct >= 1 then string.format("%.1f", pct) else string.format("%.2f", pct)) .. "%", rarityColor(r.rarity), h)
+		line(i + 1, rarityName(r.rarity), if r.count then tostring(r.count) else "", string.format("%.2f%%", pct), rarityColor(r.rarity), h)
 	end
 	return true
 end
@@ -2339,7 +2339,7 @@ function ShopUI.odds(cid: string)
 	if not o then return end
 	play("click")
 	for _, c in UI.oddsList:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-	UI.oddsTitle.Text = string.upper(o.name) .. "  ODDS"
+	UI.oddsTitle.Text = string.upper(o.name) .. " ODDS"
 	ShopUI.oddsRows(UI.oddsList, cid, 31)
 	-- every final outcome with its own chance, below the rarities (Roblox's rule for paid random items: all outcomes and
 	-- their numerical odds, before anything is bought; one line per rarity and gun, whose items share a chance). 18 Nov
@@ -2359,7 +2359,9 @@ function ShopUI.odds(cid: string)
 		local note = txt(UI.oddsList, "Probabilities are rounded; the total of the displayed individual probabilities may not equal 100%.", 11, T.MUTED)
 		note.TextWrapped = true; note.Size = UDim2.new(1, -6, 0, 30); note.LayoutOrder = 9999; note.ZIndex = 32
 	end
-	UI.oddsFoot.Text = "a rarity by these chances, then the gun is picked evenly, then an item for it. never one you already own, so the odds change as you collect."
+	local ft = txt(UI.oddsList, "a rarity by these chances, then the gun is picked evenly, then an item for it. never one you already own, so the odds change as you collect.", 12, T.MUTED) -- (in the list, under the table)
+	ft.TextWrapped = true; ft.TextTruncate = Enum.TextTruncate.None; ft.AutomaticSize = Enum.AutomaticSize.Y
+	ft.Size = UDim2.new(1, -6, 0, 0); ft.LayoutOrder = 500; ft.ZIndex = 32
 	UI.odds.Visible = true
 	ShopUI.layer()
 end
@@ -2730,8 +2732,7 @@ function ShopUI.ask(id: string, pay: string?)
 		local oh = 0 -- (each row's own height: the table's header is shorter than a rarity line)
 		for _, c in UI.cOdds:GetChildren() do if c:IsA("GuiObject") then oh += c.Size.Y.Offset + 4 end end
 		UI.cOdds.Size = UDim2.new(1, -44, 0, oh)
-		-- (the panel fits the table: the odds box at 104, a 14 gap, then the 62 of CANCEL / BUY; the base height's room
-		-- for body text left a dead band under the odds, part of the 10 Dec "screams ai" look)
+		-- (fits the table: odds at 104, a 14 gap, CANCEL / BUY's 62; no dead band under it)
 		h = 104 + oh + 14 + 62
 	elseif o.type == "bundle" then
 		local miss = Till.missing(o)
