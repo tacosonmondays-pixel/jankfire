@@ -1571,6 +1571,12 @@ and part contract as before, so no game code changed for them. The realistic bui
   shows through the dial. Each needle piece carries two Welds to Root in the viewmodel: a plain rest weld and the
   driven one. Hotrod's single needle has the same pair, so this was already so before this change, and the driven
   one wins.
+- **Leaf Blower (v2003), wave 2's first gag launcher:** guns-exporter's handheld two-stroke blower (`gun_blower.blower`,
+  ee8a65ee, asset 119431647896670, old 106333648762648), in `MIX` and byte-identical to the judged file. There are no
+  moving parts: nothing in the game spins `fan`. Two new plain 'p' slots, fanp and fanb. The hat seat moves
+  0.05 mm (y 0.10995); hat_clip foot 2.0, body 0, gun 0. One hub copy (the Ring's case). Checked in Play: the
+  model and hat show in first and third person, and a 2 s blow pushes the player 28 studs back. In first person the
+  avatar's arms cover most of it (the heavy low hold); only the nozzle and the intake grille show.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
