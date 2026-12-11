@@ -22,7 +22,8 @@ BetaSkins.GUNS = {
 	{ "minigun", "Minigun BETA" }, { "nailgun", "Nail Gun BETA" }, { "water", "Water Pistol BETA" },
 	{ "akimbo", "Lefty & Righty BETA" }, { "taser", "Taser BETA" }, { "blower", "Leaf Blower BETA" },
 	{ "remote", "TV Remote BETA" }, { "cig", "Hot Sauce BETA" }, { "laser", "Big Laser Pointer BETA" },
-	{ "tennis", "Tennis Ball Launcher BETA" }, { "chicken", "Chicken Rocket BETA" },
+	{ "tennis", "Tennis Ball Launcher BETA" }, { "chicken", "Chicken Rocket BETA" }, { "banana", "Peel Shooter BETA" },
+	{ "bowling", "Bowling Ball Launcher BETA" }, { "cart", "Shopping Cart Cannon BETA" },
 } :: { { string } }
 
 BetaSkins.IDS = {} :: { string }
@@ -67,6 +68,9 @@ BetaSkins.SEATS = {
 	["laser@laser_beta"] = { at = Vector3.new(0, 0.038, -0.095), s = 0.65, yaw = 0, pitch = 0, ey = 0.03597, ey3 = 0.03267 },
 	["tennis@tennis_beta"] = { at = Vector3.new(0, 0.198, -0.1), s = 0.67, yaw = 0, pitch = 0, ey = 0.19906, ey3 = 0.19859 },
 	["chicken@chicken_beta"] = { at = Vector3.new(0, 0.06, -0.425), s = 0.75, yaw = 0, pitch = 0, ey = 0.05798, ey3 = 0.05473 },
+	["banana@banana_beta"] = { at = Vector3.new(0, 0.048, -0.08), s = 0.83, yaw = 0, pitch = 0, ey = 0.04884, ey3 = 0.04711 },
+	["bowling@bowling_beta"] = { at = Vector3.new(0, 0.104, -0.207), s = 0.75, yaw = 0, pitch = 0, ey = 0.10272, ey3 = 0.10074 },
+	["cart@cart_beta"] = { at = Vector3.new(0, 0.11087, -0.47), s = 1.17, yaw = 0, pitch = 2.2, ey = 0.11124, ey3 = 0.11042 },
 } :: { [string]: any }
 
 return BetaSkins
