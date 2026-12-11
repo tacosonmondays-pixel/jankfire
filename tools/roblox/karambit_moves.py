@@ -31,17 +31,32 @@ MOVES = {
 }
 # (the uploads, 10 Dec, started their window a little before the rest frame for the lights: 0.43 / 0.45 / 0.75 s; the
 # strike's timing is the same)
-FP = ['--posk', '0.45', '--devk', '0.5']
+# FIRST PERSON is cut shorter than the upload (re-cut 10 Dec after the Studio check): the first-person forearm runs from
+# the wrist to an elbow fixed low-right in camera space (AvatarArms), so every bit the hand rises drags a thick blocky
+# forearm across the view; the first cut raised the hand 1.25 studs and the arm filled the top of the screen. So the
+# window ends at the follow-through (no wind-back), the strike lands by 0.24 s and blends out to rest by the clip's end
+# (--blend), the rise is scaled (--yk) and soft-capped (--up, metres), the reach toward the eye capped (--toward), and the
+# karambit's rest itself sits lower (holds.json shift). Checked in Studio by raycasting the arm's boxes on a 41x21 grid:
+# rest 17% of the middle of the screen, crosshair clear; worst frame 36-39% (the stock knife swing on the same arms:
+# 46-60%). FP_CUT: name -> (window s, warp [(source s, clip s)], blend 'in,out' s)
+FP_CUT = {
+    'swing_knife_karambit': ((0.47, 0.85), [(0.47, 0), (0.53, 0.05), (0.60, 0.10), (0.70, 0.16), (0.85, 0.24)], '0,0.16'),
+    'swing_knife_karambit2': ((0.50, 0.90), [(0.50, 0), (0.55, 0.05), (0.63, 0.10), (0.73, 0.16), (0.90, 0.24)], '0,0.16'),
+    'swing_knife_karambit3': ((0.80, 1.25), [(0.80, 0), (0.86, 0.05), (0.95, 0.10), (1.07, 0.16), (1.25, 0.24)], '0,0.16'),
+    'stab_knife_karambit': ((0.10, 0.95), [(0.10, 0), (0.30, 0.2), (0.45, 0.29), (0.55, 0.40), (0.95, 0.65)], '0,0.2'),
+}
+FP = ['--posk', '0.45', '--devk', '0.5', '--yk', '0.35', '--up', '0.06', '--toward', '0.02']
 ZK = {'stab_knife_karambit': '0.5'}  # (the heavy's reach toward the target is the point of it; the slashes stay 0.25)
 
 if __name__ == '__main__':
     mode, src, out = sys.argv[1:4]
     for name, (clip, mir, ref, (a, e), warp, dur, tp) in MOVES.items():
         if mode == 'fp':
+            (fa, fe), fwarp, blend = FP_CUT[name]
             cmd = ['py', os.path.join(HERE, 'mocap_hold.py'), os.path.join(src, clip + '.json'), name, '--wid', 'knife',
-                   '--skin', 'knife_karambit', '--eyefix', str(ref), '--ref', str(ref), '--win', '%g,%g' % (a, e),
-                   '--warp', ','.join('%g:%g' % w for w in warp), '--dur', str(dur), '--every', '1', '--slerp',
-                   '--zk', ZK.get(name, '0.25'), '--json', out] + FP + (['--hand', 'L'] if mir else [])
+                   '--skin', 'knife_karambit', '--eyefix', str(ref), '--ref', str(ref), '--win', '%g,%g' % (fa, fe),
+                   '--warp', ','.join('%g:%g' % w for w in fwarp), '--dur', str(dur), '--every', '1', '--slerp',
+                   '--blend', blend, '--zk', ZK.get(name, '0.25'), '--json', out] + FP + (['--hand', 'L'] if mir else [])
         else:
             f0, f1 = int(round(a * FPS)), int(round(e * FPS))
             cmd = [BLENDER, '-b', '--factory-startup', '-P', os.path.join(ROOT, 'tools', 'blender', 'mixamo_r15.py'), '--',

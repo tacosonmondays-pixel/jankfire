@@ -24,6 +24,9 @@
 #     the head: an attack, where your camera holds still on the target while your body twists through the strike
 #   * --zk k: the grip's travel toward and away from the eye, of posk's (a punch drives the fist half a metre ahead, and
 #     a knife that far off shrinks to nothing on the screen; across and up and down stay posk)
+#   * --yk k: the grip's travel up and down, of posk's; --up m / --toward m: soft ceilings (metres) on how far it rises
+#     above its rest and comes toward the eye. (10 Dec 2026, the karambit: your forearm runs from the wrist to an elbow
+#     fixed low in camera space, so a fist raised to head height drags the whole forearm across the view)
 import sys, math, json, os
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -134,7 +137,10 @@ devk = float(opt('--devk', '1'))
 Rv0 = None
 wPrev = None
 for i in idx:
-    pc = p_rest + posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref) * np.array([1.0, 1.0, float(opt('--zk', '1'))])
+    dp = posk * (Rc[i].T @ (g[i] - eye[i]) * shrink - pc_ref) * np.array([1.0, float(opt('--yk', '1')), float(opt('--zk', '1'))])
+    if '--up' in args and dp[1] > 0: u = float(opt('--up', '1')); dp[1] = u * math.tanh(dp[1] / u)
+    if '--toward' in args and dp[2] > 0: u = float(opt('--toward', '1')); dp[2] = u * math.tanh(dp[2] / u)
+    pc = p_rest + dp
     near = max(near, -pc[2])
     pc[2] = min(pc[2], -0.18)  # (never into the camera)
     Rv = Rc[i].T @ H[i] @ O
