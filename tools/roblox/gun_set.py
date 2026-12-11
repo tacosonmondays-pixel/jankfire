@@ -318,7 +318,8 @@ except ImportError as e:
 # gun_zfix expects gunkit's Gun) and built WITHOUT the exploded view's splits (gun_explode_split's ar / shotgun rules
 # cut the old builds' mixed pieces; these are named by their real parts already). The old builds are still in
 # gun_models_c / gun_models (skins built on them are untouched).
-MIX = {'smg': ('gun_mp5', 'mp5'), 'ar': ('gun_ak', 'ak'), 'pistol': ('gun_1911', 'm1911'), 'shotgun': ('gun_870', 'r870')}
+MIX = {'smg': ('gun_mp5', 'mp5'), 'ar': ('gun_ak', 'ak'), 'pistol': ('gun_1911', 'm1911'), 'shotgun': ('gun_870', 'r870'),
+       'sniper': ('gun_awm', 'awm'), 'burst': ('gun_vector', 'vector')}
 for _key, (_mod, _fn) in MIX.items():
     try:
         BUILD[_key] = getattr(__import__(_mod), _fn)

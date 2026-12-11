@@ -56,10 +56,10 @@ D.MOVES = {
 D.SPOTS = {
 	ar = { at = Vector3.new(0, 0.06463, -0.07), s = 1, yaw = 0, pitch = 0, ey = 0.05726, ey3 = 0.04914 },  -- on the rib over the receiver, between the sights (16 Nov, after the guns z-fight fix: 1 cm forward, solved by hat_solve.py: worst clip 0.0 mm)
 	smg = { at = Vector3.new(0, 0.04015, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.03416, ey3 = 0.02739 },  -- on the receiver ahead of the rear sight
-	burst = { at = Vector3.new(0, 0.135, -0.1), s = 0.9, yaw = 0, pitch = 0, ey = 0.13244, ey3 = 0.12579 },  -- on the carry handle, ahead of its three squares
+	burst = { at = Vector3.new(0, 0.104, -0.1), s = 0.9, yaw = 0, pitch = 0, ey = 0.104, ey3 = 0.09909 },  -- on the Vector's top rail, between its flip-up sights (11 Dec 2026)
 	lmg = { at = Vector3.new(0, 0.093, -0.03), s = 1, yaw = 0, pitch = 0, ey = 0.0926, ey3 = 0.08679 },  -- on the feed cover (it rides the cover when it opens)
 	dmr = { at = Vector3.new(0, 0.1393, 0.11), s = 0.95, yaw = 0, pitch = 0, saddle = 0.004, ey = 0.13267, ey3 = 0.12393 },  -- on the rear of the box optic's flat top, on a saddle (round 5: brims sank into the optic)
-	sniper = { at = Vector3.new(0, 0.14484, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.13692, ey3 = 0.1289 },  -- on the rear third of the scope, on a saddle tall enough to clear the eyepiece's rise (round 9: 9 mm cut 4 mm into it)
+	sniper = { at = Vector3.new(0, 0.15914, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.15941, ey3 = 0.15371 },  -- on the rear third of the scope, on a saddle tall enough to clear the eyepiece's rise (round 9: 9 mm cut 4 mm into it)
 	lever = { at = Vector3.new(0, 0.049, -0.09), s = 0.8, yaw = 0, pitch = 0, ey = 0.04633, ey3 = 0.03993 },  -- on the receiver between the barrel rib and the sight rib (round 4: at -0.06 the sight rib ran through the crown)
 	shotgun = { at = Vector3.new(0, 0.0464, -0.36), s = 0.9, yaw = 0, pitch = 0, ey = 0.03972, ey3 = 0.03214 },  -- on the slotted barrel shield (round 4: at -0.11 the rear sight block crowded it)
 	autoshot = { at = Vector3.new(0, 0.066, 0), s = 1, yaw = 0, pitch = 0, ey = 0.06171, ey3 = 0.05341 },  -- on the receiver, its whole spin clear of the mower deck ahead and the rear sight behind

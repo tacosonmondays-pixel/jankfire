@@ -238,7 +238,7 @@ local W: { [string]: Weapon } = {
 			lo = Vector3.new(-0.08, -0.276, -0.6708), hi = Vector3.new(0.0576, 0.156, 0.5428),
 			muzzle = Vector3.new(0, 0.012, -0.67), sight = Vector3.new(0, 0.1448, 0.1204), port = Vector3.new(0.03, 0.06, 0.09),
 			grip = Vector3.new(0, -0.12, -0.06), fore = Vector3.new(0, -0.12, -0.235),
-			parts = { mag = { at = Vector3.new(0, -0.0616, 0.0708) }, charge = {} },
+			parts = { mag = { at = Vector3.new(0, -0.09, -0.259) }, charge = {} }, -- (the Vector, 11 Dec 2026: its mag well is in front of the grip; the bullpup's was behind)
 		},
 	},
 	lmg = {

@@ -1422,6 +1422,18 @@ and part contract as before, so no game code changed for them. The realistic bui
   made a dark block across the bottom of the sight picture. `Holds` now has a weapon-level `ads.hide` (written by
   `holds.py`, faded by `Viewmodel` with a skin's own list), and the SMG's names `stock_wzN__rubber`: it shows at the
   hip and is gone when aimed, while the teal stock stays under the sight the way the AK's and 870's wood does.
+- **The sniper and the burst (v1955):** the sniper is an AW-type bolt gun (`gun_awm.awm`, asset 108043276141461,
+  old 100141103767453) and the burst a KRISS Vector (`gun_vector.vector`, asset 117312448679523, old
+  102239539803760), both in `MIX`, both byte-identical to the judged files. 11 hub copies swapped the same way
+  (training niches, the Ring racks, the Grand's show sniper; worst fit 2.7 mm). Hat seats moved onto the new tops
+  (sniper's scope 14 mm higher, the Vector's top rail 31 mm lower than the old carry handle); `hat_clip.py` with
+  every `--hat` (writes nothing): the sniper 0 mm, the burst's feet at their designed 2 mm sink. A Vector's magazine
+  sits in FRONT of the grip, so `Weapons.luau` burst `parts.mag.at` moved to (0, -0.09, -0.259). It only matters
+  for a tip of the mag, and the burst reload never tips it; the off hand grabs the magazine by its pieces, so skins
+  with the mag behind the grip are unaffected. Checked in Play: the sniper's scope, a shot with the bolt cycling home,
+  its stripper-clip reload (no magazine channel: the magazine stays put, as before); the burst's three-round burst,
+  its reload (the magazine 0.365 m out and home, the charging handle home) and a peep-sight aim (the rear ring with
+  the front post in it); third person with two or three skins each and hats.
 - **Traps:** a side camera for third-person checks must bind after every camera mover
   (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
   range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:
