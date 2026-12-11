@@ -69,7 +69,8 @@ local PAPER = Color3.new(0.97, 0.96, 0.94)
 local GLOW_IMG = "rbxassetid://107753175681578"
 local RING_IMG = "rbxassetid://136567724057402"
 local STREAK_IMG = "rbxassetid://127914373549121"
-local DUST_IMG = "rbxassetid://123624708348895"
+local DUST_IMG = "rbxassetid://123624708348895" -- (a puff, 16 frames: 4x4 of 128 px)
+local FIRE_IMG = "rbxassetid://101632032329716" -- (a fireball, 16 frames: 4x4 of 256 px)
 
 -- ------------------------------------------------------------------ small helpers
 local function V(t: { number }, o: number?): Vector3
@@ -540,12 +541,28 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	sp.flash = { p = fb, m = fbm }
 	sp.shockBB, sp.shockIm = glowBoard(burstA, RING_IMG, 10, Color3.fromRGB(236, 230, 255), 3)
 	sp.shockBB.Enabled = false
+	-- (the ring itself: v10's is crisp - a thin line facing the lens, drawn each frame; the soft board its glow)
+	sp.ring = {}
+	for i = 1, 72 do
+		sp.ring[i] = part({ Name = "ShockRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(236, 230, 255), Transparency = 1 }, fxm)
+	end
+	-- (the dust and the fireball are flipbooks: one cell of the sheet at a time, never the whole sheet)
 	sp.dust = {}
 	for i = 1, 3 do
 		local bb, im = glowBoard(burstA, DUST_IMG, 10, Color3.fromRGB(196, 146, 104), 1.2)
 		bb.Enabled = false
 		im.Rotation = i * 120
-		table.insert(sp.dust, { bb = bb, im = im, k = 0.8 + 0.2 * i })
+		im.ImageRectSize = Vector2.new(128, 128)
+		table.insert(sp.dust, { bb = bb, im = im, k = 0.8 + 0.2 * i, lag = (i - 1) * 3 })
+	end
+	sp.fire = {}
+	for i = 1, 2 do
+		local bb, im = glowBoard(burstA, FIRE_IMG, 10, Color3.fromRGB(255, 222, 186), 2.5)
+		bb.Enabled = false
+		im.Rotation = i * 150
+		im.ImageRectSize = Vector2.new(256, 256)
+		table.insert(sp.fire, { bb = bb, im = im, k = 0.7 + 0.3 * i })
 	end
 	sp.xs = {}
 	for i = 1, 2 do
@@ -555,12 +572,14 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	-- (the planet's pieces flying out: v10's chunks)
 	sp.chunks = {}
 	local rr = Random.new(7)
-	for i = 1, 40 do
+	-- (lit by the fire in v10 - no light reaches that far here, so they glow themselves: most warm, some darker)
+	for i = 1, 72 do
 		local dir = Vector3.new(rr:NextNumber(-1, 1), rr:NextNumber(-1, 1), rr:NextNumber(-1, 1)).Unit
-		local s = rr:NextNumber(5, 18) * F.ks * (if rr:NextNumber() < 0.7 then 1 else 0.45)
+		local s = rr:NextNumber(4, 16) * F.ks * (if rr:NextNumber() < 0.7 then 1 else 0.45)
+		local hot = rr:NextNumber() < 0.7
 		local p = part({ Name = "Chunk", Size = Vector3.new(math.min(s, 2048), math.min(s * 0.8, 2048), math.min(s * 0.9, 2048)),
-			Color = Color3.fromRGB(70, 52, 44), Material = Enum.Material.Basalt, Transparency = 1 }, fxm)
-		table.insert(sp.chunks, { p = p, dir = dir })
+			Color = if hot then Color3.fromRGB(158, 118, 88) else Color3.fromRGB(98, 74, 58), Material = Enum.Material.Neon, Transparency = 1 }, fxm)
+		table.insert(sp.chunks, { p = p, dir = dir, v = rr:NextNumber(0.55, 1.35) })
 	end
 	-- the sun's disc: a glow far out along v10's sun (its rise behind the limb), the sky's haze
 	local sunA = Instance.new("Attachment")
@@ -1295,23 +1314,55 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	local sh = fxN("shock", f)
 	sp.shockBB.Enabled = sh > 0 and not kitchen
 	if sh > 0 then
-		sp.shockBB.Size = UDim2.fromScale(2.3 * sh, 2.3 * sh)
-		sp.shockIm.ImageTransparency = 1 - clamp01(fxN("shockk", f) / 8)
+		sp.shockBB.Size = UDim2.fromScale(2.18 * sh, 2.18 * sh) -- (the board's ring on the line: its glow)
+		sp.shockIm.ImageTransparency = 1 - clamp01(fxN("shockk", f) / 8) * 0.5
+	end
+	if sh > 0 and not kitchen then
+		local d = (camW.Position - pc).Magnitude
+		local px = d * 2 * math.tan(math.rad(fov) / 2) / math.max((workspace.CurrentCamera :: Camera).ViewportSize.Y, 200)
+		local wr = 3 * px
+		local seg = math.min(2 * math.pi * sh / #sp.ring * 1.03, 2048)
+		local tr = 1 - clamp01(fxN("shockk", f) / 8)
+		for i, rp in sp.ring do
+			local a = (i - 0.5) / #sp.ring * 2 * math.pi
+			local out = side * math.cos(a) + upp * math.sin(a)
+			local tg = -side * math.sin(a) + upp * math.cos(a)
+			rp.Size = Vector3.new(seg, wr, wr)
+			rp.CFrame = CFrame.fromMatrix(pc + out * sh, tg, toCam)
+			rp.Transparency = tr
+		end
+	elseif sp.ring[1].Transparency ~= 1 then
+		for _, rp in sp.ring do rp.Transparency = 1 end
 	end
 	local du = fxN("dust", f)
 	for _, dd in sp.dust do
 		dd.bb.Enabled = du > 0 and not kitchen
 		if du > 0 then
 			dd.bb.Size = UDim2.fromScale(2.6 * du * dd.k, 2.6 * du * dd.k)
+			local cell = math.clamp(math.floor((t9 * FPS - dd.lag) / 3), 0, 15) -- (16 cells over 2 s)
+			dd.im.ImageRectOffset = Vector2.new(cell % 4 * 128, cell // 4 * 128)
 			dd.im.ImageTransparency = 1 - clamp01(fxN("dustk", f) / 7) * 0.75
 			dd.im.Rotation += dt * 4 * dd.k
+		end
+	end
+	-- (the fireball inside the dust: its 16 cells over 0.9 s, growing from the flash's size to the dust's)
+	local fireOn = boom and not kitchen and t9 >= 0 and t9 < 0.9
+	for _, fb in sp.fire do
+		fb.bb.Enabled = fireOn
+		if fireOn then
+			local u = t9 / 0.9
+			local cell = math.clamp(math.floor(u * 16), 0, 15)
+			fb.im.ImageRectOffset = Vector2.new(cell % 4 * 256, cell // 4 * 256)
+			local r = 3600 + 2400 * (1 - (1 - u) ^ 2)
+			fb.bb.Size = UDim2.fromScale(2.2 * r * fb.k, 2.2 * r * fb.k)
+			fb.im.ImageTransparency = clamp01(u * u * 1.1)
 		end
 	end
 	local tt = math.max(0, t9 - 0.12)
 	local chunksOn = boom and not kitchen and t9 > 0.12
 	for _, ch in sp.chunks do
 		if chunksOn then
-			local dist = (60 + 300 * (1 - math.exp(-2.2 * tt))) * F.ks
+			local dist = (60 + 300 * (1 - math.exp(-2.2 * tt))) * F.ks * ch.v
 			ch.p.CFrame = CFrame.new(pc + ch.dir * dist) * CFrame.Angles(tt * ch.dir.X * 2, tt * ch.dir.Y * 2, tt * ch.dir.Z * 2)
 			ch.p.Transparency = 0
 		elseif ch.p.Transparency ~= 1 then
@@ -1376,7 +1427,48 @@ function Deep.step(s: any, w: number): (string, number, boolean)
 		if kh and head then
 			local rel = CF12(kh):Inverse() * c
 			local sz = head.Size.Y / 1.1
-			camW = head.CFrame * (CFrame.new(rel.Position * sz) * rel.Rotation)
+			-- (a Roblox face's eyes sit above the head's middle, v10's kit eyes on it: tilted up 3 deg they're mid-band)
+			camW = head.CFrame * (CFrame.new(rel.Position * sz) * rel.Rotation) * CFrame.Angles(math.rad(3), 0, 0)
+			-- (and a soft fill from the lens's side: v10's face is lit, the moon here is behind him)
+			if not sc.eyeLight then
+				local la = Instance.new("Attachment")
+				la.Name = "JankDeepEyeFill"
+				local pl = Instance.new("PointLight")
+				pl.Range = 10 * sz
+				pl.Brightness = 1.3
+				pl.Color = Color3.fromRGB(236, 232, 255)
+				pl.Shadows = false
+				pl.Parent = la
+				la.Parent = workspace.Terrain
+				sc.eyeLight = la
+				table.insert(sc.made, la)
+			end
+			sc.eyeLight.WorldPosition = camW.Position + camW.UpVector * (0.6 * sz)
+			;(sc.eyeLight:FindFirstChildOfClass("PointLight") :: PointLight).Enabled = true
+			-- (the lens sits close to the face: hair or a hat between it and the eyes is hidden for the shot)
+			local eye = head.CFrame * Vector3.new(0, head.Size.Y * 0.1, -head.Size.Z * 0.45)
+			local p0 = camW.Position
+			sc.hairHid = sc.hairHid or {}
+			for _, acc in s.kg.model:GetChildren() do
+				local h = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+				if h and h:IsA("BasePart") and not sc.hairHid[h] then
+					-- (the segment lens-eyes against the handle's box)
+					local a, b = h.CFrame:PointToObjectSpace(p0), h.CFrame:PointToObjectSpace(eye)
+					local d, hs = b - a, h.Size / 2
+					local t0, t1 = 0, 1
+					for _, ax in { "X", "Y", "Z" } do
+						local o, dd, hh = (a :: any)[ax], (d :: any)[ax], (hs :: any)[ax]
+						if math.abs(dd) < 1e-6 then
+							if math.abs(o) > hh then t0 = 2 end
+						else
+							local u0, u1 = (-hh - o) / dd, (hh - o) / dd
+							if u0 > u1 then u0, u1 = u1, u0 end
+							t0, t1 = math.max(t0, u0), math.min(t1, u1)
+						end
+					end
+					if t0 <= t1 then sc.hairHid[h] = true; h.LocalTransparencyModifier = 1 end
+				end
+			end
 		end
 	end
 	local cam = workspace.CurrentCamera :: Camera
@@ -1390,6 +1482,11 @@ function Deep.step(s: any, w: number): (string, number, boolean)
 		sc.shotNow = shot
 		lookFor(sc, shot)
 		if sc.bandT then sc.bandT.Visible = shot == "S4_eyes"; sc.bandB.Visible = shot == "S4_eyes" end
+		if sc.eyeLight and shot ~= "S4_eyes" then (sc.eyeLight:FindFirstChildOfClass("PointLight") :: PointLight).Enabled = false end
+		if sc.hairHid and shot ~= "S4_eyes" then
+			for h in sc.hairHid do if h.Parent then h.LocalTransparencyModifier = 0 end end
+			sc.hairHid = nil
+		end
 		-- (the kitchen: K1 in the mirrored room, K2-K3 in the room - each drawn only for its own shots)
 		local kit = sc.kit
 		local roomOn = kitchen and shot ~= "K1_cook"
