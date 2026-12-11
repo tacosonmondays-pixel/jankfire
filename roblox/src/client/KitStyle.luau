@@ -230,10 +230,24 @@ K.NAME_FONT = Font.fromEnum(Enum.Font.FredokaOne)
 function K.tileName(t: TextLabel, size: number?)
 	t.FontFace = K.NAME_FONT
 	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextWrapped = false; t.TextTruncate = Enum.TextTruncate.None -- (a long name shrinks to fit, never cut with dots)
-	t.TextScaled = true
-	local c = t:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = size or 16; c.Parent = t
+	-- (a long name drops a size or two to fit its tile, never cut with dots. sized here from its own width, not by
+	-- TextScaled: a screen's sweep may turn TextScaled off and put the dots back, so any such change is undone)
+	local max = size or 16
+	local TS = game:GetService("TextService")
+	local function fitName()
+		local w = t.AbsoluteSize.X - 2
+		if w <= 0 then return end
+		local ts = max
+		while ts > 9 and TS:GetTextSize(t.Text, ts, Enum.Font.FredokaOne, Vector2.new(4000, 200)).X > w do ts -= 1 end
+		if t.TextScaled then t.TextScaled = false end
+		if t.TextWrapped then t.TextWrapped = false end
+		if t.TextTruncate ~= Enum.TextTruncate.None then t.TextTruncate = Enum.TextTruncate.None end
+		if t.TextSize ~= ts then t.TextSize = ts end
+	end
+	for _, p in { "AbsoluteSize", "Text", "TextScaled", "TextWrapped", "TextTruncate", "TextSize" } do
+		t:GetPropertyChangedSignal(p):Connect(fitName)
+	end
+	fitName()
 	clear(t, "KitInk")
 	local s = Instance.new("UIStroke")
 	s.Name = "KitInk"; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
