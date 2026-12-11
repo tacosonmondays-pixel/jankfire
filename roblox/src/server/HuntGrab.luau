@@ -85,7 +85,7 @@ local function grab(p: Player, look: Vector3)
 	local g = HuntRound.G
 	local m = HuntRound.memberOf(p)
 	if not (g and m and m.role == "hider" and m.alive and g.phase == "hunt") then return end
-	if heldF[m.f] or HuntRagdoll.isDown(m.f) then return end
+	if heldF[m.f] or HuntRagdoll.isDown(m.f) or p:GetAttribute("HuntHide") ~= nil then return end
 	local t = os.clock()
 	if (nextGrab[p] or 0) > t then return end
 	local r = rootOf(p)
@@ -96,7 +96,7 @@ local function grab(p: Player, look: Vector3)
 	local best: any, bd = nil, math.huge
 	for _, o in g.members do
 		if o == m or not o.alive or not (o.f and o.f.alive) or heldF[o.f] then continue end
-		if o.p and holds[o.p] then continue end
+		if o.p and (holds[o.p] or o.p:GetAttribute("HuntHide") ~= nil) then continue end -- (holding someone, or hidden away)
 		if HuntRagdoll.isDown(o.f) then continue end
 		local orr = Fight.root(o.f) :: BasePart?
 		if not orr then continue end

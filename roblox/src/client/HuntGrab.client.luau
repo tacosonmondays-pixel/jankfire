@@ -46,7 +46,8 @@ local function mash()
 	Remote:FireServer("mash")
 end
 local function tryGrab()
-	if held() or menuUp() then return end
+	-- (in a hiding spot pad Y / R is HuntHide's way out: never a grab too)
+	if held() or menuUp() or me:GetAttribute("HuntHide") ~= nil then return end
 	if me:GetAttribute("HuntHolding") == nil and not survivorInHunt() then return end
 	Remote:FireServer("grab", look())
 end
