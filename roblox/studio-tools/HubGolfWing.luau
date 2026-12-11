@@ -141,7 +141,7 @@ function GW.build(K, parent, site, live)
 					local open = true
 					for _, hl in holes do if p1 > hl[1] - 1 and p0 < hl[2] + 1 then open = false end end
 					if open and p1 - p0 > 3 then
-						bx(p0, p1, 5.6, 20.6, 0, 0.22, "323b2f", MAT.Fabric) -- (round 8: blank grey insets: a deep green cloth)
+						bx(p0, p1, 5.6, 20.6, 0, 0.22, "5a6352", MAT.Plaster) -- (round 8: blank grey insets: a muted green; cloth read black)
 						bx(p0 - 0.35, p1 + 0.35, 20.6, 21, 0, 0.4, CREAM, MAT.Concrete)
 						bx(p0 - 0.35, p1 + 0.35, 5.2, 5.6, 0, 0.4, CREAM, MAT.Concrete)
 						bx(p0 - 0.35, p0, 5.6, 20.6, 0, 0.4, CREAM, MAT.Concrete)
