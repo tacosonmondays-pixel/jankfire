@@ -1444,7 +1444,15 @@ and part contract as before, so no game code changed for them. The realistic bui
   ducky and leaf.
 - **Hub copies keep Box collision:** the kit templates' pieces use `Default` collision, but every hub gun uses `Box`
   (decorative: no collide, query or touch), or it ships a collision hull at join (`[JoinLoad]` line). A swap must set
-  `CollisionFidelity = Box` on the new copy's pieces; the 35 mix copies from v1951/v1955 were fixed in v1957.
+  `CollisionFidelity = Box` on the new copy's pieces; the 35 mix copies from v1951/v1955 were fixed in v1957. Set it after
+  the copy is parented into the world: set on a copy still out of the DataModel, it does not hold.
+- **The revolver (v1958), the last base gun:** a Python-type (`gun_python.python`, asset 86508222181913, old
+  103291674947457) in `MIX`, byte-identical to the judged file; its walnut already exports as 'r' (no `KIT_KIND` row).
+  The cylinder turns on the live axis about the live pivot with its top chamber on the bore, the hammer on the live
+  pivot; no `Weapons.luau` change. One hub copy (the Ring's rack). The hat seat moved 3 mm down onto the new top strap
+  (`hat_clip`, every hat clean). Checked in Play: three shots turn the cylinder 60 degrees each, the reload swings it
+  39 mm out and home, the hammer cocks 31 degrees and returns; the aim has the post in the notch (its top 1 mm under
+  the rear sight's); third person in default, candle, ducky, star and dust. All eight base guns are mixes now.
 - **Traps:** a side camera for third-person checks must bind after every camera mover
   (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
   range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:

@@ -65,7 +65,7 @@ D.SPOTS = {
 	autoshot = { at = Vector3.new(0, 0.066, 0), s = 1, yaw = 0, pitch = 0, ey = 0.06171, ey3 = 0.05341 },  -- on the receiver, its whole spin clear of the mower deck ahead and the rear sight behind
 	sawnoff = { at = Vector3.new(0, 0.0425, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04158, ey3 = 0.04053 },  -- on the barrels, back from the bead (it tips down with them when the gun breaks open)
 	pistol = { at = Vector3.new(0, 0.04711, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.04595, ey3 = 0.04229 },  -- on the slide, back from the front sight (it rides the slide)
-	revolver = { at = Vector3.new(0, 0.068, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.06877, ey3 = 0.06533 },  -- on the top strap over the cylinder
+	revolver = { at = Vector3.new(0, 0.065, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.06602, ey3 = 0.06397 },  -- on the top strap over the cylinder
 	redline = { at = Vector3.new(0, 0.056, -0.17), s = 0.7, yaw = 0, pitch = 0, ey = 0.05702, ey3 = 0.05653 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)
 	marbles = { at = Vector3.new(0, 0.162, -0.06), s = 0.65, yaw = 0, pitch = 0, ey = 0.16309, ey3 = 0.16264 },  -- on the marble jar's lid (it steps away while the reload pours marbles in: GunHats.HIDE_CLIPS); round 9: behind the jar it sat on the lock beside the hammer
 	katana = { at = Vector3.new(0, 0, 0.128), s = 0.6, yaw = 0, pitch = 90, ey = 0.03116, ey3 = 0.0294, ez = 0.0888 },  -- on the pommel, standing off the end of the handle (round 4: on the blade it floated beside the edge)
