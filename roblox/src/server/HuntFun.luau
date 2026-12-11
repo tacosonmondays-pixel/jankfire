@@ -456,6 +456,12 @@ local function setupToaster(anchor: BasePart)
 			table.insert(slices, s)
 		end
 	end
+	-- (10 Dec, the owner's own toaster) its lever (HuntBuild's Lever model): pushed down while it toasts, up with the pop
+	local lever: { BasePart } = {}
+	local lv = anchor:FindFirstChild("Lever")
+	if lv then for _, d in lv:GetDescendants() do if d:IsA("BasePart") then table.insert(lever, d) end end end
+	local ups = {}
+	for i, l in lever do ups[i] = l.CFrame end
 	local busy = false
 	local downs = {}
 	for i, sl in slices do downs[i] = sl.CFrame end
@@ -471,8 +477,10 @@ local function setupToaster(anchor: BasePart)
 		end
 		busy = true; tp.Enabled = false
 		sfx("loot_tick", anchor, 0.35)
+		for i, l in lever do TweenService:Create(l, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = ups[i] - f.UpVector * 0.42 }):Play() end
 		task.wait(2)
 		sfx("loot_pop", anchor, 0.5)
+		for i, l in lever do TweenService:Create(l, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = ups[i] }):Play() end
 		for i, sl in slices do
 			TweenService:Create(sl, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = downs[i] + f.UpVector * 0.5 }):Play()
 		end

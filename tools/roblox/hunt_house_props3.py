@@ -139,18 +139,28 @@ def extrude_x(col, prof, x0, x1, M, bev=0.04, model=MODEL, kind='plastic'):
     toy_cars.extrude_zy(model, col, prof, x0, x1, M, bev=bev, kind=kind)
 
 # ================================================================ 1. the toaster
-# 2.0 x 1.3 x 1.2 (as before), front +z: a rounded loaf of a body on a dark foot, a chrome waist band, two slots with
-# chrome rims on top along z at x -0.4 / +0.4, the lever in its track and a browning dial on the +x end, a crumb tray
+# (10 Dec 2026, the owner: "can yoou replace the toaster wiuth the new one I sent") THE HOUSE's toaster is now the
+# owner's own model, built in Studio from its uploaded meshes and maps by roblox/studio-tools/HuntToasterOwner.luau
+# (hx_toasterowner + hx_toasterlever + its own hx_toast; the file stays in the vault, never in git). One uniform scale
+# (0.6294: its top at the old 1.265), turned so its lever is on the +x end; 1.64 along x with the lever, 1.30 deep.
+# Its two slots run along x at z +-0.258. So the kit draws no toaster body any more (OWNER_TOASTER); the drawn one and
+# its numbers are below for the record.
+#   was: 2.0 x 1.3 x 1.2, front +z: a rounded loaf of a body on a dark foot, a chrome waist band, two slots with
+#   chrome rims on top along z at x -0.4 / +0.4, the lever in its track and a browning dial on the +x end, a crumb tray
+#   (slots (+-0.4, 1.25, 0), toast_down (+-0.4, 0.81, 0), lever (1.13, 0.85, -0.05))
+OWNER_TOASTER = True
 TOASTER_COLS = dict(body='e9e2d4', dark='45484d', chrome='c9ccce', crust='a86a35', crumb='dcae6a')
 TOASTER = {
-    'slots': [(-0.4, 1.25, 0.0), (0.4, 1.25, 0.0)],    # the two slots' centres at their tops (the slot runs along z, 0.27 x 0.9)
-    'toast_down': [(-0.4, 0.81, 0.0), (0.4, 0.81, 0.0)],   # hx_toast's origin (its middle) when DOWN: its top just under the slot
-    'pop': 0.5,                                        # up by this much when it pops (0.47 of toast shows)
-    'lever': (1.13, 0.85, -0.05),                      # the lever's knob (moves down 0.45 when it's pushed)
-    'lever_travel': 0.45,
+    'slots': [(0.0, 1.265, 0.258), (0.0, 1.265, -0.258)],   # the two slots' centres at the top plate (each runs along x)
+    'toast_down': [(0.0, 0.98, 0.258), (0.0, 0.98, -0.258)],  # hx_toast's origin (its middle) when DOWN: its top 0.02 under the plate
+    'pop': 0.5,                                        # up by this much when it pops (0.48 of the 0.535 slice shows)
+    'lever': (0.787, 0.806, 0.0),                      # the lever paddle's middle (HuntFun pushes it down while it toasts)
+    'lever_travel': 0.42,
 }
 
 def toaster(M):
+    if OWNER_TOASTER:
+        return
     c = TOASTER_COLS
     loft(c['dark'], [ring_xz(1.86, 1.06, 0.3, 0.0), ring_xz(1.92, 1.12, 0.33, 0.1)], M, bev=0.02)
     rings = [ring_xz(1.9, 1.1, 0.33, 0.08), ring_xz(2.0, 1.2, 0.38, 0.35), ring_xz(2.0, 1.2, 0.38, 0.95),
