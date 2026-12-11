@@ -114,7 +114,7 @@ function LG.build(K, F0, v, c)
 	-- two front faces in one plane)
 	local function wainscot(face, a, b, top, hx)
 		lining(face, "WainSkirt", a, b, 0, 0.55, 0, 0.36, hx.dark)
-		lining(face, "WainField", a, b, 0.55, top - 0.6, 0, 0.24, hx.field, hx.mat)
+		lining(face, "WainField", a + 0.01, b - 0.01, 0.55, top - 0.6, 0, 0.24, hx.field, hx.mat) -- (0.01 in at each end: its ends were in one plane with the end stiles')
 		local nst = math.max(1, math.floor((b - a) / 3 + 0.5))
 		for i = 0, nst do
 			local s = a + (b - a) * i / nst
