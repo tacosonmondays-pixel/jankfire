@@ -9,9 +9,12 @@
 #     standing 7 mm off the receiver on a boss, held by a low arm from a rail clamp and a bracket bolted to the lower;
 #     a deep steel bezel whose lip stands only 2 mm proud (so first person sees the red zone), a light dial with dark
 #     major and minor ticks, a solid red zone band round the top end, the red needle on its spindle under a steel cap.
-#     The needle (node "needle") turns about the live pivot (WeaponModels' Pivot attribute, (-0.03186, 0.0277,
-#     -0.04992)): drawn pointing straight up = mid-scale, the game swings it -2.3..+2.3 rad about x (low rpm
-#     forward-down, the red zone back-down). The game turns it about x only, so the dial must face straight sideways;
+#     Since main's 11 Dec ask the whole pod is turned 40 deg about the vertical so its face looks back at the
+#     first-person eye, on a swivel (a plate screwed to the upper, a stalk, a steel ball held in a cup on the pod's back)
+#     and 1 cm lower, clear of the aimed view. The needle (node "needle": a red blade with a dark edge behind it) turns
+#     about Pivot (-0.0625, 0.0177, -0.04992) on the hub's own x after PivotTilt (0, 0.6981, 0) (CFrame.Angles, set
+#     next to Pivot in WeaponModels; Viewmodel applies it): drawn pointing straight up = mid-scale, the game swings it
+#     -2.3..+2.3 rad (low rpm forward-down, the red zone back-down);
 #   - the redline vents are a heat sleeve round the barrel seen through the handguard's slots (node "redline_vents":
 #     the game colours it by HP, dark red to orange-hot).
 # Colours, two tones and one accent: dark anodised receivers and rail, a mid gunmetal handguard and stock, black
@@ -70,7 +73,7 @@ def redline():
     g.slot('midp', '555b64', 'p'); g.rough['midp'] = 0.6          # (the stock, in the same mid tone)
     g.slot('poly', '232529', 'p'); g.rough['poly'] = 0.6          # (black polymer)
     g.slot('dark', '1c1e21', 'm'); g.rough['dark'] = 0.4
-    g.slot('steel', '9aa1aa', 'm'); g.rough['steel'] = 0.35       # (the bezel, cap, screws)
+    g.slot('steel', '9aa1aa', 'm'); g.rough['steel'] = 0.45       # (the bezel, cap, screws)
     g.slot('face', 'd8d4c8', 'p'); g.rough['face'] = 0.5          # (the dial)
     g.slot('red', 'b0302a', 'p'); g.rough['red'] = 0.45
     g.slot('vent', '7a1414', 'p'); g.rough['vent'] = 0.5          # (the heat sleeve: the game colours it by HP)
@@ -240,15 +243,35 @@ def redline():
     add(g, 'stock_wzN__rubber', hs([pad], bevel=0.003))
 
     # ---------------------------------------------------------------- THE TACH POD (node gauge, left) AND ITS NEEDLE
+    # (drawn facing straight out (-x) about P0, then the whole pod turned TILT about the vertical so its face looks back
+    # toward the eye, and moved out to P1 so its back rim clears the receiver. The game's needle hub takes the same turn
+    # from the needle part's PivotTilt attribute, (0, TILT, 0) radians = CFrame.Angles; its Pivot attribute is P1)
+    TILT = math.radians(40)
+    P0 = (-0.03186, GY, GZ)                                    # (the flat pod's axis point: the old live pivot)
+    P1 = (-0.0625, GY - 0.01, GZ)                              # (the needle's pivot now: 1 cm lower, clear of the aimed view)
+    ca, sa = math.cos(TILT), math.sin(TILT)
+
+    def podT(bm):
+        for v in bm.verts:
+            x, y, z = v.co.x - P0[0], v.co.z - P0[1], -v.co.y - P0[2]
+            x, z = x * ca + z * sa, -x * sa + z * ca
+            v.co = (P1[0] + x, -(P1[2] + z), P1[1] + y)
+        return bm
+
+    def padd(piece, bm): add(g, piece, podT(bm))
+
+    def at(xl):                                                # (a point on the pod's axis, flat-frame x -> the file frame)
+        d = xl - P0[0]
+        return (P1[0] + d * ca, P1[1], P1[2] - d * sa)
     PR = 0.0605                                                # (the cup's radius)
     cup = lathe([(-0.034, 0), (-0.034, PR - 0.012), (-0.038, PR - 0.003), (-0.042, PR), (-0.0505, PR), (-0.0505, 0)], y=GY, z=GZ,
-                axis='x', sides=96)                            # (its back stands 7 mm off the receiver)
-    add(g, 'gauge_wzN__poly', cup)
-    add(g, 'gauge_wzN__steel', lathe([(-0.0495, 0.0512), (-0.0495, PR - 0.002), (-0.043, PR - 0.002), (-0.043, PR + 0.0025),
-                                      (-0.0526, PR + 0.0025), (-0.0538, PR + 0.0012), (-0.0538, 0.0526), (-0.0529, 0.0512)], y=GY, z=GZ,
-                                     axis='x', sides=96, closed=True))   # (a deep bezel band round the edge; its lip only 2 mm proud
+                axis='x', sides=64)                            # (its rim stays inside the bezel's)
+    padd('gauge_wzN__poly', cup)
+    padd('gauge_wzN__steel', lathe([(-0.0495, 0.0512), (-0.0495, PR - 0.002), (-0.043, PR - 0.002), (-0.043, PR + 0.0025),
+                                    (-0.0526, PR + 0.0025), (-0.0538, PR + 0.0012), (-0.0538, 0.0526), (-0.0529, 0.0512)], y=GY, z=GZ,
+                                   axis='x', sides=96, closed=True))     # (a deep bezel band round the edge; its lip only 2 mm proud
                                                                          # of the face, so first person sees the red zone past it)
-    add(g, 'gauge_wzN__face', lathe([(-0.0498, 0), (-0.0498, 0.0535), (-0.0515, 0.0535), (-0.0515, 0)], y=GY, z=GZ, axis='x', sides=96))
+    padd('gauge_wzN__face', lathe([(-0.0498, 0), (-0.0498, 0.0535), (-0.0515, 0.0535), (-0.0515, 0)], y=GY, z=GZ, axis='x', sides=96))
     ticks, reds = [], []
     for k in range(17):                                        # (9 major ticks, 8 minor, all dark; in the red zone they stop at the band)
         th = -2.3 + 4.6 * k / 16
@@ -261,28 +284,45 @@ def redline():
     band = [(GZ + 0.053 * math.cos(a), GY + 0.053 * math.sin(a), 0) for a in arc] + \
            [(GZ + 0.0396 * math.cos(a), GY + 0.0396 * math.sin(a), 0) for a in arc[::-1]]
     reds.append(slab(band, 'zy', -0.0521, -0.0511))
-    add(g, 'gauge_wzN__dark', hs(ticks, bevel=0))
-    add(g, 'arc_wzN__red', hs(reds, bevel=0))
-    # (the mount: a boss from the receiver into the cup's back, an arm from a rail clamp, a bracket under it bolted to the lower)
-    add(g, 'gauge_wzN__dark', hs([lathe([(-0.0235, 0), (-0.0235, 0.012), (-0.0352, 0.012), (-0.0352, 0)], y=GY - 0.016, z=GZ, axis='x',
-                                        sides=32)], bevel=0.001))
-    RTOP = UTOP - 0.001 + 0.0125
-    mclamp = slab(C(rect(GZ - 0.008, GZ + 0.008, RTOP - 0.004, RTOP + 0.005, 0.002)), 'zy', -0.0135, 0.0135)
-    marm = slab(C(rect(-0.0372, -0.011, 0.0365, 0.0468, 0.002)), 'xy', GZ - 0.007, GZ + 0.007)    # (low and flat, out of the sights)
-    add(g, 'gauge_wzN__dark', hs([mclamp, marm], bevel=0.0012))
-    br = slab(C(rect(GZ - 0.033, GZ - 0.006, -0.0465, -0.024, 0.003)), 'zy', -0.046, -LW + 0.002)
-    add(g, 'gauge_wzN__dark', hs([br], bevel=0.0015))
-    for z in (GZ - 0.026, GZ - 0.013):
-        add(g, 'gauge_wzN__steel', lathe([(-0.045, 0), (-0.045, 0.0035), (-0.0478, 0.003), (-0.0478, 0)], y=-0.0395, z=z, axis='x', sides=8))
+    padd('gauge_wzN__dark', hs(ticks, bevel=0))
+    padd('arc_wzN__red', hs(reds, bevel=0))
+    # (the mount: a swivel. A socket boss on the cup's back round a steel ball; the ball on a stalk from a plate screwed
+    # to the receiver's side. The socket and the cup turn with the pod; the stalk, ball and plate stay square to the gun)
+    YMf = GY - 0.013                                           # (the mount's height on the cup's back, flat frame)
+    YM = YMf - GY + P1[1]                                      # (and on the gun: under the upper's chamfer)
+    # (the socket is a cup: its lip wraps 3 mm past the ball's equator, so only a dome of the ball shows)
+    padd('gauge_wzN__poly', lathe([(-0.0352, 0), (-0.0352, 0.0148), (-0.0238, 0.0148), (-0.0215, 0.0127), (-0.0215, 0)], y=YMf, z=GZ,
+                                  axis='x', sides=40))
+    bx, _, bz = at(-0.0245)                                    # (the ball's centre: 1.7 mm past the socket's mouth)
+    BR = 0.0115
+    # (the half outside the cup: a lathed dome on the x axis, its flat back inside the cup, turned with the pod so its pole
+    # lies on the socket's axis; a lathe, not a UV sphere, so each build is byte-identical)
+    ball = lathe([(bx, 0)] + [(bx + BR * math.sin(math.radians(15 * k)), BR * math.cos(math.radians(15 * k))) for k in range(6)] +
+                 [(bx + BR, 0)], y=YM, z=bz, axis='x', sides=48)
+    for v in ball.verts:
+        x, z = v.co.x - bx, -v.co.y - bz
+        v.co.x, v.co.y = bx + x * ca + z * sa, -(bz - x * sa + z * ca)
+    K._shade(ball, 60)
+    add(g, 'gauge_wzN__steel', ball)
+    add(g, 'gauge_wzN__dark', hs([lathe([(-0.029, 0), (-0.029, 0.0088), (-0.0312, 0.0088), (-0.0328, 0.0074), (bx + 0.005, 0.0074),
+                                         (bx + 0.005, 0)], y=YM, z=bz, axis='x', sides=24),
+                                  slab(C(rect(bz - 0.0165, bz + 0.0165, YM - 0.012, YM + 0.0095, 0.004)), 'zy', -0.0305, -0.0245)],
+                                 bevel=0.0009))
+    for z in (bz - 0.0118, bz + 0.0118):
+        add(g, 'gauge_wzN__steel', lathe([(-0.0303, 0), (-0.0303, 0.0026), (-0.0319, 0.0022), (-0.0319, 0)], y=YM - 0.0068, z=z,
+                                         axis='x', sides=12))
     # (the needle: a tapered blade on its spindle, drawn straight up = mid-scale; the steel cap in front stays still)
     blade = slab([(GZ - 0.005, GY - 0.011, 0), (GZ + 0.005, GY - 0.011, 0), (GZ + 0.0015, GY + 0.0485, 0), (GZ - 0.0015, GY + 0.0485, 0)],
                   'zy', -0.0542, -0.053)
     hub = lathe([(-0.0512, 0), (-0.0512, 0.0032), (-0.0528, 0.0032), (-0.0528, 0.0062), (-0.0545, 0.0062), (-0.0545, 0)], y=GY, z=GZ,
                 axis='x', sides=40)
-    add(g, 'needle_wzN__red', hs([blade, hub], bevel=0))
-    g.origins['needle'] = (-0.03186, GY, GZ)                   # (the live pivot)
-    add(g, 'gauge_wzN__steel', lathe([(-0.0543, 0), (-0.0543, 0.0042), (-0.0558, 0.0038), (-0.0562, 0.0025), (-0.0562, 0)], y=GY, z=GZ,
-                                     axis='x', sides=16))
+    padd('needle_wzN__red', hs([blade, hub], bevel=0))
+    # (a dark edge behind the blade, 0.8 mm proud all round: the needle stays sharp over the red zone)
+    padd('needle_wzN__dark', slab([(GZ - 0.0058, GY - 0.0118, 0), (GZ + 0.0058, GY - 0.0118, 0), (GZ + 0.0023, GY + 0.0493, 0),
+                                   (GZ - 0.0023, GY + 0.0493, 0)], 'zy', -0.0537, -0.0529))
+    g.origins['needle'] = P1                                   # (the game's Pivot; PivotTilt (0, TILT, 0))
+    padd('gauge_wzN__steel', lathe([(-0.0543, 0), (-0.0543, 0.0042), (-0.0558, 0.0038), (-0.0562, 0.0025), (-0.0562, 0)], y=GY, z=GZ,
+                                   axis='x', sides=16))
     return g
 
 
