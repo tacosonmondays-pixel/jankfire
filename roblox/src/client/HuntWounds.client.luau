@@ -173,8 +173,10 @@ end
 -- arm. On the real arm for everyone else (and you in third person); on your copies in first person. Made on each
 -- screen, nothing sent on. ("wrap", who, nil): a hit spoilt it
 local STRIP = Color3.fromRGB(236, 234, 228)
-local WRAP_TURNS, WRAP_FAT = 3, 1.3
-type Wrap = { t0: number, secs: number, band: Part, strip: Part }
+-- (the band's thickness: WRAP_FAT x the forearm part's; a layered jacket's sleeve stands off the arm, so a little
+-- fatter there (1.5 sits just over a puffy sleeve in the 10 Dec front film; 1.9 read as a cast))
+local WRAP_TURNS, WRAP_FAT, WRAP_FAT_LAYERED = 3, 1.3, 1.5
+type Wrap = { t0: number, secs: number, band: Part, strip: Part, layered: boolean }
 local wraps: { [Player]: Wrap } = {}
 local function endWrap(p: Player)
 	local w = wraps[p]
@@ -195,10 +197,12 @@ local function startWrap(p: Player, secs: number)
 	endWrap(p)
 	local band = piece("HuntWrapBand")
 	band.Shape = Enum.PartType.Cylinder
-	wraps[p] = { t0 = os.clock(), secs = math.max(0.3, secs), band = band, strip = piece("HuntWrapStrip") }
+	local c = p.Character
+	wraps[p] = { t0 = os.clock(), secs = math.max(0.3, secs), band = band, strip = piece("HuntWrapStrip"),
+		layered = c ~= nil and c:FindFirstChildWhichIsA("WrapLayer", true) ~= nil }
 end
 -- the band on `arm` (a forearm, or an R6 arm: its lower half), the strip from `roll`
-local function placeWrap(w: Wrap, arm: BasePart?, roll: BasePart?)
+local function placeWrap(w: Wrap, arm: BasePart?, roll: BasePart?, fatK: number)
 	if not arm then w.band.Transparency = 1; w.strip.Transparency = 1; return end
 	local r6 = arm.Name == "Left Arm"
 	local s = arm.Size
@@ -211,7 +215,7 @@ local function placeWrap(w: Wrap, arm: BasePart?, roll: BasePart?)
 	local u = math.clamp((os.clock() - w.t0) / w.secs, 0, 1)
 	local e = 1 - (1 - u) * (1 - u)
 	local len = reach * (0.12 + 0.72 * e)
-	local fat = math.max(s.X, s.Z) * WRAP_FAT
+	local fat = math.max(s.X, s.Z) * fatK
 	local side = if math.abs(dir.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis
 	local y = (side - dir * dir:Dot(side)).Unit
 	local z = dir:Cross(y)
@@ -223,7 +227,8 @@ local function placeWrap(w: Wrap, arm: BasePart?, roll: BasePart?)
 	local edge = wrist + dir * len + (y * math.cos(ang) + z * math.sin(ang)) * (fat / 2)
 	local from = if roll then roll.Position else nil
 	local d = if from then edge - from else nil
-	if from and d and d.Magnitude > 0.05 and d.Magnitude < 4 and u < 1 then
+	-- (never a long ribbon across the screen while the hands are still coming together: two forearms' length at most)
+	if from and d and d.Magnitude > 0.05 and d.Magnitude < reach * 2.2 and u < 1 then
 		w.strip.Size = Vector3.new(fat * 0.55, 0.03, d.Magnitude)
 		w.strip.CFrame = CFrame.lookAt(from + d / 2, edge)
 		w.strip.Transparency = 0
@@ -257,11 +262,11 @@ RunService:BindToRenderStep("JankHuntWoundsArms", Enum.RenderPriority.Last.Value
 		local armName = if c:FindFirstChild("LeftLowerArm") then "LeftLowerArm" else "Left Arm"
 		local real = c:FindFirstChild(armName) :: BasePart?
 		if p == me and fp then
-			placeWrap(w, if real then copies[real] else nil, rollOf(c:FindFirstChild("HuntHeld"), true))
+			placeWrap(w, if real then copies[real] else nil, rollOf(c:FindFirstChild("HuntHeld"), true), WRAP_FAT) -- (copies: no sleeve)
 		elseif p == me and ch and firstPerson(ch) then
-			placeWrap(w, nil, nil) -- (your own real arm, right in the camera: not shown)
+			placeWrap(w, nil, nil, WRAP_FAT) -- (your own real arm, right in the camera: not shown)
 		else
-			placeWrap(w, real, rollOf(c:FindFirstChild("HuntHeld"), false))
+			placeWrap(w, real, rollOf(c:FindFirstChild("HuntHeld"), false), if w.layered then WRAP_FAT_LAYERED else WRAP_FAT)
 		end
 	end
 end)

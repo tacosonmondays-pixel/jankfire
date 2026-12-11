@@ -2,8 +2,8 @@
 -- HOUSE HUNT's stealth grab (10 Dec 2026, the owner: "Allow other players to shelter grab you, they have to button
 -- mash to get out, stealth grab has a long cooldown for survivors"; HuntConfig.GRAB has the numbers):
 --   ("grab", look) from a survivor in the hunt: the nearest round member in front of you, within reach, with their back
---     to you, is held: stood in front of you facing your way, welded to your root (your screen drives the pair: you own
---     it), stunned (StunUntil: no moving, no shooting, no moves). You walk slower (the attribute HuntHolding: client
+--     to you, is held: stood in front of you facing your way, its root anchored and kept there as you go (the server
+--     moves it; your own screen draws it with you, HuntGrab.client), stunned (StunUntil: no moving, no shooting, no moves). You walk slower (the attribute HuntHolding: client
 --     HuntWounds). The same key again lets go. Nobody in reach from behind: a miss (a short cooldown)
 --   ("mash") from the one held: a press towards breaking free; GRAB.need of them and you're out, the grabber stunned a
 --     moment and you a step away. It ends on its own after GRAB.hold s, if either of you dies or goes down, or the round
@@ -14,6 +14,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local PhysicsService = game:GetService("PhysicsService")
 
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
@@ -24,8 +25,8 @@ local Remote = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("H
 local G = HC.GRAB or {}
 local HuntGrab = {}
 
-type Hold = { by: Player, f: any, model: Model, tp: Player?, weld: WeldConstraint, untilT: number, mash: number,
-	lastMash: number, anim: AnimationTrack? }
+type Hold = { by: Player, f: any, model: Model, tp: Player?, root: BasePart, wasAnchored: boolean, untilT: number,
+	mash: number, lastMash: number, anim: AnimationTrack?, saved: { [BasePart]: string } }
 local holds: { [Player]: Hold } = {}
 local heldF: { [any]: Player } = {}
 local nextGrab: { [Player]: number } = {}
@@ -45,6 +46,32 @@ local function setStun(model: Model, tp: Player?, untilT: number)
 	if not tp then model:SetAttribute("StunUntil", untilT) end
 end
 
+-- (10 Dec, the Studio test: welded to you, the held body (its joints physics-driven, its own owner) pulled the pair
+-- off across the lawn on its own once you walked, weightless or not. So it isn't joined to you at all: its root is
+-- anchored and set in front of you every step, and while held it touches nothing (the HuntHeld collision group
+-- collides with no group: no walls or steps caught on it); its own group back on release)
+local GHOST = "HuntHeld"
+local function ghostGroup()
+	pcall(function()
+		if not PhysicsService:IsCollisionGroupRegistered(GHOST) then PhysicsService:RegisterCollisionGroup(GHOST) end
+		for _, cg in PhysicsService:GetRegisteredCollisionGroups() do PhysicsService:CollisionGroupSetCollidable(GHOST, cg.name, false) end
+	end)
+end
+local function ghost(model: Model): { [BasePart]: string }
+	ghostGroup()
+	local saved: { [BasePart]: string } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then saved[d] = d.CollisionGroup; d.CollisionGroup = GHOST end
+	end
+	return saved
+end
+local function unghost(saved: { [BasePart]: string })
+	for part, cg in saved do
+		if part.Parent then part.CollisionGroup = cg end
+	end
+end
+local function inFront(r: BasePart): CFrame return r.CFrame * CFrame.new(0, 0, -(G.offset or 2.2)) end
+
 function HuntGrab.holding(p: Player): boolean return holds[p] ~= nil end
 function HuntGrab.isHeld(f: any): boolean return f ~= nil and heldF[f] ~= nil end
 
@@ -53,16 +80,15 @@ local function release(p: Player, why: string)
 	if not h then return end
 	holds[p] = nil
 	heldF[h.f] = nil
-	if h.weld.Parent then h.weld:Destroy() end
+	unghost(h.saved)
 	if h.anim then pcall(function() (h.anim :: AnimationTrack):Stop(0.2) end) end
 	local hum = h.model:FindFirstChildOfClass("Humanoid")
 	if hum then hum.PlatformStand = false end
 	setStun(h.model, h.tp, serverNow())
-	local tr = h.model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local tr: BasePart? = h.root
 	if tr and tr.Parent then
-		pcall(function()
-			if h.tp then tr:SetNetworkOwner(h.tp) else tr:SetNetworkOwnershipAuto() end
-		end)
+		tr.Anchored = h.wasAnchored
+		pcall(function() (tr :: BasePart):SetNetworkOwner(h.tp) end) -- (a stand-in: the server's again, as made)
 	end
 	if h.tp then h.tp:SetAttribute("HuntHeld", nil); h.tp:SetAttribute("HuntMash", nil) end
 	if p.Parent then p:SetAttribute("HuntHolding", nil) end
@@ -122,14 +148,14 @@ local function grab(p: Player, look: Vector3)
 	if not (model and tr and thum) then return end
 	nextGrab[p] = t + (G.cd or 45)
 	p:SetAttribute("HuntGrabCd", serverNow() + (G.cd or 45))
-	-- (they stand in front of you, your way round, welded to you; your screen drives the pair)
+	-- (they stand in front of you, your way round, kept there as you go)
 	thum.PlatformStand = true
-	tr.CFrame = r.CFrame * CFrame.new(0, 0, -(G.offset or 2.2))
-	local w = Instance.new("WeldConstraint")
-	w.Name = "HuntGrabWeld"; w.Part0 = r; w.Part1 = tr
-	w.Parent = r
-	pcall(function() r:SetNetworkOwner(p) end)
-	local h: Hold = { by = p, f = best.f, model = model, tp = best.p, weld = w, untilT = t + (G.hold or 6), mash = 0, lastMash = 0 }
+	local saved = ghost(model)
+	local wasAnchored = tr.Anchored
+	tr.Anchored = true
+	tr.CFrame = inFront(r)
+	local h: Hold = { by = p, f = best.f, model = model, tp = best.p, root = tr, wasAnchored = wasAnchored,
+		untilT = t + (G.hold or 6), mash = 0, lastMash = 0, saved = saved }
 	-- (a stand-in has no screen of its own: its held pose plays here and shows everywhere)
 	if not best.p then
 		local set = G.anims and G.anims.held
@@ -206,8 +232,8 @@ RunService.Heartbeat:Connect(function()
 		if t > h.untilT then why = "time"
 		elseif not g or g.phase ~= "hunt" then why = "lost"
 		elseif not r or not p.Parent or not (gm and gm.alive) or HuntRagdoll.isDown(gm.f) then why = "lost"
-		elseif not (h.f and h.f.alive) or not h.model.Parent or not h.weld.Parent then why = "lost" end
-		if why then release(p, why) end
+		elseif not (h.f and h.f.alive) or not h.model.Parent or not h.root.Parent then why = "lost" end
+		if why then release(p, why) elseif r then h.root.CFrame = inFront(r) end
 	end
 end)
 Players.PlayerRemoving:Connect(function(p: Player)

@@ -4,7 +4,8 @@
 --     back to you; the same key lets go. Its cooldown shows on the button (and as GRAB 32 s by the key on a PC)
 --   * held: you can't move or shoot; SPACE (a pad's A; the phone's big BREAK FREE) again and again breaks you out, the bar
 --     showing how close. Your body goes limp in their hands (Body.limp: Move lets go) and the held pose plays
---   * holding: the grab pose plays on your body; you walk slower (HuntWounds.client)
+--   * holding: the grab pose plays on your body; you walk slower (HuntWounds.client). The held body (the server's,
+--     its root anchored in front of you) is drawn right with you here every frame, so it never trails your walk
 -- Both poses are your own clips on your own body, so every screen sees them (a stand-in's held pose is the server's)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -104,6 +105,20 @@ end
 local function onHolding()
 	if me:GetAttribute("HuntHolding") ~= nil then playPose("grabber") elseif not held() then stopPose() end
 end
+-- (the one you hold, in front of you on your own screen at once: the server's copy comes a ping behind)
+local follow: BasePart? = nil
+Remote.OnClientEvent:Connect(function(op: string, a: any, b: any, c: any)
+	if op ~= "grab" or a ~= me then return end
+	follow = if c == true and typeof(b) == "Instance" then b:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+end)
+RunService:BindToRenderStep("JankGrabFollow", Enum.RenderPriority.Camera.Value - 1, function()
+	local f = follow
+	if not f then return end
+	local ch = me.Character
+	local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if me:GetAttribute("HuntHolding") == nil or not f.Parent or not r then follow = nil; return end
+	if f.Anchored then f.CFrame = r.CFrame * CFrame.new(0, 0, -(G.offset or 2.2)) end
+end)
 me:GetAttributeChangedSignal("HuntHeld"):Connect(onHeld)
 me:GetAttributeChangedSignal("HuntHolding"):Connect(onHolding)
 me.CharacterAdded:Connect(function() track = nil end)
