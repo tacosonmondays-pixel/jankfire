@@ -7,6 +7,7 @@
 -- module, XT.scene("D") (the final take; A-C are the critic rounds before it), take the 6 tiles (XT.tile(yaw, pitch, 40)
 -- for yaw -20/0/20 x pitch 8/-8, one screen_capture each), XT.clear(), then stitch: py xmas_thumb_stitch.py spec.json out.png
 -- (xmas_thumb_spec.json). The 969x764 Studio view at FOV 40 tiles a 1920x1080 frame at vertical FOV 55 with no gaps.
+-- The game icon: XT.icon("D"), one screen_capture, XT.clear(); xmas_icon_cut.py makes the 512 square.
 local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage")
 local Shared = RS:WaitForChild("Jankfire")
 local function fresh(name) return require((Shared:FindFirstChild(name)):Clone()) end -- (HubLook only: reads its own attributes)
@@ -144,6 +145,9 @@ function XT.body(parent, f)
 	end
 	local hum = m:FindFirstChildOfClass("Humanoid")
 	if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None; hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff end
+	local headPart = m:FindFirstChild("Head") -- (faceless: the rig's head wears its face as the MeshPart's TextureID)
+	if headPart and headPart:IsA("MeshPart") then headPart.TextureID = "" end
+	for _, d in (headPart and headPart:GetDescendants() or {}) do if d:IsA("Texture") or d:IsA("SurfaceAppearance") then d:Destroy() end end
 	local root = m:FindFirstChild("HumanoidRootPart")
 	root.Transparency = 1
 	local pose = POSES[f.pose] or {}
@@ -313,6 +317,7 @@ function XT.shot(parent, mz, to, w)
 	rod(parent, a, b, 0.05, hex("fffbe8"), Enum.Material.Neon).CastShadow = false
 	local s = rod(parent, a + dir * 0.6, b, 0.13, hex("ffd27a"), Enum.Material.Neon); s.Transparency = 0.62; s.CastShadow = false
 	XT.lamp(parent, tip + dir * 0.5, hex("ffb35a"), 10, 2.2)
+	return tip, dir
 end
 -- the hit: one clean star facing the lens where the tracer meets him
 function XT.impact(parent, p, toward, camPos)
@@ -482,4 +487,170 @@ function XT.tile(yaw, pitch, fov)
 	cam.CFrame = C * CFrame.fromMatrix(Vector3.zero, Vector3.new(cy, 0, sy), Vector3.new(-sy * sp, cp, cy * sp), Vector3.new(-sy * cp, -sp, cy * cp))
 	return cam.CFrame
 end
+-- ===== the GAME ICON (11 Dec 2026, owner: "Thumbnail looks good what about game icon"): 512x512, one subject big ====
+-- one capture per take: the 969x764 Studio view's middle 764x764 square at the take's vertical fov, scaled to 512
+-- (xmas_icon_cut.py). The set floats LIFT studs over the pond; the camera frames the hat, arms, rifle and flash by
+-- itself (fit), and a sky card behind the hero (a SurfaceGui gradient + a soft glow behind the hat) keeps the
+-- background clean. Round 2's three compositions (critics: chest-up 6.5/7.5, low with moon 7/6.5, rifle alone 5.5/6)
+-- fed take D: low from his left front, glow behind the hat, flash in frame, legs out.
+XT.ICONS = {
+	-- rounds 3-5 (art 7 / 7.5, player 8 / 8.5): tilted so the barrel rises up-left, a long lens from 15 studs (close up,
+	-- the flash near the lens swelled and the hero shrank), rifle 15% bigger, the flash inside with a margin
+	D = { yaw = 90, az = -38, dist = 15, h = -2.6, margin = 0.05, tracer = 1.4, glow = 0.965, rings = 40, star = 0.5, back = 20,
+		roll = 22, padR = 0.3, gunK = 1.15, outline = false },
+}
+XT.LIFT = 70
+XT.SKY = { hex("0f1842"), hex("2a4a96"), hex("a6c4ee") } -- (top, middle, bottom of the card)
+XT.GLOW = hex("a9c6ff")
+-- rims BEHIND the subject as the camera sees it (warm on the camera's right, cold on its left), a soft key by the lens
+local function iconLights(f, p, cam, gun, T)
+	local up = Vector3.yAxis
+	local fwd = Vector3.new(p.X - cam.X, 0, p.Z - cam.Z).Unit
+	local rt = fwd:Cross(up)
+	XT.lamp(f, p + fwd * 1.8 + rt * 2.4 - up * 1.0, hex("ffb36b"), 7, 6.5)
+	XT.lamp(f, p + fwd * 1.8 - rt * 2.4 + up * 1.6, hex("9fc0ff"), 7, 3.5)
+	XT.lamp(f, cam + up * 2 - rt * 2, hex("ffe6cc"), 14, 1.1, true)
+	if gun then
+		local g = gun:GetPivot().Position
+		XT.lamp(f, g + (cam - g).Unit * 2.2 + up * 0.6, hex("ffffff"), 6, T and T.gunFill or 2.6)
+	end
+	return fwd, rt
+end
+-- the corners of a part, or of every visible part of a model (a model's box counts its invisible helper parts)
+local function corners(x, out)
+	if not x:IsA("BasePart") then
+		for _, p in x:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 0.99 then corners(p, out) end end
+		return
+	end
+	local cf, s = x.CFrame, x.Size
+	for _, a in { -1, 1 } do for _, b in { -1, 1 } do for _, c in { -1, 1 } do
+		table.insert(out, cf * Vector3.new(a * s.X / 2, b * s.Y / 2, c * s.Z / 2))
+	end end end
+end
+-- aim at the middle of the points as the lens sees them (rolled: + puts the barrel up-left), and the fov that holds them all in the square
+local function fit(camPos, pts, margin, roll)
+	local look = Vector3.zero
+	for _, p in pts do look += p end
+	look /= #pts
+	local half = 0.3
+	for _ = 1, 4 do
+		local cf = CFrame.lookAt(camPos, look) * CFrame.Angles(0, 0, math.rad(roll or 0))
+		local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, p in pts do
+			local q = cf:PointToObjectSpace(p)
+			local d = -q.Z
+			if d > 0.2 then
+				x0 = math.min(x0, q.X / d); x1 = math.max(x1, q.X / d)
+				y0 = math.min(y0, q.Y / d); y1 = math.max(y1, q.Y / d)
+			end
+		end
+		look = cf * Vector3.new((x0 + x1) / 2 * 10, (y0 + y1) / 2 * 10, -10)
+		half = math.max(x1 - x0, y1 - y0) / 2
+	end
+	return CFrame.lookAt(camPos, look) * CFrame.Angles(0, 0, math.rad(roll or 0)), math.deg(2 * math.atan(half * (1 + margin)))
+end
+-- the sky card: square to the lens, D studs out, a top-to-bottom blue-hour gradient and a soft round glow at glowAt
+local function skyCard(f, cf, fov, D, glowAt, T)
+	local h = 2 * D * math.tan(math.rad(fov) / 2) * 1.75 -- (room for the roll)
+	local w = h * 1.45
+	local card = part(f, nil, Vector3.new(w, h, 0.2), CFrame.lookAt(cf.Position + cf.LookVector * D, cf.Position), XT.SKY[2])
+	card.CastShadow = false
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Front; g.LightInfluence = 0
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; g.PixelsPerStud = 30
+	g.Parent = card
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1); bg.BorderSizePixel = 0; bg.BackgroundColor3 = Color3.new(1, 1, 1); bg.Parent = g
+	local gr = Instance.new("UIGradient")
+	gr.Rotation = 90
+	gr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, XT.SKY[1]), ColorSequenceKeypoint.new(0.55, XT.SKY[2]), ColorSequenceKeypoint.new(1, XT.SKY[3]) })
+	gr.Parent = bg
+	-- the glow: rings of a faint pale blue stacked smaller and smaller (the middle gets every ring)
+	local n = cf.LookVector
+	local dir = (glowAt - cf.Position).Unit
+	local hit = cf.Position + dir * (D / dir:Dot(n))
+	local q = card.CFrame:PointToObjectSpace(hit)
+	local gx, gy = 0.5 - q.X / w, 0.5 - q.Y / h
+	local R = h * 30 * (T.glowSize or 0.8) * 1.3 / 1.75 -- (the glow keeps its size on the bigger card)
+	local N = T.rings or 16
+	for i = 1, N do
+		local ring = Instance.new("Frame")
+		ring.AnchorPoint = Vector2.new(0.5, 0.5); ring.Position = UDim2.fromScale(gx, gy)
+		ring.Size = UDim2.fromOffset(R * i / N, R * i / N)
+		ring.BackgroundColor3 = XT.GLOW; ring.BackgroundTransparency = T.glow or 0.92; ring.BorderSizePixel = 0
+		local uc = Instance.new("UICorner"); uc.CornerRadius = UDim.new(0.5, 0); uc.Parent = ring
+		ring.Parent = g
+	end
+	return card
+end
+function XT.icon(take, over)
+	local T = table.clone(XT.ICONS[take or "D"])
+	for k, v in (over or {}) do T[k] = v end
+	local old = workspace:FindFirstChild(XT.FOLDER)
+	if old then old:Destroy() end
+	local f = Instance.new("Folder"); f.Name = XT.FOLDER
+	local up = Vector3.yAxis
+	local P = at(-4.5, 79.5, T.lift or XT.LIFT)
+	local y = math.rad(T.yaw or 0)
+	local dir = Vector3.new(math.sin(y), 0, -math.cos(y))
+	local hero = XT.body(f, { name = "Hero", pose = "hero_run", cf = facing(P, P + dir), colors = { hex("c98e64"), hex("b3262e"), hex("2a2f3a") } })
+	local hat = XT.headHat(hero, "santa", -8)
+	local gun = XT.arm(hero, "ar", "xcane", nil)
+	local gp = gun:FindFirstChild("Grip", true)
+	if T.gunK then -- (a uniform scale of the whole rifle, kept in the hand: the barrel reads at 64 px)
+		local g0 = gp.WorldPosition
+		gun:ScaleTo(gun:GetScale() * T.gunK)
+		gun:PivotTo(gun:GetPivot() + (g0 - gp.WorldPosition))
+	end
+	XT.aimAt(hero, gun, P + dir * 40 + up * 4.5)
+	local mzA = gun:FindFirstChild("Muzzle", true)
+	local d = mzA.WorldPosition - gp.WorldPosition
+	dir = Vector3.new(d.X, 0, d.Z).Unit
+	local head = hero:FindFirstChild("Head").Position
+	local rt = dir:Cross(up)
+	local a = math.rad(T.az)
+	local camPos = head + (dir * math.cos(a) + rt * math.sin(a)) * T.dist + up * T.h
+	-- the shot first: its flash is one of the points the frame must hold
+	local mz = XT.muzzle(gun)
+	local tip, bd = XT.shot(f, mz, mz.Position + (mzA.WorldPosition - gp.WorldPosition).Unit * (T.tracer + 2.1), gun)
+	local star = CFrame.lookAt(tip + bd * 0.35, camPos)
+	local k = T.star or 1
+	local o = part(f, Enum.PartType.Ball, Vector3.one * 1.5 * k, star, hex("ffc65a"), Enum.Material.Neon); o.Transparency = 0.4; o.CastShadow = false
+	for i = 0, 5 do
+		local len = (if i % 2 == 0 then 1.5 else 0.9) * k
+		part(f, nil, Vector3.new(0.22 * math.max(k, 0.6), len, 0.05), star * CFrame.Angles(0, 0, math.rad(60 * i + 10)) * CFrame.new(0, len / 2 + 0.35 * k, 0), hex("fff2b0"), Enum.Material.Neon).CastShadow = false
+	end
+	local pts = {}
+	if hat then corners(hat, pts) end
+	for _, n in { "Head", "UpperTorso", "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm" } do
+		local p = hero:FindFirstChild(n)
+		if p then corners(p, pts) end
+	end
+	corners(gun, pts)
+	local cr = Vector3.new(head.X - camPos.X, 0, head.Z - camPos.Z).Unit:Cross(up)
+	local torso = hero:FindFirstChild("UpperTorso")
+	if T.padR and torso then table.insert(pts, torso.Position + cr * (torso.Size.X / 2 + T.padR)); table.insert(pts, head + cr * T.padR) end
+	for _, v in { Vector3.xAxis, -Vector3.xAxis, Vector3.yAxis, -Vector3.yAxis } do table.insert(pts, star * (v * 1.9 * k)) end -- (the star's spike tips)
+	local camCF, fov = fit(camPos, pts, T.margin, T.roll)
+	-- every joint and weld drawn in Studio (the thin white lines over round 2) off
+	for _, x in f:GetDescendants() do if x:IsA("Constraint") then x.Visible = false end end
+	local fwd, crt = iconLights(f, head, camPos, gun, T)
+	local D = (head - camPos).Magnitude + (T.back or 26)
+	skyCard(f, camCF, fov, D, (hat and hat:GetPivot().Position) or head, T)
+	XT.snow(f, CFrame.new(head + fwd * 8 + up * 0.5), Vector3.new(16, 12, 16), T.flakes or 90)
+	if T.outline then
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 1; hl.OutlineColor = Color3.new(1, 1, 1); hl.OutlineTransparency = T.outline == true and 0.1 or T.outline
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded; hl.Adornee = hero; hl.Parent = hero
+	end
+	f.Parent = workspace
+	for _, x in f:GetDescendants() do if x:IsA("Constraint") then x.Visible = false end end
+	local note = XT.look(true)
+	local cam = workspace.CurrentCamera
+	cam.FieldOfView = fov
+	cam.CFrame = camCF
+	f:SetAttribute("CamCF", cam.CFrame)
+	return note .. " | icon " .. (take or "D") .. " fov " .. string.format("%.1f", fov) .. " cam " .. tostring(camPos - XT.O)
+end
+
 return XT
