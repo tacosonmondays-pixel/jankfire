@@ -152,6 +152,21 @@ def web_code(look):
     return code + ('+' if look.get('tex') else '')
 
 
+# THE KIND A KIT SLOT WEARS WHEN ITS FILE DOESN'T SAY IT (11 Dec 2026): the hard-surface base guns (gun_set MIX) keep
+# their wood at the judged, glossier roughness in the file (0.58), but big wood is 'r' (Plastic) in the game, as their
+# builders ask ("Paint: the wood wants kind 'r' ... set by guns-remodel with the upload"). Only a plain 'p' code turns.
+#   gun -> {material slot: kind}
+KIT_KIND = {'w_ar': {'wood': 'r'}, 'w_shotgun': {'wood': 'r'}}
+
+
+def kit_code(gun, piece):
+    """a kit piece's paint code (export_weapons --kit): its file look, with KIT_KIND's kind where it names one"""
+    code = web_code(piece['look'])
+    kind = KIT_KIND.get(gun, {}).get(piece['name'].split('__', 1)[-1])
+    if kind and code[0] == 'p': code = kind + code[1:]
+    return code
+
+
 def code_for(paint, gun, piece, web_look):
     """the paint code of one piece ('<node>__<material>') of one gun ('w_<id>') under a paint"""
     if paint not in PAINTS: raise SystemExit('unknown paint %r (have: %s)' % (paint, ', '.join(PAINTS)))
@@ -262,7 +277,7 @@ def write_kit(report, report_path):
         m = report[gun]
         wid = gun[2:] if gun.startswith('w_') else gun
         if wid not in assets or not m.get('turned'): continue
-        codes = ', '.join('["%s"] = "%s"' % (p['name'], web_code(p['look'])) for p in m['pieces'])
+        codes = ', '.join('["%s"] = "%s"' % (p['name'], kit_code(gun, p)) for p in m['pieces'])
         uv = ', uv = true' if m.get('uv') else ''  # (unfolded for the wrap textures: tools/roblox/gun_uvs.py)
         out.append('		["%s"] = { id = %d, lo = %s, hi = %s, tris = %d%s, paint = { %s } },' % (wid, assets[wid], vec(m['lo']), vec(m['hi']), m['tris'], uv, codes))
         n += 1

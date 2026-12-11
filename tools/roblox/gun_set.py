@@ -311,6 +311,20 @@ try:
 except ImportError as e:
     if 'gun_m4test' not in str(e): raise
 
+# THE BASE GUNS AS THE OWNER'S MIX SINCE 11 DEC 2026 (the owner: "Mix looks perfect omg"): guns-exporter's hard-surface
+# builds, "a mix of the two more realistic but still in the realms of rivals guns": the real gun's silhouette and key
+# parts, chunkier and simpler. Each is a curvekit SolidGun with the live key's spots, moving nodes and hat key (its
+# builder's head comment has the contract and wrap zones), registered after the z-fight pass (exact unions, and
+# gun_zfix expects gunkit's Gun) and built WITHOUT the exploded view's splits (gun_explode_split's ar / shotgun rules
+# cut the old builds' mixed pieces; these are named by their real parts already). The old builds are still in
+# gun_models_c / gun_models (skins built on them are untouched).
+MIX = {'smg': ('gun_mp5', 'mp5'), 'ar': ('gun_ak', 'ak'), 'pistol': ('gun_1911', 'm1911'), 'shotgun': ('gun_870', 'r870')}
+for _key, (_mod, _fn) in MIX.items():
+    try:
+        BUILD[_key] = getattr(__import__(_mod), _fn)
+    except ImportError as e:
+        if _mod not in str(e): raise
+
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     if argv:
@@ -321,6 +335,7 @@ if __name__ == '__main__':
         for wid in (argv[1:] or list(ALL)):
             g = ALL[wid]()
             # (the base guns' mixed pieces cut into their real parts for the exploded view: gun_explode_split.py)
-            for old, new, n_ in gun_explode_split.split(g, wid): print('  SPLIT', wid, old, '->', new, n_, 'faces')
+            if wid not in MIX:
+                for old, new, n_ in gun_explode_split.split(g, wid): print('  SPLIT', wid, old, '->', new, n_, 'faces')
             path, lo, hi, tris, n = g.export(out_dir)
             print('BUILT', wid, PICK.get(wid.split('@')[0], ''), tris, 'tris', n, 'pieces', 'lo', lo, 'hi', hi, '->', path)

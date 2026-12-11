@@ -235,8 +235,8 @@ if os.path.exists(rp):
     with open(rp) as fh: old = json.load(fh)
     old.update(report); report = old
 if '--kit' in flags:
-    for m in report.values():
-        for p in m['pieces']: p['paint'] = weapon_paint.web_code(p['look'])
+    for gname, m in report.items():
+        for p in m['pieces']: p['paint'] = weapon_paint.kit_code(gname, p)   # (weapon_paint.KIT_KIND: the MIX guns' wood)
         m['paint'] = 'kit'
     with open(rp, 'w') as fh: json.dump(report, fh, indent=1)
     book = weapon_paint.write_kit(report, rp)

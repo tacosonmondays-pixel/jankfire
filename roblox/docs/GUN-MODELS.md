@@ -1392,3 +1392,37 @@ the A/B Assault Rifle and would need its own C version. Preview: `gun_preview.py
   notes, `gun-models-uploads-16nov.md`); only the
   ids in `roblox/assets/weapons-kit/assets.json` are used. The older ones are harmless and can be deleted from the
   creator dashboard.
+
+## The base guns are the owner's mix (11 December 2026)
+
+The owner picked the "mix" look for the base guns ("Mix looks perfect omg"): guns-exporter's hard-surface builds,
+chunky but mechanical. Four are live since place version 1951: the SMG is an MP5 (`gun_mp5.mp5`), the Assault Rifle
+an AK (`gun_ak.ak`), the Pistol a 1911 (`gun_1911.m1911`) and the Shotgun an 870 (`gun_870.r870`). Same keys, spots
+and part contract as before, so no game code changed for them. The realistic builds stay held.
+
+- **Build:** `gun_set.py` registers them in `MIX` after the z-fight pass, and builds them without the exploded view's
+  splits (`gun_explode_split`'s ar and shotgun rules were written for the old builds' pieces). Through `gun_set` the
+  four come out byte-identical to the glbs the judges saw.
+- **Paint:** the AK's and the 870's wood keeps its judged roughness in the file (0.58), which `web_code` reads as
+  `p` (SmoothPlastic). `weapon_paint.KIT_KIND` turns those slots to `r` (Plastic) when the book row is written
+  (`kit_code`, used by `export_weapons --kit` and `write_kit`), so the uploaded files stay the judged ones. The
+  rubber pads are `r` already.
+- **Assets:** smg 81041305562166, ar 129616603488693, pistol 93001499080570, shotgun 95266216809210 (the old ids:
+  129549849632645, 119188836481196, 87301624877345, 87567743957819). `WeaponKit` rows replaced by key in Studio,
+  `W.kit` + `W.models` (each "facing ok", no finish complaints), and all 19 hub copies (the Grand lobby's show
+  guns, the Ring racks, the training niches) swapped in place: each new template scaled and pivoted into the old
+  copy's frame (worst fit 1.6 mm), its own attributes and name kept. No old id is left anywhere in the place.
+- **Hats:** the four guns' tops are lower, so `GunHatData` seats them lower (`at` and the eye lines, measured from
+  the new files). `hat_solve.py` clip scores at those seats: 0 to 0.16 mm.
+- **Checked in Play** (phone HUD, 844 x 390): fire, reload and aim on all four in first person. The magazines, the
+  AK's and MP5's charging handles (the AK's on the right front of the receiver), the 870's pump, and the 1911's
+  slide, hammer and magazine all move and come home within 0.4 mm. Third person: each gun held with two skins
+  (Infernal, Uzi, Bone, Infernal pistol) and two hat sets, reloads run, no errors.
+- **The MP5's butt pad while aiming (v1953):** the eye sits about 9 cm behind the stock's black rubber pad, which
+  made a dark block across the bottom of the sight picture. `Holds` now has a weapon-level `ads.hide` (written by
+  `holds.py`, faded by `Viewmodel` with a skin's own list), and the SMG's names `stock_wzN__rubber`: it shows at the
+  hip and is gone when aimed, while the teal stock stays under the sight the way the AK's and 870's wood does.
+- **Traps:** a side camera for third-person checks must bind after every camera mover
+  (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
+  range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:
+  wait a couple of seconds after the character appears. Guns are hidden in the hub zone.

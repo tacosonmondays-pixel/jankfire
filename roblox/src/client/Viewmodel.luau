@@ -876,12 +876,17 @@ function VM.set(wid: string, kat: number)
 	-- what the HUD draws while you aim this one (FightHud: sights take the crosshair's place, a dot sight shows a dot)
 	local ads, adsSkin = adsOf(wid)
 	LookPlayer:SetAttribute("AimSight", if ads then ads.kind elseif w.mdl and w.mdl.sight then "iron" else "none")
-	-- a skin's wings, horns and crowns (its pieces whose names start with these) fade out while you aim
-	if adsSkin and adsSkin.hide then
+	-- a skin's wings, horns and crowns (its pieces whose names start with these) fade out while you aim, and the gun's
+	-- own (Holds ads.hide, 11 Dec 2026: the MP5's black butt pad sat right under your eye, a dark block across the
+	-- bottom of the sight picture)
+	local hideLists = {}
+	if ads and ads.hide then table.insert(hideLists, ads.hide) end
+	if adsSkin and adsSkin.hide then table.insert(hideLists, adsSkin.hide) end
+	for _, list in hideLists do
 		for _, d in m:GetDescendants() do
 			if not d:IsA("BasePart") then continue end
 			local n = string.lower(d.Name)
-			for _, pre in adsSkin.hide do
+			for _, pre in list do
 				if string.sub(n, 1, #pre) == pre and (#n == #pre or string.sub(n, #pre + 1, #pre + 1) == "_") then table.insert(adsHide, d); break end
 			end
 		end

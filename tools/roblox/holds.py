@@ -29,7 +29,8 @@ out = ['--!strict',
        '--   holds[weapon].ads: the aimed view (Viewmodel.adsPos). aimZ = the sight this much further from your eye (metres,',
        '--     on top of 0.17; the zoom\'s own push comes on top of that), sight = where the aim line runs on the gun (file',
        '--     metres; else the gun\'s own Sight spot), kind = iron / dot / none / scope (the HUD: the crosshair goes for',
-       '--     sights, a red dot shows in a dot sight), skins[id] = a skin\'s own aimZ / sight, hide = its pieces (names',
+       '--     sights, a red dot shows in a dot sight), hide = the gun\'s own pieces faded out while aiming (a butt pad right',
+       '--     under your eye: the MP5\'s), skins[id] = a skin\'s own aimZ / sight, hide = its pieces (names',
        '--     start with these) faded out while aiming: wings, horns, crowns; near = its big pieces by the stock drawn',
        '--     smaller in your own first-person view only (pieces, scale, pivot in file metres); tuck = groups of its pieces',
        '--     folded out of the sight picture as you aim, still shown (each turned rot (radians), moved move and scaled',
@@ -88,6 +89,7 @@ for wid, h in H.items():
     if a:
         bits = ['aimZ = %s' % f(a.get('aimZ', 0)), 'kind = "%s"' % a.get('kind', 'iron')]
         if a.get('sight'): bits.append('sight = %s' % V(a['sight']))
+        if a.get('hide'): bits.append('hide = { %s }' % ', '.join('"%s"' % n.lower() for n in a['hide']))  # (the gun's own: the MP5's butt pad)
         sk = []
         for sid, row in a.get('skins', {}).items():
             sb = []
