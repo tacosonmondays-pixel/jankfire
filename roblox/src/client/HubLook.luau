@@ -13,7 +13,10 @@ local L = {}
 
 -- (filled in after the upload; "" = not uploaded yet)
 L.IMG = {
-	atlas = "rbxassetid://93180605535102", -- (3 Dec 2026: + the selection ring; the dark plates 62% opaque, the owner's "more transparent"; was 109155791530564)
+	-- (11 Dec 2026, the owner: "keep the old icons, just change the color using like a hue color changers no?": the same kit
+	-- recoloured, hub_kit_atlas.py ... red: white icons, charcoal plates, the PLAY red on the lit plate, the ring and the "+".
+	-- the purple kit: 93180605535102, one swap back)
+	atlas = "rbxassetid://133643480992772",
 	bar = "rbxassetid://73995473408832", -- (3 Dec 2026: the count bars, 62% opaque; was 92081860580532)
 	xp_track = "rbxassetid://136682592897024",
 	xp_fill = "rbxassetid://107402431405829",
@@ -50,7 +53,7 @@ L.DISPLAY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeigh
 L.ROUND = Font.fromEnum(Enum.Font.FredokaOne)
 -- the words' edge: one treatment for the dock's labels and the top bar's numbers, a dark charcoal-purple (3 Dec, round 2
 -- critics: the pure black edge was jaggy and outside the palette)
-L.STROKE = Color3.fromRGB(34, 22, 52)
+L.STROKE = Color3.fromRGB(22, 22, 25) -- (11 Dec: a plain charcoal, the purple out)
 
 -- each dock button's icon and its word under it
 L.ICON = { Play = "play", Loadout = "loadout", Shop = "shop", Quests = "quests", Party = "party", Hubs = "hubs", Profile = "profile" } :: { [string]: string }

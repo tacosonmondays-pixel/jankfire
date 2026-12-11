@@ -94,7 +94,7 @@ local function useSlot(i: number)
 end
 local function slotFrame(order: number, id: string, n: number?, plus: boolean, used: boolean, weapon: boolean): Slot
 	local f = new("TextButton", { AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(62, 62), LayoutOrder = order, BorderSizePixel = 0,
-		BackgroundColor3 = Color3.fromRGB(28, 26, 36) }, slotsHolder)
+		BackgroundColor3 = Color3.fromRGB(28, 28, 28) }, slotsHolder)
 	corner(f, 8)
 	if KS and KS.panel then pcall(KS.panel, f, { alpha = 0.35 }) end
 	picture(f, id)
@@ -107,7 +107,7 @@ local function slotFrame(order: number, id: string, n: number?, plus: boolean, u
 		Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ZIndex = 3 }, f)
 	corner(shade, 8)
 	if used then
-		new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 20, 24), BackgroundTransparency = 0.25, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, f)
+		new("Frame", { BackgroundColor3 = Color3.fromRGB(20, 20, 20), BackgroundTransparency = 0.25, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, f)
 		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "✕", TextSize = 26, FontFace = FONT, TextColor3 = DIM, ZIndex = 6 }, f)
 	end
 	local s: Slot = { frame = f, shade = shade, n = n or 0, id = id, used = used, weapon = weapon }
@@ -122,7 +122,7 @@ local function moveCap(order: number, key: string, word: string, need: string?, 
 	local inLobby = me:GetAttribute("Hunt") == "lobby"
 	local owned = need == nil or HC.ownsAttr(me, need)
 	local locked = not owned and not inLobby
-	local f = new("Frame", { Size = UDim2.fromOffset(52, 46), LayoutOrder = order, BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(28, 26, 36),
+	local f = new("Frame", { Size = UDim2.fromOffset(52, 46), LayoutOrder = order, BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(28, 28, 28),
 		ClipsDescendants = true, BackgroundTransparency = if locked then 0.6 else 0.2 }, movesRow)
 	corner(f, 6)
 	if KS and KS.panel then pcall(KS.panel, f, { alpha = if locked then 0.6 else 0.3 }) end
@@ -151,7 +151,7 @@ end
 -- the way Roblox's backpack does it (no letter: Y is the owner's dev red card, O is Roblox's camera zoom, which eats
 -- the press); a pad's Y (a tap brings them out, a 0.6 s hold puts them away: a tap is NEXT WEAPON once they're out); a
 -- phone taps the cap
-local ACCENT = Color3.fromRGB(196, 164, 255)
+local ACCENT = Color3.fromRGB(236, 236, 240) -- (11 Dec: no purple; white, not red, on the fight screen: red there means hurt)
 local ARMS_PAD, ARMS_HOLD = Enum.KeyCode.ButtonY, 0.6
 -- which loadout slot the weapon in your hand is (the Loadout attribute "ar,pistol,katana"; the HeldWeapon model's id)
 local function heldSlot(): number?
@@ -180,7 +180,7 @@ end
 local function armsCap(parent: Instance, order: number, big: boolean)
 	local on = me:GetAttribute("HuntArms") == true
 	local f = new("TextButton", { AutoButtonColor = false, Text = "", Size = if big then UDim2.fromOffset(62, 62) else UDim2.fromOffset(64, 46), LayoutOrder = order,
-		BorderSizePixel = 0, BackgroundColor3 = if on then Color3.fromRGB(46, 38, 70) else Color3.fromRGB(28, 26, 36), BackgroundTransparency = 0.2 }, parent)
+		BorderSizePixel = 0, BackgroundColor3 = if on then Color3.fromRGB(44, 44, 44) else Color3.fromRGB(28, 28, 28), BackgroundTransparency = 0.2 }, parent)
 	corner(f, if big then 8 else 6)
 	if KS and KS.panel then pcall(KS.panel, f, { alpha = 0.3 }) end
 	if on then new("UIStroke", { Color = ACCENT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f) end
@@ -258,7 +258,7 @@ RunService.RenderStepped:Connect(function()
 		s.shade.Size = UDim2.fromScale(1, if s.weapon then wk elseif s.used then 0 else k)
 		local st = s.frame:FindFirstChild("Sel") :: UIStroke?
 		local want = i == selected and UIS.GamepadEnabled and #slots > 1
-		if want and not st then new("UIStroke", { Name = "Sel", Color = Color3.fromRGB(196, 164, 255), Thickness = 2 }, s.frame)
+		if want and not st then new("UIStroke", { Name = "Sel", Color = Color3.fromRGB(236, 236, 240), Thickness = 2 }, s.frame)
 		elseif not want and st then st:Destroy() end
 	end
 end)

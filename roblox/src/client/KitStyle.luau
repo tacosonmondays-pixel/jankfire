@@ -27,7 +27,10 @@ end
 -- the colours: each a top (lighter, glossy) and a bottom (darker). purple is the kit's (#6332C8 to #B58AFF), its top
 -- lifted a step for the shine; gold, green, pink (Exotic) and blue the other kit fills, the same way
 K.COLORS = {
-	purple = { top = Color3.fromRGB(196, 164, 255), bottom = Color3.fromRGB(110, 62, 210) }, -- (round 2: the bottom keeps ~2/3 of the top's light)
+	-- (11 Dec 2026, the owner: "everything is still purple": the accent is the dock PLAY's red; "purple" keeps its name
+	-- for the boxes that ask for it and is that red now, as is "red")
+	purple = { top = Color3.fromRGB(246, 70, 70), bottom = Color3.fromRGB(194, 18, 26) },
+	red = { top = Color3.fromRGB(246, 70, 70), bottom = Color3.fromRGB(194, 18, 26) },
 	gold = { top = Color3.fromRGB(255, 233, 150), bottom = Color3.fromRGB(206, 140, 34) },
 	green = { top = Color3.fromRGB(150, 240, 172), bottom = Color3.fromRGB(28, 142, 76) },
 	pink = { top = Color3.fromRGB(255, 168, 190), bottom = Color3.fromRGB(196, 46, 92) },
@@ -36,18 +39,20 @@ K.COLORS = {
 	-- (3 Dec 2026, the pre-round picker's rarity cards; critics: Epic off the accent purple, the commons a darker grey)
 	grey = { top = Color3.fromRGB(154, 160, 173), bottom = Color3.fromRGB(92, 98, 112) },
 	epic = { top = Color3.fromRGB(232, 140, 255), bottom = Color3.fromRGB(124, 30, 166) },
-	dark = { top = Color3.fromRGB(58, 56, 76), bottom = Color3.fromRGB(26, 24, 34) },
+	dark = { top = Color3.fromRGB(56, 56, 61), bottom = Color3.fromRGB(24, 24, 27) }, -- (11 Dec: plain charcoal, no violet)
+	-- (11 Dec: the BETA skins' rarity, Roster.RARITY.beta's copper #e08a5c, kept a little quiet)
+	copper = { top = Color3.fromRGB(236, 174, 138), bottom = Color3.fromRGB(168, 92, 52) },
 } :: { [string]: { top: Color3, bottom: Color3 } }
 -- a rarity's box colour (the game's rarities, Roster / LootTable)
-K.RARITY = { free = "grey", common = "green", rare = "blue", epic = "epic", legendary = "gold", exotic = "pink" } :: { [string]: string }
+K.RARITY = { free = "grey", common = "green", rare = "blue", epic = "epic", legendary = "gold", exotic = "pink", beta = "copper" } :: { [string]: string }
 
 -- the panels: a cool charcoal (the kit's #1A1B24, a touch cooler), a little lighter at the top. see-through 0.4 (the
 -- owner, 3 Dec, on the shop: "Can the black or like dark gray parts be more transparent"; it was 0.2, before that about
 -- 0.05). words on a panel this clear get KitStyle.shadow
-K.PANEL_TOP = Color3.fromRGB(44, 42, 58)
-K.PANEL_BOTTOM = Color3.fromRGB(22, 20, 30)
+K.PANEL_TOP = Color3.fromRGB(43, 43, 47) -- (11 Dec: a plain charcoal, the violet out)
+K.PANEL_BOTTOM = Color3.fromRGB(21, 21, 24)
 K.PANEL_T = 0.4 -- (agreed with shop-gui, 3 Dec: the shop's panels and cards are 0.4 too)
-K.EDGE = Color3.fromRGB(181, 138, 255) -- (a panel's faint rim: the kit's lavender)
+K.EDGE = Color3.fromRGB(226, 226, 232) -- (a panel's faint rim: white now, the lavender out, 11 Dec)
 K.EDGE_T = 0.78
 K.GLOSS_T = 0.62 -- (the top strip's see-through: a crisp strip along the top edge, round 2)
 
@@ -108,7 +113,7 @@ end
 K.WELL = "rbxassetid://109211333559410" -- (a soft dark ellipse, full at the middle, nothing at the edge)
 K.WELL_T = 0.58 -- (its middle 42% dark: pale guns read, dark guns keep theirs; mock before/after 3 Dec)
 K.CARD_STRIP = 0.27
-local STRIP_TOP, STRIP_BOTTOM = Color3.fromRGB(26, 24, 34), Color3.fromRGB(18, 16, 24)
+local STRIP_TOP, STRIP_BOTTOM = Color3.fromRGB(26, 26, 29), Color3.fromRGB(18, 18, 20) -- (11 Dec: no violet)
 function K.card(o: GuiObject, color: string, props: { [string]: any }?)
 	local c = K.COLORS[color] or K.COLORS.grey
 	local s0 = 1 - (if props and type(props.strip) == "number" then props.strip else K.CARD_STRIP)

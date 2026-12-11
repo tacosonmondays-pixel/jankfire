@@ -57,11 +57,11 @@ function HuntLeave.show(kind: string, onLeave: () -> (), pos: UDim2?)
 	b.Name = "Leave"; b.AutoButtonColor = false; b.Text = ""; b.BorderSizePixel = 0
 	b.AnchorPoint = Vector2.new(0.5, 1); b.Position = pos or UDim2.new(0.5, 0, 1, -112)
 	b.Size = if phone then UDim2.fromOffset(112, 48) else UDim2.fromOffset(150, 44)
-	b.BackgroundColor3 = Color3.fromRGB(28, 26, 36); b.BackgroundTransparency = 0.15
+	b.BackgroundColor3 = Color3.fromRGB(28, 28, 28); b.BackgroundTransparency = 0.15
 	b.Parent = sg
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
 	if KS and KS.panel then pcall(KS.panel, b, { alpha = 0.2 }) end
-	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(90, 86, 110); st.Thickness = 1.5
+	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(90, 90, 90); st.Thickness = 1.5
 	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = b
 	local row = Instance.new("Frame"); row.BackgroundTransparency = 1; row.Size = UDim2.fromScale(1, 1); row.Parent = b
 	local ll = Instance.new("UIListLayout"); ll.FillDirection = Enum.FillDirection.Horizontal
@@ -70,7 +70,7 @@ function HuntLeave.show(kind: string, onLeave: () -> (), pos: UDim2?)
 	if not phone then
 		-- the jump's key on its own cap
 		local cap = Instance.new("TextLabel")
-		cap.LayoutOrder = 1; cap.BorderSizePixel = 0; cap.BackgroundColor3 = Color3.fromRGB(56, 52, 72)
+		cap.LayoutOrder = 1; cap.BorderSizePixel = 0; cap.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
 		cap.Size = UDim2.fromOffset(if pad() then 28 else 58, 26); cap.Text = if pad() then "A" else "SPACE"
 		cap.FontFace = FONT; cap.TextSize = 13; cap.TextColor3 = TEXT
 		local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0, 5); cc.Parent = cap
@@ -90,7 +90,7 @@ function HuntLeave.show(kind: string, onLeave: () -> (), pos: UDim2?)
 		local sc = Instance.new("UIScale"); sc.Parent = b
 		local ti = TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true)
 		TweenService:Create(sc, ti, { Scale = 1.12 }):Play()
-		TweenService:Create(st, ti, { Color = Color3.fromRGB(196, 164, 255), Thickness = 2.5 }):Play()
+		TweenService:Create(st, ti, { Color = Color3.fromRGB(255, 92, 92), Thickness = 2.5 }):Play()
 	end
 end
 

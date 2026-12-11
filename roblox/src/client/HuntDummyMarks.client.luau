@@ -72,9 +72,9 @@ local function draw(mark: BasePart)
 	local w = if #caps > 1 then 96 else 150
 	for i, c in caps do
 		local f = new("Frame", { Size = UDim2.fromOffset(w, if #caps > 1 then 120 else 150), LayoutOrder = i, BorderSizePixel = 0,
-			BackgroundColor3 = Color3.fromRGB(28, 26, 36), BackgroundTransparency = 0.15 }, row)
+			BackgroundColor3 = Color3.fromRGB(28, 28, 28), BackgroundTransparency = 0.15 }, row)
 		new("UICorner", { CornerRadius = UDim.new(0, 18) }, f)
-		new("UIStroke", { Color = Color3.fromRGB(90, 86, 110), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+		new("UIStroke", { Color = Color3.fromRGB(90, 90, 90), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
 		if KS and KS.panel then pcall(KS.panel, f, { alpha = 0.15 }) end
 		if onPhone then
 			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = c[3], TextScaled = true, FontFace = FONT,

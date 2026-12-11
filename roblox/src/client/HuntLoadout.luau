@@ -36,7 +36,7 @@ end
 -- the dock's look (the owner's purple / charcoal kit): plain colours, one accent
 local BG, CARD, CARD_HI = Color3.fromRGB(22, 23, 28), Color3.fromRGB(36, 37, 45), Color3.fromRGB(48, 49, 60)
 local TEXT, SOFT, DIM = Color3.fromRGB(240, 241, 245), Color3.fromRGB(176, 178, 190), Color3.fromRGB(110, 112, 124)
-local ACCENT, GOLD = Color3.fromRGB(150, 112, 255), Color3.fromRGB(226, 188, 92)
+local ACCENT, GOLD = Color3.fromRGB(226, 36, 44), Color3.fromRGB(226, 188, 92)
 local FONT, FONT_B = Font.fromEnum(Enum.Font.GothamMedium), Font.fromEnum(Enum.Font.GothamBlack)
 
 local function new(class: string, props: { [string]: any }, parent: Instance?): any
@@ -97,7 +97,7 @@ local function build(focus: string?)
 	local panel = new("Frame", { Name = "Panel", BackgroundColor3 = BG, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(820, 500), Active = true }, sg)
 	corner(panel, 14)
-	new("UIStroke", { Color = Color3.fromRGB(64, 62, 84), Thickness = 1.5 }, panel)
+	new("UIStroke", { Color = Color3.fromRGB(65, 65, 65), Thickness = 1.5 }, panel)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22), PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 18) }, panel)
 	-- (a phone: the same panel, smaller, fitted to the screen this gui really has, again whenever it changes; ui-mocks,
 	-- v1710: the camera's viewport read the Studio window, not the phone)
@@ -140,7 +140,7 @@ local function build(focus: string?)
 		for _, id in listOf("HuntSkip") do out[id] = true end
 		for id, t in tiles do
 			local on = if ownsItem(id) then not out[id] else set[id] == true
-			t.stroke.Color = if on then ACCENT else Color3.fromRGB(56, 56, 70)
+			t.stroke.Color = if on then ACCENT else Color3.fromRGB(58, 58, 58)
 			t.stroke.Thickness = if on then 2.5 else 1
 			t.tick.Visible = on
 		end
@@ -151,7 +151,7 @@ local function build(focus: string?)
 		local plus = unlock ~= nil and ownsAttr(unlock .. "_plus")
 		local t = new("TextButton", { Name = it.id, Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i }, grid)
 		corner(t, 10)
-		local st = new("UIStroke", { Color = Color3.fromRGB(56, 56, 70), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, t)
+		local st = new("UIStroke", { Color = Color3.fromRGB(58, 58, 58), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, t)
 		new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, t)
 		text(t, if plus then it.name .. "+" else it.name, 15, TEXT, FONT_B, { Position = UDim2.fromOffset(0, 0) })
 		local line = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 22) }, t)

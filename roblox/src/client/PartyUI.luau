@@ -33,10 +33,10 @@ local S: any = { open = false, list = {}, friends = {}, friendsT = -math.huge, t
 
 -- ------------------------------------------------------------------ the look
 local WHITE = Color3.fromRGB(244, 244, 250)
-local MUTED = Color3.fromRGB(160, 160, 178)
-local DIM = Color3.fromRGB(112, 112, 130)
+local MUTED = Color3.fromRGB(162, 162, 162)
+local DIM = Color3.fromRGB(114, 114, 114)
 local INK = Color3.fromRGB(26, 27, 36)
-local LAV = Color3.fromRGB(181, 138, 255)
+local LAV = Color3.fromRGB(255, 92, 92)
 -- one row height and one gap for the party column, the grid and the header (3 Dec 2026, the critic: the columns drifted)
 local ROW, GAP = 80, 10
 local function bs(w: Enum.FontWeight): Font return Font.new("rbxasset://fonts/families/BuilderSans.json", w) end
@@ -55,7 +55,7 @@ local function kit(): any
 	end
 	return if kitMod == false then nil else kitMod
 end
-local FLAT = { purple = Color3.fromRGB(118, 74, 214), gold = Color3.fromRGB(240, 196, 92), light = Color3.fromRGB(226, 226, 236) }
+local FLAT = { purple = Color3.fromRGB(198, 16, 24), gold = Color3.fromRGB(240, 196, 92), light = Color3.fromRGB(226, 226, 236) }
 local function box(o: GuiObject, color: string)
 	local K = kit()
 	if K then K.box(o, color) else o.BackgroundColor3 = FLAT[color] or FLAT.purple; o.BackgroundTransparency = 0 end
@@ -122,7 +122,7 @@ end
 
 local thumbs: { [number]: string } = {}
 local function headshot(parent: Instance, id: number, size: number, x: number, y: number, ring: boolean?): Frame
-	local h = new("Frame", { Name = "Head", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(70, 66, 96), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size) }, parent)
+	local h = new("Frame", { Name = "Head", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(71, 71, 71), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size) }, parent)
 	T.corner(h, 99)
 	if ring then new("UIStroke", { Color = LAV, Thickness = 2 }, h) end
 	if id > 0 then

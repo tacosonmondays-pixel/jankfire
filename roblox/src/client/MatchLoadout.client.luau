@@ -50,7 +50,7 @@ local me = Players.LocalPlayer
 local new = T.new
 local WHITE = Color3.fromRGB(244, 244, 250)
 local MUTED = Color3.fromRGB(200, 196, 220)
-local LAV = Color3.fromRGB(196, 164, 255)
+local LAV = Color3.fromRGB(255, 92, 92) -- (11 Dec: the purple out, the PLAY red in; the name stays)
 local HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
 local BOLD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 local TILT = 16 -- (degrees the hero weapon leans up)
@@ -104,7 +104,7 @@ local function alive(): boolean
 end
 
 -- the rarity a weapon shows: the higher of its skin's and its wrap's (none: free, a plain grey card)
-local RANK = { free = 0, common = 1, rare = 2, epic = 3, legendary = 4, exotic = 5 } :: { [string]: number }
+local RANK = { free = 0, common = 1, rare = 2, beta = 2.5, epic = 3, legendary = 4, exotic = 5 } :: { [string]: number } -- (beta: the BETA skins, 11 Dec)
 local function skinRarity(id: string): string?
 	local row = if okLT and type(LootTable) == "table" and type(LootTable.SKINS) == "table" then LootTable.SKINS[id] else nil
 	if not row and okSS and type(SkinSets) == "table" and type(SkinSets.SKINS) == "table" then row = SkinSets.SKINS[id] end

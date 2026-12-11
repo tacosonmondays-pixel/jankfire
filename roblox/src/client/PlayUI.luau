@@ -954,7 +954,7 @@ if toastK then
 else
 	stroke(toastF, T.ACCENT, 0.5)
 end
-local tFrom = new("Frame", { Name = "From", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(70, 66, 96), Position = UDim2.fromOffset(14, 14),
+local tFrom = new("Frame", { Name = "From", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(71, 71, 71), Position = UDim2.fromOffset(14, 14),
 	Size = UDim2.fromOffset(46, 46), ZIndex = 41, Visible = toastK ~= nil }, toastF)
 T.corner(tFrom, 99)
 local tFace = new("ImageLabel", { Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 42, Image = "" }, tFrom)
@@ -985,10 +985,10 @@ else
 	tNo = button(toastF, "Decline", "DECLINE", false, UDim2.fromOffset(78, 34), UDim2.new(1, -88, 0, 14)); tNo.ZIndex = 41
 	tJoinL, tNoL = tJoin, tNo
 end
-local tTrack = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = if toastK then Color3.fromRGB(58, 56, 76) else T.TRACK,
+local tTrack = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = if toastK then Color3.fromRGB(59, 59, 59) else T.TRACK,
 	Position = UDim2.new(0, TX, 1, -10), Size = UDim2.new(1, -TX - 16, 0, 3), ZIndex = 41 }, toastF)
 T.corner(tTrack, 2)
-local tFill = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = if toastK then Color3.fromRGB(181, 138, 255) else T.ACCENT, Size = UDim2.fromScale(1, 1), ZIndex = 42 }, tTrack)
+local tFill = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = if toastK then Color3.fromRGB(255, 92, 92) else T.ACCENT, Size = UDim2.fromScale(1, 1), ZIndex = 42 }, tTrack)
 T.corner(tFill, 2)
 -- the yes button's colour and the sender's face follow the invite shown
 local tShown: any = nil

@@ -25,17 +25,18 @@ local F: any = { ok = false }
 
 -- the kit's colours: flat charcoal plates, white words, one purple for what you press (and the bar fills), red to leave
 local C = {
-	panel = Color3.fromRGB(22, 23, 31),
-	row = Color3.fromRGB(37, 38, 50),
-	rowHi = Color3.fromRGB(52, 54, 69),
-	rowOn = Color3.fromRGB(44, 46, 60), -- (a row you carry)
-	pick = Color3.fromRGB(78, 80, 100),
-	line = Color3.fromRGB(62, 64, 80),
-	white = Color3.fromRGB(244, 244, 250),
-	grey = Color3.fromRGB(170, 172, 188),
-	dim = Color3.fromRGB(112, 114, 130),
-	accent = Color3.fromRGB(124, 77, 236),
-	accentText = Color3.fromRGB(181, 150, 255), -- (the purple, light enough to read as words on the dark)
+	-- (11 Dec 2026, the owner: "everything is still purple": plain charcoals, and the one accent the dock PLAY's red)
+	panel = Color3.fromRGB(22, 22, 25),
+	row = Color3.fromRGB(37, 37, 41),
+	rowHi = Color3.fromRGB(52, 52, 57),
+	rowOn = Color3.fromRGB(44, 44, 49), -- (a row you carry)
+	pick = Color3.fromRGB(80, 80, 86),
+	line = Color3.fromRGB(62, 62, 68),
+	white = Color3.fromRGB(244, 244, 246),
+	grey = Color3.fromRGB(172, 172, 178),
+	dim = Color3.fromRGB(114, 114, 120),
+	accent = Color3.fromRGB(226, 36, 44),
+	accentText = Color3.fromRGB(255, 92, 92), -- (the red, light enough to read as words and rims on the dark)
 	red = Color3.fromRGB(226, 36, 44),
 	ink = Color3.fromRGB(10, 10, 14),
 }
@@ -47,8 +48,8 @@ local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE"
 
 -- the two canvases: a desktop's 1080 tall, a phone's 560 (its words and buttons a size up for a thumb)
 local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 430, RW = 430, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
-	BARH = 122, RB = 88, SP = 124, name = 54, line = 17, desc = 19, rowTxt = 22, cap = 16, hdr = 18, word = 18, prof = 26, lvl = 17,
-	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 16, key = 30 }
+	BARH = 122, RB = 88, SP = 124, name = 54, line = 17, desc = 21, rowTxt = 22, cap = 16, hdr = 18, word = 18, prof = 26, lvl = 17,
+	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 18, key = 30 }
 local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 296, RW = 296, PROF = 66, AV = 50, SEARCH = 64, ROW = 66, HDR = 30,
 	BARH = 92, RB = 64, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 19, cap = 18, hdr = 18, word = 18, prof = 20, lvl = 18,
 	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 18, key = 24 }
@@ -258,9 +259,13 @@ local function roundButton(id: string, i: number)
 		bar(thumb, "C1", C.white, UDim2.fromScale(0.26, 0.08), -45, UDim2.fromScale(0.47, 0.408), 9)
 		bar(thumb, "C2", C.white, UDim2.fromScale(0.26, 0.08), 45, UDim2.fromScale(0.47, 0.592), 9)
 	elseif id == "effects" then
-		-- (sparkles: a big diamond and two small ones off its shoulders)
-		for k, q in { { 0.3, 0.44, 0.57 }, { 0.15, 0.71, 0.31 }, { 0.1, 0.28, 0.27 } } do
-			local f = bar(thumb, "Spark" .. k, C.white, UDim2.fromScale(q[1], q[1]), 45, UDim2.fromScale(q[2], q[3]), 9)
+		-- (round 5: a burst, eight rays round an open middle, a hit's flash: the kill effects' own sign)
+		for k = 0, 7 do
+			local deg = k * 45 - 90
+			local L = if k % 2 == 0 then 0.21 else 0.12
+			local rc = 0.12 + L / 2
+			local f = bar(thumb, "Ray" .. k, C.white, UDim2.fromScale(L, 0.075), deg,
+				UDim2.fromScale(0.5 + math.cos(math.rad(deg)) * rc, 0.5 + math.sin(math.rad(deg)) * rc), 9)
 			corner(f, 2)
 		end
 	end
@@ -451,7 +456,7 @@ local function stripWidth(t: string, h: Frame): number
 	if not lay then return 1260 end
 	local sc0 = h:FindFirstChild("FrameScale") :: UIScale?
 	local k = math.max(0.01, X.uiScale.Scale * (if sc0 then sc0.Scale else 1))
-	return math.floor(math.clamp(lay.AbsoluteContentSize.X / k + 24 + 18, 330, 1260))
+	return math.floor(math.clamp(lay.AbsoluteContentSize.X / k + 24 + 18, 240, 1260))
 end
 local function fitStrip(t: string, h: Frame): number
 	local g = S.strip
@@ -462,6 +467,8 @@ local function fitStrip(t: string, h: Frame): number
 	h.AnchorPoint = Vector2.new(0.5, 1)
 	h.Position = UDim2.fromOffset((g.x0 + g.x1) / 2, g.bottom)
 	h.Size = UDim2.fromOffset(iw, 188)
+	local hv = S.hdr and S.hdr[t]
+	if hv and t ~= "wraps" then hv.Size = UDim2.fromOffset(math.max(60, iw - hv.Position.X.Offset - 14), 26) end
 	local sc = h:FindFirstChild("FrameScale") or new("UIScale", { Name = "FrameScale" }, h)
 	sc.Scale = s
 	return 188 * s
@@ -477,6 +484,35 @@ local function topClear(k: number, H: number): number
 	local _, t, _, b = Theme.insets()
 	local stageTop = vy / 2 + (t - b) / 2 - H * k / 2
 	return math.max(0, (inset - stageTop) / k)
+end
+
+-- the weapon framed on its own outline (round 5, the critics: "make the gun the hero"): its resting pose's every part
+-- corner seen from the camera, so it fills the room between the columns (a phone's open strip: the width) and the
+-- height over the buttons or the strip, as far as its own shape allows. never past 1.45 of the old fixed framing, so a
+-- short weapon isn't blown up into a cannon
+local CORN = { -1, 1 }
+local function gunDist(): number?
+	local fr, N = S.fr, X.News
+	local sh = N.shown
+	if not (fr and sh and sh.model and sh.model.Parent and sh.rel) then return nil end
+	local T = CFrame.new(0, N.lift or -0.3, 0) * CFrame.Angles(0, 0, S.rollT or N.roll or 0)
+		* CFrame.Angles(0.12, math.pi / 2 + (N.yaw0 or 0.45), 0) * sh.rel:Inverse()
+	local piv = sh.model:GetPivot()
+	local rot = CFrame.lookAt(Vector3.new(0, 0.1, 1), Vector3.zero).Rotation
+	local t15 = math.tan(math.rad(15))
+	local ax, ay = t15 * fr.roomW / fr.boxH * fr.fw, t15 * fr.fh
+	local dd = 0
+	for _, p in sh.model:GetDescendants() do
+		if not p:IsA("BasePart") or p.Transparency >= 0.98 then continue end
+		local c = T * piv:ToObjectSpace(p.CFrame)
+		local hs = p.Size / 2
+		for _, sx in CORN do for _, sy in CORN do for _, sz in CORN do
+			local v = rot:PointToObjectSpace(c:PointToWorldSpace(Vector3.new(sx * hs.X, sy * hs.Y, sz * hs.Z)))
+			dd = math.max(dd, math.abs(v.X) / ax + v.Z, math.abs(v.Y) / ay + v.Z)
+		end end end
+	end
+	if dd <= 0 then return nil end
+	return math.max(dd * 1.05, fr.dmin)
 end
 
 local function place()
@@ -499,7 +535,7 @@ local function place()
 	prof.name.Position = UDim2.fromOffset(tx, py); prof.name.Size = UDim2.new(1, -tx - 12, 0, d.prof + 4); prof.name.TextSize = d.prof
 	prof.lvl.Position = UDim2.fromOffset(tx, py + d.prof + pg); prof.lvl.Size = UDim2.new(1, -tx - 12, 0, d.lvl + 2); prof.lvl.TextSize = d.lvl
 	prof.track.Position = UDim2.fromOffset(tx, py + d.prof + pg + d.lvl + (if S.phone then 5 else 10)); prof.track.Size = UDim2.new(1, -tx - 18, 0, if S.phone then 6 else 8)
-	prof.track.BackgroundColor3 = Color3.fromRGB(58, 58, 72)
+	prof.track.BackgroundColor3 = Color3.fromRGB(58, 58, 63)
 	search.box.Parent.Position = UDim2.fromOffset(0, d.PROF + gap); search.box.Parent.Size = UDim2.new(1, 0, 0, d.SEARCH)
 	local ic = d.SEARCH * 0.36
 	search.icon.Size = UDim2.fromOffset(ic, ic); search.icon.Position = UDim2.fromOffset(d.SEARCH * 0.32, d.SEARCH * 0.27)
@@ -579,7 +615,7 @@ local function place()
 		if lv then lv.Position = UDim2.fromOffset(0, 0); lv.Size = UDim2.new(0.55, 0, 0, d.actT + 6); lv.TextSize = d.actT + 2; lv.FontFace = HEAVY; lv.TextColor3 = C.white end
 		if xp then xp.Position = UDim2.new(0.45, 0, 0, 0); xp.Size = UDim2.new(0.55, 0, 0, d.actT + 6); xp.TextSize = d.actS; xp.FontFace = BOLD
 			xp.TextXAlignment = Enum.TextXAlignment.Right; xp.TextColor3 = C.grey end
-		if tr then tr.Position = UDim2.fromOffset(0, d.actT + 12); tr.Size = UDim2.new(1, 0, 0, th); tr.BackgroundColor3 = Color3.fromRGB(58, 58, 72); corner(tr, 1)
+		if tr then tr.Position = UDim2.fromOffset(0, d.actT + 12); tr.Size = UDim2.new(1, 0, 0, th); tr.BackgroundColor3 = Color3.fromRGB(58, 58, 63); corner(tr, 1)
 			local fl = tr:FindFirstChild("Fill"); if fl then corner(fl, 1) end end
 	end
 	-- STATS / BREAKDOWN: side by side (one alone: the width); a desktop's glyph beside its word, a phone's over it
@@ -604,7 +640,7 @@ local function place()
 	-- over the weapon, when asked for
 	if S.stats == nil then S.stats = not S.phone end
 	local st = card.stats
-	st.Visible = S.stats
+	st.Visible = S.stats and not sideOff -- (round 5: a phone's open strip hides them with the columns, never over the strip)
 	if S.phone then
 		st.Parent = X.stage
 		st.AnchorPoint = Vector2.new(1, 1)
@@ -622,7 +658,7 @@ local function place()
 		row.name.Position = UDim2.fromOffset(0, 2); row.name.Size = UDim2.new(0.6, 0, 0, d.actS + 6)
 		row.val.FontFace = HEAVY; row.val.TextSize = d.actT + 2; row.val.Position = UDim2.new(0.4, 0, 0, 0); row.val.Size = UDim2.new(0.6, 0, 0, d.actT + 6)
 		local track = row.fill.Parent :: Frame
-		track.BackgroundColor3 = Color3.fromRGB(52, 53, 66); track.Position = UDim2.fromOffset(0, if S.phone then 22 else 34); track.Size = UDim2.new(1, 0, 0, if S.phone then 5 else 8)
+		track.BackgroundColor3 = Color3.fromRGB(52, 52, 57); track.Position = UDim2.fromOffset(0, if S.phone then 22 else 34); track.Size = UDim2.new(1, 0, 0, if S.phone then 5 else 8)
 		corner(track, 1); corner(row.fill, 1)
 		row.fill.BackgroundColor3 = C.white
 	end
@@ -659,6 +695,28 @@ local function place()
 	S.strip = { x0 = if sideOff then pad else cx0 + 8, x1 = if sideOff then W - pad else cx1 - 8,
 		bottom = circleTop - (if S.phone then 16 else 22), cap = if S.phone then 1.1 else 1.3 }
 	local trayTop = S.strip.bottom
+	-- (a phone's touch sizes in the wraps strip: its filters and mode words reach up or down into the empty half of
+	-- the header row, so each takes a thumb; the page arrows wider)
+	if S.tap then
+		local ph = S.phone
+		for _, b in S.tap.filters do
+			b.Position = UDim2.fromOffset(b.Position.X.Offset, if ph then 4 else 45)
+			b.Size = UDim2.fromOffset(b.Size.X.Offset, if ph then 64 else 22)
+			b.TextYAlignment = if ph then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
+			local up = b:FindFirstChild("TapPad") :: UIPadding?
+			if up then up.PaddingBottom = UDim.new(0, if ph then 4 else 0) end
+		end
+		for _, f in S.tap.modes do
+			local holder = f.Parent :: Frame
+			holder.Size = UDim2.fromOffset(146, if ph then 60 else 30)
+			f.TextYAlignment = if ph then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+			local up = f:FindFirstChildOfClass("UIPadding")
+			if up then up.PaddingTop = UDim.new(0, if ph then 7 else 0) end
+			local mk = f:FindFirstChild("Mark") :: Frame?
+			if mk then mk.Position = if ph then UDim2.new(0.5, 0, 0, 27) else UDim2.new(0.5, 0, 1, -3) end
+		end
+		for _, a in S.tap.arrows do a.Size = UDim2.fromOffset(if ph then 56 else 34, if ph then 80 else 64) end
+	end
 	for t, h in X.bars do
 		local hh = fitStrip(t, h)
 		if t == S.tabId then
@@ -671,14 +729,31 @@ local function place()
 	-- the weapon: big in the room between the columns, above the buttons (or the open strip). its box runs on under
 	-- the columns, so a long weapon passes behind them rather than being cut off at an edge
 	local py0 = if S.phone then pad else top
+	if S.tName then
+		S.tName.Visible = sideOff
+		if sideOff then
+			local ts = math.floor(d.name * 0.62)
+			S.tName.TextSize = ts
+			S.tName.Position = UDim2.fromOffset(W / 2, pad); S.tName.Size = UDim2.fromOffset(W - 2 * pad, ts + 6)
+			py0 = pad + ts + 10
+		end
+	end
 	local py1 = (if tray then trayTop else circleTop) - gap
 	local ix0, ix1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
 	local half = math.min(mid, W - mid)
 	X.previewBox.Position = UDim2.fromOffset(mid - half, py0); X.previewBox.Size = UDim2.fromOffset(2 * half, py1 - py0)
 	-- (framed on the room's width, or on its height when a strip makes it short, so the weapon is never cut off)
 	local span = math.max(1, math.min(ix1 - ix0, (py1 - py0) * (if S.phone then 1.6 else 1.35)))
-	local dist = math.clamp((if S.phone then 6 else 6.6) * (py1 - py0) / (2 * math.tan(math.rad(15)) * span), 5, 30)
-	X.vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.9, dist), Vector3.new(0, 0, 0))
+	local old = math.clamp((if S.phone then 6 else 6.6) * (py1 - py0) / (2 * math.tan(math.rad(15)) * span), 5, 30)
+	-- (round 5: then filled to the weapon's own outline, gunDist; a phone's open strip lays it flatter, so it's wider)
+	S.fr = { roomW = ix1 - ix0, boxH = math.max(1, py1 - py0), fw = if sideOff then 0.84 elseif S.phone then 1 else 0.94,
+		fh = if tray then 0.9 else 0.86, dmin = old / 1.45 }
+	S.rollT = if sideOff then -0.16 else -0.42
+	S.distT = gunDist() or old
+	if not S.dist then
+		S.dist = S.distT
+		X.vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.1, 1).Unit * S.dist, Vector3.zero)
+	end
 	-- the training line and the save line, top middle / top right
 	tryL.Position = UDim2.fromOffset(W / 2, top); tryL.Size = UDim2.fromOffset(900, d.line + 8); tryL.TextSize = d.line + 3
 	X.saveLbl.AnchorPoint = Vector2.new(1, 0); X.saveLbl.Position = UDim2.fromOffset(W - pad, top); X.saveLbl.Size = UDim2.fromOffset(500, d.line + 6)
@@ -713,7 +788,8 @@ local function tidyStats()
 	if X.News.avgNote then X.News.avgNote.Visible = false end
 	for _, row in X.statRows do
 		if row.tick then row.tick.Visible = false end
-		row.fill.Parent.Visible = row.val.Text ~= "no reload"
+		row.fill.Parent.Visible = true
+		if row.val.Text == "no reload" then tween(row.fill, 0.2, { Size = UDim2.fromScale(1, 1) }) end -- (round 5: never reloads, the full bar)
 	end
 end
 function F.refresh()
@@ -731,7 +807,7 @@ function F.refresh()
 			r.key.Visible = r.on and not touch()
 			if r.on then
 				r.keyT.Text = string.match(s, "(%w+)$") or ""
-				s = if touch() then "EQUIPPED" else ""
+				s = "EQUIPPED" -- (round 5: on a desktop too, beside its key cap)
 				col = C.accentText
 			end
 			r.look()
@@ -741,6 +817,9 @@ function F.refresh()
 			r.cap.Visible = s ~= ""
 			rowText(r)
 		end)
+	end
+	if S.tName then
+		for _, r in rows do if r.e.id == X.state.focus then S.tName.Text = r.e.name end end
 	end
 	if S.focus ~= X.state.focus then
 		S.focus = X.state.focus
@@ -910,7 +989,7 @@ function F.build(ctx: any)
 	card.keyT = text(card.key, "Cap", "", HEAVY, C.white, Enum.TextXAlignment.Center)
 	card.keyT.Size = UDim2.fromScale(1, 1)
 	card.line = text(card.lineRow, "Slot", "", BOLD, C.grey)
-	ctx.gimText.Parent = card.name; ctx.gimText.LayoutOrder = 3; ctx.gimText.FontFace = MED; ctx.gimText.TextColor3 = Color3.fromRGB(214, 216, 228)
+	ctx.gimText.Parent = card.name; ctx.gimText.LayoutOrder = 3; ctx.gimText.FontFace = MED; ctx.gimText.TextColor3 = Color3.fromRGB(216, 216, 220)
 	ctx.gimText.Size = UDim2.new(1, 0, 0, 0)
 	card.ruleM = rule("RuleM", 2)
 	card.mast = section("Mastery", 3)
@@ -1027,6 +1106,37 @@ function F.build(ctx: any)
 			d.Position = UDim2.fromOffset(fx, 45); d.Size = UDim2.fromOffset(w, 22)
 			fx += w + 26
 		end
+		-- (round 5: the touch refs, for place(): filters, mode words, page arrows)
+		S.tap = { filters = fl, modes = {}, arrows = {} }
+		for _, d in fl do new("UIPadding", { Name = "TapPad" }, d) end
+		for _, d in wb:GetDescendants() do
+			if d:IsA("TextButton") and d.Parent and d.Parent:IsA("Frame") and d.Parent.Size.X.Offset == 146 and d.Parent.Size.Y.Offset == 30 then
+				d.BackgroundTransparency = 1 -- (the picked mode: its underline alone, no box as well)
+				table.insert(S.tap.modes, d)
+			end
+		end
+		for _, h in ctx.bars do
+			for _, d in h:GetDescendants() do
+				if d:IsA("TextButton") and (d.Text == "\u{2039}" or d.Text == "\u{203A}") then table.insert(S.tap.arrows, d) end
+				if d:IsA("ScrollingFrame") then d.ScrollBarThickness = 0 end -- (no stray bar under a strip)
+			end
+		end
+		-- (each strip's shown name just after its title, not at a fixed 130; cut short with dots in a narrow strip)
+		S.hdr = {}
+		for t, h in ctx.bars do
+			local title, val = nil, nil
+			for _, d in h:GetDescendants() do
+				if d:IsA("TextLabel") and d.Position.Y.Offset == 12 and d.Position.X.Scale == 0 then
+					if d.Position.X.Offset == 20 then title = d elseif d.Position.X.Offset == 130 then val = d end
+				end
+			end
+			if title and val then
+				local w = TS:GetTextSize(title.Text, title.TextSize, Enum.Font.GothamBlack, Vector2.new(1000, 100)).X
+				val.Position = UDim2.fromOffset(20 + math.ceil(w) + 16, 12)
+				val.TextTruncate = Enum.TextTruncate.AtEnd
+				S.hdr[t] = val
+			end
+		end
 		-- (the mode chips: their words alone, the little two-block pictures go)
 		for _, d in wb:GetDescendants() do
 			if d:IsA("Frame") and d.Size.X.Offset == 8 and (d.Size.Y.Offset == 10 or d.Size.Y.Offset == 6) then d.Visible = false end
@@ -1091,6 +1201,29 @@ function F.build(ctx: any)
 	end)
 
 	-- the training line (TRY ANYTHING HERE) and the save line
+	-- (round 5: a phone's open strip hides the columns: the weapon's name stays, over it)
+	S.tName = text(stage, "StripWeapon", "", HEAVY, C.white, Enum.TextXAlignment.Center)
+	S.tName.AnchorPoint = Vector2.new(0.5, 0); S.tName.ZIndex = 6; S.tName.Visible = false
+	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.4 }, S.tName)
+	-- (round 5: the weapon eases to its framing and its slant, and is framed again when it changes)
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		if not ctx.gui.Enabled or not S.fr then return end
+		if S.rollT and N.roll ~= S.rollT then
+			N.roll += (S.rollT - N.roll) * math.min(1, dt * 7)
+			if math.abs(S.rollT - N.roll) < 0.002 then N.roll = S.rollT end
+		end
+		local sh = N.shown
+		local m = sh and sh.model
+		if m ~= S.fm then S.fm = m; S.distT = gunDist() or S.distT end
+		local to = S.distT
+		if to and to ~= S.dist then
+			local now = S.dist or to
+			now += (to - now) * math.min(1, dt * 9)
+			if math.abs(to - now) < 0.005 then now = to end
+			S.dist = now
+			X.vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.1, 1).Unit * now, Vector3.zero)
+		end
+	end)
 	tryL = text(stage, "TryLine", "", BOLD, C.white, Enum.TextXAlignment.Center)
 	tryL.AnchorPoint = Vector2.new(0.5, 0); tryL.ZIndex = 6
 	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.4 }, tryL)

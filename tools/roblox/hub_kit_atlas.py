@@ -9,12 +9,38 @@
 # It also writes touch.png: the owner's icons for the phone's fight buttons (the owner, 29 Nov: "Some of those icons
 # replace the gameplay buttons, that's why they're separated"), one per 128 px cell, five a row, in TouchGlyphs.KITCELLS'
 # order.
-#   python hub_kit_atlas.py <Separated_Icons folder> <V3_Blank folder> <outdir>
+#   python hub_kit_atlas.py <Separated_Icons folder> <V3_Blank folder> <outdir> [purple|red]
+# (11 Dec 2026, the owner: "keep the old icons, just change the color using like a hue color changers no?" after "everything
+# is still purple": "red" keeps every kit picture and its shading but recolours it: the lavender icons light grey/white,
+# the purple plates and rims a plain charcoal, the lit plate, the selection ring and the "+" the dock PLAY's red, the
+# phone's fight buttons white (no red beside the damage reds). "purple" (the default) is the kit as it was: one run
+# and one id swap brings it back)
 import json, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
 SEP, KIT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+MODE = sys.argv[4] if len(sys.argv) > 4 else "purple"
+RED = MODE == "red"
+
+def _lum(a): return a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11
+def grey(im: Image.Image, lift: float = 1.12) -> Image.Image:
+    # the hue out, the light kept: each pixel its own brightness in grey, lifted a little so lavender reads white
+    if not RED: return im
+    a = np.array(im).astype(np.float32); l = np.clip(_lum(a) * lift, 0, 255)
+    for c in range(3): a[..., c] = l
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+RAMP = ((0.0, (52, 6, 10)), (0.5, (190, 16, 24)), (0.78, (232, 38, 46)), (1.0, (255, 168, 168)))
+def red(im: Image.Image) -> Image.Image:
+    # a purple piece onto the PLAY red: its brightness (against its own brightest) along a dark-to-light red ramp, so
+    # the gloss and the shading stay where they were
+    if not RED: return im
+    a = np.array(im).astype(np.float32); l = _lum(a); op = a[..., 3] > 128
+    hi = np.percentile(l[op], 97) if op.any() else 255.0
+    t = np.clip(l / max(hi, 1.0), 0, 1)
+    xs = [p for p, _ in RAMP]
+    for c in range(3): a[..., c] = np.interp(t, xs, [col[c] for _, col in RAMP])
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 def load(path, size=None):
     im = Image.open(path).convert("RGBA")
@@ -31,7 +57,8 @@ def load(path, size=None):
 GLOSS_TOP, GLOSS_BOTTOM, GLOSS_BAND = 1.22, 1.1, 0.36  # a coloured piece: brighter at the top, darker at the bottom, a white strip
 PANEL_ALPHA, PANEL_TOP, PANEL_BOTTOM = 0.62, 14, -4    # a dark piece: see-through, a little lighter at the top (3 Dec: the
                                                        # owner, "Can the black or like dark gray parts be more transparent")
-PANEL_COOL, PANEL_MIX = (28, 25, 36), 0.3              # (and pulled toward a cool charcoal, so it reads one colour over any floor)
+PANEL_COOL, PANEL_MIX = (28, 25, 36), 0.3
+if RED: PANEL_COOL = (28, 28, 31)              # (and pulled toward a cool charcoal, so it reads one colour over any floor)
 TRAP_ALPHA = 0.7                                       # (the top bar's backing; the owner's more see-through, 3 Dec)
 
 def _rows(im):
@@ -59,6 +86,7 @@ def style_panel(im: Image.Image) -> Image.Image:
     mx, mn = a[..., :3].max(axis=2), a[..., :3].min(axis=2)
     sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1), 0)
     keep = np.clip((sat - 0.22) / 0.2, 0, 1) * np.clip((mx - 90) / 60, 0, 1)
+    if RED: keep = keep * 0 # (red: the rims go charcoal with the body)
     for c in range(3):
         cool = a[..., c] * (1 - PANEL_MIX) + PANEL_COOL[c] * PANEL_MIX
         a[..., c] = np.clip((a[..., c] * keep + cool * (1 - keep)) + add * (1 - keep), 0, 255)
@@ -66,11 +94,11 @@ def style_panel(im: Image.Image) -> Image.Image:
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 def plate_with_glow() -> Image.Image:
-    plate = style_gloss(load(f"{SEP}/Backplates/Backplate_Purple.png"))          # 320 x 256
+    plate = style_gloss(red(load(f"{SEP}/Backplates/Backplate_Purple.png")))     # 320 x 256
     W, H = plate.width + 72, plate.height + 72
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     # the glow: the plate's own shape, a light lavender, blurred (round 2: the deeper purple read as a dark smudge)
-    shape = Image.new("RGBA", plate.size, (200, 166, 255, 0))
+    shape = Image.new("RGBA", plate.size, (255, 120, 120, 0) if RED else (200, 166, 255, 0))
     shape.putalpha(plate.getchannel("A"))
     halo = Image.new("RGBA", (W, H), (0, 0, 0, 0)); halo.alpha_composite(shape, (36, 36))
     halo = halo.filter(ImageFilter.GaussianBlur(10))
@@ -84,6 +112,7 @@ def trimmed(path):
     # (each icon cut to its own edges, then its longer side to ICON: the game fits it into one box on the tile, so wide
     # ones (the gun, the pad) and tall ones fill the tile alike: the owner's "as much as this", 29 Nov)
     im = load(path)
+    if not path.endswith("Coin.png"): im = grey(im) # (red: the icons white; the coin stays gold)
     bb = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
     im = im.crop((max(0, bb[0] - 2), max(0, bb[1] - 2), min(im.width, bb[2] + 2), min(im.height, bb[3] + 2)))
     k = ICON / max(im.size)
@@ -96,8 +125,8 @@ def shine_mask() -> Image.Image:
     return out
 
 cells = [
-    ("plate", style_panel(load(f"{SEP}/Backplates/Backplate_Dark.png"))),
-    ("plate_lit", style_gloss(load(f"{SEP}/Backplates/Backplate_Purple.png"))),
+    ("plate", style_panel(grey(load(f"{SEP}/Backplates/Backplate_Dark.png"), 1.0))),
+    ("plate_lit", style_gloss(red(load(f"{SEP}/Backplates/Backplate_Purple.png")))),
     ("shine", shine_mask()),
     ("plate_play", plate_with_glow()),
 ]
@@ -138,9 +167,9 @@ def plate_colors(im: Image.Image) -> tuple:
     ys = np.where(al.any(axis=1))[0]; y0, y1 = ys.min() + 12, ys.max() - 12
     cx = im.width // 2
     return tuple(int(v) for v in a[y0, cx, :3]), tuple(int(v) for v in a[y1, cx, :3])
-ptop, pbot = plate_colors(load(f"{SEP}/Backplates/Backplate_Purple.png"))
-cells.append(("disc", style_panel(load(f"{KIT}/Lobby/Button_Blank.png", (128, 128)))))
-cells.append(("sq_purple", rounded_square(ptop, pbot, (181, 138, 255))))
+ptop, pbot = plate_colors(red(load(f"{SEP}/Backplates/Backplate_Purple.png")))
+cells.append(("disc", style_panel(grey(load(f"{KIT}/Lobby/Button_Blank.png", (128, 128)), 1.0))))
+cells.append(("sq_purple", rounded_square(ptop, pbot, (255, 130, 130) if RED else (181, 138, 255)))) # ("sq_purple": the red in red)
 cells.append(("sq_green", rounded_square((92, 214, 128), (26, 128, 66), (150, 240, 172))))
 cells.append(("grid", trimmed(f"{SEP}/Icons/Grid.png")))
 cells.append(("close", trimmed(f"{SEP}/Icons/Close.png")))
@@ -155,7 +184,7 @@ def plate_outline() -> Image.Image:
     outer = m.filter(ImageFilter.MaxFilter(19)); inner = m.filter(ImageFilter.MaxFilter(9))
     ring = np.clip(np.array(outer).astype(np.int16) - np.array(inner).astype(np.int16), 0, 255).astype(np.uint8)
     ring = Image.fromarray(ring, "L").filter(ImageFilter.GaussianBlur(0.8))
-    out = Image.new("RGBA", m.size, (233, 221, 255, 0)); out.putalpha(ring)
+    out = Image.new("RGBA", m.size, (255, 86, 86, 0) if RED else (233, 221, 255, 0)); out.putalpha(ring)
     return out
 cells.append(("outline", plate_outline()))
 
@@ -188,11 +217,11 @@ def trapezoid() -> Image.Image:
     grad = Image.new("RGBA", (W * S, H * S))
     g = np.zeros((H * S, W * S, 4), np.uint8)
     t = np.linspace(0, 1, H * S)[:, None]
-    for c, (a, b) in enumerate(((52, 22), (54, 23), (70, 31))):   # (KitStyle's panel: lighter at the top)
+    for c, (a, b) in enumerate(((50, 22), (50, 22), (54, 25)) if RED else ((52, 22), (54, 23), (70, 31))):   # (KitStyle's panel: lighter at the top)
         g[..., c] = (a * (1 - t) + b * t).astype(np.uint8)
     g[..., 3] = int(240 * TRAP_ALPHA)
     grad = Image.fromarray(g, "RGBA")
-    edge = Image.new("RGBA", (W * S, H * S), (181, 138, 255, 120))
+    edge = Image.new("RGBA", (W * S, H * S), (255, 255, 255, 50) if RED else (181, 138, 255, 120))
     out = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
     out.paste(edge, (0, 0), m)
     out.paste(grad, (0, 0), rim)
@@ -203,6 +232,7 @@ tz = trapezoid(); tz.save(f"{OUT}/trap.png")
 slices["trap"] = [tz.width, tz.height, 60, 0, tz.width - 60, tz.height]
 for name, rel, inset in (("bar", "Lobby/XP_Pill.png", 50), ("xp_track", "Common/Bar_Track.png", 18), ("xp_fill", "Common/Bar_Fill_XP.png", 18)):
     im = load(f"{KIT}/{rel}")
+    im = red(im) if name == "xp_fill" else grey(im, 1.0)
     if name == "bar": im = style_panel(im)   # (the count bars: see-through like the panels)
     im.save(f"{OUT}/{name}.png")
     slices[name] = [im.width, im.height, inset, 0, im.width - inset, im.height]
@@ -213,7 +243,7 @@ TOUCH = (("fire", "Fire"), ("aim", "Aim"), ("jump", "Jump"), ("crouch", "Slide")
 TC, COLS = 128, 5
 sheet = Image.new("RGBA", (TC * COLS, TC * ((len(TOUCH) + COLS - 1) // COLS)), (0, 0, 0, 0))
 for i, (key, file) in enumerate(TOUCH):
-    im = load(f"{SEP}/Icons/{file}.png")
+    im = grey(load(f"{SEP}/Icons/{file}.png"))
     bb = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
     im = im.crop(bb)
     k = (TC * 0.9) / max(im.size)

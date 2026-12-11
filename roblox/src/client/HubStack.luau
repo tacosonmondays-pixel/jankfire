@@ -41,23 +41,25 @@ end
 -- stays under the chat; the HOUSE HUNT hotbar (bottom centre) is never reached. sizes in design pixels; placed from the
 -- Menu button's place on screen each frame in the lobby (HubStack's Heartbeat), the row again outside it
 HubStack.COL_ORDER = { "Play", "Loadout", "Shop", "Quests", "Party", "Hubs", "Profile" }
+-- (11 Dec 2026, the owner: "the bottom theres like a spce from a removed icon": with one hub only, HUBS is hidden
+-- (HubTravelUI) and the row and THE HOUSE's column close up over it, even gaps; it was behind round 4 till now)
+local function oneHub(): boolean
+	local rem = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
+	local n = rem and rem:GetAttribute("HubCount")
+	return type(n) == "number" and n <= 1
+end
+local function without(list: { string }): { string }
+	if not oneHub() then return list end
+	local out = {}
+	for _, id in list do if id ~= "Hubs" then table.insert(out, id) end end
+	return out
+end
+local function dockOrder(): { string } return without(HubStack.DOCK_ORDER) end
+local function colOrder(): { string } return without(HubStack.COL_ORDER) end
 local function colDims(): (number, number, number, number, number, number, number)
 	-- tile w, h, PLAY's w, h, the gap, rows in a column, a word's width
 	if Look.dock() then return 40, 32, 46, 37, 5, 4, 58 end
-	return 57, 46, 74, 59, 7, #HubStack.COL_ORDER, 92
-end
--- (11 Dec 2026, round 4: the row closes up over HUBS while it's hidden, one hub only: even gaps)
-local function dockOrder(): { string }
-	if require(script.Parent:WaitForChild("KitStyle")).round4() then
-		local rem = game:GetService("ReplicatedStorage"):FindFirstChild("JankfireRemotes")
-		local n = rem and rem:GetAttribute("HubCount")
-		if type(n) == "number" and n <= 1 then
-			local out = {}
-			for _, id in HubStack.DOCK_ORDER do if id ~= "Hubs" then table.insert(out, id) end end
-			return out
-		end
-	end
-	return HubStack.DOCK_ORDER
+	return 57, 46, 74, 59, 7, #colOrder(), 92
 end
 local function dockPos(id: string): UDim2
 	-- (centred; every tile's foot `foot` over the screen's bottom, its word under it)
@@ -308,12 +310,13 @@ local function placeColumn(b: GuiObject, on: boolean)
 	if on and tb and holder and holder:IsA("GuiObject") and gui then
 		local k = scaleAbove(b, gui)
 		local tw, th, pw, ph, gap, rows, lw = colDims()
-		local idx = table.find(HubStack.COL_ORDER, id) or 1
+		local order = colOrder()
+		local idx = table.find(order, id) or 1
 		local col, row = (idx - 1) // rows, (idx - 1) % rows
 		local mb = tb.AbsolutePosition
 		local y = mb.Y - gap * k
 		for r = 0, row do
-			local id2 = HubStack.COL_ORDER[col * rows + r + 1]
+			local id2 = order[col * rows + r + 1]
 			y -= (if id2 == "Play" then ph else th) * k
 			if r < row then y -= gap * k end
 		end

@@ -352,7 +352,7 @@ if ALT then BONE, INK = Color3.fromRGB(13, 14, 16), Color3.fromRGB(240, 240, 236
 -- Mobile look: charcoal discs with a faint white rim, white words, the owner's lavender icons; held on or switched on,
 -- the kit's purple; FIRE's rim the kit's lavender. UiLook "A" keeps A PLATE)
 local KIT = Glyphs.kit() and not ALT and game:GetService("ReplicatedStorage"):GetAttribute("UiLook") ~= "A"
-local KIT_PURPLE, KIT_LAVENDER = Color3.fromRGB(99, 50, 200), Color3.fromRGB(181, 138, 255)
+local KIT_PURPLE, KIT_LAVENDER = Color3.fromRGB(92, 92, 100), Color3.fromRGB(240, 240, 244) -- (11 Dec: the purple goes; on the fight screen a lighter charcoal and white, never red: red there means hurt)
 if KIT then BONE, INK = Color3.fromRGB(244, 244, 250), Color3.fromRGB(26, 27, 36) end -- (the kit's white #F4F4FA, charcoal #1A1B24)
 local HUNT_WORDS = { fire = "PUNCH", hook = "PUSH", reel = "LIE" } -- (HOLDOUT's words: placeAll)
 local function style(face: TextButton, lit: boolean, accentEdge: boolean?, own: number?)

@@ -31,9 +31,9 @@ local PlayCards = {}
 
 local WHITE = Color3.fromRGB(244, 244, 250)
 local SOFT = Color3.fromRGB(196, 194, 214)
-local MUTED = Color3.fromRGB(150, 148, 170)
-local INK = Color3.fromRGB(22, 20, 30)
-local INK_SOFT = Color3.fromRGB(70, 66, 84)
+local MUTED = Color3.fromRGB(150, 150, 156)
+local INK = Color3.fromRGB(22, 22, 25)
+local INK_SOFT = Color3.fromRGB(70, 70, 76)
 local LIGHT = Color3.fromRGB(240, 238, 246)
 
 -- the cards: id, name, the line under it, the map card's picture
@@ -290,7 +290,7 @@ function PlayCards.draw(ctx: any): Frame
 		Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(invW, barH - 10) }, party)
 	corner(inv, 6)
 	if r4 then inv.BackgroundTransparency = 0; inv.BackgroundColor3 = R4.CHAR2 -- (round 4: dark like MORE; red is PLAY's)
-	elseif K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(120, 70, 220) end
+	elseif K then K.box(inv, "purple") else inv.BackgroundTransparency = 0; inv.BackgroundColor3 = Color3.fromRGB(198, 16, 24) end
 	-- (the box's gradient tints the button's own text too: the label is a child, white)
 	inv.Text = ""
 	local il = lbl(inv, "Label", "INVITE", if c then 12 else 13, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
@@ -338,13 +338,13 @@ function PlayCards.draw(ctx: any): Frame
 				ar.AnchorPoint = Vector2.new(1, 0); ar.Position = UDim2.new(1, -12, 0, -1); ar.Size = UDim2.fromOffset(20, rh)
 			end
 			if row[1] == "private" then
-				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 22, BackgroundColor3 = if priv then Color3.fromRGB(255, 214, 110) else Color3.fromRGB(70, 68, 86),
+				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 22, BackgroundColor3 = if priv then Color3.fromRGB(226, 36, 44) else Color3.fromRGB(70, 70, 76), -- (11 Dec: on = the PLAY red)
 					AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(42, 22) }, b)
 				corner(pill, 11)
-				local knob = new("Frame", { Name = "Knob", BorderSizePixel = 0, ZIndex = 23, BackgroundColor3 = if priv then INK else SOFT,
+				local knob = new("Frame", { Name = "Knob", BorderSizePixel = 0, ZIndex = 23, BackgroundColor3 = if priv then WHITE else SOFT,
 					AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(if priv then 1 else 0, if priv then -12 else 12, 0.5, 0), Size = UDim2.fromOffset(16, 16) }, pill)
 				corner(knob, 8)
-				local st = lbl(b, "State", if priv then "ON" else "OFF", if c then 11 else 12, if priv then Color3.fromRGB(255, 214, 110) else SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Right)
+				local st = lbl(b, "State", if priv then "ON" else "OFF", if c then 11 else 12, if priv then Color3.fromRGB(255, 92, 92) else SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Right)
 				st.ZIndex = 22; st.AnchorPoint = Vector2.new(1, 0.5); st.Position = UDim2.new(1, -58, 0.5, 0); st.Size = UDim2.fromOffset(34, 16)
 				local sub = lbl(b, "Sub", if priv then "Your party only, never ranked" else "Play only with your party", if c then 11 else 12, SOFT, T.FONT_BOLD)
 				sub.ZIndex = 22; sub.Position = UDim2.fromOffset(10, rh - (if c then 16 else 18)); sub.Size = UDim2.new(1, -100, 0, 14)
@@ -390,15 +390,15 @@ function PlayCards.draw(ctx: any): Frame
 		local on = card == cd.id
 		local dim = (cd.id == "zombies" and not zombiesOpen) or (cd.id == "hunt" and not huntRemote)
 		local b = new("TextButton", { Name = "Card_" .. cd.id, AutoButtonColor = false, BorderSizePixel = 0, Text = "", ZIndex = 6, ClipsDescendants = not r4,
-			BackgroundColor3 = Color3.fromRGB(20, 19, 28), Position = UDim2.fromOffset(gx + col * (cw + gap), gy + row * (ch + gap)), Size = UDim2.fromOffset(cw, ch) }, R)
+			BackgroundColor3 = Color3.fromRGB(20, 20, 23), Position = UDim2.fromOffset(gx + col * (cw + gap), gy + row * (ch + gap)), Size = UDim2.fromOffset(cw, ch) }, R)
 		corner(b, 8)
 		local art = PlayCards.ART[cd.id]
 		local pic = new("ImageLabel", { Name = "Pic", BackgroundTransparency = 1, ZIndex = 6, Image = if art and art ~= "" then art else MapCards.thumb(cd.pic), ScaleType = Enum.ScaleType.Crop,
 			Size = UDim2.new(1, 0, 1, -stripH), ImageTransparency = if dim then 0.45 else 0 }, b)
 		local _ = pic
 		local strip = new("Frame", { Name = "Strip", BorderSizePixel = 0, ZIndex = 7, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, stripH), BackgroundColor3 = if on then Color3.fromRGB(255, 210, 100) else Color3.fromRGB(26, 24, 36), BackgroundTransparency = 0 }, b)
-		if on and K then K.box(strip, "gold", { gloss = false }) end
+			Size = UDim2.new(1, 0, 0, stripH), BackgroundColor3 = if on then Color3.fromRGB(226, 36, 44) else Color3.fromRGB(26, 26, 29), BackgroundTransparency = 0 }, b)
+		if on and K then K.box(strip, "red", { gloss = false }) end -- (11 Dec: the picked mode in the PLAY red, not gold)
 		local name = if cd.id == "hunt" then huntTitle() else cd.name
 		local sub = cd.sub
 		if cd.id == "ranked" then sub = rankLine(rank) end
@@ -408,19 +408,19 @@ function PlayCards.draw(ctx: any): Frame
 			sub = (if classic[1] then title(classic[1].name) else "") .. (if #classic > 1 then (" and %d more"):format(#classic - 1) else "")
 		end
 		if dim then sub = "Opens soon" end
-		local nm = lbl(strip, "Name", name, if c then 13 else 16, if on then INK else WHITE, T.FONT_HEAVY)
+		local nm = lbl(strip, "Name", name, if c then 13 else 16, WHITE, T.FONT_HEAVY)
 		nm.ZIndex = 8
 		if c then
 			nm.Position = UDim2.fromOffset(10, 0); nm.Size = UDim2.new(1, -16, 1, 0)
 		else
 			nm.Position = UDim2.fromOffset(12, math.floor(stripH * 0.12)); nm.Size = UDim2.new(1, -18, 0, math.floor(stripH * 0.46))
-			local sl = lbl(strip, "Sub", sub, 13, if on then INK else Color3.fromRGB(214, 212, 228), T.FONT_BOLD)
+			local sl = lbl(strip, "Sub", sub, 13, if on then Color3.fromRGB(255, 228, 228) else Color3.fromRGB(214, 214, 220), T.FONT_BOLD)
 			sl.ZIndex = 8; sl.Position = UDim2.fromOffset(12, math.floor(stripH * 0.56)); sl.Size = UDim2.new(1, -18, 0, math.floor(stripH * 0.34))
 			sl.TextTruncate = Enum.TextTruncate.AtEnd
 		end
 		nm.TextTruncate = Enum.TextTruncate.AtEnd
 		if on then
-			local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(255, 222, 130); st.Thickness = if c then 2 else 3; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = b
+			local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(255, 92, 92); st.Thickness = if c then 2 else 3; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = b
 		end
 		-- RANKED: your emblem on the picture's corner (Pack A)
 		if cd.id == "ranked" and rank and rank.placed == true then
@@ -538,11 +538,11 @@ function PlayCards.draw(ctx: any): Frame
 					SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, tb)
 				new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, tb)
 				autoText(tb, "Label", if chp.id == "fill" then "FIND PLAYERS" else "RANKED", WHITE, 1, chipH, 0)
-				autoText(tb, "State", if on then "ON" else "OFF", if on then Color3.fromRGB(255, 214, 110) else SOFT, 2, chipH, 0)
+				autoText(tb, "State", if on then "ON" else "OFF", if on then Color3.fromRGB(255, 92, 92) else SOFT, 2, chipH, 0)
 				local pill = new("Frame", { Name = "Pill", BorderSizePixel = 0, ZIndex = 10, LayoutOrder = 3, Size = UDim2.fromOffset(34, 20),
-					BackgroundColor3 = if on then Color3.fromRGB(255, 214, 110) else Color3.fromRGB(70, 68, 86) }, tb)
+					BackgroundColor3 = if on then Color3.fromRGB(226, 36, 44) else Color3.fromRGB(70, 70, 76) }, tb)
 				corner(pill, 10)
-				local knob = new("Frame", { BorderSizePixel = 0, ZIndex = 11, BackgroundColor3 = if on then INK else SOFT, AnchorPoint = Vector2.new(0.5, 0.5),
+				local knob = new("Frame", { BorderSizePixel = 0, ZIndex = 11, BackgroundColor3 = if on then WHITE else SOFT, AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.new(if on then 1 else 0, if on then -10 else 10, 0.5, 0), Size = UDim2.fromOffset(14, 14) }, pill)
 				corner(knob, 7)
 				tb.MouseButton1Click:Connect(function()
@@ -611,10 +611,10 @@ function PlayCards.draw(ctx: any): Frame
 	local small = if c then 12 else 15
 	local italic = Font.new(T.FONT_HEAVY.Family, Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 	if pt and pt.found then
-		if K then K.box(box, "gold") else box.BackgroundColor3 = Color3.fromRGB(255, 200, 80) end
-		local t = lbl(box, "Big", if pt.found.waiting then "WAITING FOR AN ARENA" else "MATCH FOUND", if c then 18 else 26, INK, italic, Enum.TextXAlignment.Center)
+		if K then K.box(box, "red") else box.BackgroundColor3 = Color3.fromRGB(226, 36, 44) end -- (11 Dec: the dock PLAY's red, the owner: "play button doesnt match")
+		local t = lbl(box, "Big", if pt.found.waiting then "WAITING FOR AN ARENA" else "MATCH FOUND", if c then 18 else 26, WHITE, italic, Enum.TextXAlignment.Center)
 		t.ZIndex = 12; t.Size = UDim2.new(1, 0, 0.6, 0)
-		local cdl = lbl(box, "Countdown", "", small, INK, T.FONT_HEAVY, Enum.TextXAlignment.Center)
+		local cdl = lbl(box, "Countdown", "", small, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 		cdl.ZIndex = 12; cdl.Position = UDim2.fromScale(0, 0.56); cdl.Size = UDim2.new(1, 0, 0.36, 0)
 		cdl:SetAttribute("FoundAt", pt.found.at)
 	elseif pt and pt.queue then
@@ -623,8 +623,8 @@ function PlayCards.draw(ctx: any): Frame
 		t.ZIndex = 12; t.Size = UDim2.new(1, 0, 0.6, 0); t:SetAttribute("Since", pt.queue.since)
 		local s2 = lbl(box, "What", what, small, SOFT, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 		s2.ZIndex = 12; s2.Position = UDim2.fromScale(0, 0.56); s2.Size = UDim2.new(1, 0, 0.36, 0); s2.TextTruncate = Enum.TextTruncate.AtEnd
-		local track = new("Frame", { Name = "Track", BorderSizePixel = 0, ZIndex = 12, BackgroundColor3 = Color3.fromRGB(70, 68, 86), Position = UDim2.new(0, 16, 1, -7), Size = UDim2.new(1, -32, 0, 2) }, box)
-		local dot = new("Frame", { Name = "Dot", BorderSizePixel = 0, ZIndex = 13, BackgroundColor3 = Color3.fromRGB(255, 214, 110), Size = UDim2.new(0.22, 0, 1, 0) }, track)
+		local track = new("Frame", { Name = "Track", BorderSizePixel = 0, ZIndex = 12, BackgroundColor3 = Color3.fromRGB(70, 70, 76), Position = UDim2.new(0, 16, 1, -7), Size = UDim2.new(1, -32, 0, 2) }, box)
+		local dot = new("Frame", { Name = "Dot", BorderSizePixel = 0, ZIndex = 13, BackgroundColor3 = Color3.fromRGB(226, 36, 44), Size = UDim2.new(0.22, 0, 1, 0) }, track)
 		local _ = dot
 		if lead then
 			local cancel = new("TextButton", { Name = "Cancel", AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 10, Text = "CANCEL",
@@ -659,12 +659,12 @@ function PlayCards.draw(ctx: any): Frame
 		R4.playWord(box, t, size)
 		box.MouseButton1Click:Connect(start)
 	else
-		if K then K.box(box, "gold") else box.BackgroundColor3 = Color3.fromRGB(255, 200, 80) end
-		local t = lbl(box, "Big", "PLAY", big, INK, italic, Enum.TextXAlignment.Center)
+		if K then K.box(box, "red") else box.BackgroundColor3 = Color3.fromRGB(226, 36, 44) end -- (11 Dec: the dock PLAY's red, the owner: "play button doesnt match")
+		local t = lbl(box, "Big", "PLAY", big, WHITE, italic, Enum.TextXAlignment.Center)
 		t.ZIndex = 12
 		if c then t.Size = UDim2.new(1, 0, 0, big + 6); t.Position = UDim2.new(0, 0, 0.5, -big + 4)
 		else t.Size = UDim2.new(1, 0, 0.62, 0); t.Position = UDim2.fromScale(0, 0) end
-		local s2 = lbl(box, "What", what, if c then 13 else small, INK, T.FONT_HEAVY, Enum.TextXAlignment.Center)
+		local s2 = lbl(box, "What", what, if c then 13 else small, WHITE, T.FONT_HEAVY, Enum.TextXAlignment.Center)
 		s2.ZIndex = 12
 		if c then s2.Position = UDim2.new(0, 8, 0.5, 12); s2.Size = UDim2.new(1, -16, 0, 34)
 		else s2.Position = UDim2.new(0, 8, 0.58, 0); s2.Size = UDim2.new(1, -16, 0.34, 0) end

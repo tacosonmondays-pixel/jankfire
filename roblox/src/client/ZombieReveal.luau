@@ -52,8 +52,8 @@ local SLAB_H = 128
 local FONT_NUM = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 local FONT_LBL = Font.fromEnum(Enum.Font.FredokaOne)
 local WHITE = Color3.new(1, 1, 1)
-local LAV = Color3.fromRGB(232, 223, 255)
-local PURPLE = { Color3.fromRGB(196, 164, 255), Color3.fromRGB(154, 106, 240), Color3.fromRGB(110, 62, 210) }
+local LAV = Color3.fromRGB(226, 226, 230) -- (11 Dec: the purple goes, the owner; the accent is the PLAY red)
+local PURPLE = { Color3.fromRGB(255, 92, 92), Color3.fromRGB(226, 36, 44), Color3.fromRGB(198, 16, 24) } -- (the PLAY red now)
 local GOLD = { Color3.fromRGB(255, 243, 192), Color3.fromRGB(255, 233, 150), Color3.fromRGB(206, 140, 34) }
 local WHY = { share = "not enough of the squad's fight", up = "down for too long", active = "not active enough",
 	round = "too early", bot = "", error = "something broke" }
@@ -109,15 +109,15 @@ end
 local function darkButton(parent: Instance, label: string, size: Vector2, pos: UDim2, z: number): (TextButton, TextLabel)
 	local b = new("TextButton", { BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(size.X, size.Y), Position = pos, ZIndex = z }, parent)
 	local rim = slab(b, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), z)
-	rim.ImageColor3 = Color3.fromRGB(196, 164, 255)
+	rim.ImageColor3 = Color3.fromRGB(255, 92, 92)
 	rim.SliceScale = size.Y / SLAB_H
 	local body = slab(b, UDim2.new(1, -5, 1, -4), UDim2.fromOffset(2, 2), z + 1)
 	body.SliceScale = (size.Y - 4) / SLAB_H
-	grad(body, { Color3.fromRGB(92, 80, 130), Color3.fromRGB(44, 36, 66) })
+	grad(body, { Color3.fromRGB(84, 84, 90), Color3.fromRGB(40, 40, 44) })
 	local t = text(b, label, math.floor(size.Y * 0.54), FONT_LBL, WHITE, Enum.TextXAlignment.Center)
 	t.AutomaticSize = Enum.AutomaticSize.None; t.Size = UDim2.fromScale(1, 1); t.TextYAlignment = Enum.TextYAlignment.Center; t.ZIndex = z + 2
 	b.MouseEnter:Connect(function() rim.ImageColor3 = WHITE end)
-	b.MouseLeave:Connect(function() rim.ImageColor3 = Color3.fromRGB(196, 164, 255) end)
+	b.MouseLeave:Connect(function() rim.ImageColor3 = Color3.fromRGB(255, 92, 92) end)
 	return b, t
 end
 -- (the strip is 1280 wide: Roblox keeps pictures to 1024, so a cell is 204.8 of its pixels. 256 showed a quarter of the
@@ -237,8 +237,8 @@ function Reveal.show(parent: Instance, res: any, cb: { home: () -> (), open: ((s
 
 	-- 1. the banner: one long slab whose left end is never on screen; EXTRACTED on the content column
 	local bannerX = -1500
-	local banner = glossSlab(cv, UDim2.fromOffset(2675, 168), UDim2.fromOffset(bannerX, Y.banner), PURPLE, 52)
-	local bw = shadowed(banner, "EXTRACTED", 136, FONT_NUM, 5, Color3.fromRGB(48, 16, 110), 0.25)
+	local banner = glossSlab(cv, UDim2.fromOffset(2675, 168), UDim2.fromOffset(bannerX, Y.banner), { Color3.fromRGB(84, 84, 90), Color3.fromRGB(56, 56, 62), Color3.fromRGB(34, 34, 38) }, 52) -- (a banner: charcoal, never a red panel)
+	local bw = shadowed(banner, "EXTRACTED", 136, FONT_NUM, 5, Color3.fromRGB(16, 16, 18), 0.25)
 	bw.Position = UDim2.fromOffset(1500 + L + 8, 6)
 	for _, d in bw:GetChildren() do if d:IsA("TextLabel") then d.ZIndex = 55 + d.ZIndex end end
 	-- 2. the round, right column
@@ -331,14 +331,14 @@ function Reveal.show(parent: Instance, res: any, cb: { home: () -> (), open: ((s
 	local ln = text(lvRow, tostring(lv0), 44, FONT_NUM); ln.LayoutOrder = 3; ln.ZIndex = 53
 	local track = new("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 24), ClipsDescendants = true, ZIndex = 52 }, xpBox)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, track)
-	grad(track, { Color3.fromRGB(8, 7, 14), Color3.fromRGB(26, 24, 36) })
-	new("UIStroke", { Color = Color3.fromRGB(181, 138, 255), Transparency = 0.62, Thickness = 2 }, track)
+	grad(track, { Color3.fromRGB(8, 8, 10), Color3.fromRGB(26, 26, 29) })
+	new("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.7, Thickness = 2 }, track)
 	local was = new("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 53 }, track)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, was)
-	grad(was, { Color3.fromRGB(143, 123, 196), Color3.fromRGB(75, 58, 134) })
+	grad(was, { Color3.fromRGB(150, 150, 156), Color3.fromRGB(80, 80, 86) })
 	local fill = new("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 54 }, track)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, fill)
-	grad(fill, { Color3.fromRGB(239, 228, 255), Color3.fromRGB(167, 124, 255), Color3.fromRGB(108, 56, 216) }, { 0, 0.45, 1 })
+	grad(fill, { Color3.fromRGB(255, 196, 196), Color3.fromRGB(240, 52, 52), Color3.fromRGB(190, 16, 24) }, { 0, 0.45, 1 })
 	local flash = new("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 55 }, track)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, flash)
 	local nums = text(xpBox, "", 24, FONT_LBL, Color3.fromRGB(200, 196, 214), Enum.TextXAlignment.Right)

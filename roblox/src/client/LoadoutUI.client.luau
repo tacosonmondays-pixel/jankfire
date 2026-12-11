@@ -33,7 +33,7 @@ local T = setmetatable({
 		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 0); c.Parent = o; return c
 	end,
 }, { __index = require(script.Parent:WaitForChild("Theme")) }) :: any
-local ACCENT, TEXT, GREY, DIM, RED = Color3.fromRGB(124, 77, 236), Color3.fromRGB(240, 240, 236), Color3.fromRGB(150, 152, 156), Color3.fromRGB(92, 94, 99), Color3.fromRGB(235, 96, 86)
+local ACCENT, TEXT, GREY, DIM, RED = Color3.fromRGB(226, 36, 44), Color3.fromRGB(240, 240, 236), Color3.fromRGB(150, 152, 156), Color3.fromRGB(92, 94, 99), Color3.fromRGB(235, 96, 86)
 local PANEL, CARD, INK, WHITE = Color3.fromRGB(13, 14, 16), Color3.fromRGB(24, 26, 30), Color3.fromRGB(16, 17, 19), Color3.new(1, 1, 1)
 local FONT, FONT_BOLD, FONT_TITLE = T.FONT, T.FONT_BOLD, Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 local KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.G] = 4 }
@@ -474,7 +474,7 @@ end
 -- the card's colour: the higher rarity of the weapon's skin and wrap (none: free, grey; coming soon: dark)
 function News.armColor(e: any): string
 	if not e or not e.live then return "dark" end
-	local R = { free = 0, common = 1, rare = 2, epic = 3, legendary = 4, exotic = 5 }
+	local R = { free = 0, common = 1, rare = 2, beta = 2.5, epic = 3, legendary = 4, exotic = 5 } -- (beta: the BETA skins, 11 Dec)
 	local best = "free"
 	local sid = skinOf(e.id)
 	if sid ~= "default" then
@@ -1074,6 +1074,11 @@ local function fetchOwned()
 			owned[t] = set
 		end
 		ownedKnown = res.devAll ~= true
+		-- (Studio test, 11 Dec: the player attribute BetaTest = "own" reads the save as a player sees it, the owner's
+		-- unlock off; "none" as a save without the BETA skins as well. nothing is saved and the server isn't asked)
+		local bt = if RunService:IsStudio() then me:GetAttribute("BetaTest") else nil
+		if bt == "own" or bt == "none" then ownedKnown = true end
+		if bt == "none" and owned.skin then for k in owned.skin do if string.sub(k, -5) == "_beta" then owned.skin[k] = nil end end end
 		News.gotAt, News.fresh = {}, {}
 		for t, keys in (if type(res.order) == "table" then res.order else {}) :: any do
 			local g = {}
@@ -1090,7 +1095,7 @@ local function fetchOwned()
 end
 -- a lock over a card you don't own: the card dims, a small padlock in its corner
 local function lockOver(parent: GuiObject, z: number): Frame
-	local f = new("Frame", { Name = "Lock", BackgroundColor3 = Color3.fromRGB(8, 9, 12), BackgroundTransparency = 0.5, BorderSizePixel = 0,
+	local f = new("Frame", { Name = "Lock", BackgroundColor3 = Color3.fromRGB(8, 9, 12), BackgroundTransparency = 0.36, BorderSizePixel = 0, -- (11 Dec: darker, a locked card reads locked)
 		Size = UDim2.fromScale(1, 1), ZIndex = z, Visible = false }, parent)
 	T.corner(f, 4)
 	local l = label(f, "", 13, UDim2.new(1, -33, 0, 2), UDim2.fromOffset(31, 17), WHITE, Enum.TextXAlignment.Center)
@@ -1260,6 +1265,7 @@ local function showPreview(id: string)
 	shownWrap = wid .. "/" .. md
 	m.Parent = vp
 	shown = { id = id, model = m, rel = rel, hat = hat, skin = skin }
+	News.shown = shown -- (LoadoutFrame frames it on its own outline: 11 Dec)
 	if turnIn then spin.yaw -= 0.7 end -- a small turn-in on the swap (it eases back to its rest pose; not for a hat)
 end
 
@@ -1418,7 +1424,7 @@ refresh = function()
 			-- (11 Dec: the level top left, the padlock kept top right, as every locked card)
 			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.Size = UDim2.fromOffset(44, 17); mg.Position = UDim2.fromOffset(4, 2); mg.TextXAlignment = Enum.TextXAlignment.Left
 				local pl = lk and lk:FindFirstChild("Padlock") :: GuiObject?; if pl then pl.Visible = true end end
-			s.st.Color = WHITE
+			s.st.Color = if on then Color3.fromRGB(255, 92, 92) else WHITE -- (11 Dec: the picked one in the list's red)
 			s.st.Transparency = if on then 0 else 0.86
 			s.st.Thickness = if on then 2 else 1
 		end)
@@ -1742,6 +1748,9 @@ skinsRefresh = function(e: any)
 	local ownerView = (RunService:IsStudio() or (game.CreatorType == Enum.CreatorType.User and me.UserId == game.CreatorId))
 		and me:GetAttribute("PlayerView") ~= true
 	for _, sid in GunSkins.forWeapon(e.id) do
+		-- (11 Dec: a BETA skin, SkinSets' set_beta, shows only to its owners: no one else can ever get it)
+		if ownedKnown and okS and type((SS :: any).SKINS) == "table" and (SS :: any).SKINS[sid] and (SS :: any).SKINS[sid][2] == "beta"
+			and not (owned.skin and owned.skin[sid]) then continue end
 		if not table.find(concepts, sid) then table.insert(ids, sid)
 		elseif ownerView then table.insert(extra, sid) end
 	end
@@ -1790,7 +1799,7 @@ skinsRefresh = function(e: any)
 				c.lock.Visible = ownedKnown and not (set ~= nil and set[c.id] == true) and select(2, skinInfo(c.id)) ~= "free"
 				lockLook(c.lock)
 			end
-			c.st.Color = WHITE
+			c.st.Color = if on then Color3.fromRGB(255, 92, 92) else WHITE
 			c.st.Transparency = if on then 0 else 0.86
 			c.st.Thickness = if on then 3 else 1 -- (3 Dec: the white ring of the style A cards)
 		end)
@@ -1858,7 +1867,7 @@ hatsRefresh = function(e: any)
 			c.tick.Visible = on
 			local lk = hatLocks[c.id]
 			if lk then lk.Visible = not owns("hat", c.id); lockLook(lk) end
-			c.st.Color = WHITE
+			c.st.Color = if on then Color3.fromRGB(255, 92, 92) else WHITE
 			c.st.Transparency = if on then 0 else 0.86
 			c.st.Thickness = if on then 3 else 1 -- (3 Dec: the white ring of the style A cards)
 		end)
@@ -2232,6 +2241,7 @@ end)
 -- the screen follows the server: picks / wraps / save status changing, a match grabbing you, a death
 -- (what you own: asked when the screen opens and whenever you win something)
 me:GetAttributeChangedSignal("LootOwned"):Connect(function() task.spawn(function() fetchOwned(); if state.open then refresh() end end) end)
+if RunService:IsStudio() then me:GetAttributeChangedSignal("BetaTest"):Connect(function() task.spawn(function() fetchOwned(); if state.open then refresh() end end) end) end
 for _, a in { "LoadoutNext", "Wraps", "LoadoutSave", "Hats", "Skins", "Trying", "Level", "WeaponsKept", "UnlockAll", "RobuxOwned", "Brass" } do
 	me:GetAttributeChangedSignal(a):Connect(function() if state.open then refresh() end end)
 end

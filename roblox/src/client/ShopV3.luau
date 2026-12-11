@@ -32,18 +32,20 @@ M.px = px
 
 -- the owner's V3 kit, and the mock's own colours
 local K: any = {
-	CHAR = rgb(26, 27, 36), CARD = rgb(36, 37, 46), CARD2 = rgb(46, 47, 60), HI = rgb(54, 55, 70),
-	P1 = rgb(181, 138, 255), P2 = rgb(99, 50, 200), PMID = rgb(126, 84, 228), PLIP = rgb(61, 31, 134),
-	WHITE = rgb(244, 244, 250), MUTED = rgb(169, 166, 196), SOFT = rgb(214, 212, 230), DIM = rgb(118, 116, 138),
+	-- (11 Dec 2026, the owner: "everything is still purple": the kit's purple and its violet greys go; the accent is the
+	-- PLAY button's red (P1 its light, for words and rims; P2/PMID the fill; PLIP its lip), everything else plain charcoal)
+	CHAR = rgb(24, 24, 27), CARD = rgb(35, 35, 39), CARD2 = rgb(46, 46, 51), HI = rgb(56, 56, 62),
+	P1 = rgb(255, 92, 92), P2 = rgb(198, 16, 24), PMID = rgb(226, 36, 44), PLIP = rgb(110, 10, 16),
+	WHITE = rgb(244, 244, 246), MUTED = rgb(170, 170, 176), SOFT = rgb(214, 214, 220), DIM = rgb(118, 118, 124),
 	GOLD1 = rgb(253, 231, 154), GOLD2 = rgb(235, 185, 76), GOLDINK = rgb(58, 42, 8), GOLDLIP = rgb(169, 124, 30),
-	LIGHT1 = rgb(255, 255, 255), LIGHT2 = rgb(220, 216, 232), INK = rgb(26, 27, 36), INK2 = rgb(93, 90, 114),
-	OUTLINE = rgb(20, 20, 28), TAB1 = hex("2E2F3C"), TAB2 = hex("1A1B24"), CHIPINK = hex("4A2A9A"), WAS = hex("8E8BA6"),
-	PILLIC = hex("262734"), LAV = hex("E8DFFF"), INKSUB = hex("5D5A72"),
+	LIGHT1 = rgb(255, 255, 255), LIGHT2 = rgb(222, 222, 226), INK = rgb(24, 24, 27), INK2 = rgb(94, 94, 100),
+	OUTLINE = rgb(20, 20, 23), TAB1 = hex("2E2E33"), TAB2 = hex("1B1B1F"), CHIPINK = hex("6E0A10"), WAS = hex("8E8E96"),
+	PILLIC = hex("26262B"), LAV = hex("E6E6EA"), INKSUB = hex("5E5E66"),
 }
 K.RAR = { legendary = hex("E2BC5C"), epic = hex("A877FF"), rare = hex("4E96E2"), common = hex("7AB268"), exotic = hex("E2566E") }
 -- the banners' washes (the mock's 110deg gradients: dark, mid at `m`, bright)
 K.WASH = {
-	purple = { hex("1E1733"), hex("33205F"), hex("5A2DB8"), 0.45 },
+	purple = { hex("1C1C1F"), hex("2E2E33"), hex("4A4A52"), 0.45 }, -- (11 Dec: a plain charcoal wash now; the name stays for the rows that ask for it)
 	teal = { hex("141F22"), hex("173A37"), hex("1F6157"), 0.5 },
 	ember = { hex("1E1616"), hex("4A2117"), hex("9A4A1E"), 0.5 },
 	gold = { hex("1E1B14"), hex("4A3A15"), hex("8E6B1E"), 0.5 },
@@ -70,16 +72,16 @@ function M.theme(): any
 	local Theme = require(script.Parent:WaitForChild("Theme")) :: any
 	local P: any = {
 		-- (CARD and ACCENT a step lighter than the kit's flat ones: the gloss below darkens their bottoms to the kit's)
-		BG = K.CHAR, BG_A = 0.22, CARD = rgb(46, 46, 62), CARD_HI = rgb(60, 59, 80), TRACK = rgb(70, 70, 90),
+		BG = K.CHAR, BG_A = 0.22, CARD = rgb(46, 46, 51), CARD_HI = rgb(60, 60, 66), TRACK = rgb(70, 70, 76),
 		EDGE = rgb(255, 255, 255), EDGE_A = 0.9, TEXT = K.WHITE, MUTED = K.MUTED, SOFT = K.SOFT, DIM = K.DIM,
-		ACCENT = rgb(172, 130, 255), INK = K.WHITE, DANGER = rgb(235, 90, 96), RADIUS = 10, MARK = K.P1,
+		ACCENT = rgb(226, 36, 44), INK = K.WHITE, DANGER = rgb(235, 90, 96), RADIUS = 10, MARK = K.P1,
 		FONT_TITLE = M.DISPLAY, FONT_SHOUT = M.DISPLAY,
 	}
 	-- the owner's 3 Dec rule on ShopUI's own buttons and cards (ShopUI calls these from button() and card()): a
 	-- multiplying gradient, the colour itself at the top and darker at the bottom, so every colour the old code sets
 	-- (ACCENT, TRACK, CARD, the hover's lighter one) still shows, glossy. a button's words move to a child label: a
 	-- gradient on a button tints its own text
-	local GLOSS = ColorSequence.new(Color3.new(1, 1, 1), rgb(150, 132, 200))
+	local GLOSS = ColorSequence.new(Color3.new(1, 1, 1), rgb(160, 160, 166))
 	P.v3button = function(b: any)
 		if b.kind == "tab" then return end
 		local face = b.face :: TextButton
@@ -110,7 +112,7 @@ function M.theme(): any
 		-- does"); the card's own gradient takes a low tint of its rarity, more at the foot. ShopUI adds its strip after
 		-- this hook: it's hidden as it comes)
 		local rc = if r then K.RAR[r] else nil
-		local top, foot = Color3.new(1, 1, 1), rgb(150, 146, 172)
+		local top, foot = Color3.new(1, 1, 1), rgb(154, 154, 160)
 		if rc then top, foot = top:Lerp(rc, 0.18), foot:Lerp(rc, 0.38) end
 		local g = Instance.new("UIGradient")
 		g.Name = "V3Gloss"; g.Rotation = 90; g.Color = ColorSequence.new(top, foot)
@@ -184,7 +186,7 @@ function M.build(C: any, X: any)
 		end
 	end
 	-- a coloured box: the mock's gradients, and the owner's gloss band on top (KitStyle.gloss)
-	local FILL = { purple = { hex("B58AFF"), hex("6332C8") }, gold = { hex("FDE79A"), hex("EBB94C") }, light = { hex("FFFFFF"), hex("DCD8E8") } }
+	local FILL = { purple = { hex("F22C2C"), hex("C61018") }, gold = { hex("FDE79A"), hex("EBB94C") }, light = { hex("FFFFFF"), hex("DEDEE2") } } -- ("purple": the PLAY red since 11 Dec)
 	local function fill(o: GuiObject, color: string)
 		local c = FILL[color] or FILL.purple
 		o.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -268,7 +270,7 @@ function M.build(C: any, X: any)
 
 	-- a price you press, the mock's .buy: the kit's purple (Robux), gold (coins) or the dark slab, its lip under it, as
 	-- wide as its words. o: h (height), fs (text size), pad, r (corner), lip, pos, anchor, z
-	local LIPC = { robux = hex("3D1F86"), coins = hex("A97C1E"), dark = hex("0B0B10") }
+	local LIPC = { robux = hex("6E0A10"), coins = hex("A97C1E"), dark = hex("0B0B0D") }
 	local function buy(parent: Instance, kind: string, words: string, o: any): TextButton
 		local zz = o.z or 6
 		local h, fs = o.h or px(50), o.fs or px(22)
@@ -373,7 +375,7 @@ function M.build(C: any, X: any)
 			view.DescendantAdded:Connect(function(d)
 				if d.Name == "FlairPic" and d:IsA("GuiObject") then
 					d.BackgroundColor3 = Color3.new(1, 1, 1)
-					new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(124, 100, 200), rgb(66, 50, 124)) }, d)
+					new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(112, 112, 120), rgb(58, 58, 64)) }, d)
 				end
 			end)
 			pcall(V.flair, view, kind, id, false)
@@ -612,7 +614,7 @@ function M.build(C: any, X: any)
 		local flat = Shop.isFlair(so.kind) or Shop.isCard(so.kind)
 		local art: Frame
 		if flat then
-			local well = new("Frame", { Name = "Well", BorderSizePixel = 0, BackgroundColor3 = rgb(66, 50, 124), Position = UDim2.fromOffset(px(12), px(10) * u),
+			local well = new("Frame", { Name = "Well", BorderSizePixel = 0, BackgroundColor3 = rgb(58, 58, 64), Position = UDim2.fromOffset(px(12), px(10) * u),
 				Size = UDim2.new(1, -px(24), 0, px(112) * u), ZIndex = 3 }, c)
 			corner(well, px(12))
 			art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), ZIndex = 3 }, well)
@@ -886,7 +888,7 @@ function M.build(C: any, X: any)
 					local c = new("TextButton", { Name = "F_" .. e.id, AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
 						BackgroundTransparency = see() * 0.6, Position = UDim2.fromOffset(col * (fw + gap), y), Size = UDim2.fromOffset(fw, fh), ClipsDescendants = false }, sc)
 					corner(c, px(16))
-					new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("3B2A6E")), ColorSequenceKeypoint.new(0.85, K.TAB2),
+					new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("3A3A40")), ColorSequenceKeypoint.new(0.85, K.TAB2),
 						ColorSequenceKeypoint.new(1, K.TAB2) }) }, c)
 					stroke(c, K.P1, 0.75, px(2))
 					local view = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(px(10), px(20)), Size = UDim2.new(1, -px(20), 0, px(86)), ZIndex = 2 }, c)
@@ -946,9 +948,9 @@ function M.build(C: any, X: any)
 					grow(c, pic)
 					-- (the well in the card's own tone, not the renders' grey: the picture multiplied down to the kit's
 					-- charcoal-violet, the panel behind it the same. main, 3 Dec)
-					pic.BackgroundColor3 = rgb(46, 46, 62)
+					pic.BackgroundColor3 = rgb(46, 46, 51)
 					for _, d in pic:GetDescendants() do
-						if d:IsA("ImageLabel") then d.ImageColor3 = rgb(196, 190, 236) end
+						if d:IsA("ImageLabel") then d.ImageColor3 = rgb(206, 206, 212) end
 					end
 				end
 			end
@@ -969,7 +971,7 @@ function M.build(C: any, X: any)
 			corner(c, px(22))
 			stroke(c, Color3.new(1, 1, 1), 0.92, px(2))
 			-- (the picture and its shade in a CanvasGroup: cut to the card's round corners)
-			local art = new("CanvasGroup", { Name = "Art", BorderSizePixel = 0, BackgroundColor3 = bgc or hex("2A2140"), BackgroundTransparency = see() * 0.6,
+			local art = new("CanvasGroup", { Name = "Art", BorderSizePixel = 0, BackgroundColor3 = bgc or hex("26262B"), BackgroundTransparency = see() * 0.6,
 				Size = UDim2.fromScale(1, 1), ZIndex = 1 }, c)
 			corner(art, px(22))
 			return c, art
@@ -1022,7 +1024,7 @@ function M.build(C: any, X: any)
 		if packs[4] then pack(packs[4], 0, y, bw2, bh2, true) end
 		-- VIP: the game pass, yours for good; GIFT gives it to someone (VIP's own product)
 		local v, vart = card("VIP", bw2 + gap, y, bw2, bh2, Color3.new(1, 1, 1), true)
-		new("UIGradient", { Rotation = 20, Color = ColorSequence.new(hex("1E1733"), hex("5A2DB8")) }, vart)
+		new("UIGradient", { Rotation = 20, Color = ColorSequence.new(hex("1C1C1F"), hex("4A4A52")) }, vart)
 		local dh = if k then px(220) else px(300)
 		local view = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -px(10), 0, -px(6)), Size = UDim2.fromOffset(dh, dh), ZIndex = 2 }, v)
 		lazy(view, function() V.show(view, V.hat("royalduck"), SPIN, 0.7) end)
@@ -1353,10 +1355,10 @@ function M.build(C: any, X: any)
 	-- the open tab's glow (the mock's 0 0 22px rgba(150,112,255,.55)): two soft rims round it
 	local glow1 = new("Frame", { Name = "Glow1", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
 	corner(glow1, px(14))
-	stroke(glow1, rgb(150, 112, 255), 0.72, px(4))
+	stroke(glow1, rgb(226, 36, 44), 0.72, px(4))
 	local glow2 = new("Frame", { Name = "Glow2", BackgroundTransparency = 1, ZIndex = 4, Visible = false }, row)
 	corner(glow2, px(18))
-	stroke(glow2, rgb(150, 112, 255), 0.9, px(12))
+	stroke(glow2, rgb(226, 36, 44), 0.9, px(12))
 	local tabs: { [string]: any } = {}
 	local artDone = false
 	for i, d in TABS3 do
