@@ -177,14 +177,19 @@ function Deep.has(sid: string?): boolean
 end
 
 function Deep.can(sid: string, kind: string, kg: any, vg: any): boolean
-	if not Deep.has(sid) then return false end
-	if kind ~= "full" and kind ~= "short" then return false end
-	if not film("k") or not film("v") then return false end
-	for _, g in { kg, vg } do
-		if not g or not g.model or not g.model:FindFirstChild("LowerTorso") or not g.model:FindFirstChild("Head") or not g.hum then return false end
-		if not (g.hum :: Humanoid):FindFirstChildOfClass("Animator") then return false end
+	local why: string? = nil
+	if not Deep.has(sid) then why = "no data"
+	elseif kind ~= "full" and kind ~= "short" then why = "kind " .. tostring(kind)
+	elseif not film("k") or not film("v") then why = "no film"
+	else
+		for who, g in { k = kg, v = vg } do
+			if not g or not g.model then why = who .. ": no body"
+			elseif not g.model:FindFirstChild("LowerTorso") or not g.model:FindFirstChild("RightHand") then why = who .. ": not R15"
+			elseif not g.hum or not (g.hum :: Humanoid):FindFirstChildOfClass("Animator") then why = who .. ": no animator" end
+		end
 	end
-	return true
+	if RunService:IsStudio() then workspace:SetAttribute("DeepCan", why or "yes") end
+	return why == nil
 end
 
 -- ------------------------------------------------------------------ the kitchen (built from v10's pieces)
@@ -343,6 +348,54 @@ local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boole
 	end
 end
 
+local LIMB_N = 96
+local LIMB_COOL = Color3.fromRGB(138, 166, 255)
+local LIMB_WARM = Color3.fromRGB(255, 206, 160)
+-- the limb on the true silhouette of the planet seen from the lens: the circle where the lens's lines graze the sphere
+local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
+	local F = D.fixed
+	local pc = STAGE * V(F.planet.c)
+	local R = F.planet.r
+	local Dv = camW.Position - pc
+	local d = Dv.Magnitude
+	local L = sp.planet.limb
+	if d <= R * 1.001 then return end
+	local n = Dv / d
+	local cc = pc + n * (R * R / d)
+	local rr = R * math.sqrt(1 - (R / d) ^ 2)
+	local u = n:Cross(Vector3.yAxis)
+	if u.Magnitude < 1e-3 then u = n:Cross(Vector3.xAxis) end
+	u = u.Unit
+	local v = n:Cross(u)
+	-- (a pixel's size out there: the line ~1.6 px, its glow ~9 px, outside the edge)
+	local cam = workspace.CurrentCamera :: Camera
+	local H = math.max(cam.ViewportSize.Y, 200)
+	local px = math.sqrt(math.max(d * d - R * R, 1)) * 2 * math.tan(math.rad(fov) / 2) / H
+	local wCore, wHalo = 1.6 * px, 9 * px
+	-- (toward the sun, seen across the planet: the edge there is the sunrise's)
+	local sun2 = toSun - n * toSun:Dot(n)
+	sun2 = if sun2.Magnitude > 1e-4 then sun2.Unit else Vector3.zero
+	local seg = 2 * math.pi * rr / LIMB_N * 1.04
+	for i = 1, LIMB_N do
+		local a = (i - 0.5) / LIMB_N * 2 * math.pi
+		local out = u * math.cos(a) + v * math.sin(a)
+		local t = -u * math.sin(a) + v * math.cos(a)
+		local k = math.clamp(out:Dot(sun2), 0, 1) ^ 3
+		local p = cc + out * rr
+		local col = LIMB_COOL:Lerp(LIMB_WARM, k)
+		local c, h = L.core[i], L.halo[i]
+		c.Size = Vector3.new(seg, wCore * (1 + 0.8 * k), wCore * (1 + 0.8 * k))
+		c.CFrame = CFrame.fromMatrix(p, t, n)
+		c.Color = col
+		c.Transparency = 0.15 * (1 - k)
+		local hw = wHalo * (1 + 1.5 * k)
+		h.Size = Vector3.new(seg, hw, hw)
+		h.CFrame = CFrame.fromMatrix(p + out * (hw * 0.5 - wCore), t, n)
+		h.Color = col
+		h.Transparency = 0.86 - 0.22 * k
+	end
+end
+
 local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	local sp: any = {}
 	local F = D.fixed
@@ -409,10 +462,16 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	pl.Name = "Planet"
 	local ball, bm = bigBall(2 * pr, Color3.fromRGB(52, 46, 48), Enum.Material.SmoothPlastic, pl)
 	ball.CFrame = STAGE * CFrame.new(pc)
-	local limb, lm = bigBall(2 * pr * 1.012, Color3.fromRGB(150, 178, 255), Enum.Material.ForceField, pl)
-	limb.CFrame = ball.CFrame
-	limb.Transparency = 0.35
-	sp.planet = { ball = ball, bm = bm, limb = limb, lm = lm, model = pl }
+	-- (the limb: Roblox's sphere is faceted at this size - its edge a polygon - so the bright edge is drawn on the true
+	-- silhouette instead, each frame from the lens: a thin line and its glow outside it, warm where the sun is coming up)
+	local limb = { core = {}, halo = {} }
+	for i = 1, LIMB_N do
+		limb.core[i] = part({ Name = "Limb", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
+			Color = LIMB_COOL }, pl)
+		limb.halo[i] = part({ Name = "LimbGlow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
+			Color = LIMB_COOL, Transparency = 0.82 }, pl)
+	end
+	sp.planet = { ball = ball, bm = bm, limb = limb, model = pl }
 	-- (the towns: clusters of warm lights on the side away from the sun)
 	local sun = V(D.suns[1].dir).Unit
 	local rng = Random.new(10)
@@ -1111,7 +1170,7 @@ local function impactAt(sc: any, s: any, f: number, shot: string, a: number, b: 
 end
 
 -- the set at frame f (no bodies): the ship's take, ring and core; the planet; the beam; the landing; the burst; the sun
-local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: number)
+local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: number, fov: number)
 	-- the ship: the jaws' take, the ring's spin and its dashes, the core's glow
 	local sp = sc.sp
 	if sp.ship then
@@ -1143,6 +1202,9 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 		setShown(sp.planet.model, onP)
 	end
 	if onP then
+		-- (the sun: its disc's way while it's up, else v10's key sun)
+		local sv = fx("sun", f)
+		limbAt(sp, camW, fov, if type(sv) == "table" and fxN("sunup", f) > 0.5 then V(sv).Unit else -V(D.suns[1].dir).Unit)
 		local city = fxN("city", f)
 		if sc.city ~= city then
 			sc.city = city
@@ -1422,7 +1484,7 @@ function Deep.step(s: any, w: number): (string, number, boolean)
 		local sv = fx("suns", f)
 		if type(sv) == "table" then L.Brightness = 1.1 * sv[1] end
 	end
-	setFrame(sc, f, kitchen, camW, dt)
+	setFrame(sc, f, kitchen, camW, dt, fov)
 	-- the impact frames, the sounds on their frames
 	impactAt(sc, s, pi_, shot, sa, sb, camW, fov)
 	for _, q in CFG.cues do
@@ -1513,7 +1575,7 @@ function Deep._at(nw: any, f: number, look: boolean?): (CFrame, number)
 	local shot = shotAt(i)
 	setShown(nw.kit.room.model, kitchen and shot ~= "K1_cook")
 	setShown(nw.kit.mirror.model, shot == "K1_cook")
-	setFrame(nw, f, kitchen, camW, 0)
+	setFrame(nw, f, kitchen, camW, 0, fov)
 	if look then
 		if not nw.lookWas then applyLook(nw) end
 		lookFor(nw, shot)

@@ -60,13 +60,18 @@ end
 -- (Deep Space, 11 Dec: the owner's animatic v10 played on its own sets - client/FinisherDeep.luau, its data in
 -- FinisherDeepData and FinisherDeepKitchen. The same hand-off as Pro's)
 local Deep: any = nil
-do
+local deepTried = 0
+-- (found again on first use too: a client may run this before the module has come in)
+local function loadDeep()
+	if Deep or os.clock() - deepTried < 2 then return end
+	deepTried = os.clock()
 	local m = script.Parent:FindFirstChild("FinisherDeep")
 	if m then
 		local ok, P = pcall(require, m)
 		if ok then Deep = P else warn("[jankfire] finisher deep: " .. tostring(P)) end
 	end
 end
+loadDeep()
 -- (the films' prewarm, client/CineKit.luau: everything the scene will draw or play, fetched in the lead-in)
 local CineKit: any = nil
 do
@@ -226,6 +231,7 @@ Scene.sidOf = sidOf
 function Scene.can(row: any, kind: string, kg: any, vg: any): boolean
 	local sid = sidOf(row)
 	if Pro and sid and Pro.has(sid) then return Pro.can(sid, kind, kg, vg) end
+	loadDeep()
 	if Deep and sid and Deep.has(sid) then return Deep.can(sid, kind, kg, vg) end
 	if not row or type(row.scene) ~= "string" or not dataOf(row.scene) then return false end
 	if kind ~= "full" and kind ~= "short" then return false end
@@ -1530,6 +1536,7 @@ end
 -- Scene.warm(sceneId) -> boolean   builds that scene's set ahead (true: built, on its way, or already there)
 function Scene.warm(sid: string): boolean
 	if Pro and Pro.has(sid) then return Pro.warm(sid) end
+	loadDeep()
 	if Deep and Deep.has(sid) then return Deep.warm(sid) end
 	local d = dataOf(sid)
 	if not d or playing == sid then return false end
