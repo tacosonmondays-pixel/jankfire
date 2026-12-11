@@ -620,7 +620,7 @@ local function buildBoard(K: Ctx, B: any, parent: Instance): TextLabel?
 	-- (critic round 5: a black slab with no frame) a deep walnut frame, the clubhouse's wood
 	-- (round 11: a dead black screen) a dark green felt face in a dull brass frame
 	mk(parent, "BoardFrame", cf * CFrame.new(0, 0, 0.35), Vector3.new(B.w + 1.0, B.h + 1.0, 0.7), C.cupRim, { Material = Enum.Material.Metal })
-	local scr = mk(parent, "Board", cf * CFrame.new(0, 0, -0.05), Vector3.new(B.w, B.h, 0.1), Color3.fromRGB(44, 59, 51), { Material = Enum.Material.Fabric })
+	local scr = mk(parent, "Board", cf * CFrame.new(0, 0, -0.05), Vector3.new(B.w, B.h, 0.1), Color3.fromRGB(44, 59, 51)) -- (Fabric rendered a black starfield, as the wall insets did)
 	local g = gui(scr, Enum.NormalId.Front, 40)
 	label(g, "BEST ROUNDS", C.flag, UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.88, 0.14), Enum.Font.GothamBlack)
 	local body = label(g, "", C.plaqueText, UDim2.fromScale(0.06, 0.22), UDim2.fromScale(0.88, 0.74), Enum.Font.GothamBold)
