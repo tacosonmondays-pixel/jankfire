@@ -3,15 +3,17 @@
 # shotgun read: a long straight boxy receiver running into a straight stock, the carry handle along the top with the
 # sights at its two ends, a drum under the front, a short barrel with a two-port brake, a vented handguard, a pistol
 # grip in a loop guard. The mower is in its parts, each one built as a real part:
-#   - the barrel's heat shield is the mower deck: a wide stamped shroud with a sloped nose, two top vents and a dark
-#     rubber skirt round its bottom;
-#   - the drum is the wheel: a black ribbed drum (the ribs read as a tread) with green hubs and the winding key as the
-#     axle nut;
-#   - the pull start on the left (the side first person sees): a domed recoil-starter cover with vent slots and a red
-#     centre cap, the rope out of its fairlead back along the receiver through a clip to the red T handle in its holder.
-# Colours: charcoal gunmetal (the receiver, handle, grip, barrel), mower-deck green (the deck, handguard, stock and the
-# drum's hubs), black (drum, skirt, pad, small parts); red only on the pull start. Fitted to the live Lawn Mower's spots
-# and parts: the drum (node "mag") on its live pivot, the charging knob on the right (node "charge", slides back).
+#   - the barrel's heat shield is the mower deck: a wide stamped dome with an arched top, two top vents, flank bolts
+#     and a rubber lip hanging round its foot (open underneath, like a real deck);
+#   - the drum is the wheel: 18 low chevron lugs on a black drum, ribbed green hubs, and a red hub cap over the
+#     winding key (the axle nut); a short neck into a drum housing with a latch;
+#   - the pull start on the left (the side first person sees): a domed green recoil-starter cover with six vent slots
+#     and a red centre cap, the light cord out of its grommet back along the receiver through a clip to the red T-grip
+#     parked in its holder by the stock's nose.
+# Colours: gunmetal (the receiver, carry handle, grip), mower-deck green (the deck, handguard, stock, starter cover and
+# hubs), black (barrel, drum, sights, small parts), rubber (lip, pad); red only on the starter's cap and T-grip and the
+# hub caps. Fitted to the live Lawn Mower's spots and parts: the drum (node "mag") on its live pivot, the charging knob
+# on the right (node "charge", slides back). The rear sight is a peep ring on the carry handle's rear post.
 # Same key and spots as the live gun. Wrap zones: A (normal) = the handguard, deck, carry handle and stock; B (reverse)
 # = the receiver, barrel, drum and grip; N = the sights, skirt, hubs, pull start, pad and small parts.
 #   blender -b --factory-startup -P tools/roblox/gun_mower.py -- <out_dir>
