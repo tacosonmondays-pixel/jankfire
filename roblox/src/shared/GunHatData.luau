@@ -63,7 +63,7 @@ D.SPOTS = {
 	lever = { at = Vector3.new(0, 0.04687, -0.09), s = 0.8, yaw = 0, pitch = 0, ey = 0.04487, ey3 = 0.04332 },  -- on the receiver between the barrel rib and the sight rib (round 4: at -0.06 the sight rib ran through the crown)
 	shotgun = { at = Vector3.new(0, 0.0464, -0.36), s = 0.9, yaw = 0, pitch = 0, ey = 0.03972, ey3 = 0.03214 },  -- on the slotted barrel shield (round 4: at -0.11 the rear sight block crowded it)
 	autoshot = { at = Vector3.new(0, 0.066, 0), s = 1, yaw = 0, pitch = 0, ey = 0.06171, ey3 = 0.05341 },  -- on the receiver, its whole spin clear of the mower deck ahead and the rear sight behind
-	sawnoff = { at = Vector3.new(0, 0.0425, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04158, ey3 = 0.04053 },  -- on the barrels, back from the bead (it tips down with them when the gun breaks open)
+	sawnoff = { at = Vector3.new(0, 0.04714, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04142, ey3 = 0.04036 },  -- on the barrels, back from the bead (it tips down with them when the gun breaks open)
 	pistol = { at = Vector3.new(0, 0.04711, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.04595, ey3 = 0.04229 },  -- on the slide, back from the front sight (it rides the slide)
 	revolver = { at = Vector3.new(0, 0.065, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.06602, ey3 = 0.06397 },  -- on the top strap over the cylinder
 	redline = { at = Vector3.new(0, 0.056, -0.17), s = 0.7, yaw = 0, pitch = 0, ey = 0.05702, ey3 = 0.05653 },  -- solved by hat_solve.py: worst clip 0.0 mm (third person), 0.0 mm (first)

@@ -156,7 +156,7 @@ def web_code(look):
 # their wood at the judged, glossier roughness in the file (0.58), but big wood is 'r' (Plastic) in the game, as their
 # builders ask ("Paint: the wood wants kind 'r' ... set by guns-remodel with the upload"). Only a plain 'p' code turns.
 #   gun -> {material slot: kind}
-KIT_KIND = {'w_ar': {'wood': 'r'}, 'w_shotgun': {'wood': 'r'}, 'w_lever': {'wood': 'r'}}
+KIT_KIND = {'w_ar': {'wood': 'r'}, 'w_shotgun': {'wood': 'r'}, 'w_lever': {'wood': 'r'}, 'w_sawnoff': {'wood': 'r'}}
 
 
 def kit_code(gun, piece):

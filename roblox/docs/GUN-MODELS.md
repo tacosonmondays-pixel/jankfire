@@ -1474,6 +1474,13 @@ and part contract as before, so no game code changed for them. The realistic bui
   54 degrees and returns home each shot, the hammer cocks to 43 degrees (0.75 rad) between shots, and aiming puts the
   brass bead's centre on the screen centre, sitting in the buckhorn notch, with the hammer 70 px below. The star,
   capgun, dust and cloudlock skins arm with hats. No `Weapons.luau` or `holds.json` change.
+- **The sawnoff, Half a Shotgun (v1968):** guns-exporter's sawed-off hammer double (`gun_coach.coach`, c157e43a,
+  asset 88565016632043, old 118218013758956), in `MIX` and byte-identical to the judged file. Its walnut needed the
+  same `KIT_KIND` line as the lever (`w_sawnoff` wood 'r'). The hat seat rose 4.6 mm onto the new rib (y 0.04714) and
+  still rides the barrels when they break (0.5 mm drift); every hat is clean. One hub copy (the Ring's rack). Checked
+  in Play: the barrels break 40 degrees (0.7 rad) and return home, the shells slide out, hide and come back, each
+  hammer falls on its own shot and both are cocked again after the reload, and the aimed bead's centre sits on the
+  screen centre between the two cocked hammer spurs. The dust, pepper, star and twintide skins arm with hats.
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
