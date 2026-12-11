@@ -121,7 +121,7 @@ for k, (amp, per, ph, w) in enumerate([(18, 1, 0.0, 3.2), (13, 2, 1.7, 2.4), (24
 edge = np.clip(1 - (np.abs(xx - W / 2) / (W / 2 - 2)) ** 6, 0, 1)  # nothing touches the strip's side edges
 alpha = np.clip(np.maximum(hot, glow), 0, 1) * edge
 v = 160 + 95 * hot
-save('vfx_tut_energy.png', np.stack([v, v, v], -1).transpose(1, 0, 2), alpha.T)  # length along u (image x), as Fx's beams
+save('vfx_tut_energy.png', np.stack([v, v, v], -1), alpha)  # length DOWN the image: Roblox runs image Y along a Beam (uploaded 89315375853227)
 
 # ---------------------------------------------------------------- the slash strip (128 across, 512 along)
 W, H = 128, 512
@@ -147,4 +147,23 @@ body = np.clip(1 - u * 1.05, 0, 1) ** 0.6 * keep
 alpha = np.maximum(outer, body)
 alpha *= np.clip(u * 40, 0, 1)                            # (a pixel of room at the very edge)
 v = 120 + 135 * np.maximum(outer, np.clip(1 - u * 2.2, 0, 1))
-save('vfx_tut_strip.png', np.stack([v, v, v], -1).transpose(1, 0, 2), alpha.T)  # outer edge = the top row
+save('vfx_tut_strip.png', np.stack([v, v, v], -1), alpha)  # length down the image, outer edge = the left column (uploaded 116634528041229)
+
+# --- soft glow band for a beam's wide glow copy (soft across image X, zero at both edges; image Y = the beam's length) ---
+H, W = 128, 512
+yy = (np.arange(H) + 0.5) / H * 2 - 1           # -1..1 across the band
+prof = np.exp(-(yy / 0.42) ** 2) - np.exp(-(1 / 0.42) ** 2)
+prof = np.clip(prof / prof.max(), 0, 1)
+alpha = np.repeat(prof[:, None], W, 1)
+v = np.full((H, W), 255.0)
+save('vfx_tut_glow.png', np.stack([v, v, v], -1).transpose(1, 0, 2), alpha.T)  # Roblox beams run image Y along the length: soft across X (uploaded 105150078816068)
+
+# --- soft orb: a round glow with a hot centre, for a beam's boiling source and a hit's core (alpha 0 at the rim) ---
+N = 256
+yy, xx = np.mgrid[0:N, 0:N]
+rr = np.hypot(xx - (N - 1) / 2, yy - (N - 1) / 2) / (N / 2)
+glowA = np.clip(np.exp(-(rr / 0.42) ** 2) * 1.08 - 0.08 * rr, 0, 1)
+glowA[rr >= 1] = 0
+core = np.clip(1 - rr / 0.28, 0, 1) ** 1.5
+val = np.clip(200 + 55 * core, 0, 255)
+save('vfx_tut_orb.png', np.stack([val, val, val], -1), glowA)  # (upload id: see tutfx.luau TEX.orb)
