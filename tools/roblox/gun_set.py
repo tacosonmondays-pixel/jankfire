@@ -321,7 +321,7 @@ except ImportError as e:
 MIX = {'smg': ('gun_mp5', 'mp5'), 'ar': ('gun_ak', 'ak'), 'pistol': ('gun_1911', 'm1911'), 'shotgun': ('gun_870', 'r870'),
        'sniper': ('gun_awm', 'awm'), 'burst': ('gun_vector', 'vector'), 'lmg': ('gun_m249', 'm249'),
        'revolver': ('gun_python', 'python'), 'dmr': ('gun_svd', 'svd'), 'lever': ('gun_yeehaw', 'yeehaw'),
-       'sawnoff': ('gun_coach', 'coach')}
+       'sawnoff': ('gun_coach', 'coach'), 'autoshot': ('gun_mower', 'mower')}
 for _key, (_mod, _fn) in MIX.items():
     try:
         BUILD[_key] = getattr(__import__(_mod), _fn)

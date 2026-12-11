@@ -1481,6 +1481,15 @@ and part contract as before, so no game code changed for them. The realistic bui
   in Play: the barrels break 40 degrees (0.7 rad) and return home, the shells slide out, hide and come back, each
   hammer falls on its own shot and both are cocked again after the reload, and the aimed bead's centre sits on the
   screen centre between the two cocked hammer spurs. The dust, pepper, star and twintide skins arm with hats.
+- **The autoshot, Lawn Mower (v1970):** guns-exporter's AA-12-type auto shotgun with the mower in its parts
+  (`gun_mower.mower`, 5ba0f502, asset 125572497114298, old 83600886824130), in `MIX` and byte-identical to the
+  judged file. Its rubber (rough 0.8) and cord (0.85) came out 'p' like the walnut on the lever and sawnoff, so
+  `KIT_KIND` has `w_autoshot` rubber and cord 'r'. **Check every slot the builder marks 'r' in the export report;
+  anything under rough 0.9 needs a row.** The hat seat moved 2 mm up onto the carry handle (y 0.068); every hat is
+  clean. Four hub copies (three training niches and the Ring's rack). Checked in Play: the wheel drum drops out and
+  comes home on the reload, the charging handle runs back 75 mm on the shot and returns, and aimed, the front post's
+  tip sits on the screen centre inside the peep ring. The trimmer and classic skins arm with hats in first and third
+  person. (The touch reload command is `ammo`, not `tap:ammo`.)
 - **Hat checks on the mix guns run WITHOUT `--set kit`.** `hat_clip.py --set kit` builds from `gun_models`, which
   has only the OLD builds, so it measures hats on guns that are no longer live. The default set is `gun_set`, which
   has `MIX`. Re-run on 11 Dec on all nine mix guns, every hat, first and third person: the dmr, sniper, burst,
