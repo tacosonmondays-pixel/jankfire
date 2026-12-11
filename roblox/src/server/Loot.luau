@@ -36,6 +36,8 @@ local LootTable = require(Shared:WaitForChild("LootTable"))
 local LootFloor = require(Shared:WaitForChild("LootFloor"))
 -- (weapon mastery's camos, 18 Nov: granted here only through "mastery:<camo>@<gun>", never sold or gifted. docs/MASTERY.md)
 local Mastery = require(Shared:WaitForChild("Mastery"))
+local PlayConfig = require(Shared:WaitForChild("PlayConfig"))
+local BetaSkins = require(Shared:WaitForChild("BetaSkins")) -- (11 Dec 2026: the BETA set, betaSkins below)
 local Profiles = require(script.Parent:WaitForChild("Profiles"))
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 local Remote = Remotes:WaitForChild("Loot") :: RemoteFunction
@@ -857,6 +859,31 @@ function Loot.testHandle(id: number, how: any?): any?
 	}
 end
 
+-- ------------------------------------------------------------------ the BETA skins
+-- (11 Dec 2026, the owner: "keep the old gun skins as skins for realy beta players") each gun's look from before its MIX
+-- build (Shared.BetaSkins, SkinSets set_beta) for beta players: a save from before this (data.beta unset, and not made
+-- just now: a new save's since is this load's) and any save loaded while PlayConfig.BETA_SKINS_GRANT is on. a save made
+-- while it's off is marked no (data.beta = false). a beta save gets pieces added later (wave 2) once their models are in
+-- the place and it next loads. NEW to them, like a thing won
+local function betaSkins(p: Player, s: State)
+	local prof = s.prof
+	if not prof then return end
+	local d = prof.data
+	if d.beta ~= true then
+		local new = type(d.since) == "number" and os.time() - d.since < 600
+		local yes = PlayConfig.BETA_SKINS_GRANT == true or (d.beta == nil and not new)
+		if d.beta ~= yes then d.beta = yes; prof.dirty = true end
+		if not yes then return end
+	end
+	local lib = ReplicatedStorage:FindFirstChild("JankfireSkins")
+	local n = 0
+	for _, id in BetaSkins.IDS do
+		local i = LootTable.pairInfo("skin", id)
+		if i and lib and lib:FindFirstChild(id) and not (s.owned.skin and s.owned.skin[i.key]) then give(s, i); n += 1 end
+	end
+	if n > 0 then touch(p, s, 5) end
+end
+
 -- ------------------------------------------------------------------ players
 local function added(p: Player)
 	if st[p] then return end
@@ -885,6 +912,7 @@ local function added(p: Player)
 	publish(p)
 	changed:Fire(p)
 	applyOld(p, s)
+	betaSkins(p, s) -- (the BETA set: 11 Dec)
 	loadedE:Fire(p) -- (Trading: a trade this save missed is finished now)
 end
 

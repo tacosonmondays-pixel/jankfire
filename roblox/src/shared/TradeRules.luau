@@ -53,6 +53,7 @@ function R.why(t: any, key: any): string?
 		local set = if type(row) == "table" then row[4] else nil
 		local s = if type(set) == "string" and type(SkinSets.SETS) == "table" then SkinSets.SETS[set] else nil
 		if type(s) == "table" and s.code == true then return "CODE" end
+		if type(s) == "table" and s.beta == true then return "BETA" end -- (only beta players have them: 11 Dec)
 		if type(s) == "table" and s.vip == true then return "VIP" end
 	end
 	-- the gun it's on (a wrap's or a hat's pair, a skin's own) must be live

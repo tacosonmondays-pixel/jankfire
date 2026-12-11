@@ -19,6 +19,10 @@ PlayConfig.TRADING_ON = false
 -- HOLLOWFRAME (11 Dec 2026, the owner's mech fighter, docs/HOLLOWFRAME.md): milestone 1's slice, held OFF until the
 -- owner has played it and says so. off: no MODES card, and the server refuses "go" (server/HollowServer.server.luau)
 PlayConfig.HOLLOWFRAME = false
+-- BETA SKINS (11 Dec 2026, the owner: "keep the old gun skins as skins for realy beta players"; Shared.BetaSkins): while
+-- this is on, everyone who joins gets the BETA set (each gun's look from before its MIX build); saves from before the
+-- set existed get it either way. the owner turns it OFF at the public launch
+PlayConfig.BETA_SKINS_GRANT = true
 
 export type Mode = { id: string, name: string, teams: number, size: number, ranked: boolean, pad: string }
 -- pad = the queue pads' Mode attribute it plays like (Matches.startQueued takes that pad's rules and arena rotation)

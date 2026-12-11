@@ -637,8 +637,8 @@ if Shop.SkinSets then
 	for _, sid in ids do
 		local s = K.SETS[sid]
 		-- (the VIP set isn't sold: its skins are the VIP pack's. nor a code's set: Ducky Classic, only the hub's code panel
-		-- gives it. 18 Nov)
-		if vipSet(sid, s) or s.code == true then continue end
+		-- gives it. 18 Nov. nor the BETA set: only beta players have it, 11 Dec)
+		if vipSet(sid, s) or s.code == true or s.beta == true then continue end
 		local items, top, topR = {}, nil, -1
 		for _, kid in s.members do
 			if Shop.dailyOnly("skin", kid) then continue end -- (the VIP daily reward's own skin never comes in a set)

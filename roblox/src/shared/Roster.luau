@@ -24,6 +24,7 @@ Roster.RARITY = {
 	epic = { name = "Epic", color = hex("c46bff") },
 	legendary = { name = "Legendary", color = hex("ffb31a") },
 	exotic = { name = "Exotic", color = hex("ff5a82") }, -- (the moving wraps, Roster.EXOTIC: 20 Nov)
+	beta = { name = "Beta", color = hex("e08a5c") }, -- (the BETA skins, Shared.BetaSkins: 11 Dec)
 }
 Roster.MODES = { "normal", "reverse", "full" }
 

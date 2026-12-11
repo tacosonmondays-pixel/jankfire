@@ -492,6 +492,7 @@ local function notOwned(t: string, id: string): string
 		local row = if okS and type(S) == "table" and type(S.SKINS) == "table" then S.SKINS[id] else nil
 		local set = if type(row) == "table" and type(S.SETS) == "table" then S.SETS[row[4]] else nil
 		if type(set) == "table" then
+			if set.beta then return "only beta players have that one" end -- (Shared.BetaSkins, 11 Dec)
 			return if set.code then "it comes from a code" else ("it comes with the %s set in the shop"):format(set.name)
 		end
 		return "you don't own that skin. it's in crates"

@@ -18,7 +18,7 @@
 -- legendary); the older skins keep their web rarities and get a tier for the card.
 local SkinSets = {}
 
-export type SetInfo = { name: string, pair: string?, vip: boolean?, code: boolean?, colour: Color3, accent: Color3, order: number, members: { string } }
+export type SetInfo = { name: string, pair: string?, vip: boolean?, code: boolean?, beta: boolean?, colour: Color3, accent: Color3, order: number, members: { string } }
 -- (code = true: only a code at the hub's code panel gives it, never VIP, a crate, the shop or a deal. 18 Nov)
 
 SkinSets.SETS = {
@@ -77,6 +77,21 @@ SkinSets.SETS = {
 	},
 } :: { [string]: SetInfo }
 
+-- BETA (11 Dec 2026, the owner: "keep the old gun skins as skins for realy beta players"): each gun's look from just
+-- before its MIX build, owned only by beta players (Shared.BetaSkins: the list and the hat seats; server/Loot.luau gives
+-- them). beta = true: the set is never sold (Shop.sets); as a set's pieces they're never a single, a deal or a crate's;
+-- never traded (TradeRules). the rows join SKINS below
+local betaMod = script.Parent:FindFirstChild("BetaSkins")
+local okBeta, Beta = false, nil :: any
+if betaMod and betaMod:IsA("ModuleScript") then okBeta, Beta = pcall(require, betaMod) end
+if okBeta and type(Beta) == "table" and type(Beta.IDS) == "table" then
+	SkinSets.SETS.set_beta = {
+		name = "Beta", order = 99, beta = true,
+		colour = Color3.fromRGB(58, 56, 64), accent = Color3.fromRGB(205, 120, 80),
+		members = table.clone(Beta.IDS),
+	}
+end
+
 -- id = { name, rarity, weapon, set, tier }. In the pair the rifle is the headline (the high tier: remodel + effects)
 SkinSets.SKINS = {
 	-- (the owner's Tripo angel rifle, the set's headliner since 18 Nov; the Blender-built ar_seraph it replaced is a concept
@@ -120,6 +135,9 @@ SkinSets.SKINS = {
 	sniper_star = { "Star Spyglass", "epic", "sniper", "set_star", "mid" },
 	katana_star = { "Star Horseshoe", "rare", "katana", "set_star", "basic" },
 } :: { [string]: { any } }
+if okBeta and type(Beta) == "table" and type(Beta.IDS) == "table" then
+	for _, id in Beta.IDS do SkinSets.SKINS[id] = { Beta.NAME[id], "beta", Beta.WEAPON[id], "set_beta" } end
+end
 
 SkinSets.TIERS = {
 	basic = { name = "Basic", rarity = "rare", order = 1 },

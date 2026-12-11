@@ -34,6 +34,8 @@ L.RARITY = {
 	-- (20 Nov 2026, the owner: "If theyre animated theyre exotic rarity": the wraps whose pattern moves, Roster.EXOTIC.
 	-- 1 to the others' 100: in a spray set (three each) about one open in a hundred. its colour is our own rose)
 	exotic = { name = "Exotic", weight = 1, color = Color3.fromRGB(232, 74, 108) },
+	-- (11 Dec 2026) the BETA skins' own (Shared.BetaSkins, SkinSets set_beta): never rolls (weight 0, not in RARITY_ORDER)
+	beta = { name = "Beta", weight = 0, color = Color3.fromRGB(205, 120, 80) },
 }
 
 export type Item = { type: string, id: string, key: string, name: string, rarity: string, weapon: string? }

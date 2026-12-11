@@ -58,12 +58,23 @@ GunParts.SKIN_PARTS = {
 		latch = Vector3.new(0, -BAL_B / 2 - 0.01418, BAL_ZP + BAL_LH - 0.0025), -- (the pin in the bite handle's channel; v4: on the curve)
 	} },
 } :: { [string]: { [string]: any } }
+-- (11 Dec 2026) a skin whose moving piece turns about another spot than its weapon's row says: the BETA Burst Rifle is the
+-- old bullpup, its mag well behind the grip (the row's is the Vector's, in front). node = its at, file metres
+GunParts.SKIN_AT = { burst_beta = { mag = Vector3.new(0, -0.0616, 0.0708) } } :: { [string]: { [string]: Vector3 } }
 
 -- every piece of the gun onto a Weld (call it before the hands go on: they stay glued to the root and never twirl)
 function GunParts.attach(m: Model, root: BasePart, k: number, parts: { [string]: any }?): State?
 	local skin = m:GetAttribute("Skin")
 	if not parts then -- (a skin's own moving pieces: the balisong)
 		parts = if type(skin) == "string" then GunParts.SKIN_PARTS[skin] else nil
+	end
+	local fixAt = if parts and type(skin) == "string" then GunParts.SKIN_AT[skin] else nil
+	if fixAt then -- (a copy: the row is the weapon's, shared)
+		local own = table.clone(parts :: any)
+		for node, at in fixAt do
+			if type(own[node]) == "table" then own[node] = table.clone(own[node]); own[node].at = at end
+		end
+		parts = own
 	end
 	-- (3 Dec 2026) a skin's flourishes (the karambit's spins) and its wrap's on top (Kintsugi's glints): the row rides
 	-- along as parts.flourish (WeaponModels.wrap stamps the wrap it put on as WrapId)

@@ -12,6 +12,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local D = require(script.Parent:WaitForChild("GunHatData")) :: any
+-- (11 Dec 2026) the BETA skins' seats (Shared.BetaSkins.SEATS: each old gun's line from before its MIX build) join the
+-- measured ones, so a hat sits on an old model where it did when that was the live gun
+do
+	local bm = script.Parent:FindFirstChild("BetaSkins")
+	local okB, B = false, nil
+	if bm and bm:IsA("ModuleScript") then okB, B = pcall(require, bm) end
+	if okB and type(B) == "table" and type(B.SEATS) == "table" and type(D.SPOTS) == "table" then
+		for k, v in B.SEATS do if D.SPOTS[k] == nil then D.SPOTS[k] = v end end
+	end
+end
 
 local GunHats = {}
 GunHats.D = D
