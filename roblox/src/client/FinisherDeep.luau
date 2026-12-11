@@ -352,6 +352,7 @@ end
 local LIMB_N = 96
 local LIMB_COOL = Color3.fromRGB(138, 166, 255)
 local LIMB_WARM = Color3.fromRGB(255, 206, 160)
+local LIMB_FILL = Color3.fromRGB(22, 20, 30) -- (inside the line: the faceted ball falls short of the true edge there)
 -- the limb on the true silhouette of the planet seen from the lens: the circle where the lens's lines graze the sphere
 local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 	local F = D.fixed
@@ -373,6 +374,7 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 	local H = math.max(cam.ViewportSize.Y, 200)
 	local px = math.sqrt(math.max(d * d - R * R, 1)) * 2 * math.tan(math.rad(fov) / 2) / H
 	local wCore, wHalo = 1.5 * px, 4 * px
+	local wFill = math.max(R * 0.009, 6 * px)
 	-- (toward the sun, seen across the planet: the edge there is the sunrise's)
 	local sun2 = toSun - n * toSun:Dot(n)
 	sun2 = if sun2.Magnitude > 1e-4 then sun2.Unit else Vector3.zero
@@ -395,6 +397,10 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 		h.CFrame = CFrame.fromMatrix(p + out * (hw * 0.5 - wCore), t, n)
 		h.Color = col
 		h.Transparency = 0.9 - 0.25 * k
+		-- (a dark band just inside: between the ball's flat facets and the true edge there's a sliver of black)
+		local fl = L.fill[i]
+		fl.Size = Vector3.new(seg * 1.03, wFill, wFill)
+		fl.CFrame = CFrame.fromMatrix(p - out * (wFill * 0.5), t, n)
 	end
 end
 
@@ -466,10 +472,12 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	ball.CFrame = STAGE * CFrame.new(pc)
 	-- (the limb: Roblox's sphere is faceted at this size - its edge a polygon - so the bright edge is drawn on the true
 	-- silhouette instead, each frame from the lens: a thin line and its glow outside it, warm where the sun is coming up)
-	local limb = { core = {}, halo = {} }
+	local limb = { core = {}, halo = {}, fill = {} }
 	for i = 1, LIMB_N do
 		limb.core[i] = part({ Name = "Limb", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
 			Color = LIMB_COOL }, pl)
+		limb.fill[i] = part({ Name = "LimbFill", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
+			Color = LIMB_FILL }, pl)
 		limb.halo[i] = part({ Name = "LimbGlow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
 			Color = LIMB_COOL, Transparency = 0.82 }, pl)
 	end
