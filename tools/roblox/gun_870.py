@@ -1,6 +1,7 @@
 # THE 870 MIX (base Shotgun, key 'shotgun'). Owner, 11 Dec 2026, on the base guns: "a mix of the two more realistic but
 # still in the realms of rivals guns". A real 870 read (the real build is git 6f86af0d), made chunkier and simpler:
-# barrel, tube, sights, guard and controls 1.3-1.7x, five broad fore-end grooves, the small pins and studs dropped,
+# barrel, tube, sights, guard and controls 1.3-1.7x, one ribbed fore-end (three shallow side grooves), the small pins
+# and studs dropped,
 # softer bevels with crisp edges; clean colour blocks: a satin gunmetal receiver and barrel, lighter warm wood in one
 # flat tone, a dark trigger plate and pad. A pump-action 870 police model at about 1.17 x real (the live shotgun's
 # spots: muzzle -0.74, the aim line 0.0712 high, the grip spot in the stock's wrist, the fore spot on the pump):
