@@ -599,6 +599,40 @@ strip (52 cards) had the prize at its `stop`.
 **Not tested:** two real servers fighting over a lock (the steal path is code-read only); real Robux; a phone; a death
 or a match interrupting an opening; the shop's screen calling the opening (the shop session tested that path).
 
+## The BETA set (11 Dec 2026, place v2018)
+
+The owner: "keep the old gun skins as skins for realy beta players". On 11 Dec every base and joke gun was rebuilt in
+the MIX recipe (guns-remodel). The model each gun had just before its MIX, the last one where there were several, stays
+as a skin of its own: `<weapon>_beta`, named "<gun> BETA" ("Assault Rifle BETA", "Lefty & Righty BETA"), rarity
+`beta` (copper, `LootTable.RARITY.beta` weight 0, `Roster.RARITY.beta`). 25 guns so far; banana, bowling and the cart
+join as their MIX builds go live.
+
+- **Where:** `Shared.BetaSkins` (the list in set order, names, and each old gun's hat seat: its `GunHatData` line from
+  `git show <first MIX commit>^`, which `GunHats` adds to `GunHatData.SPOTS`). The models are in
+  `ReplicatedStorage.JankfireSkins` (attributes like any kit skin, plus `Beta = true`), loaded by
+  `studio-tools/BetaSkinImport.luau` (`I.ROWS` = each gun's pre-MIX `WeaponKit` row; `I.install()` or
+  `I.install({ "banana" })`). The pre-MIX ids and first MIX commits: guns-remodel's `mix-pre-ids.md` (lmg, revolver,
+  redline and akimbo had a second MIX install: use the pre-MIX column, not the last "replaces").
+- **Never sold:** it is `SkinSets.SETS.set_beta` (`beta = true`). As set pieces they never roll in a container and are
+  never singles, deals or the daily rotation (`L.setOnly`, `Shop.liveSkins`); `Shop.sets` skips the set; trading
+  refuses them (`TradeRules`: "BETA"); a locked one says "only beta players have that one" (Loadout).
+- **Who gets them** (`server/Loot.luau` `betaSkins`, after `applyOld` on every load): every save from before (`data.beta`
+  unset and the save is not a new one: `since` older than 10 minutes), and every save loaded while
+  `PlayConfig.BETA_SKINS_GRANT` is on (ON; the owner turns it off at the public launch). A save made while it is off is
+  marked `data.beta = false` and never gets them. A beta save gets pieces added later (wave 2) on its next load, as NEW.
+- **The old Burst** is a bullpup (mag well behind the grip): `GunParts.SKIN_AT.burst_beta` keeps its old mag pivot.
+- **Adding a wave-2 gun:** take its pre-MIX row and hat line (`scratchpad beta/extract.py <gun>=<first MIX commit>`
+  style: `git show <commit>^:roblox/studio-tools/WeaponKit.luau` and `.../GunHatData.luau`), add `{ wid, "<Roster
+  name> BETA" }` to `BetaSkins.GUNS`, its seat to `BetaSkins.SEATS` and its row to `BetaSkinImport.ROWS`, push both,
+  then `I.install({ wid })` in Edit.
+- **Checked 11 Dec (v2018):** the Studio save got all 25 (NEW), none in any shop list, set, rotation or container;
+  AR / Burst / Lefty & Righty / Sniper BETA in first and third person with a hat and a wrap; the old Burst's reload.
+  One tiny piece, `sawnoff_beta`'s `body_wzN__dark` mesh (125932924050094, 0.1 stud), would not fetch on the client
+  that day (HTTP 503 then "type does not match"); the gun reads fine without it. Re-check it.
+- **Loadout:** the card uses KitStyle's grey fallback for the new rarity (no `KitStyle.RARITY.beta` yet), and players
+  who do not own the set (after launch) would see locked BETA cards: hide unowned BETA skins in `LoadoutUI` when that
+  screen's rebuild lands.
+
 ## Open
 
 - A few skin cards on the Crate's reel come out with an empty picture (seen: Keytar, Leaf Shredder): their models
