@@ -1,0 +1,50 @@
+{
+ "id": "ar",
+ "groups": [
+  "body",
+  "charge",
+  "mag"
+ ],
+ "pieces": {
+  "A~fp~body~line": "A16",
+  "A~fp~charge~line": "A16",
+  "A~fp~mag~line": "A16",
+  "A~tp~body~line": "A21",
+  "A~tp~charge~line": "A21",
+  "A~tp~mag~line": "A21",
+  "D~fp~body~sh": "DA",
+  "D~fp~charge~sh": "DA",
+  "D~fp~sight~sh": "DA",
+  "D~fp~mag~sh": "DA",
+  "D~tp~body~sh": "DA",
+  "D~tp~charge~sh": "DA",
+  "D~tp~mag~sh": "DA"
+ },
+ "tris": {
+  "A_fp": 3046,
+  "A_tp": 3048,
+  "D_fp": 7825,
+  "D_tp": 6721
+ },
+ "levels": [
+  0.03,
+  0.05028039733353743,
+  0.07576847311146828,
+  0.10646422733379254,
+  0.14236766000051024,
+  0.18347877111162136,
+  0.2297975606671259,
+  0.2813240286670239,
+  0.33805817511131525,
+  0.4
+ ],
+ "atlas": {
+  "tile": 192,
+  "s": 12,
+  "gut": 24,
+  "cols": 4,
+  "rows": 3,
+  "w": 960,
+  "h": 720
+ }
+}

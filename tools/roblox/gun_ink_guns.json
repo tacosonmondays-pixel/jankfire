@@ -1,5 +1,5 @@
 {
- "note": "Per-gun settings for gun_ink.py: move = the gun's moving nodes (Weapons.luau mdl.parts, plus the Redline's needle and vents: each gets its own ink pieces that ride it); kfp / ktp = the AR's first-person / third-person K over this gun's (so lines and dots come out the same size on screen as the AR's); eye = the first-person hip camera in this gun's file metres [pos, forward, up] (null = the AR's). Measured in Play 11 Dec 2026 (the viewmodel's K and the camera in its Root's frame / K, at the hip, standing; every gun's third-person K was 3.204).",
+ "note": "Per-gun settings for gun_ink.py: move = the gun's moving nodes (Weapons.luau mdl.parts, plus the Redline's needle and vents: each gets its own ink pieces that ride it); kfp / ktp = the AR's first-person / third-person K over this gun's (so lines and dots come out the same size on screen as the AR's); eye = the first-person hip camera in this gun's file metres [pos, forward, up] (null = the AR's). Measured in Play 11 Dec 2026 (the viewmodel's K and the camera in its Root's frame / K, at the hip, standing; every gun's third-person K was 3.204). aimhide = pieces Holds.luau fades while aiming (ads.hide): their first-person shading joins the sights' group, which fades too.",
  "ar": {
   "move": [
    "mag",
@@ -26,6 +26,9 @@
    -0.0007,
    1.0,
    0.0
+  ],
+  "aimhide": [
+   "stock_wzn__rubber"
   ]
  },
  "pistol": {

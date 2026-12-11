@@ -34,6 +34,7 @@ OUT = os.path.join(argv[2] if len(argv) > 2 else os.path.join(ROOT, "roblox", "a
 MOVE = set(CFG.get("move", []))
 SKIP = tuple(CFG.get("skip", []))   # node prefixes left without ink (glass, belt links, a duo's per-hand tags); they still shade the rest
 KF = {"fp": float(CFG.get("kfp", 1.0)), "tp": float(CFG.get("ktp", 1.0))}
+AIMHIDE = tuple(CFG.get("aimhide", []))   # pieces the gun fades while aiming (Holds ads.hide): their fp shading goes in "sight"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gun_ink_pics as GP                            # the strips on offer and their heights (one table for both)
 S_SET = GP.S_SET
@@ -51,6 +52,9 @@ def node_of(name):                 # = GunParts.nodeOf (lower case)
     return re.sub(r"_wz[a-z]+$", "", n.split("__")[0])
 def is_sight(node):
     return "sight" in node or node in ("scope", "optic", "post", "notch")
+def aim_faded(name):
+    n = re.sub(r"\.\d+$", "", name).lower()
+    return is_sight(node_of(name)) or any(n == p or n.startswith(p + "__") for p in AIMHIDE)
 
 # ---------------------------------------------------------------- the gun
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -229,7 +233,7 @@ def prep_shade():
         if near > 0.9: nb += 1; continue                    # buried inside another piece
         L = [Lp(q, n, obj) for q in tri]
         if max(L) < 0.5 and Lp(tri.mean(axis=0), n, obj) < 0.5: continue   # all lit: no dots
-        SUB.append((g, g == "body" and is_sight(node_of(obj)), n, [[*tri[k], L[k]] for k in range(3)]))
+        SUB.append((g, g == "body" and aim_faded(obj), n, [[*tri[k], L[k]] for k in range(3)]))
     print("SHADE samples", len(cache), "pieces", len(SUB), "buried", nb)
 def clip(poly, f):
     out = []; m = len(poly)

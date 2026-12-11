@@ -1,0 +1,23 @@
+{
+ "note": "Upload ids of the gun ink pictures (tools/roblox/gun_ink_pics.py) and each gun's ink pack (gun_ink.py). gun_ink_book.py turns these into roblox/studio-tools/InkBook.luau.",
+ "pics": {
+  "DA": 86828817844577,
+  "A16": 100892985908316,
+  "A21": 85495883412719,
+  "A14": 95797006218205,
+  "A18": 119487300509141,
+  "A24": 95985067573919,
+  "A40": 83960204044768,
+  "A57": 86196186095895
+ },
+ "packs": {
+  "ar": 101222666032793,
+  "smg": 123794038992301,
+  "pistol": 131909424416122,
+  "shotgun": 72167626076457,
+  "sniper": 75598846443197,
+  "burst": 95623328417152,
+  "lmg": 84991505068661,
+  "revolver": 123032121128711
+ }
+}
