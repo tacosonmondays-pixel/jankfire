@@ -279,22 +279,25 @@ local function glyphX(parent: Instance, color: Color3, k: number, z: number)
 	bar(parent, "X1", color, UDim2.fromScale(0.5 * k, 0.12 * k), 45, nil, z)
 	bar(parent, "X2", color, UDim2.fromScale(0.5 * k, 0.12 * k), -45, nil, z)
 end
+local DISC_OFF, DISC_ON = Color3.fromRGB(74, 74, 82), Color3.fromRGB(112, 112, 122) -- (the disc's tint: charcoal, lighter when its strip is open)
 local function roundButton(id: string, i: number)
 	local btn = new("TextButton", { Name = "Round_" .. id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundColor3 = C.row, BorderSizePixel = 0, ZIndex = 7, Selectable = true }, barRoot)
 	corner(btn, 1)
 	local ring = new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
-	-- (11 Dec: a button with some body, as the reference's: lighter at the top, darker at the foot, a hard shadow under it)
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 158)) }, btn)
+	-- (12 Dec: the body is the pack's glossy disc (KitStyle.piece), tinted; its own lip is the shadow, so no slab under it)
+	btn.BackgroundTransparency = 1
+	local disc = X.News.KS.piece(btn, "gloss", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.06, 1.06), ZIndex = 7, ImageColor3 = DISC_OFF })
 	local shade = new("Frame", { Name = "Shade_" .. id, BackgroundColor3 = C.ink, BackgroundTransparency = 0.3, BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6 }, barRoot)
+		AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6, Visible = false }, barRoot)
 	corner(shade, 1)
 	local thumb = new("Frame", { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, btn)
 	local grow = new("UIScale", {}, btn)
 	local word = text(barRoot, "Word_" .. id, WORD[id], BOLD, C.white, Enum.TextXAlignment.Center)
 	word.ZIndex = 10; word.AnchorPoint = Vector2.new(0.5, 0)
 	new("UIStroke", { Color = C.ink, Thickness = 2, Transparency = 0.15 }, word)
-	local b = { id = id, btn = btn, ring = ring, thumb = thumb, word = word, key = "", grow = grow, i = i, shade = shade }
+	local b = { id = id, btn = btn, ring = ring, thumb = thumb, word = word, key = "", grow = grow, i = i, shade = shade, disc = disc }
 	rb[id] = b
 	if id == "back" then
 		-- (a chevron pointing back, white on the charcoal)
@@ -411,7 +414,7 @@ local function thumbs(e: any)
 		b.ring.Color = C.white -- (11 Dec round 2, both critics: rings white, red only as a fill)
 		b.ring.Transparency = if on then 0 else 0.82
 		b.ring.Thickness = if on then 3 else 2
-		b.btn.BackgroundColor3 = if b.id == "back" then C.red elseif on then C.rowHi else C.row -- (11 Dec: Back in the red, as the reference's)
+		b.disc.ImageColor3 = if b.id == "back" then C.red elseif on then DISC_ON else DISC_OFF -- (11 Dec: Back in the red, as the reference's)
 	end
 end
 
@@ -1184,6 +1187,7 @@ function F.build(ctx: any)
 					if d.Position.X.Offset == 20 then title = d elseif d.Position.X.Offset == 130 then val = d end
 				end
 			end
+			if title then title.TextSize = 25; title.Size = UDim2.fromOffset(160, 30) end -- (12 Dec: bigger than the tile names under it)
 			if title and val then
 				local w = TS:GetTextSize(title.Text, title.TextSize, Enum.Font.GothamBlack, Vector2.new(1000, 100)).X
 				val.Position = UDim2.fromOffset(20 + math.ceil(w) + 16, 12)

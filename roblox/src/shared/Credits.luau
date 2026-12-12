@@ -23,6 +23,9 @@ Credits.SECTIONS = {
 		"Textures: binbun3d (Muzzle Flash VFX)",
 		"Volumes: JangaFX (free VDB simulations)",
 	} },
+	{ title = "Menus", lines = {
+		"UI: Ville Seppänen (Racing UI Kit)",
+	} },
 } :: { { title: string, lines: { string } } }
 
 -- every line, flat, in order

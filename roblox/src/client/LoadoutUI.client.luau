@@ -931,18 +931,12 @@ wName.RichText = true; wName.TextWrapped = false
 local modeBtns: { [string]: Btn } = {}
 -- the three modes (docs/WRAP-TEXTURES.md "Normal and reverse"): NORMAL lays the pattern on the body (the _wzA pieces)
 -- and the wrap's partner on the metal (_wzB), REVERSE swaps them, FULL lays the pattern everywhere. each chip carries a
--- small two-block gun (stock end left, muzzle right) with the pattern's blocks lit, and hovering a chip tries it on
-local MODE_HALVES = { normal = { true, false }, reverse = { false, true }, full = { true, true } }
+-- tick box (12 Dec: the pack's, KitStyle.piece; ticked on the mode worn), and hovering a chip tries it on
 for i, md in Roster.MODES do
 	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -20 - (4 - i) * 154, 0, 10), UDim2.fromOffset(146, 30))
-	new("UIPadding", { PaddingLeft = UDim.new(0, 16) }, b.face)
-	for k, lit in MODE_HALVES[md] do
-		local blk = new("Frame", {
-			BackgroundColor3 = if lit then TEXT else DIM, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8 + (k - 1) * 9, 0.5, 0), Size = UDim2.fromOffset(8, if k == 1 then 10 else 6), ZIndex = 4,
-		}, b.holder)
-		T.corner(blk, 2)
-	end
+	new("UIPadding", { PaddingLeft = UDim.new(0, 26) }, b.face)
+	b.tick = News.KS.piece(b.holder, "box", { Name = "Tick", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0),
+		Size = UDim2.fromOffset(22, 22), ZIndex = 5 })
 	b.face.MouseEnter:Connect(function() state.modeHover = md; if state.open then refresh() end end)
 	b.face.MouseLeave:Connect(function() if state.modeHover == md then state.modeHover = nil; if state.open then refresh() end end end)
 	b.face.SelectionGained:Connect(function() state.modeHover = md; if state.open then refresh() end end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1101,8 +1095,9 @@ local function lockOver(parent: GuiObject, z: number): Frame
 	local l = label(f, "", 13, UDim2.new(1, -33, 0, 2), UDim2.fromOffset(31, 17), WHITE, Enum.TextXAlignment.Center)
 	l.Name = "Glyph"; l.ZIndex = z + 1
 	-- (27 Nov: a flat drawn padlock in the corner, not the emoji; the Glyph words (TRY, LV n) show instead when they're set)
-	local pad = News.K.lock(f, 12, WHITE, z + 1)
-	pad.AnchorPoint = Vector2.new(1, 0); pad.Position = UDim2.new(1, -8, 0, 5)
+	-- (12 Dec: the pack's padlock, KitStyle.piece; Name "Padlock" as lockLook looks for)
+	local pad = News.KS.piece(f, "lock", { Name = "Padlock", Size = UDim2.fromOffset(18, 24), ZIndex = z + 1 })
+	pad.AnchorPoint = Vector2.new(1, 0); pad.Position = UDim2.new(1, -7, 0, 5)
 	return f
 end
 -- TRY IN TRAINING (Loadout.luau, the owner's ask): in the training hall and its playground you can wear anything, owned or
@@ -1426,7 +1421,7 @@ refresh = function()
 				if wr.mastery then News.fmt("%s  ·  MASTERY LV %d", string.upper(Roster.RARITY[wr.rarity].name), News.MW.byId[wr.id] and News.MW.byId[wr.id].level or 0) else string.upper(Roster.RARITY[wr.rarity].name),
 				if (state.hover and state.hover ~= wid) or (state.modeHover and state.modeHover ~= md) then '  <font color="#9ca2ac">(trying it on)</font>' else "")
 			if News.pill then
-				News.pill("wraps", wr.name, if wr.id == "default" then nil else wr.rarity, Roster.RARITY[wr.rarity].name .. " wrap"
+				News.pill("wraps", wr.name, if wr.id == "default" then nil else wr.rarity, if wr.id == "default" then "" else Roster.RARITY[wr.rarity].name .. " wrap"
 					.. (if wr.mastery then "  ·  mastery level " .. tostring(News.MW.byId[wr.id] and News.MW.byId[wr.id].level or 0) else ""))
 			end
 		end
@@ -1457,6 +1452,7 @@ refresh = function()
 			local on = m == md and paints
 			b:set(MODE_NAMES[m], paints, if on then T.CARD_HI else nil)
 			b.mark.Visible = on
+			if b.tick then News.KS.setPiece(b.tick, if on then "ticked" else "box"); b.tick.ImageTransparency = if paints then 0 else 0.6 end
 		end
 	end)
 	News.guard("hats", hatsRefresh, e)
@@ -1703,7 +1699,16 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	local rr = Roster.RARITY[rarity] or Roster.RARITY.common
 	local line = new("Frame", { BackgroundColor3 = rr.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 93), Size = UDim2.fromOffset(CW - 8, 3), ZIndex = 4, Visible = false }, holder) -- (the card is the rarity's colour now)
 	T.corner(line, 2)
-	local nm = label(chip, name, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
+	-- (12 Dec: the tile says the skin's own word, not the weapon's name again: "Lever Rifle BETA" is "BETA" on the
+	-- Lever Rifle's strip; the pill over the stage keeps the whole name)
+	local short = name
+	local we = Roster.byId[wid]
+	local a, z = string.find(name, if we then we.name else "\0", 1, true)
+	if a then
+		local cut = string.match(string.sub(name, 1, a - 1) .. " " .. string.sub(name, z + 1), "^%s*(.-)%s*$")
+		if cut and cut ~= "" then short = cut end
+	end
+	local nm = label(chip, short, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
 	News.KS.tileName(nm, 20) -- (a long name shrinks to fit)
 	chip.MouseEnter:Connect(function() state.skinHover = sid; if state.open then refresh() end end)
@@ -1806,7 +1811,7 @@ skinsRefresh = function(e: any)
 		local src = if shownId ~= "default" and e.live then News.source(shownId) else ""
 		News.src.Text = (if src ~= "" then src .. "  ·  " else "") .. "hover to try it on · click to wear it"
 		if News.pill then -- (11 Dec: the shown skin's name pill over the stage, LoadoutFrame)
-			if shownId == "default" then News.pill("skins", "Default", nil, "Default skin") else
+			if shownId == "default" then News.pill("skins", "Default", nil, "") else -- (one line: the critics read "Default / Default skin" as said twice)
 				local nm2, rar2 = skinInfo(shownId)
 				News.pill("skins", nm2, rar2, (Roster.RARITY[rar2] or Roster.RARITY.common).name .. " skin" .. (if src ~= "" then "  ·  " .. src else ""))
 			end

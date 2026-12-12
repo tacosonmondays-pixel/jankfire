@@ -263,6 +263,25 @@ function K.tileName(t: TextLabel, size: number?)
 	s.Parent = t
 end
 
+-- pieces from a bought-free pack (12 Dec 2026, the owner: "just download assets for ui!"): the Racing UI Kit by Ville
+-- Seppänen, CC BY 4.0 (credit: "UI assets by Ville Seppänen https://www.villeseppanen.com"), vault Assets/ui-packs-11dec-b.
+-- one row of 128 px cells: two white discs (flat, glossy) to tint, a padlock, a tick box empty and ticked (greyed for the
+-- charcoal kit), a red round close
+K.PIECES = "rbxassetid://72925804100725"
+K.PIECE = { disc = 0, gloss = 1, lock = 2, box = 3, ticked = 4, close = 5 } :: { [string]: number }
+function K.setPiece(im: ImageLabel, name: string)
+	im.ImageRectOffset = Vector2.new(128 * (K.PIECE[name] or 0), 0)
+end
+function K.piece(parent: Instance, name: string, props: { [string]: any }?): ImageLabel
+	local im = Instance.new("ImageLabel")
+	im.Name = "Piece"; im.BackgroundTransparency = 1; im.BorderSizePixel = 0
+	im.Image = K.PIECES; im.ImageRectSize = Vector2.new(128, 128); im.ScaleType = Enum.ScaleType.Fit
+	K.setPiece(im, name)
+	if props then for k, v in props do (im :: any)[k] = v end end
+	im.Parent = parent
+	return im
+end
+
 -- an item's model in its tile: laid on the slant every tile shares (muzzle or blade up to the left, a little of its top
 -- showing), then the camera set back until every corner of every part is inside the frame with `pad` of the frame
 -- spare on each side, the model centred; again whenever the tile changes size
