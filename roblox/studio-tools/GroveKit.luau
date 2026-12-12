@@ -175,6 +175,10 @@ G.SPOTS.golf = {
 	{ "Boxwood", -56.2, 0, -38.2, 90 },
 }
 
+-- a spot list's tint: the MeshParts' Color multiplies the kit's vertex colours (white = the upload as it is). The golf
+-- hall's warm lamps lifted the quiet greens to lime against its cream walls: a8a89c settles them (12 Dec, tint test)
+G.TINT = { golf = "a8a89c" }
+
 function G.dress(folder: Instance, key: string, site: CFrame): (number, number)
 	local old = folder:FindFirstChild(G.FOLDER)
 	if old then old:Destroy() end
@@ -187,6 +191,13 @@ function G.dress(folder: Instance, key: string, site: CFrame): (number, number)
 	for _, s in spots do
 		local cf = site * CFrame.new(s[2], s[3], s[4]) * CFrame.Angles(0, math.rad(s[5] or 0), 0)
 		if G.place(f, s[1], cf, s[6]) then n += 1 end
+	end
+	local tint = G.TINT[key]
+	if tint then
+		local c = Color3.fromHex(tint)
+		for _, d in f:GetDescendants() do
+			if d:IsA("MeshPart") then d.Color = c end
+		end
 	end
 	f.Parent = folder
 	local tris = G.count(f)
