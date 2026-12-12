@@ -170,7 +170,9 @@ end
 local DOT = Color3.fromRGB(255, 52, 40)
 local EDGE = Color3.fromRGB(70, 8, 6)
 GunOptics.RETICLE = { dot = 0.0011, ring = 0.0095, ringW = 0.0006, edge = 0.00025 } -- (metres)
-local function reticle(lens: BasePart, o: Optic, kk: number)
+-- dy = the reticle's drop on the lens (file metres): with the eye lowered in the window (a row's low), the reticle
+-- drops as much, so the line from the eye through it stays on the bore and it still sits on the screen's middle
+local function reticle(lens: BasePart, o: Optic, kk: number, dy: number)
 	local R = GunOptics.RETICLE
 	local wM, hM = lens.Size.X / kk, lens.Size.Y / kk -- (the lens piece, metres)
 	local PX = 512
@@ -187,7 +189,7 @@ local function reticle(lens: BasePart, o: Optic, kk: number)
 	g.ResetOnSpawn = false
 	local function round(f: GuiObject, d: number)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Position = UDim2.new(0.5, 0, 0.5, dy * px)
 		f.Size = UDim2.fromOffset(d * px, d * px)
 		f.BorderSizePixel = 0
 		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = f
@@ -271,10 +273,11 @@ function GunOptics.fit(m: Model, wid: string, id: string?, k: number?): Model?
 			-- the window (lens: the eye-side pane the reticle is on; glass: the front pane): clear with a faint tint (never
 			-- Glass: Roblox hides what's behind a glass part's see-through)
 			d.Material = Enum.Material.SmoothPlastic
+			-- (12 Dec Play pass: 0.9 / 0.86 left a pale haze over dark walls through the two panes)
 			d.Color = if sl == "lens" then Color3.fromRGB(214, 230, 226) else Color3.fromRGB(180, 204, 210)
-			d.Transparency = if sl == "lens" then 0.9 else 0.86
+			d.Transparency = if sl == "lens" then 0.95 else 0.94
 			d.Reflectance = 0
-			if sl == "lens" then reticle(d, o, kk * sc) end
+			if sl == "lens" then reticle(d, o, kk * sc, (r.low or 0) / sc) end
 		end
 	end
 	-- the gun's own sights out of the way (Transparency: GunParts and the hand code drive Hide and LTM every frame)
