@@ -571,13 +571,65 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 	end
 	return CFrame.lookAt(pos, look)
 end
+-- (12 Dec, the Grove kit's plants in the wing: their meshes are look-only, CanQuery off, so the rays above never see
+-- them; a cypress pot stands 6.9 high) a plant whose box the line from the camera to the dummy or the cup crosses fades
+-- whole, every mesh of it. Plants are Models with the attribute Grove anywhere under the wing's folder; the list is
+-- read again every 5 s (a rebuild or streaming brings new ones)
+local groveCache: { model: Instance?, at: number, list: { { cf: CFrame, half: Vector3, parts: { BasePart } } } } =
+	{ model = nil, at = -1e9, list = {} }
+local function grovePlants(model: Model)
+	local t = os.clock()
+	if groveCache.model == model and t - groveCache.at < 5 then return groveCache.list end
+	local list = {}
+	local wing: Instance? = nil
+	local node = model.Parent
+	while node and node ~= workspace and not wing do
+		wing = node:FindFirstChild("GolfWing")
+		node = node.Parent
+	end
+	if wing then
+		for _, d in wing:GetDescendants() do
+			if d:IsA("Model") and d:GetAttribute("Grove") ~= nil then
+				local parts = {}
+				for _, c in d:GetChildren() do if c:IsA("MeshPart") then table.insert(parts, c) end end
+				if #parts > 0 then
+					local cf, size = d:GetBoundingBox()
+					table.insert(list, { cf = cf, half = size / 2, parts = parts })
+				end
+			end
+		end
+	end
+	groveCache.model, groveCache.at, groveCache.list = model, t, list
+	return list
+end
+-- does the segment a..b cross the box (cf, half sizes)? (slab test in the box's frame)
+local function crossesBox(a: Vector3, b: Vector3, cf: CFrame, half: Vector3): boolean
+	local la, lb = cf:PointToObjectSpace(a), cf:PointToObjectSpace(b)
+	local o, d, h = { la.X, la.Y, la.Z }, { lb.X - la.X, lb.Y - la.Y, lb.Z - la.Z }, { half.X, half.Y, half.Z }
+	local t0, t1 = 0, 1
+	for i = 1, 3 do
+		if math.abs(d[i]) < 1e-6 then
+			if math.abs(o[i]) > h[i] then return false end
+		else
+			local u, v = (-h[i] - o[i]) / d[i], (h[i] - o[i]) / d[i]
+			if u > v then u, v = v, u end
+			t0, t1 = math.max(t0, u), math.min(t1, v)
+			if t0 > t1 then return false end
+		end
+	end
+	return true
+end
 -- each frame: what stands between the camera and the dummy (or the cup) fades; the rest comes back
 local function fadeStep(model: Model, camPos: Vector3, targets: { Vector3 }, dt: number)
 	local skip = skipList(model)
 	local now: { [BasePart]: boolean } = {}
+	local plants = grovePlants(model)
 	for _, t in targets do
 		local hits = along(camPos, t, skip, 8)
 		for _, p in hits do now[p] = true end
+		for _, g in plants do
+			if crossesBox(camPos, t, g.cf, g.half) then for _, p in g.parts do now[p] = true end end
+		end
 	end
 	for p in now do if fades[p] == nil then fades[p] = p.LocalTransparencyModifier end end
 	local k = math.min(1, dt * 8)
