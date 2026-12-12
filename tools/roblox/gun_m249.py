@@ -73,12 +73,17 @@ def m249():
     for sx in (1, -1):                                         # (the latches at the back of the lid)
         lat = slab(C(rect(0.05, 0.084, RT - 0.004, CT - 0.016, 0.004)), 'zy', *sorted((sx * (RW - 0.002), sx * (RW + 0.008))))
         add(g, 'cover_wzN__dark', hs([lat], bevel=0.0025, segs=1))
-    rbase = slab(C([(0.046, CT - 0.004), (0.106, CT - 0.004), (0.098, SY - 0.012, 0.003), (0.058, SY - 0.012, 0.003)]),
-                 'zy', -0.023, 0.023)
-    ring = slab(C([(-0.021, SY - 0.014), (0.021, SY - 0.014), (0.021, SY + 0.008, 0.009), (0.0, SY + 0.0195, 0, 's'),
-                   (-0.021, SY + 0.008, 0.009)]), 'xy', 0.069, 0.088)
-    hole = lathe([(0.06, 0), (0.06, 0.008), (0.1, 0.008), (0.1, 0)], y=SY, sides=20)
-    add(g, 'cover_wzN__dark', hs([rbase, ring], through=[hole], bevel=0.002, cb=0.0005))
+    # (12 Dec 2026, the owner: "some of the aimdown signs on the base guns ... are hard to see through": a 42 mm block
+    # round a 16 mm hole. Now a washer ring on the aim line, the opening 0.75 of its width, on a narrow neck over a low
+    # saddle on the lid; nothing solid beside it above its bottom; ring, neck and saddle apart: a union leaves slivers)
+    RO, RI = 0.0155, 0.0122
+    rbase = slab(C([(0.05, CT - 0.004), (0.102, CT - 0.004), (0.096, CT + 0.0015, 0.002), (0.056, CT + 0.0015, 0.002)]),
+                 'zy', -0.017, 0.017)
+    neck = slab(C(rect(0.0725, 0.0855, CT - 0.002, SY - RO + 0.0022, 0.002)), 'zy', -0.0065, 0.0065)
+    add(g, 'cover_wzN__dark', hs([rbase], bevel=0.0018))
+    add(g, 'cover_wzN__dark', hs([neck], bevel=0.0015))
+    add(g, 'cover_wzN__dark', hs([lathe([(0.0745, RI), (0.0745, RO), (0.0835, RO), (0.0835, RI)], y=SY, sides=48, closed=True)],
+                                 bevel=0.0013))
     g.origins['cover'] = (0.0, 0.065, 0.08)
 
     # ---------------------------------------------------------------- THE BARREL, GAS TUBE, GAS BLOCK, HIDER (node barrel)

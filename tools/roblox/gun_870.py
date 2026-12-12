@@ -89,14 +89,15 @@ def r870():
 
     # ---------------------------------------------------------------- THE SIGHTS: ghost ring rear, ramp blade front
     GZ = g.spots['sight'][2]
-    gbase = slab(C([(GZ - 0.024, RT - 0.004), (GZ + 0.028, RT - 0.004), (GZ + 0.028, RT + 0.004, 0.003), (GZ - 0.018, RT + 0.004, 0.004)]),
-                 'zy', -0.0195, 0.0195)
-    ears = [slab(C([(GZ - 0.01, RT + 0.002), (GZ + 0.017, RT + 0.002), (GZ + 0.017, SY + 0.008, 0.005), (GZ + 0.003, SY + 0.012, 0.005),
-                    (GZ - 0.01, SY + 0.001, 0.006)]), 'zy', *sorted((s * 0.0112, s * 0.019))) for s in (1, -1)]
-    post = slab(C(rect(GZ - 0.0025, GZ + 0.0055, RT + 0.002, SY - 0.0058)), 'zy', -0.0055, 0.0055)
-    add(g, 'sight_wzN__metal', hs([gbase, post] + ears, bevel=0.0022))
-    add(g, 'sight_wzN__metal', lathe([(GZ - 0.002, 0.0046), (GZ - 0.002, 0.0101), (GZ + 0.0045, 0.0101), (GZ + 0.0045, 0.0046)],
-                                     y=SY, sides=16, closed=True))      # the ring, its aperture on the aim line
+    # (12 Dec 2026, the owner: "some of the aimdown signs on the base guns ... are hard to see through": the thick ring
+    # between two tall ears left a 1.4 % hole. Now a thin ghost ring, the opening 0.75 of its width, standing on the
+    # receiver over a low saddle, nothing beside it above its bottom; ring and saddle apart: a union leaves a sliver)
+    RO, RI = 0.0115, 0.0091                                    # (the space between the receiver's top and the aim line)
+    gbase = slab(C([(GZ - 0.024, RT - 0.004), (GZ + 0.028, RT - 0.004), (GZ + 0.028, RT + 0.001, 0.0025), (GZ - 0.018, RT + 0.001, 0.003)]),
+                 'zy', -0.0175, 0.0175)
+    add(g, 'sight_wzN__metal', hs([gbase], bevel=0.0018))
+    add(g, 'sight_wzN__metal', hs([lathe([(GZ - 0.003, RI), (GZ - 0.003, RO), (GZ + 0.005, RO), (GZ + 0.005, RI)],
+                                         y=SY, sides=44, closed=True)], bevel=0.0007))      # the ring (a small bevel: the wall is 2.4 mm)
     FZ = -0.69
     fbase = lathe([(FZ - 0.02, 0), (FZ - 0.02, BR + 0.003), (FZ + 0.014, BR + 0.003), (FZ + 0.014, 0)], y=BY, sides=24)
     ramp = slab(C([(FZ - 0.018, BY + BR), (FZ + 0.014, BY + BR), (FZ + 0.014, BY + BR + 0.004, 0.002), (FZ - 0.001, SY - 0.003, 0.003),
