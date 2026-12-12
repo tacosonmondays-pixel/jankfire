@@ -934,7 +934,7 @@ local modeBtns: { [string]: Btn } = {}
 -- part of one three-way switch (12 Dec, four critic reports: a pick-one is a switch, not tick boxes): the worn mode
 -- filled light with dark words, the other two dark; hovering a chip tries it on
 for i, md in Roster.MODES do
-	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -20 - (4 - i) * 156, 0, 10), UDim2.fromOffset(148, 30))
+	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -36 - (4 - i) * 156, 0, 10), UDim2.fromOffset(148, 30)) -- (right edge over the cards' end, past the arrow's gutter: 12 Dec)
 	new("UIStroke", { Name = "Edge", ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(92, 92, 104), Thickness = 2 }, b.face)
 	b.face.MouseEnter:Connect(function() state.modeHover = md; if state.open then refresh() end end)
 	b.face.MouseLeave:Connect(function() if state.modeHover == md then state.modeHover = nil; if state.open then refresh() end end end)
@@ -1124,41 +1124,91 @@ local function span(row: ScrollingFrame): (number, number, number)
 	return 1, view, math.max(0, row.AbsoluteCanvasSize.X - view)
 end
 local function arrows(row: ScrollingFrame, parent: GuiObject)
+	-- (12 Dec, the owner: "you scroll and the first option ... you can see it poke under it": the cards slid under the
+	-- see-through end fades and could stop half under an arrow. now each arrow has its own gutter beside the row, so
+	-- nothing lies over the cards, and a row comes to rest with a whole card at its left edge, its end too)
+	local G = 32 -- (8 wrap cards whole across the row at rest)
+	row.Position += UDim2.fromOffset(G, 0); row.Size -= UDim2.fromOffset(2 * G, 0)
+	local lay = row:FindFirstChildOfClass("UIListLayout")
+	local pad = row:FindFirstChildOfClass("UIPadding")
+	local padR0 = if pad then pad.PaddingRight.Offset else 0
+	local function pitch(): (number?, number?) -- (card to card in screen pixels, and screen pixels per unit)
+		local a, b = nil, nil
+		for _, c in row:GetChildren() do
+			if c:IsA("GuiObject") and c.Visible then
+				if not a or c.AbsolutePosition.X < a.AbsolutePosition.X then b = a; a = c
+				elseif not b or c.AbsolutePosition.X < b.AbsolutePosition.X then b = c end
+			end
+		end
+		if not (a and b and lay) then return nil, nil end
+		local p = b.AbsolutePosition.X - a.AbsolutePosition.X
+		if p < 4 then return nil, nil end
+		return p, (p - a.AbsoluteSize.X) / math.max(1, lay.Padding.Offset)
+	end
+	local function stop(x: number): number -- (a resting place: a whole card at the left edge)
+		local p = pitch()
+		local _, _, maxX = span(row)
+		if not p then return math.clamp(x, 0, maxX) end
+		return math.clamp(math.floor(x / p + 0.5) * p, 0, maxX)
+	end
+	local function tidyEnd() -- (room after the last card, so the far end is a resting place too)
+		if not (pad and lay) then return end
+		local p, k = pitch()
+		if not p or not k or k <= 0 then return end
+		local base = lay.AbsoluteContentSize.X + (pad.PaddingLeft.Offset + padR0) * k - row.AbsoluteWindowSize.X
+		local want = padR0 + (if base > 0 then (math.ceil(base / p - 0.01) * p - base) / k else 0)
+		if math.abs(pad.PaddingRight.Offset - want) > 0.5 then pad.PaddingRight = UDim.new(0, want) end
+	end
 	local function btn(txt: string, right: boolean): TextButton
-		local b = new("TextButton", { Text = txt, AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(16, 18, 22), BackgroundTransparency = 1, -- (12 Dec: on its solid fade, no box of its own)
-			BorderSizePixel = 0, AnchorPoint = Vector2.new(if right then 1 else 0, 0.5), FontFace = FONT_BOLD, TextSize = 26, TextColor3 = TEXT,
-			Size = UDim2.fromOffset(34, 64), ZIndex = 20, Visible = false }, parent)
-		T.corner(b, 6)
+		local b = new("TextButton", { Text = txt, AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5), FontFace = FONT_BOLD, TextSize = 30, TextColor3 = TEXT,
+			Size = UDim2.fromOffset(G, 64), ZIndex = 20, Visible = false }, parent)
 		b.MouseButton1Click:Connect(function()
-			local _, view, maxX = span(row)
-			local x = math.clamp(row.CanvasPosition.X + (if right then view * 0.8 else -view * 0.8), 0, maxX)
+			local p = pitch()
+			local _, view = span(row)
+			local step = if p then math.max(1, math.floor(view / p) - 1) * p else view * 0.8
+			local x = stop(row.CanvasPosition.X + (if right then step else -step))
 			TweenService:Create(row, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CanvasPosition = Vector2.new(x, 0) }):Play()
 		end)
 		return b
 	end
-	local l, r = btn("‹", false), btn("›", true)
-	-- (round 7: a fade under each arrow: the cut card at the edge fades out instead of sitting under it)
-	local function fade(right: boolean): Frame
-		local fd = new("Frame", { Name = "Fade", BackgroundColor3 = PANEL, BorderSizePixel = 0, AnchorPoint = Vector2.new(if right then 1 else 0, 0.5), ZIndex = 19, Visible = false }, parent)
-		new("UIGradient", { Rotation = if right then 0 else 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.3), NumberSequenceKeypoint.new(0.55, 0), NumberSequenceKeypoint.new(1, 0) }) }, fd) -- (round 10: opaque sooner)
-		return fd
-	end
-	local lf, rf = fade(false), fade(true)
+	local l, r = btn("\u{2039}", false), btn("\u{203A}", true)
 	local function place()
 		local pos, size = row.Position, row.Size
-		l.Position = UDim2.new(pos.X.Scale, pos.X.Offset + 2, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2)
-		r.Position = UDim2.new(pos.X.Scale + size.X.Scale, pos.X.Offset + size.X.Offset - 2, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2)
+		local y = pos.Y.Offset + size.Y.Offset / 2
+		l.Position = UDim2.new(pos.X.Scale, pos.X.Offset - G / 2, pos.Y.Scale, y)
+		r.Position = UDim2.new(pos.X.Scale + size.X.Scale, pos.X.Offset + size.X.Offset + G / 2, pos.Y.Scale, y)
 		local _, _, maxX = span(row)
 		l.Visible = row.Visible and maxX > 1 and row.CanvasPosition.X > 1
 		r.Visible = row.Visible and maxX > 1 and row.CanvasPosition.X < maxX - 1
-		lf.Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2)
-		rf.Position = UDim2.new(pos.X.Scale + size.X.Scale, pos.X.Offset + size.X.Offset, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2)
-		lf.Size = UDim2.fromOffset(120, size.Y.Offset + 6); rf.Size = lf.Size -- (12 Dec: the full height, no tile foot showing under it)
-		lf.Visible = l.Visible; rf.Visible = r.Visible
 	end
+	-- (after a drag, a swipe's glide or the wheel: eased onto the nearest resting place once it has stopped)
+	local gen, held = 0, false
+	local function settle()
+		gen += 1
+		local my = gen
+		task.delay(0.22, function()
+			if my ~= gen or held or not row.Visible then return end
+			local c = row.CanvasPosition.X
+			local x = stop(c)
+			if math.abs(x - c) > 0.5 then
+				TweenService:Create(row, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CanvasPosition = Vector2.new(x, 0) }):Play()
+			end
+		end)
+	end
+	local ui = game:GetService("UserInputService")
+	local function press(io: InputObject): boolean
+		return io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch
+	end
+	ui.InputBegan:Connect(function(io) if press(io) then held = true end end)
+	ui.InputEnded:Connect(function(io) if press(io) then held = false; if row.Visible then settle() end end end)
+	row:GetPropertyChangedSignal("CanvasPosition"):Connect(settle)
 	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize", "Position", "Size", "Visible" } do
 		row:GetPropertyChangedSignal(prop):Connect(place)
 	end
+	if lay then lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(tidyEnd) end
+	row:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(tidyEnd)
+	tidyEnd()
 	place()
 end
 local function into(row: ScrollingFrame, child: GuiObject)
@@ -1224,7 +1274,7 @@ do -- (the search: a dark see-through bar with a round face, as the weapons' sea
 	local box = new("TextBox", { Name = "WrapSearch", Text = "", PlaceholderText = "Search wraps", ClearTextOnFocus = false,
 		FontFace = News.KS.NAME_FONT, TextSize = 16, TextColor3 = WHITE, PlaceholderColor3 = Color3.fromRGB(150, 150, 158),
 		TextXAlignment = Enum.TextXAlignment.Left, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.35,
-		BorderSizePixel = 0, Position = UDim2.fromOffset(18, 38), Size = UDim2.fromOffset(330, 30), ZIndex = 4 }, wbar) -- (12 Dec: 26 -> 30, a thumb)
+		BorderSizePixel = 0, Position = UDim2.fromOffset(12 + 32 + 6, 38), Size = UDim2.fromOffset(330, 30), ZIndex = 4 }, wbar) -- (12 Dec: 26 -> 30, a thumb)
 	T.corner(box, 6)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, box)
 	new("UIStroke", { Color = Color3.fromRGB(80, 80, 88), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)

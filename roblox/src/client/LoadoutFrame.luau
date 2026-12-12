@@ -806,7 +806,7 @@ local function place()
 			local mk = f:FindFirstChild("Mark") :: Frame?
 			if mk then mk.Position = if ph then UDim2.new(0.5, 0, 0, 27) else UDim2.new(0.5, 0, 1, -3) end
 		end
-		for _, a in S.tap.arrows do a.Size = UDim2.fromOffset(if ph then 56 else 34, if ph then 80 else 64) end
+		for _, a in S.tap.arrows do a.Size = UDim2.fromOffset(32, if ph then 80 else 64) end -- (12 Dec: in its gutter beside the cards, never over them)
 	end
 	for t, h in X.bars do
 		local hh = fitStrip(t, h)
@@ -1239,10 +1239,11 @@ function F.build(ctx: any)
 					if d.Position.X.Offset == 20 then title = d elseif d.Position.X.Offset == 130 then val = d end
 				end
 			end
-			if title then title.TextSize = 25; title.Size = UDim2.fromOffset(160, 30) end -- (12 Dec: bigger than the tile names under it)
+			-- (12 Dec: over the first card, which starts past the left arrow's gutter)
+			if title then title.TextSize = 25; title.Size = UDim2.fromOffset(160, 30); title.Position = UDim2.fromOffset(12 + 32 + 6, 12) end
 			if title and val then
 				local w = TS:GetTextSize(title.Text, title.TextSize, Enum.Font.GothamBlack, Vector2.new(1000, 100)).X
-				val.Position = UDim2.fromOffset(20 + math.ceil(w) + 16, 12)
+				val.Position = UDim2.fromOffset(12 + 32 + 6 + math.ceil(w) + 16, 12)
 				val.TextTruncate = Enum.TextTruncate.AtEnd
 				S.hdr[t] = val
 			end
