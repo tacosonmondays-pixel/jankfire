@@ -9,7 +9,7 @@
 #     it with the shell carrier, the trigger plate with its guard, the cross-bolt safety, the action release (left);
 #   - the 18-inch barrel, the magazine tube under it to the mag cap and the barrel ring, the action bars along the tube;
 #   - the rifle sights the police guns carry: a ghost ring rear on the receiver (node "sight"), a ramp blade front
-#     (node "fsight", its blade off-white since 12 Dec round 2, slot "dot"), both on the aim line;
+#     (node "fsight", a red insert on the blade's rear face since 12 Dec round 2, slot "insert"), both on the aim line;
 #   - the grooved wood fore-end (node "pump", it slides on the tube: the game pumps it back 0.1 every shot);
 #   - the wood stock with its pistol-grip wrist and cap, the black recoil pad.
 # Same key and spots as the live Shotgun. The action bars sit in the body: the fore-end slides back over them.
@@ -30,7 +30,7 @@ def r870():
     # (satin gunmetal, a lighter warm wood in one flat tone, a dark trigger plate and pad)
     g.slot('metal', '5a5f69', 's'); g.rough['metal'] = 0.4; g.slot('plate', '26282d', 'p')
     g.slot('wood', '9c6848', 'r'); g.rough['wood'] = 0.58; g.slot('rubber', '18191c', 'r'); g.slot('void', '060708', 'm')
-    g.slot('dot', 'dcd8cc', 'p')                                 # (the front blade: off-white, the one accent)
+    g.slot('insert', 'b8392d', 'p')                              # (the front blade's red insert: the one accent)
     g.spots = live_spots(key)
     SY, BY = g.spots['sight'][1], g.spots['muzzle'][1]        # the aim line 0.0712, the bore 0.025
     MZ = g.spots['muzzle'][2]                                  # the muzzle -0.74
@@ -106,9 +106,15 @@ def r870():
     blade = slab(C([(FZ - 0.0135, SY - 0.0075), (FZ - 0.0015, SY - 0.0075), (FZ - 0.004, SY, 0.0014), (FZ - 0.011, SY, 0.0014)]),
                  'zy', -0.005, 0.005)
     add(g, 'fsight_wzN__plate', hs([fbase, ramp], bevel=0.0016))      # (the ramp's foot 1 mm into the ring: on its top it folded)
-    # (round 2, like the 870 tactical's XS white front: the blade off-white and 7 mm tall over a lower ramp, so a light
-    # bead shows in the ring on the dark ramp)
-    add(g, 'fsight_wzN__dot', hs([blade], bevel=0.0012))
+    # (round 2: the blade 7.5 mm tall over a lower ramp, so more of it shows in the ring. Kept dark, with a red insert on
+    # its rear face's top 45 % (a fibre-optic front like the 870 tactical's), laid on the face's slope 0.5 mm proud: the
+    # dark blade reads on light walls, the red on dark ones (an off-white blade vanished on the range's beige). The
+    # blade a solid of its own: in the ramp's union it folded the ramp's top)
+    add(g, 'fsight_wzN__plate', hs([blade], bevel=0.0012))
+    def blade_z(y): return FZ - 0.0015 - 0.0025 * (y - (SY - 0.0075)) / 0.0075
+    ya, yb = SY - 0.005, SY - 0.0016
+    add(g, 'fsight_wzN__insert', hs([slab(C([(blade_z(ya) + 0.0005, ya), (blade_z(yb) + 0.0005, yb), (blade_z(yb) - 0.002, yb),
+                                             (blade_z(ya) - 0.002, ya)]), 'zy', -0.0038, 0.0038)], bevel=0.0004))
 
     # ---------------------------------------------------------------- THE FORE-END (node "pump", walnut, ribbed)
     PZ0, PZ1 = -0.522, -0.306                    # (pumped back 0.1 it just meets the receiver)
