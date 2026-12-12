@@ -1034,10 +1034,54 @@ export type Ctx = {
 	spin: number?, -- (the Lasso spun up, 0..1, while you hold fire: LassoClient.spinning())
 }
 
+-- (12 Dec 2026, the owner: aimed sights like the real guns' and other games'; main: "a subtle rear-sight blur" as an
+-- option) while you aim, a soft blur on what sits nearer than the front sight (the rear sight, the receiver, your
+-- hands); the front post and the target stay sharp, like CoD's aimed irons and an eye focused on the front post. off
+-- unless the local player's AdsBlur attribute is a number above 0 (its strength, 0..1; a Settings row can own it).
+-- never on scopes (the gun hidden) or guns with no sight; the sync step below turns it off when no update runs. the
+-- map's own depth of field (Lighting) pauses while ours is on: two at once blur the whole screen
+local adsDof: DepthOfFieldEffect? = nil
+local adsDofT = 0
+local adsHeld: { DepthOfFieldEffect } = {}
+local function adsBlurOff()
+	if adsDof and adsDof.Enabled then adsDof.Enabled = false end
+	if #adsHeld > 0 then
+		for _, x in adsHeld do if x.Parent then x.Enabled = true end end
+		table.clear(adsHeld)
+	end
+end
+local function adsBlur(w: any, c: Ctx?, e: number)
+	local k = LookPlayer:GetAttribute("AdsBlur")
+	local mdl = w and w.mdl
+	if not (c and c.sight and not c.hidden and type(k) == "number" and k > 0 and e > 0.02 and mdl and mdl.muzzle) then
+		adsBlurOff()
+		return
+	end
+	for _, x in game:GetService("Lighting"):GetChildren() do
+		if x:IsA("DepthOfFieldEffect") and x.Enabled then x.Enabled = false; table.insert(adsHeld, x) end
+	end
+	local d = adsDof
+	if not d or d.Parent ~= camera then
+		d = Instance.new("DepthOfFieldEffect")
+		d.Name = "JankAdsDof"; d.FarIntensity = 0; d.Enabled = false; d.Parent = camera
+		adsDof = d
+	end
+	local dof = d :: DepthOfFieldEffect
+	-- the front sight's distance (studs): the aim spot sits at c.sight, the muzzle out along the gun; the front post
+	-- stands a little short of the muzzle
+	local s = w.vm.s * sizeOf(VM.wid)
+	local front = math.max(0.5, (-(c.sight :: Vector3).Z - mdl.muzzle.Z * s * S) * 0.92)
+	dof.FocusDistance = front
+	dof.InFocusRadius = front * 0.4
+	dof.NearIntensity = math.clamp(k, 0, 1) * e
+	dof.Enabled = true
+	adsDofT = os.clock()
+end
+
 function VM.update(dt: number, c: Ctx)
 	local m = VM.model
 	local w = Weapons.list[VM.wid]
-	if not m or not m.PrimaryPart or not w or not w.vm then return end
+	if not m or not m.PrimaryPart or not w or not w.vm then adsBlur(nil, nil, 0); return end
 	-- hit-stop: the clip's clock stops (melee hits and parries)
 	local adt = dt
 	if VM.hitStop > 0 then VM.hitStop -= dt; adt = 0 end
@@ -1178,6 +1222,9 @@ function VM.update(dt: number, c: Ctx)
 		local e = c.aim * c.aim * (3 - 2 * c.aim)
 		pos = pos:Lerp(ads, e)
 		rx, ry, rz = rx * (1 - e), ry * (1 - e), rz * (1 - e)
+		adsBlur(w, c, e)
+	else
+		adsBlur(nil, nil, 0)
 	end
 	local posNoRec = pos -- (Lefty & Righty: the left gun mirrors this, with its own kick and the sway kept one way)
 	local swayP = Vector3.new(0.2 * sway.X * S, -0.12 * sway.Y * S, 0)
@@ -1498,6 +1545,7 @@ end
 -- carries the whole viewmodel (and the reload prop) along with any such move, after the shakes and before the
 -- cinematic cameras (Camera + 5 on)
 function VM.sync()
+	if adsDof and adsDof.Enabled and os.clock() - adsDofT > 0.25 then adsBlurOff() end -- (no update ran: off)
 	local at = camAt
 	camAt = nil
 	local m = VM.model

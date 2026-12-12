@@ -679,14 +679,26 @@ local function reticle(name: string): Frame
 	return r
 end
 local MID = Vector2.new(0.5, 0.5)
--- the Sniper's duplex: thin lines right across, thick posts on the outer fifth of each arm
+-- the Sniper's: the real bolt rifle's reticle (12 Dec 2026, the owner: "base it off actual aimdown sights"; the AWM /
+-- L115A3's Schmidt & Bender P4): thin lines right across, thick posts from the rim on the left, right and top (ending
+-- a fifth of the lens from the middle), no post below; short ticks either side of the middle and down the lower line
+-- for holding under. no digits
 local duplex = reticle("Duplex")
 bar(duplex, MID, UDim2.fromScale(0.5, 0.5), UDim2.new(1, 0, 0, 2))
 bar(duplex, MID, UDim2.fromScale(0.5, 0.5), UDim2.new(0, 2, 1, 0))
-bar(duplex, Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.new(0.19, 0, 0, 6))
-bar(duplex, Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5), UDim2.new(0.19, 0, 0, 6))
-bar(duplex, Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), UDim2.new(0, 6, 0.19, 0))
-bar(duplex, Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1), UDim2.new(0, 6, 0.19, 0))
+bar(duplex, Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.new(0.3, 0, 0, 6))
+bar(duplex, Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5), UDim2.new(0.3, 0, 0, 6))
+bar(duplex, Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), UDim2.new(0, 6, 0.3, 0))
+do
+	for i = 1, 6 do -- (across: a tick every 2.5% of the lens, inside the posts' gap)
+		local h = if i % 2 == 0 then 14 else 9
+		bar(duplex, MID, UDim2.fromScale(0.5 - i * 0.025, 0.5), UDim2.new(0, 2, 0, h))
+		bar(duplex, MID, UDim2.fromScale(0.5 + i * 0.025, 0.5), UDim2.new(0, 2, 0, h))
+	end
+	for i = 1, 12 do -- (down: hold-under ticks, every second one longer)
+		bar(duplex, MID, UDim2.fromScale(0.5, 0.5 + i * 0.025), UDim2.new(0, if i % 2 == 0 then 16 else 10, 0, 2))
+	end
+end
 -- the Second Opinion's: a red dot, short lines either side with a gap round it, a post coming up from below
 local marks = reticle("Marksman")
 bar(marks, Vector2.new(1, 0.5), UDim2.fromScale(0.465, 0.5), UDim2.new(0.3, 0, 0, 2))
