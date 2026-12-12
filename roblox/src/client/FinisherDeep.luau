@@ -420,19 +420,60 @@ local function setBar(ps: { Part }, a: Vector3, b: Vector3, r: number, on: boole
 	end
 end
 
-local LIMB_N = 96
-local LIMB_COOL = Color3.fromRGB(138, 166, 255)
-local LIMB_WARM = Color3.fromRGB(255, 206, 160)
-local LIMB_FILL = Color3.fromRGB(22, 20, 30) -- (inside the line: the faceted ball falls short of the true edge there)
--- the limb on the true silhouette of the planet seen from the lens: the circle where the lens's lines graze the sphere
+-- the limb: the planet's air lit from behind, on the true silhouette seen from the lens (the circle where the lens's lines
+-- graze the sphere - Roblox's sphere is faceted at this size). The owner (12 Dec): the old neon line round the planet
+-- should look like real light. So: five soft bands of additive light (Beams, LightEmission 1) stacked from the edge
+-- outward, each fainter and wider - a glow that falls off like air - a little of it over the edge itself, warm where
+-- the sun is coming up, blue round the rest, brightest on the side the light comes from. Each band is LIMB_N curved
+-- pieces; the pieces take their width's way from their shared attachments, not from the lens (lens-facing pieces
+-- turn apart at every join and leave a notch)
+local LIMB_N = 8
+local LIMB_COOL = Color3.fromRGB(110, 165, 255)
+local LIMB_WARM = Color3.fromRGB(255, 196, 140)
+-- (each band: its width as a part of R, a floor in pixels for the far shots, how opaque at its brightest)
+local LIMB_BANDS = { { 0.002, 2, 0.8 }, { 0.005, 4, 0.55 }, { 0.01, 7, 0.38 }, { 0.018, 12, 0.22 }, { 0.03, 20, 0.12 } }
+local LIMB_IN = 0.45 -- (how much of each band lies inside the edge: the haze over the limb itself)
+local LIMB_KEYS = 5 -- (colour and strength samples along each piece)
+local function buildLimb(parent: Instance): any
+	local limb = { bands = {}, atts = {} }
+	for b = 1, #LIMB_BANDS do
+		local ring = { atts = {}, beams = {} }
+		for i = 1, LIMB_N do
+			local a = Instance.new("Attachment")
+			a.Name = "Limb"
+			a.Parent = workspace.Terrain
+			ring.atts[i] = a
+			table.insert(limb.atts, a)
+		end
+		for i = 1, LIMB_N do
+			local bm = Instance.new("Beam")
+			bm.Name = "Limb"
+			bm.Attachment0, bm.Attachment1 = ring.atts[i], ring.atts[i % LIMB_N + 1]
+			bm.FaceCamera = false
+			bm.Segments = 16
+			bm.LightEmission = 1
+			bm.LightInfluence = 0
+			bm.Brightness = 2.5
+			bm.Enabled = false
+			bm.Parent = parent
+			ring.beams[i] = bm
+		end
+		limb.bands[b] = ring
+	end
+	return limb
+end
+local function limbShow(sp: any, on: boolean)
+	for _, ring in sp.planet.limb.bands do
+		for _, bm in ring.beams do bm.Enabled = on end
+	end
+end
 local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 	local F = D.fixed
 	local pc = STAGE * V(F.planet.c)
 	local R = F.planet.r
-	local Dv = camW.Position - pc
-	local d = Dv.Magnitude
-	local L = sp.planet.limb
 	local eye = camW.Position
+	local Dv = eye - pc
+	local d = Dv.Magnitude
 	if d <= R * 1.001 then return end
 	local n = Dv / d
 	local cc = pc + n * (R * R / d)
@@ -441,35 +482,58 @@ local function limbAt(sp: any, camW: CFrame, fov: number, toSun: Vector3)
 	if u.Magnitude < 1e-3 then u = n:Cross(Vector3.xAxis) end
 	u = u.Unit
 	local v = n:Cross(u)
-	-- (a pixel's size out there: the line ~1.6 px, its glow ~9 px, outside the edge)
+	-- (every point of the limb is the same distance out: one shell ratio for all of it)
+	local zEdge = math.sqrt(math.max(d * d - R * R, 1))
+	local k = farK(zEdge)
 	local cam = workspace.CurrentCamera :: Camera
-	local H = math.max(cam.ViewportSize.Y, 200)
-	local px = math.sqrt(math.max(d * d - R * R, 1)) * 2 * math.tan(math.rad(fov) / 2) / H
-	local wCore, wHalo = 1.5 * px, 4 * px
-	local wFill = math.max(R * 0.009, 6 * px)
-	-- (toward the sun, seen across the planet: the edge there is the sunrise's)
-	local sun2 = toSun - n * toSun:Dot(n)
-	sun2 = if sun2.Magnitude > 1e-4 then sun2.Unit else Vector3.zero
-	local seg = 2 * math.pi * rr / LIMB_N
-	-- (the line's pieces overlap a little - it's solid; the glow's meet end to end, or the overlaps show twice as bright)
-	for i = 1, LIMB_N do
-		local a = (i - 0.5) / LIMB_N * 2 * math.pi
+	local px = zEdge * 2 * math.tan(math.rad(fov) / 2) / math.max(cam.ViewportSize.Y, 200)
+	-- (toward the sun, seen across the planet: the edge there is the sunrise's; the key's side is the lit one)
+	local function across(w: Vector3): Vector3
+		local q = w - n * w:Dot(n)
+		return if q.Magnitude > 1e-4 then q.Unit else Vector3.zero
+	end
+	local sun2 = across(toSun)
+	local key2 = across(game:GetService("Lighting"):GetSunDirection())
+	local th = 2 * math.pi / LIMB_N
+	local function at(a: number): (number, Color3)
 		local out = u * math.cos(a) + v * math.sin(a)
-		local t = -u * math.sin(a) + v * math.cos(a)
-		local k = math.clamp(out:Dot(sun2), 0, 1) ^ 3
-		local p = cc + out * rr
-		local col = LIMB_COOL:Lerp(LIMB_WARM, k)
-		local c, h = L.core[i], L.halo[i]
-		farPut(c, CFrame.fromMatrix(p, t, n), Vector3.new(seg * 1.03, wCore * (1 + 0.8 * k), wCore * (1 + 0.8 * k)), eye)
-		c.Color = col
-		c.Transparency = 0.15 * (1 - k)
-		local hw = wHalo * (1 + 1.5 * k)
-		farPut(h, CFrame.fromMatrix(p + out * (hw * 0.5 - wCore), t, n), Vector3.new(seg, hw, hw), eye)
-		h.Color = col
-		h.Transparency = 0.9 - 0.25 * k
-		-- (a dark band just inside: between the ball's flat facets and the true edge there's a sliver of black)
-		local fl = L.fill[i]
-		farPut(fl, CFrame.fromMatrix(p - out * (wFill * 0.5), t, n), Vector3.new(seg * 1.03, wFill, wFill), eye)
+		local sk = math.clamp(out:Dot(sun2), 0, 1) ^ 3
+		local lit = 0.35 + 0.65 * math.clamp(out:Dot(key2) * 0.5 + 0.5, 0, 1)
+		return math.max(lit, sk), LIMB_COOL:Lerp(LIMB_WARM, sk)
+	end
+	-- (the samples along a piece, shared by every band)
+	local lits, cols = table.create(LIMB_N * LIMB_KEYS), table.create(LIMB_N * LIMB_KEYS)
+	for i = 1, LIMB_N do
+		for j = 1, LIMB_KEYS do
+			local idx = (i - 1) * LIMB_KEYS + j
+			lits[idx], cols[idx] = at((i - 1 + (j - 1) / (LIMB_KEYS - 1)) * th)
+		end
+	end
+	for b, ring in sp.planet.limb.bands do
+		local spec = LIMB_BANDS[b]
+		local w = math.max(spec[1] * R, spec[2] * px)
+		local rad = rr + w * (0.5 - LIMB_IN)
+		for i = 1, LIMB_N do
+			local a = (i - 1) * th
+			local out = u * math.cos(a) + v * math.sin(a)
+			local t = -u * math.sin(a) + v * math.cos(a)
+			-- (X along the edge for the curve, Y toward the lens: the width lies across, in the picture)
+			ring.atts[i].WorldCFrame = CFrame.fromMatrix(eye + (cc + out * rad - eye) * k, t, n)
+		end
+		local c = (4 / 3) * math.tan(th / 4) * rad * k
+		for i, bm in ring.beams do
+			bm.CurveSize0, bm.CurveSize1 = c, c
+			bm.Width0, bm.Width1 = w * k, w * k
+			local ck, tk = table.create(LIMB_KEYS), table.create(LIMB_KEYS)
+			for j = 1, LIMB_KEYS do
+				local idx = (i - 1) * LIMB_KEYS + j
+				local x = (j - 1) / (LIMB_KEYS - 1)
+				ck[j] = ColorSequenceKeypoint.new(x, cols[idx])
+				tk[j] = NumberSequenceKeypoint.new(x, 1 - spec[3] * lits[idx])
+			end
+			bm.Color = ColorSequence.new(ck)
+			bm.Transparency = NumberSequence.new(tk)
+		end
 	end
 end
 
@@ -594,17 +658,8 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 			dress(cm, look.clouds, 1.004, look.cloudTint or 1)
 		end
 	end
-	-- (the limb: Roblox's sphere is faceted at this size - its edge a polygon - so the bright edge is drawn on the true
-	-- silhouette instead, each frame from the lens: a thin line and its glow outside it, warm where the sun is coming up)
-	local limb = { core = {}, halo = {}, fill = {} }
-	for i = 1, LIMB_N do
-		limb.core[i] = part({ Name = "Limb", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
-			Color = LIMB_COOL }, pl)
-		limb.fill[i] = part({ Name = "LimbFill", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
-			Color = LIMB_FILL }, pl)
-		limb.halo[i] = part({ Name = "LimbGlow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
-			Color = LIMB_COOL, Transparency = 0.82 }, pl)
-	end
+	-- (the limb's glow: built here, drawn each frame by limbAt)
+	local limb = buildLimb(pl)
 	sp.planet = { ball = ball, bm = bm, limb = limb, model = pl, clouds = clouds }
 	-- (the towns: clusters of warm lights on the side away from the sun)
 	local sun = V(D.suns[1].dir).Unit
@@ -789,6 +844,7 @@ local function buildAll(w: any, step: (() -> boolean)?): boolean
 	if not sp then return false end
 	w.kit, w.sp = kit, sp
 	w.atts = { sp.hitA, sp.burstA, sp.sunA }
+	for _, la in sp.planet.limb.atts do table.insert(w.atts, la) end
 	-- (parked through the round before: the ship, the kitchen's lights and the planet would hang in a match's sky -
 	-- drawn by no one until the scene starts; the planet not even there)
 	setShown(w.folder, false)
@@ -1392,6 +1448,7 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	if sc.planetOn ~= onP then
 		sc.planetOn = onP
 		setShown(sp.planet.model, onP)
+		limbShow(sp, onP)
 	end
 	if onP then
 		cornerBall(sp, STAGE * V(D.fixed.planet.c), camW.Position)
