@@ -77,6 +77,18 @@ export type Weapon = {
 	-- fanSpread rad), a picture spade's (ultN over ultSpread), the flick every other card throws
 	perRank: number?, fanN: number?, fanSpread: number?, ultN: number?, ultSpread: number?, flick: number?,
 	up: number?, -- (the Shopping Cart Cannon, kind "cart": the shot's lift; CartServer flies the cart)
+	-- (owner, 12 Dec 2026) the Cart Cannon's two shots: `rocket` = the air shot's homing mini cart (WeaponProj "cartrocket"),
+	-- `swell` = how a parked ground cart grows (CartServer). each one's numbers are in its row
+	rocket: { [string]: number }?, swell: { [string]: number }?,
+	-- (owner, 12 Dec 2026) the Bowling Ball Launcher: `hook` = the curve your strafe or flick puts on it (turn rad/s at
+	-- a full claim, from `from` to `to` s of its roll), `bank` = how much of its speed the first wall gives back,
+	-- `strike` = the bonus for 2 (spare) or 3+ (strike) people in one roll: the next ball that soon (s, 0 = at once)
+	hook: { turn: number, from: number, to: number }?, bank: number?, strike: { spare: number, strike: number }?,
+	-- (owner, 12 Dec 2026) the Water Pistol: every squirt goes on through up to `pierce` people in its line
+	pierce: number?,
+	-- a row that only exists as a pair (Soak & Shock: carry both halves and they pair up on their own; it is never
+	-- picked, shown or saved as a weapon of its own: Weapons.comboFor, Roster.hidden)
+	combo: boolean?,
 	-- own recordings (JankfireSounds): a melee hit, a melee swing's whoosh, the draw's clunk, a whole reload
 	hitSnd: string?, swingSnd: string?, drawSnd: string?, reloadSnd: string?, snd2: string?, -- (snd2: a second layer on the shot)
 	-- weapons batch B: the Taser (kind "zap", the server picks who it hits): stun s (x wet if soaked), the chain through
@@ -407,13 +419,19 @@ local W: { [string]: Weapon } = {
 		},
 	},
 	-- (weapons batch A) a plain hitscan squirt gun: 1 a squirt, but every squirt that lands soaks them (Combat soakHit)
+	-- (owner, 12 Dec 2026: "how about it has the fastest shooting speed in the game and can pierce but keep the 1 dmg but
+	-- it has to shoot fast enough to make up for that") a PRIMARY now (the Taser stays a secondary: carry both and they
+	-- pair up, Weapons.comboFor). 45 squirts a second, the fastest gun in the game (the Minigun is 25), each 1 (1.5 on the
+	-- head) and on through up to `pierce` people in its line. a message carries 3 squirts (pellets; 15 a second, so the
+	-- server and the network see a 15/s gun: Combat's pierce budget), drawn 1/45 s apart (Fx.gunShot). 45 a second on
+	-- one body (67 on the head): 100 HP in 2.2 s if every squirt lands, slowed and slipping all the while (the soak)
 	water = {
-		id = "water", name = "Water Pistol", slot = "secondary", kind = "hitscan", color = rgb(0x3fb8ff),
-		desc = "a big plastic squirt gun. whoever it hits gets soaked: they slip about and slow down for a few seconds.",
-		auto = true, rate = 9, mag = 40, reload = 1.6, pellets = 1, dmg = 1, head = 1.5, spread = 0.03,
-		kb = 0.6 * S, recoil = 0, kick = 0.002, range = 26 * S,
+		id = "water", name = "Water Pistol", slot = "primary", kind = "hitscan", color = rgb(0x3fb8ff),
+		desc = "a big plastic squirt gun that fires faster than anything else. every squirt goes through everyone in its line and soaks them: they slip about and slow down for a few seconds.",
+		auto = true, rate = 15, mag = 60, reload = 1.8, pellets = 3, dmg = 1, head = 1.5, spread = 0.022, pierce = 6,
+		kb = 0.2 * S, recoil = 0, kick = 0.0012, range = 26 * S,
 		soak = { dur = 4, slow = 0.72, grip = 0.3 },
-		ads = { zoom = 1.2, spread = 0.5 }, tracer = rgb(0x9fd8ff),
+		ads = { zoom = 1.25, spread = 0.5 }, tracer = rgb(0x9fd8ff),
 		fx = { water = true, hole = false, shake = 0 }, snd = "gun_water",
 		recoilVM = { back = 0.8, up = 2.5, roll = 1, side = 0.2, punch = 0.01 },
 		vm = { p = Vector3.new(0.18, -0.18, -0.355) * S, r = Vector3.new(0.02, 0.08, 0), s = 0.74 },
@@ -498,10 +516,15 @@ local W: { [string]: Weapon } = {
 	-- rolls along the floor and bowls over everyone in its way, on through them (WeaponProj "bowl")
 	bowling = {
 		id = "bowling", name = "Bowling Ball Launcher", slot = "primary", kind = "proj", proj = "bowl", color = rgb(0x6b7bff),
-		desc = "rolls a bowling ball along the floor. it knocks over everyone in its way and keeps rolling.",
+		desc = "rolls a bowling ball along the floor that knocks over everyone in its way. strafe or flick as you fire to hook it. it banks off one wall. two in one roll is a spare, three a strike: your next ball is ready at once.",
 		-- (26 Nov 2026, flying players) 30 -> 42 m/s, a flatter throw (gravity 30 -> 20) and a 0.8 m body sphere: it bowls
 		-- through people a little off the floor too
 		cd = 1.3, speed = 42 * S, grav = 20, r = 0.45 * S, hitR = 0.8 * S, bounce = 0.25, dmg = 45, kb = 40 * S, kbUp = 10 * S, life = 6, range = 200 * S,
+		-- (owner, 12 Dec 2026: "Bowling ball launcher how do we make better") a HOOK: strafe or flick the aim as you fire and
+		-- it curves that way once it grips, up to 0.42 rad/s from 0.2 to 1.4 s of its roll (about 29 degrees in all, a 300
+		-- stud bend); one BANK: the first wall gives back 80 % of its speed (the second breaks it); a SPARE (2 people in one
+		-- roll) has your next ball ready in 0.45 s, a STRIKE (3+) at once, with the pins thrown (WeaponProj, ProjClient)
+		hook = { turn = 0.42, from = 0.2, to = 1.4 }, bank = 0.8, bounces = 2, strike = { spare = 0.45, strike = 0 },
 		snd = "gun_bowling", hitSnd = "bowl_hit",
 		recoilVM = { back = 2.2, up = 7, roll = 1, side = 0.2, punch = 0.04 },
 		vm = { p = Vector3.new(0.22, -0.24, -0.42) * S, r = Vector3.new(0, 0.03, 0), s = 0.65 },
@@ -541,12 +564,27 @@ local W: { [string]: Weapon } = {
 		recoilVM = { back = 0.6, up = 2, roll = 1, side = 0.3, punch = 0.006 },
 		vm = { p = Vector3.new(0.2, -0.22, -0.38) * S, r = Vector3.new(0, 0, 0), s = 0.9 },
 	},
-	-- fires a shopping cart that runs people over; parked it's cover, and you can hop in (F) and ride it (CartServer)
+	-- fires a shopping cart that runs people over; parked it's cover that slowly grows (CartServer). aimed up at the sky
+	-- it fires a mini cart on rockets that homes in (WeaponProj "cartrocket")
 	cart = {
 		id = "cart", name = "Shopping Cart Cannon", slot = "primary", kind = "cart", color = rgb(0x9b5cff),
-		desc = "fires a shopping cart that runs people over. it stays as cover, or hop in (f) and ride it.",
+		desc = "fires a shopping cart that runs people over. parked, it slowly grows into bigger cover. aim up at the sky and it fires a mini cart on rockets that speeds up, grows and homes in.",
 		-- (26 Nov 2026, flying players) 22 -> 32 m/s; its body box is a little bigger too (CartServer CART.pad 0.35 m)
 		cd = 1.6, speed = 32 * S, up = 3.5 * S, speedMul = 0.93, range = 100 * S,
+		-- (owner, 12 Dec 2026: "you can't ride the carts and they show grow after being shot that's the gimmick for ground
+		-- carts") no riding any more. a parked cart waits `delay` s, then grows over `time` s to `max` x its size, as long as
+		-- `gap` studs stay clear round it (it never closes a doorway or a corridor, and stops while anyone stands in it)
+		swell = { delay = 1.5, time = 12, max = 1.7, gap = 3.5 },
+		-- (owner, 12 Dec 2026: "if you aim at the air, they shoot mini ones that start slow then speed up and get larger and
+		-- they have rockets attached and they home in") a shot aimed more than `pitch` degrees up: a mini cart on rockets,
+		-- `k0` of a cart's size, `speed` studs/s, flying straight for `boost` s, then speeding up to `speedMax` and growing to
+		-- full size over `accel` s. it homes on the nearest enemy (never a teammate) within `cone` degrees left or right of
+		-- where it's heading (any height) and `seek` studs that it can see, turning `turn` rad/s at most (a strafe at close
+		-- range beats it). it goes off on the first wall or body or after `life` s: `dmg` at the middle of `radius`,
+		-- falling to 30 % at the edge, so it never kills from full health on its own. any enemy's bullet through it shoots
+		-- it down (Combat, WeaponProj). 2 out per player at most
+		rocket = { pitch = 30, k0 = 0.45, speed = 9 * S, speedMax = 40 * S, boost = 0.35, accel = 1.5, turn = 2.4, cone = 55, seek = 70 * S,
+			life = 5, r = 0.32 * S, hitR = 0.6 * S, fuse = 1.2 * S, radius = 3 * S, dmg = 40, kb = 22 * S, selfKb = 0.6, perPlayer = 2 },
 		snd = "gun_cart",
 		recoilVM = { back = 2.6, up = 6, roll = 1, side = 0.2, punch = 0.04 },
 		vm = { p = Vector3.new(0.22, -0.24, -0.42) * S, r = Vector3.new(0, 0.03, 0), s = 0.6 },
@@ -663,8 +701,11 @@ local W: { [string]: Weapon } = {
 	-- rn theyre meant to work together but cant because theyre the same categories") the Water Pistol in the left hand,
 	-- the Taser in the right: left click soaks, right click zaps. a soaked target is stunned x1.5 and the zap jumps
 	-- through everyone wet (the Taser's own rules). every number is theirs; this row only pairs them
+	-- (owner, 12 Dec 2026: "Water guns and taser are a duo combo but they shouldn't show up as a weapon itself it's like a
+	-- hidden combo when you select both") never picked: the Water Pistol is a primary now, the Taser a secondary, and
+	-- carrying both puts this pair in your hands from either key (Weapons.comboFor). it isn't in Roster.list
 	soakshock = {
-		id = "soakshock", name = "Soak & Shock", slot = "secondary", kind = "duo", hands = 2, color = rgb(0x3fb8ff),
+		id = "soakshock", name = "Soak & Shock", slot = "secondary", kind = "duo", hands = 2, color = rgb(0x3fb8ff), combo = true,
 		desc = "the water pistol in your left hand, the taser in your right. left click soaks them, right click zaps: soaked, they're stunned longer and the zap jumps through everyone wet.",
 		duo = { left = "water", right = "taser" }, model = "taser", twin = "water", speedMul = 1.05,
 		snd = "taser_fire",
@@ -824,6 +865,25 @@ local Weapons = {
 function Weapons.base(wid: string): string
 	local w = (Weapons.list :: any)[wid]
 	return if w and w.formOf then w.formOf else wid
+end
+
+-- (owner, 12 Dec 2026) the hidden pairs: a combo row (Soak & Shock) is in your hands when you carry both its halves
+-- (the Water Pistol, a primary, and the Taser, a secondary): either half's key draws the pair. comboFor = what a key
+-- holding `wid` puts in your hands with this loadout; inHands = the whole loadout that way (the server's Rules and the
+-- client's Arsenal both read it, so they agree on what's held)
+local COMBOS: { Weapon } = {}
+for _, w in W do if w.combo and w.duo then table.insert(COMBOS, w) end end
+function Weapons.comboFor(lo: { string }, wid: string): string
+	for _, w in COMBOS do
+		local d = w.duo :: { left: string, right: string }
+		if (wid == d.left or wid == d.right) and table.find(lo, d.left) and table.find(lo, d.right) then return w.id end
+	end
+	return wid
+end
+function Weapons.inHands(lo: { string }): { string }
+	local out = table.clone(lo)
+	for i, id in out do out[i] = Weapons.comboFor(lo, id) end
+	return out
 end
 
 -- shots per second right now (shared/weapons.js fireRate): the Redline speeds up as your HP drops

@@ -15,6 +15,8 @@
 --   blood: costs 12 HP a shot (thin and free when you can't pay), sticks in whoever it hits; 0.6 s later the cross
 --     bursts out of them, 0.25 s after that it pops: the target and a small blast. a kill pays the HP back
 -- weapons batch D (WEAPONS.md "Bowling Ball Launcher", "Slipper"; weapons-batchD-spec.md):
+--   cartrocket: (owner, 12 Dec 2026) the Shopping Cart Cannon aimed up (CartServer, JankCartRocket): a mini cart on
+--     rockets that starts slow, speeds up, grows and homes in; an enemy's bullet through it shoots it down (JankShotLine)
 --   bowl: rolls along the floor in tiny hops and bowls over everyone in its way, on through them: 45 each and a shove
 --     along its roll, once a person every 0.7 s (its thrower too, after 0.5 s); 2 people is a SPARE, 3 a STRIKE
 --   slipper: a boomerang, one out at a time. out: it locks the nearest enemy ahead it can see and curves in (out for
@@ -66,7 +68,8 @@ type Proj = { id: number, wid: string, k: string, owner: Fighter, p: Vector3, v:
 	hitT: { [Fighter]: number }?, victims: number?, phase: number?, tg: Fighter?, sync: number?, -- (batch D: who it hit when, the slipper's way out / back and its lock)
 	charge: number?, tip: string?, -- (the Bow's draw and the arrow's tip)
 	tgt: Fighter?, look: Vector3?, seekT: number?, -- (the Overdrive Rig's missiles: who it homes on, the salvo's aim)
-	dmg: number? } -- (batch E: a thrown card's own damage, by its rank)
+	dmg: number?, -- (batch E: a thrown card's own damage, by its rank)
+	hook: number?, hist: { { t: number, p: Vector3 } }? } -- (12 Dec 2026: the bowling ball's hook, -1..1; the rocket cart's last places)
 
 local projs: { Proj } = {}
 local nextId = 0
@@ -112,7 +115,7 @@ local function sweep(pr: Proj, a: Vector3, b: Vector3, r: number): (Fighter?, nu
 	local age = now() - pr.t0
 	for _, t in Fight.all do
 		if not t.alive then continue end
-		if t == pr.owner and (age < 0.25 or pr.k == "blood" or pr.k == "slipper" or pr.k == "card" or (pr.k == "ball" and pr.b == 0) or (pr.k == "bowl" and age < 0.5) or pr.k == "rigmissile") then continue end
+		if t == pr.owner and (age < 0.25 or pr.k == "blood" or pr.k == "slipper" or pr.k == "card" or (pr.k == "ball" and pr.b == 0) or (pr.k == "bowl" and age < 0.5) or pr.k == "rigmissile" or pr.k == "cartrocket") then continue end
 		-- (the bowling ball: once a person every 0.7 s; the slipper: once a person each way)
 		local ht = pr.hitT and pr.hitT[t]
 		if ht and (pr.k == "slipper" or now() - ht < 0.7) then continue end
@@ -127,8 +130,8 @@ local function sweep(pr: Proj, a: Vector3, b: Vector3, r: number): (Fighter?, nu
 end
 
 -- ------------------------------------------------------------------ the chicken's blast (web explode)
-local function blast(pr: Proj, at: Vector3)
-	local w = W[pr.wid] :: any
+local function blast(pr: Proj, at: Vector3, row: any?)
+	local w = row or W[pr.wid] :: any -- (row: the rocket cart's own numbers, Weapons cart.rocket)
 	local R = w.radius
 	fx("projx", { id = pr.id, p = at, x = true, r = R })
 	for _, t in Fight.all do
@@ -214,6 +217,19 @@ local function sleep(t: Fighter)
 		h:SetAttribute("SleepUntil", st)
 	end
 	fx("sleep", { model = Fight.model(t), dur = 4 })
+end
+
+-- (owner, 12 Dec 2026) the bowling ball's SPARE (2 people in one roll) and STRIKE (3): your next ball sooner (strike.spare
+-- s) or at once (strike.strike), the pins thrown where it happened (ProjClient), your own client's cooldown moved up too
+local function bowlBonus(pr: Proj, at: Vector3, st: string)
+	local sk = (W[pr.wid] :: any).strike
+	local wait = if sk then (if st == "strike" then sk.strike else sk.spare) else nil
+	if wait then
+		local n = now()
+		local g = pr.owner.gate
+		if g[pr.wid] and g[pr.wid] > n + wait then g[pr.wid] = n + wait end
+	end
+	fx("bowlstrike", { p = at, st = st, by = uid(pr.owner), cd = wait })
 end
 
 -- ------------------------------------------------------------------ a body hit
@@ -312,8 +328,8 @@ local function hitBody(pr: Proj, t: Fighter, at: Vector3, head: boolean): boolea
 			Fight.hurt(t, w.dmg, pr.owner, pr.wid, false, kb, at)
 			if first then
 				pr.victims = (pr.victims or 0) + 1
-				if pr.victims == 2 then callout(pr.owner, "SPARE", 1.0)
-				elseif pr.victims == 3 then callout(pr.owner, "STRIKE", 1.2); fx("bowlstrike", { p = at }) end
+				if pr.victims == 2 then callout(pr.owner, "SPARE", 1.0); bowlBonus(pr, at, "spare")
+				elseif pr.victims == 3 then callout(pr.owner, "STRIKE", 1.2); bowlBonus(pr, at, "strike") end
 			end
 		end
 		pr.v *= 0.85
@@ -463,13 +479,19 @@ local function fire(p: Player, wid: string, eye: Vector3, look: Vector3, claimC:
 	end
 	nextId += 1
 	local pr: Proj = { id = nextId, wid = wid, k = w.proj, owner = f, p = eye + look * start, v = look * speed + inherit, t0 = n, b = 0, thin = thin, charge = charge, tip = tip }
+	-- (12 Dec 2026) the bowling ball's hook: the client's strafe and flick as it fired, -1 (left) to 1 (right). it only
+	-- ever bends the roll, never speeds it, so the claim is just clamped
+	if w.hook and type(claimC) == "number" and claimC == claimC then
+		local hk = math.clamp(claimC :: number, -1, 1)
+		if math.abs(hk) > 0.05 then pr.hook = hk end
+	end
 	table.insert(projs, pr)
 	if w.proj == "slipper" then
 		pr.phase, pr.sync = 0, 0.08
 		outBy[f] = pr
 		p:SetAttribute("SlipperOut", true) -- (your hand is empty till it's back: the hold, Arsenal)
 	end
-	fx("proj", { id = pr.id, w = wid, by = uid(f), model = Fight.model(f), p = pr.p, v = pr.v, g = w.grav, r = r, thin = thin, tip = tip })
+	fx("proj", { id = pr.id, w = wid, by = uid(f), model = Fight.model(f), p = pr.p, v = pr.v, g = w.grav, r = r, thin = thin, tip = tip, hk = pr.hook })
 	-- (owner, 18 Nov 2026) the Chicken Rocket's back-blast: every shot shoves you the other way to your aim (aim down to
 	-- go up, behind you to dash), on the ground or in the air; no damage. your upward speed after it is capped
 	-- (thrustCapUp). a shot whose blast will reach you (the floor at your feet, a wall in your face) is the old rocket
@@ -543,6 +565,140 @@ RigVolley.Event:Connect(function(p: Player, eye: Vector3, look: Vector3, models:
 	end
 end)
 
+-- ------------------------------------------------------------------ the rocket cart (owner, 12 Dec 2026)
+-- the Shopping Cart Cannon aimed up past rocket.pitch (CartServer): a mini cart on rockets out of the muzzle, flying
+-- straight for rocket.boost s, then seeking: the nearest enemy (never a teammate, never you) within rocket.cone degrees
+-- left or right of where it's heading (any height: it was fired up, they're below), rocket.seek studs, that it can see;
+-- its lock kept unless another is clearly nearer (re-picked every 0.25 s), turning rocket.turn rad/s at most. it starts
+-- slow (speed), speeds up to speedMax and grows from k0 to a cart's size over accel s, so up close a late strafe beats
+-- its turn. a wall, a body, within fuse of its target or rocket.life s: it goes off (blast, the rocket's own numbers).
+-- rocket.perPlayer out at a time: the oldest fizzles
+local function rocketSize(rk: any, age: number): number return rk.k0 + (1 - rk.k0) * math.clamp(age / rk.accel, 0, 1) end
+local function rocketTarget(pr: Proj, rk: any, dir: Vector3): Fighter?
+	local cone = math.cos(math.rad(rk.cone))
+	local head = Vector3.new(dir.X, 0, dir.Z)
+	head = if head.Magnitude > 0.1 then head.Unit else Vector3.zero -- (straight up: any side)
+	local best, bs = nil, math.huge
+	for _, t in Fight.all do
+		if not t.alive or t == pr.owner or not Fight.allow(pr.owner, t) then continue end
+		if t.onlyFor ~= nil and t.onlyFor ~= pr.owner.ref then continue end
+		local c = centre(t)
+		if not c then continue end
+		local to = c - pr.p
+		local d = to.Magnitude
+		if d < 1e-3 or d > rk.seek then continue end
+		local sc = if t == pr.tgt then d * 0.8 else d
+		local flat = Vector3.new(to.X, 0, to.Z)
+		if sc >= bs or (head ~= Vector3.zero and flat.Magnitude > 1e-3 and flat.Unit:Dot(head) < cone) then continue end
+		if blocked(pr.p, to) then continue end
+		best, bs = t, sc
+	end
+	return best
+end
+local function rocketStep(pr: Proj, w: any, dt: number, age: number): boolean
+	local rk = w.rocket
+	if not table.find(Fight.all, pr.owner) then fx("projx", { id = pr.id, p = pr.p, brk = true }); return false end
+	if age > rk.life then blast(pr, pr.p, rk); return false end
+	local u = math.clamp(age / rk.accel, 0, 1)
+	local spd = rk.speed + (rk.speedMax - rk.speed) * u * u -- (eases in: slow out of the muzzle)
+	local size = rocketSize(rk, age)
+	local dir = if pr.v.Magnitude > 1e-3 then pr.v.Unit else Vector3.yAxis
+	if age > rk.boost then
+		if age >= (pr.seekT or 0) then
+			pr.seekT = age + 0.25
+			local was = pr.tgt
+			pr.tgt = rocketTarget(pr, rk, dir)
+			if pr.tgt ~= was then pr.sync = 0 end
+		end
+		local tg = pr.tgt
+		local c = if tg and tg.alive then centre(tg) else nil
+		if c then
+			if (c - pr.p).Magnitude < (rk.fuse or 1.2 * S) then blast(pr, pr.p, rk); return false end
+			dir = steer(dir, pr.p, c, rk.turn * dt).Unit
+		end
+	end
+	pr.v = dir * spd
+	local move = pr.v * dt
+	local hit = sphere(pr.p, rk.r * size, move)
+	local to = if hit then pr.p + move.Unit * hit.Distance else pr.p + move
+	local t, tt = sweep(pr, pr.p, to, rk.hitR * size)
+	if t and tt then
+		local at = pr.p + move.Unit * tt
+		pr.p = at
+		if Fight.allow(pr.owner, t) then cutRope(t) end
+		blast(pr, at, rk)
+		return false
+	end
+	if hit then pr.p = to + hit.Normal * 0.02; blast(pr, pr.p, rk); return false end
+	pr.p = to
+	-- (its last 0.4 s of places: a bullet that crossed where the shooter saw it shoots it down, JankShotLine)
+	local hist = pr.hist or {}
+	pr.hist = hist
+	local n = now()
+	table.insert(hist, { t = n, p = pr.p })
+	while #hist > 0 and hist[1].t < n - 0.4 do table.remove(hist, 1) end
+	pr.sync = (pr.sync or 0) - dt
+	if (pr.sync :: number) <= 0 then pr.sync = 0.1; fx("proju", { id = pr.id, p = pr.p, v = pr.v }) end
+	return true
+end
+local ServerStorage = game:GetService("ServerStorage")
+local CartRocket = Instance.new("BindableEvent")
+CartRocket.Name = "JankCartRocket"
+CartRocket.Parent = ServerStorage
+CartRocket.Event:Connect(function(p: Player, eye: Vector3, look: Vector3)
+	local f = Fight.byPlayer[p]
+	local w = W.cart :: any
+	local rk = w and w.rocket
+	if not f or not f.alive or not rk then return end
+	local mine: { Proj } = {}
+	for _, q in projs do if q.owner == f and q.k == "cartrocket" then table.insert(mine, q) end end
+	while #mine >= rk.perPlayer do
+		local old = table.remove(mine, 1) :: Proj
+		local i = table.find(projs, old)
+		if i then table.remove(projs, i) end
+		fx("projx", { id = old.id, p = old.p, brk = true })
+	end
+	local r = rk.r * rk.k0
+	local start = 1.0 * S
+	local hit = sphere(eye, r, look * start)
+	if hit then start = math.max(0, hit.Distance - 0.05) end
+	nextId += 1
+	local pr: Proj = { id = nextId, wid = "cart", k = "cartrocket", owner = f, p = eye + look * start, v = look * rk.speed, t0 = now(), b = 0, seekT = 0, hist = {} }
+	table.insert(projs, pr)
+	fx("proj", { id = pr.id, w = "cart", pk = "cartrocket", by = uid(f), model = Fight.model(f), p = pr.p, v = pr.v, g = 0, r = r })
+end)
+-- an enemy's hitscan shot (Combat, after its hits): a line from its eye to each end that passes within the rocket's
+-- body (+ 0.4 m) of where the rocket was in the last 0.4 s, with nothing of the map in between, shoots it down: a pop,
+-- no damage to anyone
+local ShotLine = Instance.new("BindableEvent")
+ShotLine.Name = "JankShotLine"
+ShotLine.Parent = ServerStorage
+ShotLine.Event:Connect(function(p: Player, eye: Vector3, ends: { Vector3 })
+	local f = Fight.byPlayer[p]
+	if not f or not f.alive then return end
+	local rk = (W.cart :: any).rocket
+	for i = #projs, 1, -1 do
+		local pr = projs[i]
+		if pr.k ~= "cartrocket" or pr.owner == f or not Fight.allow(f, pr.owner) then continue end
+		local rad = rk.hitR * rocketSize(rk, now() - pr.t0) + 0.4 * S
+		local down = false
+		for _, e in ends do
+			local ab = e - eye
+			local L2 = ab:Dot(ab)
+			if L2 < 1e-6 then continue end
+			for _, hp in (pr.hist or {}) :: { { t: number, p: Vector3 } } do
+				local u = math.clamp((hp.p - eye):Dot(ab) / L2, 0, 1)
+				if (hp.p - (eye + ab * u)).Magnitude <= rad and not Solid.ray(eye, (eye + ab * u) - eye) then down = true; break end
+			end
+			if down then break end
+		end
+		if down then
+			table.remove(projs, i)
+			fx("projx", { id = pr.id, p = pr.p, x = true, r = rk.radius * 0.5, down = true })
+		end
+	end
+end)
+
 local Volley = Instance.new("BindableEvent")
 Volley.Name = "JankCardVolley"
 Volley.Parent = game:GetService("ServerStorage")
@@ -569,6 +725,14 @@ local function stepOne(pr: Proj, dt: number): boolean -- (false: it's gone)
 	local w = W[pr.wid] :: any
 	local age = now() - pr.t0
 	if pr.k == "slipper" then return slipperStep(pr, w, dt, age) end
+	if pr.k == "cartrocket" then return rocketStep(pr, w, dt, age) end
+	-- (12 Dec 2026) the bowling ball's hook: once it grips (hook.from to hook.to s of its roll) it bends the hook's way,
+	-- level, its speed kept; the clients bend it the same (ProjClient), a fix sent 5 times a second while it bends
+	if pr.hook and w.hook and age >= w.hook.from and age <= w.hook.to then
+		pr.v = CFrame.Angles(0, -(pr.hook :: number) * w.hook.turn * dt, 0):VectorToWorldSpace(pr.v)
+		pr.sync = (pr.sync or 0) - dt
+		if (pr.sync :: number) <= 0 then pr.sync = 0.2; fx("proju", { id = pr.id, p = pr.p, v = pr.v }) end
+	end
 	if pr.k == "rigmissile" and age <= math.min(w.life or 5, MAX_LIFE) then
 		-- (the Overdrive Rig's missile, web rigMissileStep) out of the rack straight up for `boost` s, speeding up; then it
 		-- turns toward its target (re-seeking every 0.2 s: its own if still standing, else the nearest enemy ahead), at most
@@ -682,8 +846,11 @@ local function stepOne(pr: Proj, dt: number): boolean -- (false: it's gone)
 			else
 				pr.b += 1 -- (a wall: it breaks on the BOUNCES-th)
 				if pr.b >= (w.bounces or BOUNCES) then fx("projx", { id = pr.id, p = pr.p, brk = true }); return false end
-				pr.v = tangent - nrm * vn * e
-				fx("proju", { id = pr.id, p = pr.p, v = pr.v })
+				-- (12 Dec 2026) the first wall is a BANK: back at `bank` of its speed into the wall, the hook spent
+				pr.v = tangent - nrm * vn * (if w.bank and pr.b == 1 then w.bank else e)
+				local hooked = pr.hook ~= nil
+				pr.hook = nil
+				fx("proju", { id = pr.id, p = pr.p, v = pr.v, hk = if hooked then 0 else nil })
 			end
 		elseif pr.k == "ball" then
 			if math.abs(vn) > (w.minBounce or 3) * S then

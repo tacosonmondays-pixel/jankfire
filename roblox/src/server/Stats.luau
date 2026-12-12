@@ -980,10 +980,14 @@ function Stats.init(fight: any, matches: any)
 					d.time += step
 					local held = tostring(f.held)
 					held = Roster.formOf[held] or held -- (the Scythe's rifle form is time with the Scythe)
-					if real(held) then
-						c.wt[held] = (c.wt[held] or 0) + step
-						c.rwt[held] = (c.rwt[held] or 0) + step
-						wpn(d, held).t += step
+					-- (12 Dec 2026) a hidden pair (Soak & Shock): half the time to each of its halves, the weapons you picked
+					local pair = Roster.pairOf and Roster.pairOf[held]
+					for _, h in (if pair then pair else { held }) :: { string } do
+						if not real(h) then continue end
+						local share = if pair then step / #pair else step
+						c.wt[h] = (c.wt[h] or 0) + share
+						c.rwt[h] = (c.rwt[h] or 0) + share
+						wpn(d, h).t += share
 					end
 					s.xpAcc += step * Ranks.XP.perMinute / 60
 					if s.xpAcc >= 1 then

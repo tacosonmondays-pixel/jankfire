@@ -495,7 +495,7 @@ CartRide.client (Shopping Cart Cannon), LassoServer.server + LassoClient (Lasso)
 
 | weapon | slot | how it plays on Roblox |
 |---|---|---|
-| Shopping Cart Cannon `cart` | primary | Fires a cart at 22 m/s (3.5 m/s up). The cart belongs to the server: an anchored model it flies, rolls and parks (box casts against the map, a 0.6 m step-up only when it's on the ground, wall bounce 0.35, friction). It runs people over for min(80, 3 x its speed) and a shove along it, once a person every 0.7 s, slowing to 75 % each time; you're safe from your own for 0.4 s (0.8 s in the air). Parked it's solid cover in the map: shots, projectiles and players stop on it. Stand on one that isn't flying and press F (pad B) to ride it: your client drives, the server keeps the real cart under you with a speed check (26 m/s at most) and you plough people with your credit. 25 s each, 3 a player, 6 a server. 1.6 s between carts. |
+| Shopping Cart Cannon `cart` | primary | Fires a cart at 22 m/s (3.5 m/s up). The cart belongs to the server: an anchored model it flies, rolls and parks (box casts against the map, a 0.6 m step-up only when it's on the ground, wall bounce 0.35, friction). It runs people over for min(80, 3 x its speed) and a shove along it, once a person every 0.7 s, slowing to 75 % each time; you're safe from your own for 0.4 s (0.8 s in the air). Parked it's solid cover in the map: shots, projectiles and players stop on it. (Riding with F was removed on 12 Dec 2026: see "The owner's 12 Dec 2026 ideas".) 25 s each, 3 a player, 6 a server. 1.6 s between carts. |
 | Card Deck `cards` | secondary | The server owns the deck (52 + 2 jokers), your hand of 5 and every card's effect; the client sends only which slot. Right click picks, left click plays, R draws a new hand (every 2.5 s); an empty hand is dealt again 1.5 s after its last card. Aces: a teleport 16 m along your aim or short of the first wall, the landing checked clear. Spades: a fan of 6 (0.16 rad), J Q K 24 over 0.9 rad, each card 11 + 0.6 x rank. Hearts: heal 3 x rank, J Q K to 150 with the extra fading 2 a second. Clubs: a blast in front (9 m, 53 deg) for 12 + 2 x rank and a shove, not through walls; J Q K all round (12 m) for 30 and a big shove. Diamonds: a dash 3.5 x rank m/s along your aim, J Q K 55. Joker: a random suit's J Q K. Every card but spades and aces also flicks 2 cards ahead. |
 | Lasso `lasso` | secondary | Hold to spin the loop (1.1 s to full), let go to throw: 12 to 28 m out at 24 to 38 m/s by the spin. It catches the first one it touches that it can see; a katana guard facing it cuts it (CUT). The rope ties at the waist. The swing runs on the server (the web ran it on the holder's machine): you stream your aim, the server steps the body at 120 Hz and tells the held client where to be. A spring pulls them toward where you aim at the rope's length (2 to 16 m: the wheel, R reels in, F lets out); turning, shaking and walking back pump it. Click to let go and they fly on with their speed (x1.2) and yours, the callout shows how fast (from 45 m/s). Hitting a wall or the floor at 22 m/s and up hurts ((s - 22) x 2.4, 140 at most), credited to you. They wriggle free with 18 presses (a teammate with 1), and the rope slips after 5 s. No weapon switch while someone's on your rope. |
 
@@ -510,6 +510,84 @@ Checked in solo Play on the training range (dummies, place versions 878 to 891):
 Not yet checked with a second real player: the ace teleport's landing in tight rooms, the lasso's wall slam and
 wriggle-free, and a katana guard cutting the rope.
 
+## The owner's 12 Dec 2026 ideas: Cart Cannon, Bowling, Water Pistol, Soak & Shock (Roblox only)
+
+The owner, 12 Dec 2026: shopping carts that can't be ridden but grow, a rocket cart when aimed up; a better bowling
+ball; the Water Pistol as the fastest gun in the game, piercing; Water + Taser as a hidden combo.
+
+**Shopping Cart Cannon** (`cart`; CartServer.server, WeaponProj.server "cartrocket", ProjClient)
+- No riding any more: the F hop-in, its key (Binds `ride`), its hint and CartRide.client are gone. (Body.ride and the
+  `RidingCart` reads in Move / ThirdPerson are left in, never set.)
+- A parked cart **grows**: 1.5 s after it stops, up to 1.7 x its size over 12 s (`swell`). Each step (every 0.25 s) is
+  taken only when the bigger box with 3.5 studs round it meets nothing of the map (other carts included) and nobody is
+  standing in it; a refused step waits, it never shrinks. So it never closes a doorway or a corridor, and two carts
+  never grow into one wall.
+- Aimed more than **30 degrees up**, it fires the **rocket cart** instead (`rocket`): a mini cart (0.45 x) with two
+  rockets. 9 m/s out of the muzzle, flying straight for 0.35 s; then it speeds up to 40 m/s and grows to a cart's
+  size over 1.5 s (speed eases in: slow first). It homes on the nearest enemy (never a teammate, never you) within 55
+  degrees left or right of where it's heading (any height: you fired it up, they're below), within 70 m, that it can
+  see; the lock is re-picked every 0.25 s and kept unless another is
+  clearly nearer. It turns 2.4 rad/s at most: about a 17 m circle at full speed, so a late strafe beats it. It goes off
+  on a wall, a body, within 1.2 m of its target, or after 5 s: 40 at the middle of a 3 m blast falling to 30 % at the
+  edge (never a kill from full health on its own), a shove; you only get the shove (0.6). 2 out per player (the oldest
+  fizzles).
+- **Shoot it down:** any enemy's hitscan shot whose line passes within its body + 0.4 m of where it was in the last
+  0.4 s, with no wall between, pops it (no damage). Combat sends the shot's lines to WeaponProj (ServerStorage
+  JankShotLine).
+- Its model: guns-remodel's `w_pj_cartrocket` (MIX look, metres, nose -Z, origin middle, Exhaust_L / Exhaust_R) when it
+  lands; till then the cart's kit model with two Overdrive Rig missiles strapped on. Kills and mastery count to the cart.
+
+**Bowling Ball Launcher** (`bowling`): three of the four ideas were built; the fourth (sounds) is real recordings.
+- **Hook:** strafe or flick the camera as you fire and the ball curves that way once it grips: from 0.2 to 1.4 s of its
+  roll, up to 0.42 rad/s (about 29 degrees in all). The claim is your strafe (-1..1 across the camera) + your turn
+  rate / 4 rad/s, clamped; the server only bends the roll by it, never speeds it. Clients bend it the same; fixes 5 a
+  second while it bends.
+- **Bank:** the first wall sends it back at 80 % into the wall (was 25 %); the second breaks it (`bounces` 2). The hook
+  is spent on the bank.
+- **Spare / Strike pay:** 2 people in one roll (SPARE) = your next ball in 0.45 s; 3+ (STRIKE) = your next ball at
+  once. Pins fly where it happened (4 on a spare, 10 on a strike; `w_pj_pin` if it's in the kit, else a stand-in), and
+  SPARE / STRIKE now show as small callouts.
+- Picked over the others because each changes how you play it (aim around corners, line people up, bank shots) without
+  more damage: 45 a hit is unchanged.
+- The Roster card had the Auto Shotgun's text and stats; now its own (45 / 0.77 a second / rolls).
+
+**Water Pistol** (`water`), now a **primary**
+- The fastest gun in the game: **45 squirts a second** (15 shots a second, 3 squirts each), against the Minigun's 25.
+  1 damage a squirt (1.5 head), the soak as before (4 s, slow 0.72, grip 0.3), 26 m range, 180 squirts a tank (60
+  shots), 1.8 s refill.
+- **Pierce:** every squirt goes on through up to 6 people in its line to the wall. The client claims each body on the
+  line; the server allows pellets x pierce in all, no more than 3 a body (Combat `left`, Rules.hit).
+- Server load: 15 Fire messages a second (the budget is 60 a second); the 3 squirts ride in one message. The stream is
+  drawn spread over each message's 1/15 s; someone else's draws 2 of the 3.
+
+| gun | DPS (body) | TTK 100 HP (body) | notes |
+| --- | --- | --- | --- |
+| **Water Pistol (new)** | **45** (67 head) | **2.2 s** (1.5 s heads) | 26 m; soaks: slower, slides; pierces 6 |
+| Water Pistol (old) | 9 | ~11 s | a support gun only |
+| AR | 110 | 0.9 s | |
+| SMG | 112 | 0.88 s | |
+| Minigun | 150 | 1.24 s (with the 0.6 s spin-up) | |
+| Belt Sander (LMG) | 120 | 0.75 s | |
+| Hat Trick | ~106 | ~0.8 s | |
+| Nail Gun | 99 | 1.0 s | |
+| Redline | 60 at full HP | 1.5 s | |
+| Pistol (secondary) | 100 | 0.8 s | |
+| Lefty & Righty (secondary) | ~108 | ~0.9 s | |
+| Soak & Shock (combo) | stream 45 + zap 18 | **~1.45 s** | two zaps (1.25 s apart) and the stream; the target is stunned ~2.5 s of it |
+
+It is the slowest killer of the automatics on its own (2.2 s against about 0.9 s), so 1 damage stays 1 damage, but at
+45 a second it is a real threat in a fight that lasts, it slows and slides whoever it touches, it hits everyone in a
+corridor at once, and with the Taser it is the strongest close-range pair.
+
+**Soak & Shock** (`soakshock`): a hidden combo
+- Not a weapon you pick any more: Roster.hidden (no loadout card, no unlock row; Loadout.canHave refuses it). The Water
+  Pistol moved to primary, the Taser stays secondary. **Carry both and either key (1 or 2, the wheel, a pad's next)
+  draws Soak & Shock** (Weapons.comboFor / inHands; Rules.arm / equip / inLoadout on the server, Arsenal.lo on the
+  client). Left click soaks, right click zaps, as before; one "COMBO: SOAK & SHOCK" note the first time a session.
+- Old saves: a secondary `soakshock` becomes the Taser (keep your primary; pick the Water Pistol to have the pair). A
+  Water Pistol saved as a secondary goes back to the default secondary.
+- Mastery and stats: kills count to the half that made them (water or taser); held time is split half to each.
+
 ## Everything at a glance
 
 | weapon | slot | colour | what it does |
@@ -521,7 +599,7 @@ wriggle-free, and a katana guard cutting the rope.
 | **Minigun** `minigun` | primary | `#c8c8c8` | spins up, then never stops. the bullets shove people and the recoil is strong enough to fly on. |
 | **Sniper** `sniper` | primary | `#ff4fd8` | a headshot always kills, a body shot sends them flying off the map. hipfire is a gamble. |
 | **Chicken Rocket** `chicken` | primary | `#ffe14d` | rubber chickens that explode. shoot your own feet to rocket jump. no chickens were consulted. |
-| **Bowling Ball Launcher** `bowling` | primary | `#6b7bff` | rolls along the floor and bowls over everyone in the lane. three in one go is a STRIKE. |
+| **Bowling Ball Launcher** `bowling` | primary | `#6b7bff` | rolls along the floor and bowls over everyone in the lane. strafe or flick to hook it; it banks off one wall; a spare or strike reloads it sooner. |
 | **Bow** `bow` | primary | `#c88a4a` | hold to draw, let go to loose. every arrow gets a random tip: power, fire, boom, gas, or a 4 second nap. |
 | **Peel Shooter** `banana` | primary | `#ffe135` | hard bananas that bonk and make them slip. misses stay on the floor as peels for 30 s. |
 | **Shredder** `shredder` | primary | `#ffb31a` | an industrial vacuum: suck them in, shred them, spit them out the chute. overheats after 4 s. |
@@ -533,7 +611,7 @@ wriggle-free, and a katana guard cutting the rope.
 | **Lawn Mower** `autoshot` | primary | `#4ad66b` | an automatic shotgun with a box mag. less per shot than the pump, but it never stops. mows people. |
 | **Nail Gun** `nailgun` | primary | `#ff6f3c` | fires nails, fast. six in a row and they're nailed to the wall behind them like a poster. |
 | **Tennis Ball Launcher** `tennis` | primary | `#d4ff3a` | fuzzy balls that bounce up to 5 times and hit harder every bounce. bank it round a corner. |
-| **Shopping Cart Cannon** `cart` | primary | `#9b5cff` | fires a shopping cart that runs people over. it parks as cover, or hop in and ride it. no brakes. |
+| **Shopping Cart Cannon** `cart` | primary | `#9b5cff` | fires a shopping cart that runs people over; parked, it grows into bigger cover. aimed up, a homing rocket cart. |
 | **Revolver** `revolver` | secondary | `#e0c070` | six shots, a cowboy twirl after each one. hold the trigger and it fans the rest out like a western. |
 | **Plan B** `pistol` | secondary | `#a0b4ff` | a plain pistol for when plan A runs dry. 12 shots, and the slide locks back to say you're empty. |
 | **Lefty & Righty** `akimbo` | secondary | `#00e5a0` | two machine pistols, one per mouse button. hold both to hose. they reload one hand at a time. |
@@ -544,7 +622,7 @@ wriggle-free, and a katana guard cutting the rope.
 | **Leaf Blower** `blower` | secondary | `#ff9a3a` | pushes people off the map. point it at the floor and you hover. |
 | **Card Deck** `cards` | secondary | `#ffffff` | a hand of 5. spades throw a fan, hearts heal, clubs blast, diamonds dash, aces teleport, jokers do whatever. |
 | **Snowball** `snowball` | secondary | `#dff4ff` | barely hurts. 4 hits freeze them solid, one more shatters them. |
-| **Water Pistol** `water` | secondary | `#3fb8ff` | a big squirt gun. soaked people slip, slow down, stop burning and conduct tasers. |
+| **Water Pistol** `water` | primary | `#3fb8ff` | the fastest gun: 45 squirts a second, 1 each, through everyone in line. soaked people slip, slow down, stop burning and conduct tasers. with the Taser: Soak & Shock. |
 | **Taser** `taser` | secondary | `#e8ff3a` | two darts on wires: a second of stun. wet people chain it to each other. don't fire it wet. |
 | **TV Remote** `remote` | secondary | `#ff5a8a` | left click pauses them, right click rewinds them 2 seconds. batteries not included. |
 | **Lasso** `lasso` | secondary | `#e0b070` | spin, throw, catch someone, swing them round on the rope and let go. walls hurt. |

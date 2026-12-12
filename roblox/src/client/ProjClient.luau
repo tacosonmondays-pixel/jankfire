@@ -22,10 +22,27 @@ local W = Weapons.list
 local S = Weapons.S
 local nextT: { [string]: number } = {}
 
+-- (owner, 12 Dec 2026) the bowling ball's hook as you throw it: your strafe (how much of your run goes to the camera's
+-- side) plus your flick (how fast the camera turns: a full hook at 4 rad/s), -1 left to 1 right. the server bends the
+-- roll by it (WeaponProj), so does every client here
+local yawV, lastYaw = 0, nil :: number?
+function P.hookClaim(): number
+	local cam = workspace.CurrentCamera
+	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+	local strafe = 0
+	if cam and hum then
+		local rv = cam.CFrame.RightVector
+		local flat = Vector3.new(rv.X, 0, rv.Z)
+		if flat.Magnitude > 1e-3 then strafe = hum.MoveDirection:Dot(flat.Unit) end
+	end
+	return math.clamp(strafe + yawV / 4, -1, 1)
+end
+
 -- your click: the server decides everything (it gates the cooldown too); this only keeps you from spamming it
 function P.throw(held: string, eye: Vector3, look: Vector3, c: number?): boolean
 	local w = W[held] :: any
 	if not w or (w.kind ~= "proj" and w.kind ~= "bow") then return false end
+	if w.hook and c == nil then c = P.hookClaim() end
 	local t = os.clock()
 	if t < (nextT[held] or 0) then return false end
 	nextT[held] = t + (w.cd or 0.5)
@@ -56,6 +73,7 @@ folder.Parent = workspace
 local LOOK = {
 	rocket = { Color3.fromRGB(235, 205, 80), "Block", Vector3.new(0.5, 0.45, 1.1) },
 	rigmissile = { Color3.fromRGB(255, 106, 61), "Block", Vector3.new(0.3, 0.3, 1.0) }, -- (the Overdrive Rig's, till its kit model is in)
+	cartrocket = { Color3.fromRGB(150, 155, 162), "Block", Vector3.new(0.6, 1.0, 0.95) * 3 }, -- (no cart model at all: a box)
 	peel = { Color3.fromRGB(240, 215, 90), "Block", Vector3.new(0.35, 0.3, 1.0) },
 	ball = { Color3.fromRGB(205, 235, 80), "Ball", Vector3.new(0.6, 0.6, 0.6) },
 	snow = { Color3.fromRGB(240, 246, 252), "Ball", Vector3.new(0.78, 0.78, 0.78) },
@@ -65,11 +83,12 @@ local LOOK = {
 	arrow = { Color3.fromRGB(120, 90, 60), "Block", Vector3.new(0.12, 0.12, 2.4) },
 	card = { Color3.fromRGB(245, 245, 240), "Block", Vector3.new(0.27, 0.03, 0.39) }, -- (batch E)
 }
-type Live = { part: BasePart, p: Vector3, v: Vector3, g: number, k: string, spin: number, r: number?, t0: number?, e: number?, mb: number? }
+type Live = { part: BasePart, p: Vector3, v: Vector3, g: number, k: string, spin: number, r: number?, t0: number?, e: number?, mb: number?,
+	hk: number?, sc: number? } -- (12 Dec 2026: the bowling ball's hook; the rocket cart's size drawn)
 local live: { [number]: Live } = {}
 -- the kit models for the shots (guns-remodel, v813: JankfireWeapons w_pj_*, built in metres, nose along -Z, origin at
 -- the middle); a kind with none (the tennis ball, the blood cross) stays a simple shape
-local KIT = { rocket = "w_pj_chicken", peel = "w_pj_banana", snow = "w_pj_snowball", bowl = "w_pj_bowling", slipper = "w_pj_slipper", arrow = "w_pj_arrow", card = "w_pj_card", rigmissile = "w_pj_rigmissile" } :: { [string]: string }
+local KIT = { cartrocket = "w_pj_cartrocket", rocket = "w_pj_chicken", peel = "w_pj_banana", snow = "w_pj_snowball", bowl = "w_pj_bowling", slipper = "w_pj_slipper", arrow = "w_pj_arrow", card = "w_pj_card", rigmissile = "w_pj_rigmissile" } :: { [string]: string }
 -- (a thrown card shows its suit's pip only: the kit's pip_h / pip_s / pip_c / pip_d / pip_j sit on top of each other)
 local function pips(root: BasePart, suit: string?)
 	local m = root.Parent
@@ -105,8 +124,72 @@ local function kit(name: string, fitR: number?): Model?
 	end
 	return m
 end
+-- (owner, 12 Dec 2026) the rocket cart: guns-remodel's w_pj_cartrocket when it's in (metres, nose -Z, Exhaust_L /
+-- Exhaust_R attachments); till then the cart's own kit model with two of the Overdrive Rig's missiles strapped along its
+-- sides. a cart's size at full: the flight scales it by its age (rocket.k0 to 1). a flame out of each exhaust
+local function rocketCart(): BasePart?
+	local body = kit("w_pj_cartrocket")
+	local stand = body == nil
+	if not body then body = kit("w_pj_cart") end
+	if not body then return nil end
+	local m = Instance.new("Model")
+	m.Name = "CartRocket"
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.one * 0.2
+	root.Transparency = 1
+	root.CFrame = CFrame.identity
+	root.Parent = m
+	m.PrimaryPart = root
+	body:PivotTo(CFrame.identity)
+	local cf, size = body:GetBoundingBox()
+	body:PivotTo(CFrame.new(-cf.Position)) -- (the middle of it on the root)
+	body.Parent = m
+	local ex: { Attachment } = {}
+	for _, d in body:GetDescendants() do
+		if d:IsA("Attachment") and string.sub(d.Name, 1, 7) == "Exhaust" then table.insert(ex, d) end
+	end
+	if stand then
+		for _, sx in { -1, 1 } do
+			local r = kit("w_pj_rigmissile")
+			if r then
+				local _, rs = r:GetBoundingBox()
+				local k = size.Z * 0.9 / math.max(rs.Z, 1e-3) -- (as long as the cart)
+				r:ScaleTo(r:GetScale() * k)
+				r:PivotTo(CFrame.new(sx * (size.X / 2 + rs.X * k * 0.45), -size.Y * 0.1, 0))
+				r.Parent = m
+			end
+			local a = Instance.new("Attachment")
+			a.Name = if sx < 0 then "Exhaust_L" else "Exhaust_R"
+			a.Position = Vector3.new(sx * (size.X / 2 + 0.12 * S), -size.Y * 0.1, size.Z * 0.5)
+			a.Parent = root
+			table.insert(ex, a)
+		end
+	end
+	for _, a in ex do
+		local pe = Instance.new("ParticleEmitter")
+		pe.Texture = "rbxasset://textures/particles/fire_main.dds"
+		pe.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 140)), ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 120, 40)), ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 90, 96)) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35 * S), NumberSequenceKeypoint.new(1, 0.08 * S) })
+		pe.Lifetime = NumberRange.new(0.18, 0.3)
+		pe.Rate = 70
+		pe.Speed = NumberRange.new(4 * S, 6 * S)
+		pe.EmissionDirection = Enum.NormalId.Back
+		pe.LightEmission = 0.8
+		pe.LockedToPart = false
+		pe.Parent = a
+	end
+	for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.CastShadow = false end end
+	m.Parent = folder
+	return root
+end
 local function shape(k: string, r: number?): BasePart
-	local m = if KIT[k] then kit(KIT[k], if k == "bowl" then r else nil) else nil
+	if k == "cartrocket" then
+		local root = rocketCart()
+		if root then return root end
+	end
+	local m = if KIT[k] and k ~= "cartrocket" then kit(KIT[k], if k == "bowl" then r else nil) else nil
 	if m then
 		local root = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
 		if root then
@@ -162,7 +245,35 @@ RunService.RenderStepped:Connect(function(dt: number)
 	for id, L in live do
 		if L.t0 and tnow - L.t0 > 7.5 then drop(id) end
 	end
+	local cam = workspace.CurrentCamera
+	if cam then -- (the camera's turn rate for the bowling hook, P.hookClaim: right is +, smoothed over ~0.1 s)
+		local lv = cam.CFrame.LookVector
+		local yaw = math.atan2(-lv.X, -lv.Z)
+		if lastYaw then
+			local d = yaw - (lastYaw :: number)
+			if d > math.pi then d -= 2 * math.pi elseif d < -math.pi then d += 2 * math.pi end
+			yawV += (-d / math.max(dt, 1 / 240) - yawV) * math.min(1, dt * 10)
+		end
+		lastYaw = yaw
+	end
 	for _, L in live do
+		local age = tnow - (L.t0 or tnow)
+		if L.k == "cartrocket" then
+			-- (the server's curve: slow out of the muzzle, speeding up and growing over rocket.accel s; its turns come in
+			-- its fixes, "proju", 10 a second)
+			local rk = (W.cart :: any).rocket
+			if rk then
+				local u = math.clamp(age / rk.accel, 0, 1)
+				if L.v.Magnitude > 1e-3 then L.v = L.v.Unit * (rk.speed + (rk.speedMax - rk.speed) * u * u) end
+				local sc = rk.k0 + (1 - rk.k0) * u
+				local m = topOf(L.part)
+				if m:IsA("Model") and math.abs(sc - (L.sc or 1)) > 0.01 then L.sc = sc; m:ScaleTo(sc) end
+			end
+		elseif L.hk and L.k == "bowl" then
+			-- (the bowling ball's hook, as WeaponProj bends it)
+			local hw = (W.bowling :: any).hook
+			if hw and age >= hw.from and age <= hw.to then L.v = CFrame.Angles(0, -(L.hk :: number) * hw.turn * dt, 0):VectorToWorldSpace(L.v) end
+		end
 		L.v -= Vector3.new(0, L.g * S * dt, 0)
 		local move = L.v * dt
 		if (L.k == "bowl" or L.k == "ball") and L.r and move.Magnitude > 1e-5 then
@@ -192,11 +303,59 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 		L.spin += dt * 18
 		local face = if L.v.Magnitude > 0.1 then CFrame.lookAt(L.p, L.p + L.v) else CFrame.new(L.p)
-		local cf = if L.k == "rocket" or L.k == "blood" or L.k == "arrow" or L.k == "rigmissile" then face elseif L.k == "card" then face * CFrame.Angles(0, L.spin * 2, 0) else face * CFrame.Angles(L.spin, L.spin * 0.6, 0)
+		local cf = if L.k == "rocket" or L.k == "blood" or L.k == "arrow" or L.k == "rigmissile" or L.k == "cartrocket" then face elseif L.k == "card" then face * CFrame.Angles(0, L.spin * 2, 0) else face * CFrame.Angles(L.spin, L.spin * 0.6, 0)
 		local m = topOf(L.part)
 		if m:IsA("Model") then m:PivotTo(cf) else L.part.CFrame = cf end
 	end
 end)
+
+-- ---------------------------------------------------------------- the pins of a spare or a strike (12 Dec 2026)
+-- n pins thrown up and out from where it happened, tumbling, gone in 0.9 s: the kit's w_pj_pin if it's in, else a white
+-- stand-in with a red neck band. drawn here (anchored, a little arc each frame), never physics: nothing to trip on
+function P.pins(at: Vector3, n: number)
+	local flying: { { m: Model, p: Vector3, v: Vector3, r: Vector3, a: Vector3 } } = {}
+	for i = 1, n do
+		local m = kit("w_pj_pin")
+		if not m then
+			local body = Instance.new("Part")
+			body.Shape = Enum.PartType.Cylinder
+			body.Size = Vector3.new(0.38, 0.12, 0.12) * S
+			body.Color = Color3.fromRGB(236, 234, 228)
+			body.Material = Enum.Material.SmoothPlastic
+			local band = Instance.new("Part")
+			band.Shape = Enum.PartType.Cylinder
+			band.Size = Vector3.new(0.04, 0.125, 0.125) * S
+			band.Color = Color3.fromRGB(176, 38, 44)
+			band.Material = Enum.Material.SmoothPlastic
+			local mm = Instance.new("Model")
+			body.Parent = mm; band.Parent = mm
+			mm.PrimaryPart = body
+			band.CFrame = body.CFrame * CFrame.new(0.1 * S, 0, 0)
+			m = mm
+		end
+		local mm = m :: Model
+		for _, d in mm:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.CastShadow = false end end
+		mm.Parent = folder
+		local ang = (i / n) * math.pi * 2 + math.random() * 0.6
+		local out = 3 * S + math.random() * 3 * S
+		table.insert(flying, { m = mm, p = at + Vector3.new(0, 0.3 * S, 0), v = Vector3.new(math.cos(ang) * out, 4 * S + math.random() * 4 * S, math.sin(ang) * out),
+			r = Vector3.new(math.random() * 6, math.random() * 6, math.random() * 6), a = Vector3.zero })
+	end
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function(dt: number)
+		for _, q in flying do
+			q.v -= Vector3.new(0, 20 * S * dt, 0)
+			q.p += q.v * dt
+			q.a += q.r * dt
+			q.m:PivotTo(CFrame.new(q.p) * CFrame.Angles(q.a.X, q.a.Y, q.a.Z))
+		end
+		if os.clock() - t0 > 0.9 then
+			conn:Disconnect()
+			for _, q in flying do q.m:Destroy() end
+		end
+	end)
+end
 
 -- ---------------------------------------------------------------- peels, frost, the blood cross
 local peels: { [number]: Instance } = {} -- (the whole peel: its kit model or the stand-in part)
@@ -210,10 +369,11 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 	local k = f.k
 	if k == "proj" and type(f.id) == "number" and typeof(f.p) == "Vector3" and typeof(f.v) == "Vector3" then
 		local w = W[f.w] :: any
-		local kind = w and w.proj or "ball"
+		local kind = if type(f.pk) == "string" then f.pk else w and w.proj or "ball" -- (pk: a gun's other shot, the rocket cart)
 		live[f.id] = { part = shape(kind, tonumber(f.r)), p = f.p, v = f.v, g = tonumber(f.g) or 0, k = kind, spin = 0, r = tonumber(f.r), t0 = os.clock(),
-			e = w and tonumber(w.bounce), mb = w and tonumber(w.minBounce) } -- (a ball's own bounce off a floor, as the server's)
+			e = w and tonumber(w.bounce), mb = w and tonumber(w.minBounce), hk = tonumber(f.hk) } -- (a ball's own bounce off a floor, as the server's)
 		if kind == "bowl" then loopOn(live[f.id].part, "bowl_roll") end -- (batch D: the ball's roll, wherever it goes)
+		if kind == "cartrocket" then loopOn(live[f.id].part, "cart_rocket_fly"); Sfx.play("cart_rocket_launch", f.p, 0.9) end
 		if kind == "blood" then -- (the glowing dart and its trail, in the shooter's palette)
 			local pal = BCFx.palOf(f.by)
 			bcPal[f.id] = pal
@@ -230,6 +390,7 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		local L = live[f.id]
 		if L and typeof(f.p) == "Vector3" and typeof(f.v) == "Vector3" then
 			L.p, L.v = f.p, f.v
+			if f.hk == 0 then L.hk = nil end -- (the bowling ball banked off a wall: its hook is spent)
 			if L.k == "ball" then Sfx.play("tennis_bounce", f.p, 0.8, 1 + 0.08 * (tonumber(f.b) or 0)) end
 			if f.h then -- (batch D: the bowling ball or the slipper went through someone)
 				Sfx.play(if L.k == "bowl" then "bowl_hit" else "slipper_hit", f.p, 0.9)
@@ -294,7 +455,11 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		end
 		if f.by ~= me.UserId then Sfx.play("card_throw", f.ps[1], 0.7) end
 	elseif k == "bowlstrike" and typeof(f.p) == "Vector3" then
-		Sfx.play("bowl_strike", f.p, 1) -- (batch D: three down)
+		-- (batch D: three down. 12 Dec 2026: two down too, a spare; the pins fly, and your next ball is sooner: WeaponProj)
+		local strike = f.st ~= "spare"
+		Sfx.play("bowl_strike", f.p, if strike then 1 else 0.75)
+		P.pins(f.p, if strike then 10 else 4)
+		if f.by == me.UserId and type(f.cd) == "number" then nextT.bowling = math.min(nextT.bowling or 0, os.clock() + f.cd) end
 	elseif k == "peel" and type(f.id) == "number" and typeof(f.p) == "Vector3" then
 		-- (owner, 18 Nov 2026: "they clip throught the floor") the peel lies flat on the surface it landed on (the server's
 		-- normal: slopes and steps too), turned at random about it, its lowest point on the surface

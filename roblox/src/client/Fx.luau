@@ -1331,7 +1331,13 @@ function Fx.gunShot(w: any, at: CFrame, ends: { Vector3 }, path: { any }?, fpv: 
 	end
 	if fx.spray or #ends == 0 then return end -- (the marbles are their own tracers)
 	if fx.water then -- (weapons batch A) the Water Pistol: a sagging stream, not a tracer
-		for _, e in ends do Fx.waterArc(at.Position, e, fpv) end
+		-- (12 Dec 2026) the Water Pistol's squirts come 3 to a message (45 a second): spread over the message's 1/15 s so
+		-- it reads as one stream; someone else's, 2 of the 3 drawn
+		local from = at.Position
+		for i, e in ends do
+			if not fpv and i > 2 then break end
+			if i == 1 then Fx.waterArc(from, e, fpv) else task.delay((i - 1) / 45, Fx.waterArc, from, e, fpv) end
+		end
 		return
 	end
 	if fx.nails then for _, e in ends do Fx.nailIn(at.Position, e) end end -- (the Nail Gun's nails stay in the wall)

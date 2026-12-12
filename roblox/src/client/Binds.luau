@@ -38,7 +38,6 @@ Binds.ACTIONS = {
 	{ id = "sprint", label = "SPRINT", group = "MOVEMENT", kb = { "LeftShift", "RightShift" }, pad = "ButtonL3", toggle = "sprint.toggle", padToggle = "pad.sprintToggle" },
 	{ id = "crouch", label = "CROUCH", group = "MOVEMENT", kb = { "C", "LeftControl" }, pad = "ButtonB", toggle = "crouch.toggle", padToggle = "pad.crouchToggle" },
 	{ id = "grapple", label = "GRAPPLE", group = "MOVEMENT", kb = { "E" }, pad = "ButtonR1" },
-	{ id = "ride", label = "RIDE A CART", group = "MOVEMENT", kb = { "F" }, pad = "ButtonB" }, -- (on top of a Shopping Cart: hop in and out. CartRide.client)
 	{ id = "yank", label = "GRAPPLE YANK (TAP)", group = "MOVEMENT", kb = { "F" }, pad = "ButtonB" }, -- (with your rope on a person: pull them to you. never in the hub, so F is QUICK JOIN's there; B is crouch's, nothing mid-rope: Move.client)
 	{ id = "reelin", label = "GRAPPLE REEL IN (HOLD)", group = "MOVEMENT", kb = { "F" }, pad = "ButtonB" }, -- (26 Nov 2026: held with your rope on anything, you're pulled along it. the yank's keys by default: a tap yanks, a hold reels; bound apart, each is its own. Move.client)
 	{ id = "reel", label = "AUTO GRAPPLE", group = "MOVEMENT", kb = { "X" }, pad = "DPadRight" }, -- (19 Nov 2026: your grapple onto the opponent nearest your aim, HookCharges.LOCK; the id is the old reel's, so rebinds keep. a pad's D-Right is it in a match after GO, the emote wheel's everywhere else: Move.client, FlairClient)

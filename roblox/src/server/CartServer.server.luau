@@ -4,9 +4,13 @@
 -- parks itself (box casts against the map, a 0.6 m step-up, wall bounce, friction, a drop's speed carried on), that runs
 -- people over (min(80, 3 x speed) and a shove along it, once a person every 0.7 s) and, parked, is solid cover (in the
 -- map, so shots, projectiles and players stop on it). 25 s each, 3 a player, 6 a server.
--- riding (Cart remote "ride" id / "off" v): anyone on top of a cart that isn't flying hops in; their client drives it
--- (CartRide.client), the server keeps the real cart under their feet with a speed check and ploughs with their credit
-local Players = game:GetService("Players")
+-- (owner, 12 Dec 2026: "you can't ride the carts and they show grow after being shot that's the gimmick for ground carts
+-- if you aim at the air, they shoot mini ones that start slow then speed up and get larger and they have rockets
+-- attached and they home in") no riding any more (CartRide.client is gone). a PARKED cart grows: swell.delay s after it
+-- stops, up to swell.max x its size over swell.time s, a step at a time, each step only if swell.gap studs stay clear of
+-- the map round the bigger box (so it never shuts a doorway or a corridor) and nobody stands where it would grow. a shot
+-- aimed more than rocket.pitch degrees up is the other gun: a mini cart on rockets that homes in, flown by WeaponProj
+-- (ServerStorage.JankCartRocket) like every other projectile
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -33,12 +37,14 @@ local CART = {
 	dropBoost = 0.35, dropMin = 6 * S, step = 0.6 * S, life = 25, perPlayer = 3, perServer = 6,
 	-- (26 Nov 2026, flying players) pad 0.12 -> 0.35 m: a cart grazing someone in the air still runs them over
 	minSp = 4 * S, maxDmg = 80, dmgPerSp = 3, kbPerSp = 1.3, kbUp = 7 * S, pad = 0.35 * S, hitCd = 0.7, slow = 0.75,
-	ownerSafe = 0.4, ownerSafeFly = 0.8, reach = 1.7 * S, upTol = 1.3 * S, maxRideIn = 14 * S, maxSp = 26 * S, leave = 3.5 * S,
+	ownerSafe = 0.4, ownerSafeFly = 0.8,
 }
+local SWELL = (Weapons.list.cart :: any).swell or { delay = 1.5, time = 12, max = 1.7, gap = 3.5 }
 
 type Cart = {
 	id: number, owner: Fighter, p: Vector3, v: Vector3, yaw: number, state: string, t0: number, rest: number,
-	rider: Fighter?, hitT: { [Fighter]: number }, model: Model, box: BasePart, ground: boolean,
+	hitT: { [Fighter]: number }, model: Model, box: BasePart, ground: boolean,
+	k: number, restAt: number?, swT: number, -- (12 Dec 2026: its size now, x the cart's; when it parked; the next growth check)
 }
 local carts: { Cart } = {}
 local nextId = 0
@@ -116,8 +122,10 @@ local function cast(cf: CFrame, size: Vector3, dir: Vector3): RaycastResult?
 	if dir.Magnitude < 1e-5 then return nil end
 	return workspace:Blockcast(cf, size, dir, Solid.params())
 end
-local function boxCF(c: Cart, p: Vector3?): CFrame return CFrame.new((p or c.p) + Vector3.new(0, CART.H / 2, 0)) * CFrame.Angles(0, c.yaw, 0) end
-local SIZE = Vector3.new(CART.W, CART.H, CART.L) * 0.94 -- (a hair inside the box: a cast from touching a wall still moves)
+local function boxCF(c: Cart, p: Vector3?): CFrame return CFrame.new((p or c.p) + Vector3.new(0, CART.H * c.k / 2, 0)) * CFrame.Angles(0, c.yaw, 0) end
+local SIZE0 = Vector3.new(CART.W, CART.H, CART.L) * 0.94 -- (a hair inside the box: a cast from touching a wall still moves)
+local SIZE = SIZE0 -- (a cart's own: sizeOf, grown)
+local function sizeOf(c: Cart): Vector3 return SIZE0 * c.k end
 local function solid(c: Cart, on: boolean)
 	c.box.CanCollide = on
 	c.box.CanQuery = on
@@ -130,7 +138,6 @@ end
 local function remove(c: Cart, why: string)
 	local i = table.find(carts, c)
 	if i then table.remove(carts, i) end
-	if c.rider and c.rider.kind == "player" then (c.rider.ref :: Player):SetAttribute("RidingCart", nil) end
 	FxR:FireAllClients({ k = "cartx", id = c.id, p = c.p, why = why })
 	c.model:Destroy()
 end
@@ -141,13 +148,13 @@ local function stepFree(c: Cart, dt: number)
 	-- across: a wall bounces it back; a step up to 0.6 m it climbs
 	local h = Vector3.new(move.X, 0, move.Z)
 	if h.Magnitude > 1e-5 then
-		local hit = cast(boxCF(c), SIZE, h)
+		local hit = cast(boxCF(c), sizeOf(c), h)
 		if hit then
 			-- a step up to 0.6 m, only off the floor (in the air it would climb any wall a step a frame), then down onto it
 			local up = Vector3.new(0, CART.step, 0)
-			if c.ground and not cast(boxCF(c), SIZE, up) and not cast(boxCF(c, c.p + up), SIZE, h) then
+			if c.ground and not cast(boxCF(c), sizeOf(c), up) and not cast(boxCF(c, c.p + up), sizeOf(c), h) then
 				c.p += up + h
-				local land = cast(boxCF(c), SIZE, -up)
+				local land = cast(boxCF(c), sizeOf(c), -up)
 				if land then c.p -= Vector3.new(0, math.max(0, land.Distance - 0.02), 0) end
 			else
 				c.p += h.Unit * math.max(0, hit.Distance - 0.02)
@@ -167,7 +174,7 @@ local function stepFree(c: Cart, dt: number)
 	-- down / up
 	c.ground = false
 	local vy = Vector3.new(0, move.Y, 0)
-	local hit = cast(boxCF(c), SIZE, vy)
+	local hit = cast(boxCF(c), sizeOf(c), vy)
 	if hit then
 		c.p += vy.Unit * math.max(0, hit.Distance - 0.02)
 		if move.Y < 0 then
@@ -188,7 +195,7 @@ local function stepFree(c: Cart, dt: number)
 	if not c.ground and c.v.Y <= 0 then
 		local probe = Solid.ray(c.p + Vector3.new(0, CART.H * 0.5, 0), Vector3.new(0, -CART.H * 0.5, 0))
 		if probe and probe.Normal.Y > 0.6 then
-			c.p = Vector3.new(c.p.X, probe.Position.Y - 0.03 * CART.H + 0.02, c.p.Z)
+			c.p = Vector3.new(c.p.X, probe.Position.Y - 0.03 * CART.H * c.k + 0.02, c.p.Z)
 			c.ground = true
 			c.v = Vector3.new(c.v.X, 0, c.v.Z)
 		end
@@ -217,21 +224,21 @@ end
 local function plough(c: Cart)
 	local sp = Vector3.new(c.v.X, 0.5 * c.v.Y, c.v.Z).Magnitude
 	if sp < CART.minSp then return end
-	local by = c.rider or c.owner
+	local by = c.owner
 	local n = now()
 	local cs, sn = math.abs(math.cos(c.yaw)), math.abs(math.sin(c.yaw))
-	local hx = cs * CART.W / 2 + sn * CART.L / 2 + 0.4 * S + CART.pad
-	local hz = sn * CART.W / 2 + cs * CART.L / 2 + 0.4 * S + CART.pad
+	local hx = (cs * CART.W / 2 + sn * CART.L / 2) * c.k + 0.4 * S + CART.pad
+	local hz = (sn * CART.W / 2 + cs * CART.L / 2) * c.k + 0.4 * S + CART.pad
 	local hv = Vector3.new(c.v.X, 0, c.v.Z)
 	local dir = if hv.Magnitude > 1e-3 then hv.Unit else Vector3.zero
 	for _, t in Fight.all do
-		if not t.alive or t == c.rider then continue end
-		if t == c.owner and not c.rider and n - c.t0 < (if c.state == "fly" then CART.ownerSafeFly else CART.ownerSafe) then continue end
+		if not t.alive then continue end
+		if t == c.owner and n - c.t0 < (if c.state == "fly" then CART.ownerSafeFly else CART.ownerSafe) then continue end
 		if (c.hitT[t] or -math.huge) > n - CART.hitCd then continue end
 		local ft = Fight.feet(t)
 		if not ft then continue end
 		local d = ft - c.p
-		if math.abs(d.X) > hx or math.abs(d.Z) > hz or d.Y < -1.8 * S or d.Y > CART.H + CART.pad then continue end
+		if math.abs(d.X) > hx or math.abs(d.Z) > hz or d.Y < -1.8 * S or d.Y > CART.H * c.k + CART.pad then continue end
 		c.hitT[t] = n
 		local kb = dir * CART.kbPerSp * sp + Vector3.new(0, CART.kbUp, 0)
 		local dmg = math.min(CART.maxDmg, CART.dmgPerSp * sp / S)
@@ -248,7 +255,7 @@ local function plough(c: Cart)
 			end
 		end
 		FxR:FireAllClients({ k = "carthit", id = c.id, p = ft + Vector3.new(0, 1 * S, 0) })
-		if not c.rider then c.v = Vector3.new(c.v.X * CART.slow, c.v.Y, c.v.Z * CART.slow) end
+		c.v = Vector3.new(c.v.X * CART.slow, c.v.Y, c.v.Z * CART.slow)
 	end
 end
 
@@ -258,10 +265,37 @@ local function occupied(c: Cart): boolean
 		local ft = t.alive and Fight.feet(t)
 		if ft then
 			local d = ft - c.p
-			if math.abs(d.X) < CART.L / 2 + 0.4 * S and math.abs(d.Z) < CART.L / 2 + 0.4 * S and d.Y > -1.8 * S and d.Y < CART.H - 0.2 * S then return true end
+			if math.abs(d.X) < CART.L * c.k / 2 + 0.4 * S and math.abs(d.Z) < CART.L * c.k / 2 + 0.4 * S and d.Y > -1.8 * S and d.Y < CART.H * c.k - 0.2 * S then return true end
 		end
 	end
 	return false
+end
+
+-- (owner, 12 Dec 2026) a parked cart grows: a step every 0.25 s toward where its time says it should be by now, each only
+-- if the bigger box with swell.gap studs round it (its bottom lifted off the floor it stands on) meets nothing of the
+-- map (other carts are in the map too: two never grow into one wall) and no one is standing in it. a step that's
+-- refused waits; it never shrinks
+local function grow(c: Cart, n: number)
+	if not c.restAt or n < c.swT then return end
+	c.swT = n + 0.25
+	local age = n - (c.restAt :: number) - SWELL.delay
+	if age <= 0 or c.k >= SWELL.max then return end
+	local k = math.min(SWELL.max, 1 + (SWELL.max - 1) * age / SWELL.time)
+	if k < c.k + 0.015 then return end
+	local g = SWELL.gap
+	local size = Vector3.new(CART.W * k + 2 * g, CART.H * k - 0.6, CART.L * k + 2 * g)
+	local cf = CFrame.new(c.p + Vector3.new(0, 0.6 + size.Y / 2, 0)) * CFrame.Angles(0, c.yaw, 0)
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = Solid.roots()
+	for _, part in workspace:GetPartBoundsInBox(cf, size, op) do
+		if part:IsA("BasePart") and part.CanCollide and not part:IsDescendantOf(c.model) then return end
+	end
+	local was = c.k
+	c.k = k
+	if occupied(c) then c.k = was; return end
+	c.model:ScaleTo(k)
+	c.model:SetAttribute("CartK", k)
 end
 
 RunService.Heartbeat:Connect(function(dt: number)
@@ -270,34 +304,15 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local c = carts[i]
 		if n - c.t0 > CART.life then remove(c, "gone"); continue end
 		if c.p.Y < workspace.FallenPartsDestroyHeight + 20 then remove(c, "gone"); continue end
-		if c.state == "ride" then
-			local r = c.rider
-			local feet = r and r.alive and Fight.feet(r)
-			if not r or not feet or not table.find(Fight.all, r) then
-				c.rider = nil; c.state = "roll"
-				if r and r.kind == "player" then (r.ref :: Player):SetAttribute("RidingCart", nil) end
-			else
-				local want = feet - Vector3.new(0, CART.H, 0)
-				if (want - c.p).Magnitude > CART.leave + 40 * S * dt then
-					-- (the rider is far from where the cart could be: they've left it)
-					c.rider = nil; c.state = "roll"
-					if r.kind == "player" then (r.ref :: Player):SetAttribute("RidingCart", nil) end
-				else
-					-- the cart under their feet; its speed the real move's, capped (a client can't claim a faster one)
-					local real = (want - c.p) / math.max(dt, 1 / 120)
-					local cap = math.min(CART.maxSp, real.Magnitude)
-					c.v = if real.Magnitude > 2 * CART.maxSp then Vector3.zero elseif real.Magnitude > 1e-3 then real.Unit * cap else Vector3.zero
-					local hv = Vector3.new(c.v.X, 0, c.v.Z)
-					if hv.Magnitude > 1 * S then c.yaw = math.atan2(-hv.X, -hv.Z) end
-					c.p = want
-					if r.kind == "player" then (r.ref :: Player):SetAttribute("ACGrace", n + 0.6) end -- (a rider goes faster than running)
-					plough(c)
-				end
-			end
-		elseif c.state == "rest" then
+		if c.state == "rest" then
 			-- the floor gone from under it: it rolls again
-			if not cast(boxCF(c), SIZE, Vector3.new(0, -0.35 * S, 0)) then c.state = "roll"; c.rest = 0
-			else solid(c, not occupied(c)) end
+			if not cast(boxCF(c), sizeOf(c), Vector3.new(0, -0.35 * S, 0)) then c.state = "roll"; c.rest = 0; c.restAt = nil
+			else
+				c.restAt = c.restAt or n
+				local open = not occupied(c)
+				solid(c, open)
+				if open then grow(c, n) end
+			end
 		end
 		if c.state == "fly" or c.state == "roll" then
 			solid(c, false)
@@ -308,7 +323,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 end)
 
--- ------------------------------------------------------------------ the shot, hopping in and out
+-- ------------------------------------------------------------------ the shot
 local function fire(p: Player, eye: Vector3, look: Vector3)
 	local f = Fight.byPlayer[p]
 	local w = Weapons.list.cart :: any
@@ -319,6 +334,14 @@ local function fire(p: Player, eye: Vector3, look: Vector3)
 	local seye = Fight.eye(f)
 	if not seye then return end
 	if (eye - seye).Magnitude > 4 * S then eye = seye end
+	-- (owner, 12 Dec 2026) aimed up past rocket.pitch degrees: the rocket cart (WeaponProj flies it), nothing on the floor
+	local rk = w.rocket
+	if rk and look.Y > math.sin(math.rad(rk.pitch)) then
+		local b = game:GetService("ServerStorage"):FindFirstChild("JankCartRocket")
+		if b and b:IsA("BindableEvent") then b:Fire(p, eye, look) end
+		Fight.shot(f, "cart")
+		return
+	end
 	-- your oldest past 3, the server's oldest past 6
 	local mine = {}
 	for _, c in carts do if c.owner == f then table.insert(mine, c) end end
@@ -337,7 +360,7 @@ local function fire(p: Player, eye: Vector3, look: Vector3)
 	local m, box = build(id)
 	local c: Cart = {
 		id = id, owner = f, p = at, v = look * w.speed + inherit + Vector3.new(0, w.up, 0), yaw = math.atan2(-look.X, -look.Z),
-		state = "fly", t0 = n, rest = 0, rider = nil, hitT = {}, model = m, box = box, ground = false,
+		state = "fly", t0 = n, rest = 0, hitT = {}, model = m, box = box, ground = false, k = 1, restAt = nil, swT = 0,
 	}
 	-- (inside the map there, a shot down at the floor: lifted clear, or at your feet. a cast can't see what it starts in)
 	local function inside(): boolean
@@ -360,56 +383,11 @@ local function fire(p: Player, eye: Vector3, look: Vector3)
 	Fight.shot(f, "cart")
 	FxR:FireAllClients({ k = "cart", id = id, by = p.UserId, p = c.p })
 end
-local function cartById(id: unknown): Cart?
-	if type(id) ~= "number" then return nil end
-	for _, c in carts do if c.id == id then return c end end
-	return nil
-end
-local rideT: { [Player]: number } = {}
 ;(CartR :: RemoteEvent).OnServerEvent:Connect(function(p: Player, op: unknown, a: unknown, b: unknown)
 	if op == "fire" then
 		if (p:GetAttribute("Zone") == "hub" and p:GetAttribute("DevArms") ~= true) or typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then return end
 		local lk = b :: Vector3
 		if lk.Magnitude < 0.5 or lk.Magnitude > 1.5 then return end
 		fire(p, a :: Vector3, lk.Unit)
-	elseif op == "ride" then
-		local n = now()
-		if n - (rideT[p] or 0) < 0.15 then return end
-		rideT[p] = n
-		local f = Fight.byPlayer[p]
-		local c = cartById(a)
-		if not f or not f.alive or not c or c.rider or c.state == "fly" or p:GetAttribute("RidingCart") then return end
-		if Vector3.new(c.v.X, 0, c.v.Z).Magnitude > CART.maxRideIn then return end
-		if p:GetAttribute("PinUntil") or n < f.staggerUntil then return end
-		local feet = Fight.feet(f)
-		if not feet then return end
-		local top = c.p + Vector3.new(0, CART.H, 0)
-		local d = feet - top
-		if Vector3.new(d.X, 0, d.Z).Magnitude > CART.reach or math.abs(d.Y) > CART.upTol then return end
-		c.rider, c.state = f, "ride"
-		solid(c, false)
-		p:SetAttribute("RidingCart", c.id)
-		p:SetAttribute("ACGrace", n + 0.6)
-	elseif op == "off" then
-		local id = p:GetAttribute("RidingCart")
-		p:SetAttribute("RidingCart", nil)
-		local c = cartById(id)
-		if not c or not c.rider or c.rider.ref ~= p then return end
-		c.rider, c.state = nil, "roll"
-		-- it keeps rolling at your speed, never faster than it was going + 2 (and 26 a side)
-		if typeof(a) == "Vector3" then
-			local v = a :: Vector3
-			local lim = Vector3.new(c.v.X, 0, c.v.Z).Magnitude + 2 * S
-			local hv = Vector3.new(v.X, 0, v.Z)
-			if hv.Magnitude > lim then hv = hv.Unit * lim end
-			c.v = Vector3.new(math.clamp(hv.X, -CART.maxSp, CART.maxSp), 0, math.clamp(hv.Z, -CART.maxSp, CART.maxSp))
-		end
-	end
-end)
-Players.PlayerRemoving:Connect(function(p)
-	rideT[p] = nil
-	for i = #carts, 1, -1 do
-		local c = carts[i]
-		if c.rider and c.rider.ref == p then c.rider = nil; c.state = "roll" end
 	end
 end)

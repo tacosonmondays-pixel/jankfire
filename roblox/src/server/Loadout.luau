@@ -59,7 +59,7 @@ local Fight: any = nil
 
 local function canHave(slot: string, wid: any): boolean
 	local e = if type(wid) == "string" then Roster.byId[wid] else nil
-	return e ~= nil and e.live and e.slot == slot
+	return e ~= nil and e.live and e.slot == slot and not Roster.hidden[e.id] -- (a hidden pair is never a pick: Soak & Shock, 12 Dec)
 end
 -- what you're wearing and carrying right now: the training try layer while it's on, else your saved loadout
 local function layer(d: Data): any
@@ -311,6 +311,10 @@ local function adopt(d: Data, saved: any)
 	-- every save, so its coming back puts them back. a held pick goes once you pick another weapon for that slot)
 	local dd = d :: any
 	if type(saved.pick) == "table" then
+		-- (owner, 12 Dec 2026) Soak & Shock is a hidden pair now, not a pick: a saved one comes back as the Taser in your
+		-- secondary (your primary stays yours; put the Water Pistol there and the pair is back). a Water Pistol saved as
+		-- a secondary goes too (it's a primary now): that slot takes its default
+		if saved.pick.secondary == "soakshock" then saved.pick.secondary = "taser" end
 		for _, slot in Roster.SLOTS do
 			local w = saved.pick[slot]
 			if canHave(slot, w) then d.pick[slot] = w

@@ -172,7 +172,15 @@ local function lo(): { string }
 	-- (27 Nov 2026, the owner in ZOMBIES: "opening the mystery box gives you your current loadout outside of zombies".
 	-- a zombies kit with THIRD GUN is three guns and the knife: four. this took four for a bad list and put the default
 	-- loadout in your hands, which the server then refused to fire. up to four now; the fourth is on the slot4 key)
-	return if #out >= 1 and #out <= 4 then out else Weapons.loadout
+	-- (12 Dec 2026) carrying the Water Pistol and the Taser, both keys draw Soak & Shock (Weapons.inHands, as the server's
+	-- Rules.equip): the pair is a hidden combo, never picked on its own
+	return Weapons.inHands(if #out >= 1 and #out <= 4 then out else Weapons.loadout)
+end
+-- the loadout once round (the wheel, a pad's next-weapon button): a combo on two keys is one stop
+local function ring(): { string }
+	local out = {}
+	for _, id in lo() do if not table.find(out, id) then table.insert(out, id) end end
+	return out
 end
 -- the loadout screen is up (LoadoutUI): hands off the weapons
 local function menuOpen(): boolean return me:GetAttribute("LoadoutOpen") == true end
@@ -489,6 +497,11 @@ local function equip(wid: string)
 	table.clear(smearPts)
 	EquipR:FireServer(wid)
 	Sfx.play("click")
+	-- (12 Dec 2026) the first time a hidden combo comes out this session: its name, once
+	if W[wid].combo and not minigun.comboSeen then
+		minigun.comboSeen = true
+		Hud.note("COMBO: " .. string.upper(W[wid].name), 3)
+	end
 end
 
 -- the key "form" (Q) with the Scythe out: it turns into its rifle, or back (Rules.equip checks the same: not mid-swing,
@@ -666,9 +679,15 @@ local function fireGun(now: number, fan: boolean?, hand: number?)
 		local mh: RaycastResult? = nil
 		local best = left
 		local who: Model?, head = nil, false
+		-- (12 Dec 2026) a piercing gun (the Water Pistol): every body in the pellet's line short of the wall, nearest first
+		local pierce = w.pierce or 1
+		local wall = left
+		local through: { { t: number, m: Model, h: boolean } } = {}
 		while true do
 			mh = workspace:Raycast(from, d * left, mapParams)
 			best = if mh then (mh.Position - from).Magnitude else left
+			wall = best
+			table.clear(through)
 			who, head = nil, false
 			for _, t in tg do
 				-- (25 Nov 2026, the owner: "I can shoot way above their head and to their side with the smg") every gun hits
@@ -676,6 +695,7 @@ local function fireGun(now: number, fan: boolean?, hand: number?)
 				-- web game's boxes counted shots that visibly missed (a head box 1.6 studs over the head, grown far away)
 				local tt, hd = Hitbox.rayModel(from, d, t.m)
 				if tt and tt < best then best, who, head = tt, t.m, hd end
+				if pierce > 1 and tt and tt < wall then table.insert(through, { t = tt, m = t.m, h = hd == true }) end
 			end
 			if who or not mh or bounces <= 0 or left - best <= 1 then break end
 			-- off the wall (the Revolver, twice): the same bullet carries on with what's left of its range
@@ -691,11 +711,24 @@ local function fireGun(now: number, fan: boolean?, hand: number?)
 			from = at + mh.Normal * 0.05
 		end
 		local e = from + d * best
+		-- (a pellet through two or more: on to the wall, or to the last one it can go through; the server checks each
+		-- body against this same line)
+		if #through > 1 then
+			table.sort(through, function(a, b) return a.t < b.t end)
+			e = from + d * (if #through > pierce then through[pierce].t else wall)
+		end
 		table.insert(allEnds, e)
 		if #ends < 12 then table.insert(ends, e) end
 		local wx = Fx.waterCross(from, e) -- into the pool: a splash on the surface, not dust on the bottom
 		if wx and #splashes < 4 then table.insert(splashes, wx) end
-		if who then
+		if #through > 1 then
+			for i = 1, math.min(#through, pierce) do
+				local q = through[i]
+				local g = hits[q.m] or { n = 0, h = 0 }
+				g.n += 1; if q.h then g.h += 1; if #hends < 12 then table.insert(hends, e) end end
+				hits[q.m] = g
+			end
+		elseif who then
 			local g = hits[who] or { n = 0, h = 0 }
 			g.n += 1; if head then g.h += 1; if #hends < 12 then table.insert(hends, e) end end
 			hits[who] = g
@@ -958,7 +991,7 @@ Keys.began(function(io: InputObject, gp: boolean)
 	if slot and type(busy) == "string" and string.find(busy, tostring(slot), 1, true) then return end
 	local want = if slot then lo()[slot] else nil
 	if not want and Binds.is("next", io) then -- (a controller's next-weapon button: round the loadout)
-		local l = lo()
+		local l = ring()
 		want = l[(table.find(l, Weapons.base(held)) or 0) % #l + 1]
 	end
 	-- (the Scythe comes out in the form you last had it in; its own key while it's out keeps that form)
@@ -1101,7 +1134,7 @@ UserInputService.InputChanged:Connect(function(io: InputObject, gp: boolean)
 	-- something else (the camera's zoom, a screen under the middle) marked it used (gp); a wheel event with no turn
 	-- (Z 0) used to count as down. the owner, 18 Nov 2026: "scroll wheel inv doesnt work for down yes for up")
 	if gp and not (UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter and me:GetAttribute("MenuCursor") ~= true) then return end
-	local l = lo()
+	local l = ring()
 	local i = table.find(l, held) or 1
 	i = (i - 1 + (if io.Position.Z > 0 then -1 else 1)) % #l + 1
 	equip(l[i])

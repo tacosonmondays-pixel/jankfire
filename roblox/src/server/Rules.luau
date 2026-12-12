@@ -75,7 +75,7 @@ end
 function Rules.arm(f: Fighter, now: number)
 	if f.forced then f.loadout = f.forced elseif f.nextLoadout then f.loadout = f.nextLoadout end
 	local lo = Rules.loadoutOf(f)
-	f.held, f.equipT = lo[1], now
+	f.held, f.equipT = Weapons.comboFor(lo, lo[1]), now -- (12 Dec 2026: the Water Pistol + Taser pair, Weapons.comboFor)
 	f.swing = nil
 	table.clear(f.lastShot); table.clear(f.shotLog)
 	f.lev, f.bst, f.qsT, f.aimT = nil, nil, nil, nil
@@ -125,6 +125,8 @@ local function inLoadout(f: Fighter, w: any): boolean
 	if table.find(lo, w) ~= nil then return true end
 	local row = W[w]
 	if row ~= nil and row.formOf ~= nil and table.find(lo, row.formOf) ~= nil then return true end
+	-- (12 Dec 2026) a hidden pair (Soak & Shock) is yours when both its halves are (Weapons.comboFor)
+	if row ~= nil and row.combo and row.duo ~= nil and table.find(lo, row.duo.left) ~= nil and table.find(lo, row.duo.right) ~= nil then return true end
 	-- (26 Nov 2026) one half of a duo you carry (Soak & Shock: the Water Pistol, the Taser)
 	for _, id in lo do
 		local d = W[id] and W[id].duo
@@ -184,6 +186,8 @@ end
 
 -- weapon swap (keys 1 2 3): cancels a reload, like the web game
 function Rules.equip(f: Fighter, wid: any, now: number): string?
+	-- (12 Dec 2026) carrying the Water Pistol and the Taser, either key draws the pair (Weapons.comboFor)
+	if type(wid) == "string" then wid = Weapons.comboFor(Rules.loadoutOf(f), wid) end
 	if not inLoadout(f, wid) then return "not your weapon" end
 	if not f.alive then return "dead" end
 	if f.held == wid then return nil end

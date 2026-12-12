@@ -237,7 +237,7 @@ function H.weapon(wid: string, mag: number?, reloading: boolean, kat: number, no
 			elseif w.rewind then "LMB pause · RMB rewind" elseif w.gavel then "RMB pillar" -- (weapons batch D)
 			elseif w.kind == "bow" then string.upper(tostring(game:GetService("Players").LocalPlayer:GetAttribute("BowTip") or "regular")) .. " TIP"
 			elseif w.kind == "cards" then "RMB pick · R new hand" -- (batch E)
-			elseif w.kind == "cart" then "F on a cart: ride it"
+			elseif w.kind == "cart" then "aim up: rocket cart"
 			elseif w.kind == "lasso" then "hold to spin · let go to throw" else ""
 	else
 		count = if mag2 then ("%d | %d"):format(mag or 0, mag2) -- (Lefty & Righty: left | right)

@@ -522,9 +522,14 @@ FireR.OnServerEvent:Connect(function(p: Player, wid: unknown, eye: unknown, ends
 		if o ~= p then ShotR:FireClient(o, { by = p.UserId, model = p.Character, w = wid, ends = ends, path = path, hand = if x.hand == 1 or x.hand == 2 then x.hand else nil, eye = e }) end -- (hand: Lefty & Righty's gun that fired, 1 left 2 right; eye: where the bullets left from, Fx.gunShot)
 	end
 	Fight.shotFx(f, wid, ends :: any) -- (the match recorder keeps it for killcams and replays)
+	-- (12 Dec 2026) a rocket cart (the Shopping Cart Cannon aimed up) the shot passes through is shot down: WeaponProj
+	local sl = game:GetService("ServerStorage"):FindFirstChild("JankShotLine")
+	if sl and sl:IsA("BindableEvent") and from then sl:Fire(p, from, ends) end
 	local seen: { [Fighter]: boolean } = {}
 	local ff = Fight.feet(f) :: Vector3
-	local left = W[wid].pellets or 1 -- one shot's pellets in total, however many victims it claims
+	-- one shot's pellets in total, however many victims it claims. (12 Dec 2026) a piercing gun's pellet goes on through
+	-- up to `pierce` people (the Water Pistol), each still no more than `pellets` (Rules.hit)
+	local left = (W[wid].pellets or 1) * (W[wid].pierce or 1)
 	for _, h in hits :: { any } do
 		if left <= 0 or not from then break end
 		local t = Fight.of(h.m)

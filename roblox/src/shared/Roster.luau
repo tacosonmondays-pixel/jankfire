@@ -33,6 +33,10 @@ Roster.byId = {} :: { [string]: Entry }
 -- a weapon's second form -> the roster weapon it is (Weapons formOf): its time held, hits and kills count there (Stats)
 Roster.formOf = { scythe_rifle = "scythe" } :: { [string]: string }
 local function add(e: any) e.color = hex(e.color); table.insert(Roster.list, e); Roster.byId[e.id] = e end
+-- (12 Dec 2026) a hidden pair (Soak & Shock): known by id, never listed. pairOf: its time held counts half to each half
+Roster.hidden = {} :: { [string]: boolean }
+Roster.pairOf = { soakshock = { "water", "taser" } } :: { [string]: { string } }
+local function hidden(e: any) e.color = hex(e.color); Roster.byId[e.id] = e; Roster.hidden[e.id] = true end
 add({ id = "redline", slot = "primary", name = "Redline", color = "ff3b3b", live = true, gimmick = "the lower your HP, the faster it fires: 6 shots a second at full health, up to 22 at low HP.",
 	desc = "The lower your HP, the faster it fires: 6 shots a second at full health, up to 22 at low HP. The needle on the gun shows the rate.",
 	stats = { { label = "DAMAGE", text = "10", bar = 0.08 }, { label = "FIRE RATE", text = "6-22/s", bar = 1 }, { label = "RANGE", text = "250 m", bar = 0.71 }, { label = "MAG", text = "40", bar = 0.67 } } })
@@ -57,9 +61,9 @@ add({ id = "sniper", slot = "primary", name = "Sniper", color = "a2457c", live =
 add({ id = "chicken", slot = "primary", name = "Chicken Rocket", color = "ffe14d", live = true, gimmick = "exploding rubber chickens. every shot kicks you the other way: aim down to fly.",
 	desc = "Rubber chickens that explode. Every shot's back-blast kicks you the other way to your aim: aim down to fly, chain a few to stay up. Shoot your feet to rocket jump.",
 	stats = { { label = "DAMAGE", text = "55", bar = 0.46 }, { label = "FIRE RATE", text = "1.18/s", bar = 0.05 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
-add({ id = "bowling", slot = "primary", name = "Bowling Ball Launcher", color = "6b7bff", live = true, gimmick = "rolls a bowling ball along the floor that knocks over everyone in its way.",
-	desc = "Rolls along the floor and bowls over everyone in the way.",
-	stats = { { label = "DAMAGE", text = "45", bar = 0.38 }, { label = "FIRE RATE", text = "0.77/s", bar = 0.03 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
+add({ id = "bowling", slot = "primary", name = "Bowling Ball Launcher", color = "6b7bff", live = true, gimmick = "rolls a ball that bowls over everyone in its way. strafe to hook it; a strike reloads it at once.",
+	desc = "Rolls a bowling ball along the floor that knocks over everyone in its way, 45 each, and keeps rolling. Strafe or flick your aim as you fire and it hooks that way. It banks off one wall. Two people in one roll is a SPARE (the next ball comes quicker), three is a STRIKE (the next ball is ready at once).",
+	stats = { { label = "DAMAGE", text = "45", bar = 0.38 }, { label = "FIRE RATE", text = "0.77/s", bar = 0.04 }, { label = "RANGE", text = "rolls", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
 add({ id = "bow", slot = "primary", name = "Bow", color = "c88a4a", live = true, gimmick = "",
 	desc = "Hold to draw, let go to fire. Every arrow gets a random tip: regular, power, knockback, flame, explosion, gas or sleep (knocks them flat for 4 s).",
 	stats = { { label = "DAMAGE", text = "70", bar = 0.58 }, { label = "FIRE RATE", text = "2.86/s", bar = 0.13 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
@@ -90,9 +94,14 @@ add({ id = "nailgun", slot = "primary", name = "Nail Gun", color = "ff6f3c", liv
 add({ id = "tennis", slot = "primary", name = "Tennis Ball Launcher", color = "d4ff3a", live = true, gimmick = "balls that bounce up to 5 times, harder every bounce. bank it round a corner.",
 	desc = "Fuzzy balls that bounce off everything up to 5 times, hitting harder every bounce. Bank it round a corner.",
 	stats = { { label = "DAMAGE", text = "20", bar = 0.17 }, { label = "FIRE RATE", text = "2/s", bar = 0.09 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
-add({ id = "cart", slot = "primary", name = "Shopping Cart Cannon", color = "9b5cff", live = true, gimmick = "fires a cart that runs people over; it stays as cover, and you can ride it.",
-	desc = "Fires a shopping cart that runs people over. It stays as cover, or hop in (F) and ride it.",
+add({ id = "cart", slot = "primary", name = "Shopping Cart Cannon", color = "9b5cff", live = true, gimmick = "fires a cart that runs people over and grows into cover. aim up and it fires a homing mini cart on rockets.",
+	desc = "Fires a shopping cart that runs people over. Parked, it slowly grows into bigger cover. Aim up at the sky and it fires a mini cart on rockets instead: it starts slow, speeds up, grows and homes in on the nearest enemy in front of it. Shoot it down before it lands.",
 	stats = { { label = "DAMAGE", text = "??", bar = 0.15 }, { label = "FIRE RATE", text = "0.63/s", bar = 0.03 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
+-- (owner, 12 Dec 2026) the Water Pistol is a primary now: the fastest gun in the game, every squirt through everyone in
+-- its line. carry it with the Taser and the two pair up (Weapons.comboFor), nothing on this screen says so
+add({ id = "water", slot = "primary", name = "Water Pistol", color = "3fb8ff", live = true, gimmick = "45 squirts a second, the fastest gun in the game. every squirt goes through everyone in its line and soaks them.",
+	desc = "A big plastic squirt gun that fires faster than anything else. Each squirt does 1, but 45 a second, and every one goes on through everyone in its line. Whoever it hits is soaked for 4 seconds: they drip, slide about and run slower.",
+	stats = { { label = "DAMAGE", text = "1", bar = 0.01 }, { label = "FIRE RATE", text = "45/s", bar = 1 }, { label = "RANGE", text = "26 m", bar = 0.23 }, { label = "MAG", text = "180", bar = 1 } } })
 add({ id = "marbles", slot = "secondary", name = "Marble Shotgun", color = "7fd0ff", live = true, gimmick = "a hundred marbles a shot. whatever misses stays on the floor for 9 s and trips people.",
 	desc = "A hundred glass marbles per shot. One marble does little, but point blank they all land and one shot kills. They stay on the floor after: anyone who runs over them slips (crouch-walk to cross).",
 	stats = { { label = "DAMAGE", text = "1.15 x100", bar = 0.96 }, { label = "FIRE RATE", text = "1.11/s", bar = 0.05 }, { label = "RANGE", text = "30 m", bar = 0.24 }, { label = "MAG", text = "2", bar = 0.03 } } })
@@ -144,14 +153,14 @@ add({ id = "slapper", slot = "melee", name = "Hand Slapper", color = "ff7ab8", l
 add({ id = "scales", slot = "melee", name = "Scales of Justice", color = "ffc83a", live = false, gimmick = "hits leaders, streakers and your killer up to x3. right click: a pillar of light far away.",
 	desc = "Damage depends on the target: leaders, streakers and your killer take up to x3. Right click summons a pillar of light on someone far away: weaker, slow to recharge, and they can step out of it.",
 	stats = { { label = "DAMAGE", text = "35", bar = 0.29 }, { label = "FIRE RATE", text = "1.67/s", bar = 0.08 }, { label = "REACH", text = "3.2 m", bar = 0.08 }, { label = "MAG", text = "it's a melee", bar = 1 } } })
-add({ id = "water", slot = "secondary", name = "Water Pistol", color = "3fb8ff", live = true, gimmick = "every squirt that lands soaks them for 4 s: slower, and slippery underfoot.",
-	desc = "A big plastic squirt gun. Whoever it hits is soaked for 4 seconds: they drip, slide about and run slower.",
-	stats = { { label = "DAMAGE", text = "1", bar = 0.01 }, { label = "FIRE RATE", text = "9/s", bar = 0.41 }, { label = "RANGE", text = "26 m", bar = 0.23 }, { label = "MAG", text = "40", bar = 0.67 } } })
 add({ id = "taser", slot = "secondary", name = "Taser", color = "e8ff3a", live = true, gimmick = "two darts on wires: a second of stun. it jumps through everyone soaked nearby. don't fire it soaked.",
 	desc = "Two darts on wires. Whoever they hit is stunned for a second. Wet people conduct: it jumps through everyone soaked nearby. Don't fire it wet.",
 	stats = { { label = "DAMAGE", text = "18", bar = 0.15 }, { label = "FIRE RATE", text = "0.8/s", bar = 0.04 }, { label = "RANGE", text = "9 m", bar = 0.13 }, { label = "MAG", text = "n/a", bar = 1 } } })
 -- (26 Nov 2026) the Water Pistol and the Taser as one secondary (Weapons.soakshock: the owner wanted them together)
-add({ id = "soakshock", slot = "secondary", name = "Soak & Shock", color = "3fb8ff", live = true, gimmick = "the water pistol and the taser together: soak them with the left, zap them with the right.",
+-- (owner, 12 Dec 2026: "they shouldn't show up as a weapon itself it's like a hidden combo") a HIDDEN entry: in byId (its
+-- name and colour for the kill feed, a save that still holds it), never in Roster.list, so no picker, shop, spray, bundle,
+-- mastery bar or level list shows it. carrying the Water Pistol and the Taser puts it in your hands (Weapons.comboFor)
+hidden({ id = "soakshock", slot = "secondary", name = "Soak & Shock", color = "3fb8ff", live = true, gimmick = "the water pistol and the taser together: soak them with the left, zap them with the right.",
 	desc = "The Water Pistol in your left hand, the Taser in your right. Left click soaks them; right click zaps. Soaked, they're stunned longer and the zap jumps through everyone wet.",
 	stats = { { label = "DAMAGE", text = "1 / 18", bar = 0.15 }, { label = "FIRE RATE", text = "9/s · 0.8/s", bar = 0.41 }, { label = "RANGE", text = "26 m / 9 m", bar = 0.23 }, { label = "MAG", text = "40", bar = 0.67 } } })
 add({ id = "remote", slot = "secondary", name = "TV Remote", color = "ff5a8a", live = true, gimmick = "left click pauses them for a moment, right click rewinds them 2 seconds.",

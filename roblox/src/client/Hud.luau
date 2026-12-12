@@ -191,7 +191,7 @@ local KINDS: { { string } } = {
 	{ "BUBBLED ", "small" }, { "POPPED ", "small" }, { "QUACK! STUCK", "small" }, { "NO SIGNAL", "small" },
 	{ "BUBBLED", "big" }, -- (you, sealed in a soap bubble: the one word, up while you're in it. after "BUBBLED ", your own hit on someone)
 	{ "ADS SERVED", "small" }, { "NO PHOTO", "small" }, { "PINNED", "small" }, { "FROZEN", "small" }, -- (PINNED: your Nail Gun pinned them, weapons batch A)
-	{ "PAUSED", "small" }, { "REWOUND", "small" }, { "SPARE", "cut" }, { "STRIKE", "cut" }, -- (weapons batch D: the TV Remote, the Bowling Ball)
+	{ "PAUSED", "small" }, { "REWOUND", "small" }, { "SPARE", "small" }, { "STRIKE", "small" }, -- (weapons batch D: the TV Remote, the Bowling Ball. 12 Dec 2026: a spare and a strike pay now, so they show)
 	{ "CUT", "small" }, { "* m/s", "cut" }, -- (batch E: the Lasso cut by a guard; how fast you flung them)
 	-- (the classic modes, Modes.luau: a bullet earned and somebody else going out are what just happened, quietly)
 	{ "NEW TITLE", "small" }, -- (the hub egg: "NEW TITLE · OG", HubEgg.server)
