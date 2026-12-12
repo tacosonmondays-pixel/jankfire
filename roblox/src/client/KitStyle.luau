@@ -235,14 +235,22 @@ function K.tileName(t: TextLabel, size: number?)
 	local max = size or 16
 	local TS = game:GetService("TextService")
 	local function fitName()
-		local w = t.AbsoluteSize.X - 2
+		-- (12 Dec: measured in the label's own units: AbsoluteSize is after every UIScale above it, TextSize before them,
+		-- so a scaled-down menu used to shrink its names more than they needed)
+		local k, a = 1, t.Parent
+		while a and not a:IsA("LayerCollector") do
+			local u = a:FindFirstChildOfClass("UIScale")
+			if u then k *= u.Scale end
+			a = a.Parent
+		end
+		local w = t.AbsoluteSize.X / math.max(0.05, k) - 2
 		if w <= 0 then return end
 		local ts = max
 		while ts > 9 and TS:GetTextSize(t.Text, ts, Enum.Font.FredokaOne, Vector2.new(4000, 200)).X > w do ts -= 1 end
 		-- (shrunk past three quarters of its size, a name of two or more words goes on two lines instead, if that's bigger)
 		local two = false
 		if ts < max * 0.75 and string.find(t.Text, " ", 1, true) then
-			local h = t.AbsoluteSize.Y
+			local h = t.AbsoluteSize.Y / math.max(0.05, k)
 			local t2 = max
 			while t2 > 9 and TS:GetTextSize(t.Text, t2, Enum.Font.FredokaOne, Vector2.new(w, 4000)).Y > h do t2 -= 1 end
 			if t2 > ts then ts = t2; two = true end

@@ -1192,7 +1192,7 @@ for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
 	local nm = label(chip, wr.name, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10
-	News.KS.tileName(nm, 20)
+	News.KS.tileName(nm, 18) -- (12 Dec: 18, so a row's names come out one size; at 20 the long ones shrank and stood out)
 	chip.MouseEnter:Connect(function() onHover(wr.id) end)
 	chip.MouseLeave:Connect(function() onHover(nil) end)
 	chip.SelectionGained:Connect(function() onHover(wr.id) end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1612,7 +1612,7 @@ for i, hid in GunHats.ORDER do
 	tick.ZIndex = 7; tick.Visible = false; tick.TextStrokeColor3 = Color3.new(0, 0, 0); tick.TextStrokeTransparency = 0.3
 	local nm = label(chip, h.name, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
-	News.KS.tileName(nm, 20) -- (a long name on a narrow tile shrinks to fit)
+	News.KS.tileName(nm, 18) -- (one size along the row; only a very long name shrinks to fit)
 	chip.MouseEnter:Connect(function() state.hatHover = hid; if state.open then refresh() end end)
 	chip.MouseLeave:Connect(function() if state.hatHover == hid then state.hatHover = nil end; if state.open then refresh() end end)
 	chip.SelectionGained:Connect(function() state.hatHover = hid; if state.open then refresh() end end) -- (a controller's pick tries it on)
@@ -1712,7 +1712,7 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	end
 	local nm = label(chip, short, 16, UDim2.new(0, 3, 1, -27), UDim2.new(1, -6, 0, 31), TEXT, Enum.TextXAlignment.Center)
 	nm.Name = "TileName"; nm.ZIndex = 10 -- (over a locked tile's shade)
-	News.KS.tileName(nm, 20) -- (a long name shrinks to fit)
+	News.KS.tileName(nm, 18) -- (one size along the row; only a very long name shrinks to fit)
 	chip.MouseEnter:Connect(function() state.skinHover = sid; if state.open then refresh() end end)
 	chip.MouseLeave:Connect(function() if state.skinHover == sid then state.skinHover = nil end; if state.open then refresh() end end)
 	chip.SelectionGained:Connect(function() state.skinHover = sid; if state.open then refresh() end end) -- (a controller's pick tries it on)

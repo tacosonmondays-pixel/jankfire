@@ -704,6 +704,13 @@ local function place()
 		track.BackgroundColor3 = Color3.fromRGB(40, 40, 45); track.Position = UDim2.fromOffset(0, if S.phone then 22 else 34); track.Size = UDim2.new(1, 0, 0, if S.phone then 8 else 12)
 		corner(track, 1); corner(row.fill, 1)
 		row.fill.BackgroundColor3 = C.white
+		-- (12 Dec, the critics: "bars with no scale": each bar in five steps, four dark cuts across it)
+		if not track:FindFirstChild("Step1") then
+			for i = 1, 4 do
+				new("Frame", { Name = "Step" .. i, BackgroundColor3 = Color3.fromRGB(26, 26, 30), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.fromScale(i / 5, 0), Size = UDim2.new(0, 3, 1, 0), ZIndex = row.fill.ZIndex + 1 }, track)
+			end
+		end
 	end
 	-- EQUIP
 	card.eq.Size = UDim2.new(1, 0, 0, d.EQ)
