@@ -2,8 +2,10 @@
 # irons), Red Dot or Holo, plus a mini dot for the pistol. A personal look only (same zoom, aim speed and spread as the
 # irons), unlocked by weapon mastery, never sold. Three generic kit models in the MIX look (a believable object,
 # chunky, calm: a dark matte body, one small violet accent); no brand names, logos, text, digits or brand shapes:
-#   - w_optic_reddot: a tube red dot. A 32 mm tube (V grooves near its ends) with a short sunshade at the front holding
-#     a coated objective glass behind a stepped ring, an eye ring at the back, a turret band with sloped collars at its
+#   - w_optic_reddot: a tube red dot. A 32 mm tube (V grooves near its ends), its 27 mm bore flaring forward to a
+#     32.4 mm objective under a short sunshade (MRO style: aimed, the window is the whole bore, no tunnel and no ring;
+#     12 Dec round 2 after a player critic's "toilet roll tube") with a coated glass just inside the lip, an eye ring
+#     at the back, a turret band with sloped collars at its
 #     middle carrying chamfered blocks, a flat elevation cap on top and a windage cap on the right (its face the violet
 #     accent), on a tapered riser with rail clamp jaws (a 7 mm hex cross nut on the right);
 #   - w_optic_holo: a box holographic sight. A low housing (a 6 mm base band, the body stepped in over it), the hood
@@ -16,7 +18,7 @@
 #     cheeks that fall to the deck (the wedge profile), open between them, a centred emitter hump under the window line
 #     (a violet button on its left).
 # Critics (a craft judge and a player's eye; GO at 8+): round 1 red dot 7/7, holo 6/6, mini dot 4/5; round 2 8/8,
-# 7/7, 7/7; round 3 their fixes (see the hand-off's README).
+# 7/7, 7/7; round 3 8/8 all three; then the red dot's window opened (round 2 of the mounts' aimed views).
 # Each has ONE lens piece (optic_wzN__lens, glass, faint neutral tint): flat, square to z, its box middle exactly on the
 # optic's axis, at the eye-side end of the window. The game draws the reticle on its +z face: no dot or ring modelled.
 # The red dot and the holo also carry a front glass (optic_wzN__glass, a shade darker): the front reads as glass, not a
@@ -112,20 +114,24 @@ def finish(g, axis_y, lens_z, front_z, window, hat, room):
 
 # ================================================================================================ the tube red dot
 def reddot():
-    HA, RO, RI = 0.0265, 0.016, 0.0115          # the axis's height, the tube's outer and inner radii (32 / 23 mm)
+    HA, RO, RI = 0.0265, 0.016, 0.0135          # the axis's height, the tube's outer and inner radii (32 / 27 mm)
+    RF = RO + 0.0002                            # the objective's opening: the bore flares from the turret forward to it
     g = KitPart('w_optic_reddot', 'optic'); paint(g)
-    # the tube, one turning: the sunshade at the front (a step up) with a 1 mm retaining ring 1.5 mm in, the body with a
-    # V groove 2 mm wide and 0.8 mm deep 7 mm in from each end, the eye ring at the back; its bore the window
+    # the tube, one turning: the sunshade at the front (a step up) round a flared objective (the bore opens from 27 mm at
+    # the turret to 32.4 mm at the front lip, MRO style: aimed, the window is the whole bore, no tunnel and no ring),
+    # the body with a V groove 2 mm wide and 0.8 mm deep 7 mm in from each end, the eye ring at the back
+    # (12 Dec round 2: was a straight 23 mm bore behind a 1 mm retaining ring; aimed, a small clear circle in a dark bowl)
     G = 0.0008
-    add(g, 'optic_wzN__body', lathe([(-0.043, RI + 0.0012), (-0.043, RO + 0.0004), (-0.0418, RO + 0.0013), (-0.0312, RO + 0.0013),
+    add(g, 'optic_wzN__body', lathe([(-0.043, RF), (-0.043, RO + 0.0009), (-0.0418, RO + 0.0018), (-0.0312, RO + 0.0018),
                                      (-0.0298, RO), (-0.0228, RO), (-0.0218, RO - G), (-0.0208, RO),
                                      (0.0178, RO), (0.0188, RO - G), (0.0198, RO),
                                      (0.0268, RO), (0.0282, RO + 0.0009), (0.0345, RO + 0.0009),
-                                     (0.035, RI + 0.0008), (0.0335, RI), (-0.0405, RI), (-0.0405, RI - 0.001), (-0.0415, RI - 0.001),
-                                     (-0.0415, RI + 0.0012)], y=HA, sides=24, closed=True))
-    # the objective: a faintly tinted coated glass just behind the retaining ring (the front no longer an empty pipe)
-    add(g, 'optic_wzN__glass', K.slab([(RI * 1.03 * math.cos(2 * math.pi * i / 32), HA + RI * 1.03 * math.sin(2 * math.pi * i / 28), 0.0)
-                                       for i in range(28)], 'xy', -0.04, -0.039))
+                                     (0.035, RI + 0.0008), (0.0335, RI), (-0.0155, RI)], y=HA, sides=24, closed=True))
+    # the objective: a faintly tinted coated glass 2.5 mm inside the lip (the front not an empty pipe), its rim buried in
+    # the flare's wall
+    rg = RI + (RF - RI) * (0.0405 - 0.0155) / (0.043 - 0.0155) + 0.0003
+    add(g, 'optic_wzN__glass', K.slab([(rg * math.cos(2 * math.pi * i / 32), HA + rg * math.sin(2 * math.pi * i / 32), 0.0)
+                                       for i in range(32)], 'xy', -0.0405, -0.0395))
     # the turret housing round the tube's middle: a band with sloped 3 mm collars, a block over the top and one on the
     # right with 2 mm chamfers, all outside the bore (the window stays clear end to end)
     add(g, 'optic_wzN__body', lathe([(-0.0155, RI + 0.001), (-0.0155, RO - 0.0002), (-0.0125, RO + 0.0022), (0.0125, RO + 0.0022),
@@ -150,6 +156,9 @@ def reddot():
     for s_ in (-1, 1):
         cuts.append(K.slab([(s_ * 0.0118 + s_ * 0.0001, 0.0062, 0.0), (s_ * 0.0088, yr + 0.0001, 0.0), (s_ * 0.02, yr + 0.01, 0.0),
                             (s_ * 0.02, 0.0062, 0.0)][::s_], 'xy', -0.03, 0.03))
+    # (the riser's top buried in the tube's wall: the bore, plus 0.8 mm, cut out of it, so the window's bottom stays round)
+    cuts.append(K.slab([((RI + 0.0008) * math.cos(2 * math.pi * i / 24), HA + (RI + 0.0008) * math.sin(2 * math.pi * i / 24), 0.0)
+                        for i in range(24)], 'xy', -0.03, 0.03))
     add(g, 'optic_wzN__body', hs([base], cuts=cuts, bevel=0.0012, cb=0.0004))
     jaws(g, -0.017, 0.017)
     lz = 0.0305
