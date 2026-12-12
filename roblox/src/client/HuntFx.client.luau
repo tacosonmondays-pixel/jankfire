@@ -29,6 +29,9 @@ local function cube(size: Vector3, cf: CFrame, col: Color3, vel: Vector3, life: 
 	c.Size = size; c.CFrame = cf; c.Color = col; c.Material = Enum.Material.SmoothPlastic
 	c.TopSurface = Enum.SurfaceType.Smooth; c.BottomSurface = Enum.SurfaceType.Smooth
 	c.CanCollide = true; c.CanQuery = false; c.CanTouch = false; c.CastShadow = false; c.Massless = false
+	-- (12 Dec 2026, the owner: "when the parts explode you can collide with them which is annoying") they bounce on the
+	-- floor but pass through people: JFGibs (Fight.luau) collides with Default, not with the players' groups
+	pcall(function() c.CollisionGroup = "JFGibs" end)
 	c.CustomPhysicalProperties = PhysicalProperties.new(0.8, 0.6, 0.35, 1, 1)
 	c.Parent = into
 	c.AssemblyLinearVelocity = vel

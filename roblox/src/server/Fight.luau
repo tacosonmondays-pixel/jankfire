@@ -333,6 +333,25 @@ Fight.hitKs = nil :: boolean? -- (4 Dec 2026, grapple combat: the hit being appl
 Fight.LONG_SCOPED, Fight.LONG_ANY = 40, 60
 Fight.shotMark = nil :: any -- (the shot being applied: Combat's applyHitscan, for the kill's marks)
 
+-- (12 Dec 2026, the owner: "kill effects that make parts explode, when the parts explode you can collide with them which
+-- is annoying") a dead body's parts go into JFGibs the moment it dies: they still land on the floor (JFGibs collides
+-- with Default) but no living body bumps into them (JFPlayers, VipGuest, the Shredder's JFShredded). A dummy's or a
+-- bot's body stayed in Default, which the players' groups collide with, and under a kill effect it's hidden on every
+-- screen: an invisible wall. CanQuery off only counts once CanCollide is off too (a body a kill effect froze:
+-- FlairServer.freeze); bullets only ever cast against the map and the living. Every body is a fresh one at respawn, so
+-- nothing is put back
+do
+	local PhysicsService = game:GetService("PhysicsService")
+	local groups = { "JFGibs", "JFPlayers", "VipGuest", "JFShredded" }
+	for _, g in groups do pcall(function() PhysicsService:RegisterCollisionGroup(g) end) end
+	for _, g in groups do pcall(function() PhysicsService:CollisionGroupSetCollidable("JFGibs", g, false) end) end
+end
+function Fight.loosenBody(m: Model)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = "JFGibs"; p.CanQuery = false; p.CanTouch = false end
+	end
+end
+
 -- a death: the body flies apart with the hit (jank), the feed, the katana, the score
 function Fight.died(info: Rules.KillInfo, vel: Vector3?)
 	local v = info.v
@@ -351,6 +370,7 @@ function Fight.died(info: Rules.KillInfo, vel: Vector3?)
 		if hum and m:FindFirstChildOfClass("Tool") then pcall(function() hum:UnequipTools() end) end
 	end
 	-- (a zombie: not flung apart piece by piece; Zombies.luau ragdolls it whole and gives it the shove, 27 Nov 2026)
+	if m and v.kind ~= "zombie" then Fight.loosenBody(m) end -- (its pieces pass through people and rays: above)
 	if m and vel and v.kind ~= "zombie" then
 		task.defer(function()
 			for _, p in m:GetDescendants() do

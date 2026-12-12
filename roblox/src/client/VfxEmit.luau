@@ -76,7 +76,8 @@ local function take(name: string): Instance?
 	local c = t:Clone()
 	for _, d in c:GetDescendants() do
 		if d:IsA("ParticleEmitter") then d.Enabled = false; d:SetAttribute("BaseTimeScale", d.TimeScale)
-		elseif d:IsA("Beam") or d:IsA("Trail") then (d :: any).Enabled = false end
+		elseif d:IsA("Beam") or d:IsA("Trail") then (d :: any).Enabled = false
+		elseif d:IsA("BasePart") then d.CanCollide = false; d.CanQuery = false; d.CanTouch = false end -- (a model template's own parts never block anyone or a ray either)
 	end
 	if c:IsA("BasePart") then c.Anchored = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.Transparency = 1 end
 	return c

@@ -247,6 +247,11 @@ local function freeze(m: Model)
 			d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
 		end
 	end
+	-- (12 Dec 2026, the owner: "when the parts explode you can collide with them which is annoying") a dead Humanoid
+	-- turns its parts' CanCollide back on every frame: the body every screen hides stood where it died as an invisible
+	-- wall, and caught ropes and rays (CanQuery does nothing while CanCollide is on). Its state machine off, they stay off
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then hum.EvaluateStateMachine = false end
 	m:SetAttribute("FlairFrozen", true)
 end
 local function playOn(m: Model, id: string, killer: number?, from: Vector3?)
