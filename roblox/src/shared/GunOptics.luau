@@ -40,7 +40,8 @@ GunOptics.OPTICS = {
 -- (file metres), s = the optic's scale on this gun (the gun models are bigger than life: about 1.2 to 1.4), aimZ = the aimed view's eye distance (Holds ads.aimZ, tuned so the cover matches the iron's),
 -- carrier = the node the optic rides (the pistol's slide), hat = a hat's seat while this optic is on (nil: on the
 -- optic's top; false: the gun's own seat)
--- per gun: mount = its mount model, hide = the nodes hidden while an optic is on (the irons), skins = the skins that
+-- per gun: mount = its mount model, hide = the nodes ("rsight") or node slots ("slide__rsight") hidden while an optic is
+-- on (the irons), skins = the skins that
 -- differ: false = that skin stays iron (its body has no place for the mount), a Vector3 = the optic and mount moved by
 -- that much (file metres) on that skin. any other skin wears it as the base gun does
 type Row = { model: string?, seat: Vector3?, s: number?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)? }
@@ -254,8 +255,11 @@ function GunOptics.fit(m: Model, wid: string, id: string?, k: number?): Model?
 	-- the gun's own sights out of the way (Transparency: GunParts and the hand code drive Hide and LTM every frame)
 	for _, c in m:GetDescendants() do
 		if c:IsA("BasePart") and not c:IsDescendantOf(opt) then
-			local nd = c:GetAttribute("WrapNode")
-			if type(nd) == "string" and table.find(g.hide, nd) then c.Transparency = 1 end
+			-- (a hide entry names a node, "rsight", or one slot of a node, "slide__rsight")
+			local nd, sl = c:GetAttribute("WrapNode"), c:GetAttribute("WrapSlot")
+			if type(nd) == "string" and (table.find(g.hide, nd) or (type(sl) == "string" and table.find(g.hide, nd .. "__" .. sl))) then
+				c.Transparency = 1
+			end
 		end
 	end
 	-- a hat's seat while it's on: the optic's top (or the row's own), in the gun's frame
