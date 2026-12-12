@@ -931,12 +931,10 @@ wName.RichText = true; wName.TextWrapped = false
 local modeBtns: { [string]: Btn } = {}
 -- the three modes (docs/WRAP-TEXTURES.md "Normal and reverse"): NORMAL lays the pattern on the body (the _wzA pieces)
 -- and the wrap's partner on the metal (_wzB), REVERSE swaps them, FULL lays the pattern everywhere. each chip carries a
--- tick box (12 Dec: the pack's, KitStyle.piece; ticked on the mode worn), and hovering a chip tries it on
+-- part of one three-way switch (12 Dec, four critic reports: a pick-one is a switch, not tick boxes): the worn mode
+-- filled light with dark words, the other two dark; hovering a chip tries it on
 for i, md in Roster.MODES do
-	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -20 - (4 - i) * 154, 0, 10), UDim2.fromOffset(146, 30))
-	new("UIPadding", { PaddingLeft = UDim.new(0, 26) }, b.face)
-	b.tick = News.KS.piece(b.holder, "box", { Name = "Tick", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0),
-		Size = UDim2.fromOffset(22, 22), ZIndex = 5 })
+	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -20 - (4 - i) * 150, 0, 10), UDim2.fromOffset(148, 30))
 	b.face.MouseEnter:Connect(function() state.modeHover = md; if state.open then refresh() end end)
 	b.face.MouseLeave:Connect(function() if state.modeHover == md then state.modeHover = nil; if state.open then refresh() end end end)
 	b.face.SelectionGained:Connect(function() state.modeHover = md; if state.open then refresh() end end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1450,9 +1448,12 @@ refresh = function()
 		local paints = e.live
 		for m, b in modeBtns do
 			local on = m == md and paints
-			b:set(MODE_NAMES[m], paints, if on then T.CARD_HI else nil)
-			b.mark.Visible = false -- (12 Dec, both critics: the tick alone says it; a red underline was a second cue and a coloured strip)
-			if b.tick then News.KS.setPiece(b.tick, if on then "ticked" else "box"); b.tick.ImageTransparency = if paints then 0 else 0.6 end
+			b:set(MODE_NAMES[m], paints, if on then Color3.fromRGB(236, 236, 240) else nil)
+			b.mark.Visible = false -- (12 Dec: the fill alone says it; no red underline, a coloured strip)
+			b.face.BackgroundTransparency = if on then 0 else 0.25
+			if on then b.face.TextColor3 = Color3.fromRGB(16, 16, 20) end
+			local ink = b.face:FindFirstChild("Ink") :: UIStroke? -- (dark words on the light fill: no dark outline, it smudged)
+			if ink then ink.Enabled = not on end
 		end
 	end)
 	News.guard("hats", hatsRefresh, e)

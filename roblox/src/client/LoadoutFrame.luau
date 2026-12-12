@@ -737,7 +737,7 @@ local function place()
 	local circleTop = barTop
 	-- the open strip: over the buttons, between the columns, clear of them (a phone: the whole width)
 	S.strip = { x0 = if sideOff then pad else cx0 + 8, x1 = if sideOff then W - pad else cx1 - 8,
-		bottom = circleTop - (if S.phone then 16 else 22), cap = if S.phone then 1.1 else 1.3 }
+		bottom = circleTop - (if S.phone then 16 else 22), cap = if S.phone then 1.35 else 1.3 } -- (12 Dec: phone 1.1 -> 1.35, the critics: half the width empty)
 	local trayTop = S.strip.bottom
 	-- (a phone's touch sizes in the wraps strip: its filters and mode words reach up or down into the empty half of
 	-- the header row, so each takes a thumb; the page arrows wider)
@@ -752,10 +752,8 @@ local function place()
 		end
 		for _, f in S.tap.modes do
 			local holder = f.Parent :: Frame
-			holder.Size = UDim2.fromOffset(146, if ph then 60 else 30)
-			f.TextYAlignment = if ph then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
-			local up = f:FindFirstChildOfClass("UIPadding")
-			if up then up.PaddingTop = UDim.new(0, if ph then 7 else 0) end
+			holder.Size = UDim2.fromOffset(148, if ph then 40 else 30) -- (12 Dec: a switch, words centred; a phone's a little taller)
+			f.TextYAlignment = Enum.TextYAlignment.Center
 			local mk = f:FindFirstChild("Mark") :: Frame?
 			if mk then mk.Position = if ph then UDim2.new(0.5, 0, 0, 27) else UDim2.new(0.5, 0, 1, -3) end
 		end
@@ -776,7 +774,7 @@ local function place()
 	if S.tName then
 		S.tName.Visible = sideOff
 		if sideOff then
-			local ts = math.floor(d.name * 0.62)
+			local ts = math.floor(d.name * 0.9) -- (12 Dec: was 0.62, "a debug label")
 			S.tName.TextSize = ts
 			S.tName.Position = UDim2.fromOffset(W / 2, pad); S.tName.Size = UDim2.fromOffset(W - 2 * pad, ts + 6)
 			py0 = pad + ts + 10
@@ -1165,8 +1163,8 @@ function F.build(ctx: any)
 		S.tap = { filters = fl, modes = {}, arrows = {} }
 		for _, d in fl do new("UIPadding", { Name = "TapPad" }, d) end
 		for _, d in wb:GetDescendants() do
-			if d:IsA("TextButton") and d.Parent and d.Parent:IsA("Frame") and d.Parent.Size.X.Offset == 146 and d.Parent.Size.Y.Offset == 30 then
-				d.BackgroundTransparency = 1 -- (the picked mode: its underline alone, no box as well)
+			if d:IsA("TextButton") and d.Parent and d.Parent:IsA("Frame") and d.Parent.Size.X.Offset == 148 and d.Parent.Size.Y.Offset == 30 then
+				-- (12 Dec: the three are one switch: LoadoutUI fills the worn one light, the others dark)
 				table.insert(S.tap.modes, d)
 			end
 		end
@@ -1273,7 +1271,11 @@ function F.build(ctx: any)
 			for _, c in hv:GetChildren() do if c:IsA("UIStroke") then c.Enabled = rar ~= nil end end
 		end
 		if not P or X.getTab() ~= kind or S.phone then return end -- (a phone's strip says the name in its own header)
-		if rar == nil then P.p.Visible = false; return end
+		if rar == nil then -- (a default: the weapon's own name, no swatch, no line under it)
+			local e = Roster.byId[X.state.focus]
+			name = if e then e.name else name
+			line = ""
+		end
 		P.nm.Text = name
 		P.sw.Visible = rar ~= nil -- (a default has no rarity: no empty square)
 		local pd = P.p:FindFirstChildOfClass("UIPadding")
