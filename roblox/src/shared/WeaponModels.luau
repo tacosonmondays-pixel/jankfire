@@ -373,6 +373,14 @@ local function fitImported(b: Builder, tmpl: Model, file: { lo: Vector3, hi: Vec
 	copy:Destroy()
 end
 
+-- (12 Dec 2026, guns-remodel) a kit model fitted on `anchor` in its own file frame, its pieces welded to it and put in
+-- `into`: GunOptics' optic and mount (Shared.GunOptics.fit). the template needs its FileLo / FileHi (W.kit sets them)
+function WeaponModels.fitKit(tmpl: Model, anchor: BasePart, k: number, into: Instance)
+	local flo, fhi = tmpl:GetAttribute("FileLo"), tmpl:GetAttribute("FileHi")
+	if typeof(flo) ~= "Vector3" or typeof(fhi) ~= "Vector3" then return end
+	fitImported({ model = into, root = anchor, k = k } :: any, tmpl, { lo = flo, hi = fhi })
+end
+
 -- build a weapon. k = studs per web metre (viewmodel: 3 x its VM scale, third person: 3 x 1.5). skin = a weapon skin's
 -- id (GunSkins: its model in ReplicatedStorage.JankfireSkins, same frame and moving pieces as the gun): drawn instead
 function WeaponModels.build(id: string, k: number, skin: string?, hand: string?): Model?

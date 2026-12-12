@@ -38,6 +38,7 @@ local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local Weapons = require(Shared:WaitForChild("Weapons"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 local GunHats = require(Shared:WaitForChild("GunHats"))
+local GunOptics = require(Shared:WaitForChild("GunOptics")) -- (their sight: an optic on the gun, 12 Dec 2026)
 local Holds = require(Shared:WaitForChild("Holds")) :: any
 local AvatarArms = require(Shared:WaitForChild("AvatarArms")) -- (the claw's nails and cuff fitted onto a real hand)
 local Hitbox = require(Shared:WaitForChild("Hitbox"))
@@ -658,6 +659,12 @@ local function buildGun(r: Rig, wid: string, src: Instance?)
 	end
 	local w = W[wid]
 	r.parts = GunParts.attach(m, root, r.k, w and w.mdl and w.mdl.parts)
+	-- their sight (the optic and its mount, the irons hidden; before the hat: a hat may stand on it). the Loadout op
+	-- rebuilds the server's HeldWeapon, which rebuilds this
+	if r.player then
+		local op = GunOptics.worn(r.player, wid, if type(skin) == "string" then skin else nil)
+		if op ~= "iron" then pcall(GunOptics.fit, m, wid, op, r.k) end
+	end
 	if r.player then pcall(GunHats.attach, m, wid, GunHats.hatFor(r.player, wid), r.k, nil, GunHats.THIRD) end
 	if wid == "katana" then WeaponModels.setKatana(m, katOf(r), r.k); r.kKat = katOf(r) end
 	for _, d in m:GetDescendants() do

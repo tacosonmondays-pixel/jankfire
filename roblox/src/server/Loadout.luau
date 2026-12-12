@@ -31,6 +31,7 @@ local Weapons = require(Shared:WaitForChild("Weapons")) -- (the owner's dev menu
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 local GunHats = require(Shared:WaitForChild("GunHats"))
 local GunSkins = require(Shared:WaitForChild("GunSkins"))
+local GunOptics = require(Shared:WaitForChild("GunOptics")) -- (the SIGHT pick per gun, 12 Dec 2026: unlocked by weapon mastery)
 local LootTable = require(Shared:WaitForChild("LootTable")) :: any -- (REPLACED: a retired skin's successor, 18 Nov)
 local Unlocks = require(Shared:WaitForChild("Unlocks")) :: any -- (weapons open by level, a few are Robux: docs/PROGRESSION.md)
 local Rules = require(script.Parent:WaitForChild("Rules"))
@@ -50,7 +51,7 @@ local SAVE_DELAY = 6 -- s after the last change (one write per burst of clicking
 
 type Data = {
 	pick: { [string]: string }, wraps: { [string]: { id: string, mode: string } }, hats: { [string]: string },
-	skins: { [string]: string }, try: any?,
+	skins: { [string]: string }, sights: { [string]: string }, try: any?,
 	kept: { [string]: boolean }, u: number?, -- (weapons kept at any level, and whether that was worked out yet: Unlocks)
 	loaded: boolean, canSave: boolean, dirty: boolean, saveAt: number, touched: boolean,
 }
@@ -133,6 +134,13 @@ local function publish(p: Player)
 	for wid, s in L.skins do table.insert(skins, wid .. "=" .. s) end
 	table.sort(skins)
 	p:SetAttribute("Skins", table.concat(skins, ";"))
+	-- (12 Dec 2026) the sight per gun: only what your mastery with that gun has opened (or anything, trying in training)
+	local sights = {}
+	for wid, s in (L.sights or {}) :: { [string]: string } do
+		if free or GunOptics.owns(p, wid, s) then table.insert(sights, wid .. "=" .. s) end
+	end
+	table.sort(sights)
+	p:SetAttribute("Sights", if #sights > 0 then table.concat(sights, ";") else nil)
 	p:SetAttribute("LoadoutSave", if not d.loaded then "loading" elseif d.canSave then "cloud" else "off")
 	local kept = {}
 	for wid in d.kept do table.insert(kept, wid) end
@@ -240,7 +248,7 @@ end
 local function copyLayer(d: Data): any
 	local wraps = {}
 	for wid, w in d.wraps do wraps[wid] = { id = w.id, mode = w.mode } end
-	return { pick = table.clone(d.pick), wraps = wraps, hats = table.clone(d.hats), skins = table.clone(d.skins) }
+	return { pick = table.clone(d.pick), wraps = wraps, hats = table.clone(d.hats), skins = table.clone(d.skins), sights = table.clone(d.sights or {}) }
 end
 -- the tried weapons in your hands now (training re-arms on the spot), then f.nextLoadout back to the saved picks
 tryArm = function(p: Player): boolean
@@ -355,6 +363,13 @@ local function adopt(d: Data, saved: any)
 		for _, wid in saved.kept do if type(wid) == "string" and Roster.byId[wid] then d.kept[wid] = true end end
 	end
 	if type(saved.u) == "number" then d.u = saved.u end
+	-- (12 Dec 2026) saved sights: kept whatever your mastery is right now (it may not be loaded yet); publish shows only
+	-- what's open
+	if type(saved.sights) == "table" then
+		for wid, s in saved.sights do
+			if type(wid) == "string" and GunOptics.valid(wid, s) and s ~= "iron" then d.sights[wid] = s end
+		end
+	end
 	if type(saved.skins) == "table" then
 		for wid, s0 in saved.skins do
 			local e = if type(wid) == "string" then Roster.byId[wid] else nil
@@ -441,7 +456,7 @@ local function save(p: Player)
 	for slot, w in (dd.heldPick or {}) :: { [string]: string } do pick[slot] = w end -- (coming soon again: kept, Roster)
 	for wid, w in (dd.heldWraps or {}) :: { [string]: any } do if wraps[wid] == nil then wraps[wid] = w end end
 	for wid, h in (dd.heldHats or {}) :: { [string]: string } do if hats[wid] == nil then hats[wid] = h end end
-	local payload = { v = VERSION, pick = pick, wraps = wraps, hats = hats, skins = skins, kept = kept, u = d.u }
+	local payload = { v = VERSION, pick = pick, wraps = wraps, hats = hats, skins = skins, sights = table.clone(d.sights or {}), kept = kept, u = d.u }
 	local ok, err = retry(function() return (store :: DataStore):UpdateAsync(key(p), function() return payload end) end)
 	inflight -= 1
 	if not ok then
@@ -513,11 +528,12 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 	-- (a LOOK YOU OWN, a skin, a wrap or a hat, goes into your saved loadout wherever you pick it: in training, with the
 	-- owner's dev weapons on, anywhere. it shows in the try layer too while there is one. only weapons, and looks you
 	-- don't own tried in training, stay in the never-saved layer. 18 Nov, the owner: "it didn't save my skin options")
-	local look = op == "wrap" or op == "hat" or op == "skin"
+	local look = op == "wrap" or op == "hat" or op == "skin" or op == "sight"
 	local saveLook = false
 	if look and type(a) == "string" and type(b) == "string" then
 		if op == "wrap" then saveLook = b == "default" or Loot.owns(p, "wrap", b, a)
 		elseif op == "hat" then saveLook = b == "none" or Loot.owns(p, "hat", b, a)
+		elseif op == "sight" then saveLook = GunOptics.owns(p, a, b)
 		else saveLook = b == "default" or ownsSkin(p, b) end
 	end
 	if d.try and not tr then endTry(p) end
@@ -530,6 +546,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 			d.try.wraps[a] = if w then { id = w.id, mode = w.mode } else nil
 			d.try.hats[a] = d.hats[a]
 			d.try.skins[a] = d.skins[a]
+			if d.try.sights then d.try.sights[a] = d.sights[a] end
 		end
 		if free then publish(p) else changed(p) end
 	end
@@ -591,6 +608,24 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if f and f.alive and f.held == a then Fight.showWeapon(f) end
 		if a == "shredder" and f then syncTools(p, f) end
 		return true, nil
+	elseif op == "sight" then
+		-- (12 Dec 2026, swappable sights) a per-gun look: iron, red dot or holo; opened by weapon mastery with that gun,
+		-- never sold. same zoom and aim as the iron (Shared.GunOptics)
+		if type(a) ~= "string" or type(b) ~= "string" then return false, "nope" end
+		if not GunOptics.has(a) then return false, "that weapon has no sight slot" end
+		if not GunOptics.valid(a, b) then return false, "that sight doesn't go on this weapon" end
+		if not free and not GunOptics.owns(p, a, b) then
+			return false, ("unlocks at LV %d with this gun"):format(GunOptics.byId[b].level)
+		end
+		L.sights = L.sights or {}
+		local was = L.sights[a]
+		L.sights[a] = if b == "iron" then nil else b
+		if was == L.sights[a] and not (d.try and d.try.sights and d.try.sights[a] ~= L.sights[a]) then return true, nil end
+		done()
+		-- on right away: what others see (the server's HeldWeapon rebuilds, ThirdPerson with it); your own view rebuilds on Sights
+		local f = Fight and Fight.byPlayer[p]
+		if f and f.alive and f.held == a then Fight.showWeapon(f) end
+		return true, nil
 	elseif op == "skin" then
 		if type(a) ~= "string" or type(b) ~= "string" then return false, "nope" end
 		local e = Roster.byId[a]
@@ -645,7 +680,7 @@ end
 
 local function added(p: Player)
 	if data[p] then return end
-	data[p] = { pick = table.clone(DEFAULT), wraps = {}, hats = {}, skins = {}, kept = {}, loaded = false, canSave = false, dirty = false, saveAt = 0, touched = false }
+	data[p] = { pick = table.clone(DEFAULT), wraps = {}, hats = {}, skins = {}, sights = {}, kept = {}, loaded = false, canSave = false, dirty = false, saveAt = 0, touched = false }
 	-- (the owner, and every Studio test, start with every weapon open: Unlocks. "unlockall" false shows the locks)
 	if RunService:IsStudio() or p.UserId == game.CreatorId then p:SetAttribute("UnlockAll", true) end
 	publish(p)
@@ -654,6 +689,23 @@ local function added(p: Player)
 	for _, a in { "RobuxOwned", "Level", "UnlockAll" } do
 		p:GetAttributeChangedSignal(a):Connect(function() if data[p] then pushNext(p); publish(p) end end)
 	end
+	-- (12 Dec 2026) a mastery level can open a saved sight (the XP loads after the loadout, and a level-up mid-match):
+	-- publish again only when a gun has a saved sight that isn't showing yet
+	p:GetAttributeChangedSignal("Mastery"):Connect(function()
+		local d = data[p]
+		if not d then return end
+		local L = layer(d)
+		local shown = p:GetAttribute("Sights")
+		for wid, s in (L.sights or {}) :: { [string]: string } do
+			if not string.find(";" .. tostring(shown or "") .. ";", ";" .. wid .. "=" .. s .. ";", 1, true) and GunOptics.owns(p, wid, s) then
+				publish(p)
+				-- (what others see: the gun in your hands now, if it's the one that opened)
+				local f = Fight and Fight.byPlayer[p]
+				if f and f.alive and f.held and L.sights[f.held] then Fight.showWeapon(f) end
+				return
+			end
+		end
+	end)
 	task.spawn(load, p)
 end
 

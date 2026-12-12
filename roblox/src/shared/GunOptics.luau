@@ -1,0 +1,267 @@
+--!strict
+-- SWAPPABLE SIGHTS (owner-approved 12 Dec 2026; guns-remodel). A SIGHT pick per gun, like Rainbow Six attachments but
+-- a personal look only: an optic on the gun (and its mount), the gun's own sights hidden, and the aim framed through the
+-- optic's window. Every sight keeps that gun's iron zoom, aim speed and spread (those are Weapons rows; only Holds-style
+-- framing changes here). Unlocked by weapon mastery, never sold. Spec: side-session-notes .../sights-swap-12dec/SPEC.md
+--
+-- the models are kit models (guns-exporter, MIX look) in ReplicatedStorage.JankfireWeapons: w_optic_reddot,
+-- w_optic_holo, w_optic_minidot (the pistol's slide dot) and w_mount_<gun> (built in the gun's own frame). until they
+-- are in the place, fit() does nothing and every gun reads as iron.
+--
+-- used by: Loadout (server: op "sight", attribute Sights, save "sights"), Viewmodel (first person: fit + the aimed
+-- framing), ThirdPerson (others see it), GunHats (a hat stands on the optic), LoadoutUI (the SIGHT strip: list /
+-- unlocked / worn / fit)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GunOptics = {}
+
+export type Sight = { id: string, name: string, level: number }
+-- in order; level = the weapon mastery level that unlocks it with that gun (0 = always yours)
+GunOptics.SIGHTS = {
+	{ id = "iron", name = "Iron", level = 0 },
+	{ id = "reddot", name = "Red Dot", level = 3 },
+	{ id = "holo", name = "Holo", level = 7 },
+} :: { Sight }
+GunOptics.byId = {} :: { [string]: Sight }
+for _, s in GunOptics.SIGHTS do GunOptics.byId[s.id] = s end
+
+-- the optic models: their template, and where their eye sits (file metres from the model's origin, the middle of the
+-- clamp's foot): axis = the optic axis's height, lens = the eye-side lens's z (the reticle is drawn on it), win = the
+-- window's inner width (metres: the reticle is sized against it), top = where a hat stands on it (nil: no hat on it)
+type Optic = { tmpl: string, axis: number, lens: number, win: number, top: Vector3?, ring: boolean? }
+GunOptics.OPTICS = {
+	reddot = { tmpl = "w_optic_reddot", axis = 0.03, lens = 0.03, win = 0.022 },
+	holo = { tmpl = "w_optic_holo", axis = 0.035, lens = 0.035, win = 0.03, ring = true },
+	minidot = { tmpl = "w_optic_minidot", axis = 0.016, lens = 0.012, win = 0.018 },
+} :: { [string]: Optic }
+
+-- per gun, per sight: model = which optic (default: the sight's own id), seat = the optic's foot in the gun's frame
+-- (file metres), aimZ = the aimed view's eye distance (Holds ads.aimZ, tuned so the cover matches the iron's),
+-- carrier = the node the optic rides (the pistol's slide), hat = a hat's seat while this optic is on (nil: on the
+-- optic's top; false: the gun's own seat)
+-- per gun: mount = its mount model, hide = the nodes hidden while an optic is on (the irons), skins = the skins that
+-- differ: false = that skin stays iron (its body has no place for the mount), a Vector3 = the optic and mount moved by
+-- that much (file metres) on that skin. any other skin wears it as the base gun does
+type Row = { model: string?, seat: Vector3?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)? }
+type Gun = { mount: string?, hide: { string }, skins: { [string]: Vector3 | boolean }?, sights: { [string]: Row } }
+GunOptics.GUNS = {
+	smg = { mount = "w_mount_smg", hide = {}, sights = { reddot = {}, holo = {} } },
+	ar = { mount = "w_mount_ar", hide = {}, sights = { reddot = {}, holo = {} } },
+	pistol = { hide = {}, sights = { reddot = { model = "minidot", carrier = "slide" } } },
+	shotgun = { mount = "w_mount_shotgun", hide = {}, sights = { reddot = {}, holo = {} } },
+	burst = { mount = "w_mount_burst", hide = {}, sights = { reddot = {}, holo = {} } },
+	lmg = { mount = "w_mount_lmg", hide = {}, sights = { reddot = {}, holo = {} } },
+	autoshot = { mount = "w_mount_autoshot", hide = {}, sights = { reddot = {}, holo = {} } },
+} :: { [string]: Gun }
+
+-- ------------------------------------------------------------------ the catalog (the loadout's SIGHT strip)
+-- true when the gun has a SIGHT slot
+function GunOptics.has(wid: string): boolean
+	return GunOptics.GUNS[wid] ~= nil
+end
+-- the sights a gun offers, in order (iron first), or nil: no slot
+function GunOptics.list(wid: string): { Sight }?
+	local g = GunOptics.GUNS[wid]
+	if not g then return nil end
+	local out = {}
+	for _, s in GunOptics.SIGHTS do
+		if s.id == "iron" or g.sights[s.id] then table.insert(out, table.clone(s)) end
+	end
+	return out
+end
+-- a real choice for that gun ("iron" always is, on a gun with a slot)
+function GunOptics.valid(wid: string, id: unknown): boolean
+	local g = GunOptics.GUNS[wid]
+	if not g or type(id) ~= "string" then return false end
+	return id == "iron" or g.sights[id] ~= nil
+end
+-- unlocked at this mastery level
+function GunOptics.unlocked(wid: string, id: string, level: number?): boolean
+	if not GunOptics.valid(wid, id) then return false end
+	return (level or 1) >= GunOptics.byId[id].level
+end
+-- a player may wear it: their mastery with that gun (the Mastery attribute: XP), or everything open (UnlockAll: the
+-- owner and Studio tests)
+function GunOptics.owns(p: Player, wid: string, id: string): boolean
+	if not GunOptics.valid(wid, id) then return false end
+	if id == "iron" or p:GetAttribute("UnlockAll") == true then return true end
+	local Shared = ReplicatedStorage:FindFirstChild("Jankfire")
+	local mm = Shared and Shared:FindFirstChild("Mastery")
+	if not (mm and mm:IsA("ModuleScript")) then return false end
+	local ok, M = pcall(require, mm)
+	if not ok or type(M) ~= "table" then return false end
+	-- (the Scythe's rifle form counts as the Scythe: no slot on either, so nothing to map here)
+	return GunOptics.unlocked(wid, id, (M :: any).levelOf((M :: any).xpOf(p, wid)))
+end
+
+-- the sight a player wears on a gun (their Sights attribute, "ar=reddot;smg=holo"; the server only publishes what they
+-- may wear), or "iron". skin = the skin they hold it in: a skin that can't wear optics reads as iron
+function GunOptics.worn(p: Player?, wid: string, skin: string?): string
+	if not p or not GunOptics.GUNS[wid] then return "iron" end
+	local s = p:GetAttribute("Sights")
+	if type(s) ~= "string" then return "iron" end
+	for w, id in string.gmatch(s, "([%w_]+)=([%w_]+)") do
+		if w == wid then return if GunOptics.fits(wid, id, skin) then id else "iron" end
+	end
+	return "iron"
+end
+
+-- the gun's row for that sight, if it can be worn in that skin, and the skin's shift (file metres)
+local function rowOf(wid: string, id: string?, skin: string?): (Row?, Gun?, Vector3)
+	local g = GunOptics.GUNS[wid]
+	if not g or not id or id == "iron" then return nil, nil, Vector3.zero end
+	local r = g.sights[id]
+	if not r or not r.seat then return nil, nil, Vector3.zero end
+	local sk = if type(skin) == "string" and g.skins then g.skins[skin] else nil
+	if sk == false then return nil, nil, Vector3.zero end
+	return r, g, if typeof(sk) == "Vector3" then sk else Vector3.zero
+end
+-- the optic can go on (its seat is known and the skin takes it)
+function GunOptics.fits(wid: string, id: string, skin: string?): boolean
+	local r = rowOf(wid, id, skin)
+	if not r then return false end
+	local o = GunOptics.OPTICS[r.model or id]
+	local lib = ReplicatedStorage:FindFirstChild("JankfireWeapons")
+	return o ~= nil and lib ~= nil and lib:FindFirstChild(o.tmpl) ~= nil
+end
+
+-- ------------------------------------------------------------------ the aimed view
+-- the framing while aiming through the optic, in the shape of a Holds ads row (Viewmodel adsOf layers it over the gun's
+-- and the skin's rows): aimZ and sight (the eye-side lens's middle, file metres). nil: the iron's framing
+function GunOptics.ads(wid: string, id: string?, skin: string?): { aimZ: number?, sight: Vector3 }?
+	local r, _, shift = rowOf(wid, id, skin)
+	if not r or not r.seat or not id then return nil end
+	local o = GunOptics.OPTICS[r.model or id]
+	if not o then return nil end
+	return { aimZ = r.aimZ, sight = r.seat + shift + Vector3.new(0, o.axis, o.lens) }
+end
+
+-- ------------------------------------------------------------------ on a gun model
+-- the reticle, drawn on the eye-side face of the lens: a red dot (and the holo's ring round it). a thin dark edge so it
+-- reads on bright walls, full brightness so it reads on dark ones. sizes in metres on the lens (kk = studs per metre)
+local DOT = Color3.fromRGB(255, 52, 40)
+local EDGE = Color3.fromRGB(70, 8, 6)
+GunOptics.RETICLE = { dot = 0.0011, ring = 0.0095, ringW = 0.0006, edge = 0.00025 } -- (metres)
+local function reticle(lens: BasePart, o: Optic, kk: number)
+	local R = GunOptics.RETICLE
+	local wM, hM = lens.Size.X / kk, lens.Size.Y / kk -- (the lens piece, metres)
+	local PX = 512
+	local px = PX / math.max(wM, 1e-4) -- (canvas pixels a metre)
+	local g = Instance.new("SurfaceGui")
+	g.Name = "Reticle"
+	g.Face = Enum.NormalId.Back -- (+z: toward the eye)
+	g.LightInfluence = 0
+	g.Brightness = 2.5
+	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	g.CanvasSize = Vector2.new(PX, math.max(8, math.floor(hM * px + 0.5)))
+	g.ClipsDescendants = true
+	g.AlwaysOnTop = false
+	g.ResetOnSpawn = false
+	local function round(f: GuiObject, d: number)
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromOffset(d * px, d * px)
+		f.BorderSizePixel = 0
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = f
+	end
+	local function stroke(f: GuiObject, col: Color3, w: number, tr: number)
+		local st = Instance.new("UIStroke"); st.Color = col; st.Thickness = math.max(1, w * px); st.Transparency = tr
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = f
+	end
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"; dot.BackgroundColor3 = DOT; dot.BackgroundTransparency = 0
+	round(dot, R.dot); stroke(dot, EDGE, R.edge, 0.45)
+	dot.Parent = g
+	if o.ring then
+		local ring = Instance.new("Frame")
+		ring.Name = "Ring"; ring.BackgroundTransparency = 1
+		round(ring, R.ring); stroke(ring, DOT, R.ringW, 0)
+		ring.Parent = g
+		local edge = Instance.new("Frame") -- (one UIStroke an object: the ring's dark edge is a ring of its own, just outside)
+		edge.Name = "RingEdge"; edge.BackgroundTransparency = 1
+		round(edge, R.ring + R.ringW + R.edge); stroke(edge, EDGE, R.edge, 0.45)
+		edge.Parent = g
+	end
+	g.Parent = lens
+end
+
+-- fit the sight onto a gun model from WeaponModels.build (k = its studs per metre; skin = what Skin it was built in,
+-- read off the model when nil). iron, a bad id, a skin that can't take it, or models not in the place yet: nothing
+-- changes. any old optic goes. call it after GunParts.attach and before GunHats.attach (a hat may stand on it).
+-- returns the optic Model ("GunOptic", a child of the gun) or nil
+local fitKit: any = nil
+function GunOptics.fit(m: Model, wid: string, id: string?, k: number?): Model?
+	local old = m:FindFirstChild("GunOptic")
+	if old then old:Destroy() end
+	m:SetAttribute("Optic", nil)
+	local skin = m:GetAttribute("Skin")
+	local r, g, shift = rowOf(wid, id, if type(skin) == "string" then skin else nil)
+	local root = m.PrimaryPart
+	if not r or not g or not id or not root or not r.seat then return nil end
+	local kk = k or m:GetAttribute("K")
+	if type(kk) ~= "number" then return nil end
+	local o = GunOptics.OPTICS[r.model or id]
+	local lib = ReplicatedStorage:FindFirstChild("JankfireWeapons")
+	local ot = o and lib and lib:FindFirstChild(o.tmpl)
+	if not o or not ot or not ot:IsA("Model") then return nil end
+	if not fitKit then
+		local Shared = ReplicatedStorage:FindFirstChild("Jankfire")
+		local wm = Shared and Shared:FindFirstChild("WeaponModels")
+		local ok, WM = pcall(require, wm :: any)
+		fitKit = if ok and type(WM) == "table" then (WM :: any).fitKit else nil
+		if not fitKit then return nil end
+	end
+	-- the carrier: the node it rides (the pistol's slide), else the root
+	local carrier: BasePart = root
+	if r.carrier then
+		for _, c in m:GetChildren() do
+			if c:IsA("BasePart") and string.match(string.lower(c.Name), "^(.-)_wz") == r.carrier then carrier = c; break end
+		end
+	end
+	local opt = Instance.new("Model")
+	opt.Name = "GunOptic"
+	-- each kit model on its own hidden anchor, welded to the carrier: the mount in the gun's own frame, the optic at its seat
+	local function place(tmpl: Model, at: CFrame, name: string)
+		local a = Instance.new("Part")
+		a.Name = name; a.Size = Vector3.one * 0.02; a.Transparency = 1
+		a.Anchored = false; a.CanCollide = false; a.CanQuery = false; a.CanTouch = false; a.Massless = true; a.CastShadow = false
+		a.CFrame = at
+		a.Parent = opt
+		local w = Instance.new("WeldConstraint"); w.Part0 = carrier; w.Part1 = a; w.Parent = a
+		fitKit(tmpl, a, kk, opt)
+	end
+	local mt = g.mount and lib:FindFirstChild(g.mount)
+	if mt and mt:IsA("Model") then place(mt, root.CFrame * CFrame.new(shift * kk), "MountRoot") end
+	place(ot, root.CFrame * CFrame.new((r.seat + shift) * kk), "OpticRoot")
+	for _, d in opt:GetDescendants() do
+		if not d:IsA("BasePart") then continue end
+		d.CastShadow = false
+		d:SetAttribute("NoWrap", true); d:SetAttribute("WrapTr", 1) -- (a wrap never paints the optic: its glass, its reticle)
+		if d:GetAttribute("WrapSlot") == "lens" then
+			-- the window: clear with a faint tint (never Glass: Roblox hides what's behind a glass part's see-through)
+			d.Material = Enum.Material.SmoothPlastic
+			d.Color = Color3.fromRGB(196, 222, 226)
+			d.Transparency = 0.9
+			d.Reflectance = 0
+			reticle(d, o, kk)
+		end
+	end
+	-- the gun's own sights out of the way (Transparency: GunParts and the hand code drive Hide and LTM every frame)
+	for _, c in m:GetDescendants() do
+		if c:IsA("BasePart") and not c:IsDescendantOf(opt) then
+			local nd = c:GetAttribute("WrapNode")
+			if type(nd) == "string" and table.find(g.hide, nd) then c.Transparency = 1 end
+		end
+	end
+	-- a hat's seat while it's on: the optic's top (or the row's own), in the gun's frame
+	if r.hat ~= false then
+		local h = if typeof(r.hat) == "Vector3" then r.hat + shift elseif o.top then r.seat + shift + o.top else nil
+		if h then opt:SetAttribute("HatAt", h) end
+	end
+	opt.PrimaryPart = opt:FindFirstChild("OpticRoot") :: BasePart
+	opt.Parent = m
+	m:SetAttribute("Optic", id)
+	return opt
+end
+
+return GunOptics

@@ -13,6 +13,7 @@ local me = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
 local M = require(Shared:WaitForChild("Mastery")) :: any
 local Roster = require(Shared:WaitForChild("Roster")) :: any
+local GunOptics = require(Shared:WaitForChild("GunOptics")) :: any -- (a level that opens a sight: its toast, 12 Dec 2026)
 local T = require(script.Parent:WaitForChild("Theme")) :: any
 local MUI = require(script.Parent:WaitForChild("MasteryUI")) :: any
 local okS, Sfx = pcall(function() return require(script.Parent:WaitForChild("Sfx", 10) :: ModuleScript) :: any end)
@@ -45,7 +46,19 @@ type Toast = { kind: string, w: string, lv: number?, c: string? }
 local queue: { Toast } = {}
 local running = false
 local function show(t: Toast)
-	if t.kind == "camo" and t.c then
+	if t.kind == "sight" and t.c then
+		-- (12 Dec 2026, swappable sights) a level that opens a sight for that gun
+		local sg = GunOptics.byId[t.c]
+		tChip.Visible = false
+		tTitle.Text = ("%s SIGHT UNLOCKED  ·  %s"):format(string.upper(if sg then sg.name else t.c), wname(t.w))
+		tTitle.TextColor3 = T.ACCENT
+		tTitle.Position = UDim2.fromOffset(12, 6); tTitle.Size = UDim2.new(1, -24, 0, 18)
+		tSub.Position = UDim2.fromOffset(12, 25); tSub.Size = UDim2.new(1, -24, 0, 14)
+		tSub.Text = "SIGHTS  ·  LOADOUT"
+		tTitle.TextXAlignment = Enum.TextXAlignment.Center; tSub.TextXAlignment = Enum.TextXAlignment.Center
+		toast.Size = UDim2.fromOffset(math.clamp(#tTitle.Text * 9 + 60, 280, 520), 46)
+		sting("loot_win_rare")
+	elseif t.kind == "camo" and t.c then
 		local camo = M.byId[t.c]
 		tChip.Visible = true
 		MUI.paint(tChip, t.c)
@@ -77,7 +90,7 @@ local function pump()
 		while #queue > 0 do
 			local t = table.remove(queue, 1) :: Toast
 			show(t)
-			task.wait(if t.kind == "camo" then 4 else 3)
+			task.wait(if t.kind == "camo" or t.kind == "sight" then 4 else 3)
 		end
 		toast.Visible = false
 		running = false
@@ -180,6 +193,14 @@ if push then
 		if type(msg) ~= "table" then return end
 		if msg.k == "level" and type(msg.w) == "string" then
 			enqueue({ kind = "level", w = msg.w, lv = tonumber(msg.lv) })
+			-- (12 Dec 2026) a sight it opened for that gun (GunOptics: red dot, holo)
+			local lv, from = tonumber(msg.lv), tonumber(msg.from)
+			local list = GunOptics.list(msg.w)
+			if lv and list then
+				for _, sg in list do
+					if sg.level > 0 and lv >= sg.level and (from or (lv - 1)) < sg.level then enqueue({ kind = "sight", w = msg.w, c = sg.id }) end
+				end
+			end
 		elseif msg.k == "camo" and type(msg.w) == "string" and type(msg.c) == "string" then
 			enqueue({ kind = "camo", w = msg.w, c = msg.c })
 		elseif msg.k == "match" and type(msg.gains) == "table" then

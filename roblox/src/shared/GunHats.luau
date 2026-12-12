@@ -203,8 +203,17 @@ function GunHats.attach(m: Model, wid: string, id: string?, k: number, anchored:
 	local root = m.PrimaryPart
 	if not id or not GunHats.valid(id) or id == "none" or not sp or not root then return nil end
 	local at, turn, saddle, grow = seatOf(sp, id, boost)
+	-- (12 Dec 2026, swappable sights) an optic on the gun (GunOptics.fit, before this) takes the hat on its top: HatAt,
+	-- in the gun's frame; the hat rides the optic
+	local opt = m:FindFirstChild("GunOptic")
+	local hatAt = opt and opt:GetAttribute("HatAt")
+	local onOptic: BasePart? = nil
+	if opt and typeof(hatAt) == "Vector3" then
+		at, saddle = hatAt, nil
+		onOptic = (opt :: Model).PrimaryPart
+	end
 	local foot = root.CFrame * CFrame.new(at * k) * turn
-	local carrier = if anchored then nil else carrierOf(m, root, foot.Position, foot.UpVector * 0.004 * k)
+	local carrier = if anchored then nil else (onOptic or carrierOf(m, root, foot.Position, foot.UpVector * 0.004 * k))
 	local hat = GunHats.make(id, foot, (D.UNIT :: number) * k * sp.s * (boost or 1) * grow, carrier, if saddle then saddle * k * (boost or 1) else nil)
 	if hat then hat.Parent = m end
 	return hat

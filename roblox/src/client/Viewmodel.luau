@@ -13,6 +13,7 @@ local Fx = require(script.Parent:WaitForChild("Fx"))
 local GunParts = require(script.Parent:WaitForChild("GunParts")) -- batch 3: the pieces that move (mags, pump, bolt, lever...)
 local GunHats = require(Shared:WaitForChild("GunHats")) -- the hat on the gun (the loadout's Hats)
 local GunSkins = require(Shared:WaitForChild("GunSkins")) -- the gun's skin (the loadout's Skins: another body)
+local GunOptics = require(Shared:WaitForChild("GunOptics")) -- the gun's sight (the loadout's Sights: an optic, 12 Dec 2026)
 -- the plain guns' reloads (Reloads.luau, generated from the web game's reloads.js) join the hand-keyed clips
 for name, a in require(Shared:WaitForChild("Reloads")) :: any do
 	if not Anims[name] then Anims[name] = a end
@@ -23,6 +24,7 @@ local VM = {}
 VM.onEvent = nil :: ((string) -> ())?
 VM.wid = ""
 VM.skin = nil :: string? -- (the held weapon's skin, if any)
+VM.optic = "iron" :: string -- (the held weapon's sight: GunOptics, 12 Dec 2026)
 VM.model = nil :: Model?
 VM.hitStop = 0
 VM.parts = nil :: GunParts.State?
@@ -302,6 +304,13 @@ local function adsOf(wid: string): (any, any)
 	local h = Holds.holds[wid] :: any
 	local a = h and h.ads
 	local sk = a and a.skins and wid == VM.wid and VM.skin and a.skins[VM.skin]
+	-- (12 Dec 2026, swappable sights) an optic's framing over the gun's and the skin's: its aimZ and the line through its
+	-- window (GunOptics.ads); the skin's other parts (hide, near, tuck) still read through
+	local op = wid == VM.wid and VM.optic and VM.optic ~= "iron" and GunOptics.ads(wid, VM.optic, VM.skin)
+	if op then
+		local base = sk or {}
+		sk = setmetatable({ aimZ = op.aimZ or base.aimZ or (a and a.aimZ), sight = op.sight }, { __index = base })
+	end
 	return a, sk or nil
 end
 local adsHide: { BasePart } = {} -- (this skin's wings, horns and crowns: faded out while you aim)
@@ -874,6 +883,7 @@ function VM.set(wid: string, kat: number)
 	local w = Weapons.list[wid]
 	if not w or not w.vm then return end
 	VM.skin = GunSkins.skinFor(game:GetService("Players").LocalPlayer, wid) -- (before the size: a skin may have its own)
+	VM.optic = GunOptics.worn(game:GetService("Players").LocalPlayer, wid, VM.skin) -- (its sight: the aimed framing reads it)
 	k = S * w.vm.s * sizeOf(wid)
 	local m = WeaponModels.build(wid, k, VM.skin)
 	if not m or not m.PrimaryPart then return end
@@ -966,6 +976,8 @@ function VM.set(wid: string, kat: number)
 	local pw = (w.model and Weapons.list[w.model]) or w -- (a duo wears its right gun's model: that gun's pieces)
 	VM.parts = GunParts.attach(m, root, k, pw.mdl and pw.mdl.parts)
 	fillOn(m, root)
+	-- your sight on it (an optic and its mount, the irons hidden; before the hat: a hat may stand on the optic)
+	if VM.optic ~= "iron" then GunOptics.fit(m, wid, VM.optic, k) end
 	-- your hat on it, riding the piece under it (after the moving pieces are on their welds; never painted by a wrap)
 	GunHats.attach(m, wid, GunHats.hatFor(game:GetService("Players").LocalPlayer, wid), k)
 	hands(m, root)
@@ -1501,6 +1513,7 @@ local function rebuildHeld()
 end
 -- a new skin: the same (another body in your hands)
 localPlayer:GetAttributeChangedSignal("Skins"):Connect(rebuildHeld)
+localPlayer:GetAttributeChangedSignal("Sights"):Connect(rebuildHeld) -- (a new sight: the optic on, the framing with it)
 localPlayer:GetAttributeChangedSignal("Hats"):Connect(function()
 	if VM.model and VM.wid ~= "" and VM.wid ~= "shredder" then
 		local kat = localPlayer:GetAttribute("Kat")
