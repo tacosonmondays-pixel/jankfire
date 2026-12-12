@@ -12,6 +12,12 @@
 #   blender -b --factory-startup -P tools/roblox/fp_audit.py -- <out_dir> [--fov 80] [--size 960x540] [--samples 16]
 #           [--file <glb> --as <key>] [key ...]          (key = id or id@skin; out: <out_dir>/<key>.png + audit.json)
 #           [--views]   (also <key>_q.png, a three-quarter, <key>_side.png, flat from the left, <key>_low.png, from below)
+#           [--ads]     (12 Dec 2026, the owner: "some of the aimdown signs on the base guns like the smg are hard to see
+#                       through": the AIMED view instead, as Viewmodel.adsPos places it: the aim line on the screen's centre,
+#                       no turn, 0.17 m + aimZ from the eye pushed back by the zoom, the camera at fov / zoom, the weapon's and
+#                       the skin's ads.hide pieces left out; out: <key>_ads.png)
+#           [--ids]     (each piece flat in its own colour, no light, the colours printed as 'IDS key piece r g b': to tell
+#                       which piece is where, e.g. what hides a front post; out: <key>[_ads]_ids.png)
 import bpy, bmesh, sys, os, json, math
 from mathutils import Matrix, Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +39,7 @@ if v: W, H = [int(x) for x in v.split('x')]
 v = opt('--samples', int); SAMPLES = v if v else SAMPLES
 while '--file' in rest:
     i = rest.index('--file'); f = rest[i + 1]; key = rest[i + 3]; del rest[i:i + 4]; files[key] = f
-keys = rest + list(files)
+keys = [k for k in rest if not k.startswith('--')] + list(files)
 os.makedirs(out_dir, exist_ok=True)
 
 VM = read_vm()
@@ -64,6 +70,51 @@ def near_of(key):
     if '@' not in key: return None
     wid, skin = key.split('@', 1)
     return ((HOLDS.get(wid, {}).get('ads') or {}).get('skins') or {}).get(skin, {}).get('near')
+
+
+ADS = '--ads' in sys.argv
+
+
+def ads_of(key):
+    """(sight file point or None, zoom) from Weapons.luau, the aim row (holds ads + the skin's own) and the hidden
+       piece prefixes, for the aimed view"""
+    import re
+    wid, skin = (key.split('@') + [None])[:2]
+    src = open(os.path.join(ROOT, 'roblox/src/shared/Weapons.luau'), encoding='utf-8').read()
+    ids = [(m.start(), m.group(1)) for m in re.finditer(r'\bid = "(\w+)"', src)]
+    sight, zoom = None, 1.0
+    for i, (at, w) in enumerate(ids):
+        if w != wid: continue
+        body = src[at:ids[i + 1][0] if i + 1 < len(ids) else len(src)]
+        z = re.search(r'ads = \{ zoom = ([\d.]+)', body)
+        sg = re.search(r'sight = Vector3\.new\(([^)]*)\)', body)
+        if z: zoom = float(z.group(1))
+        if sg: sight = [float(x) for x in sg.group(1).split(',')]
+    a = HOLDS.get(wid, {}).get('ads') or {}
+    sk = (a.get('skins') or {}).get(skin, {}) if skin else {}
+    sight = sk.get('sight') or a.get('sight') or sight
+    hide = list(a.get('hide') or []) + list(sk.get('hide') or [])
+    return sight, zoom, sk.get('aimZ', a.get('aimZ', 0)), hide
+
+
+def ads_hold(key):
+    """the file frame (metres) -> camera space aimed (Viewmodel.adsPos: no turn, the sight on the centre line)"""
+    wid = key.split('@')[0]
+    p, r, s = VM.get(wid, ([0.2, -0.2, -0.38], [0, 0.04, 0], 0.7))
+    row = row_of(wid)
+    k = s * HOLDS.get('_size', 1) * row.get('scale', 1)
+    sight, zoom, az, _ = ads_of(key)
+    f = fov / zoom
+    back = (0.17 + az) * math.tan(math.radians(fov) / 2) / math.tan(math.radians(f) / 2)
+    if sight: pos = Vector((0, -sight[1] * k, -back - sight[2] * k))
+    else: pos = Vector((0.06, min(-0.1, -0.03 - 0.1479 * k), -back - 0.13))
+    return C @ (Matrix.Translation(pos) @ Matrix.Scale(k, 4)) @ C.inverted(), f
+
+
+def hidden(name, hide):
+    """the game's match (Viewmodel): a piece whose name is the prefix, or the prefix and an underscore on"""
+    n = name.split('.')[0]
+    return any(n == h or n.startswith(h + '_') for h in hide)
 
 
 def reset():
@@ -191,9 +242,30 @@ for key in keys:
         shrink = Matrix.Translation(piv) @ Matrix.Scale(near['scale'], 4) @ Matrix.Translation(-piv)
         for o in objs:
             if any(o.name.startswith(pfx) for pfx in near['pieces']): o.matrix_world = shrink @ o.matrix_world
-    M = hold(key)
+    if ADS:
+        M, f = ads_hold(key)
+        sc.camera.data.angle_y = math.radians(f)
+        sc.render.film_transparent = True  # (the alpha is the exact cover mask; lay it over any sky to look)
+        hide = ads_of(key)[3]
+        for o in objs:
+            if hidden(o.name, hide): o.hide_render = True
+    else:
+        M = hold(key)
     for o in objs: o.matrix_world = M @ o.matrix_world
-    sc.render.filepath = os.path.join(out_dir, key + '.png')
+    if '--ids' in sys.argv:
+        sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.render.filter_size = 0.01
+        sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
+        for i, o in enumerate(sorted(objs, key=lambda o: o.name)):
+            c = ((i * 0.618034) % 1.0)
+            import colorsys
+            rgb = colorsys.hsv_to_rgb(c, 0.85 if i % 2 else 0.55, 1.0 if (i // 2) % 2 else 0.7)
+            mt = bpy.data.materials.new('id%d' % i); mt.use_nodes = True
+            nt = mt.node_tree; nt.nodes.clear()
+            em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = rgb + (1,)
+            out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out.inputs[0])
+            o.data.materials.clear(); o.data.materials.append(mt)
+            print('IDS', key, o.name.split('.')[0], ' '.join(str(round(v * 255)) for v in rgb))
+    sc.render.filepath = os.path.join(out_dir, key + ('_ads' if ADS else '') + ('_ids' if '--ids' in sys.argv else '') + '.png')
     bpy.ops.render.render(write_still=True)
     results[key] = m
     print('AUDIT', key, json.dumps(m))
