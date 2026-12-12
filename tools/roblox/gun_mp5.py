@@ -6,7 +6,7 @@
 # An MP5A2 (fixed stock) at about 1.19 x real (the live SMG's spots fix it: muzzle -0.37, the aim line 0.054):
 #   - the receiver with its round top, the side flute, the ejection port (right), the end cap;
 #   - the cocking tube over the barrel to the front sight; the charging handle on its LEFT front (node "charge");
-#   - the hooded front sight, the drum rear sight between its ears;
+#   - the hooded front sight; the rear sight is the drum's aperture alone, a thin ring (12 Dec: see-through aiming);
 #   - the wide ribbed handguard, the tri-lug muzzle;
 #   - the trigger housing: a thick guard, the grip, the selector, two push pins;
 #   - the curved magazine (node "mag"), its teal floorplate;
@@ -82,21 +82,21 @@ def mp5():
     fsb = slab(C([(-0.316, BY - 0.019), (-0.282, BY - 0.019), (-0.282, CY + CR + 0.002, 0.005), (-0.316, CY + CR + 0.002, 0.005)]),
                'zy', -0.019, 0.019)
     add(g, 'fsight_wzN__metal', hs([fsb], bevel=0.0028, segs=2))
-    add(g, 'fsight_wzN__metal', lathe([(-0.314, 0.0112), (-0.314, 0.0196), (-0.285, 0.0196), (-0.285, 0.0112)], y=SY, sides=24,
-                                      closed=True))      # the hood ring
+    add(g, 'fsight_wzN__metal', lathe([(-0.314, 0.0148), (-0.314, 0.0182), (-0.285, 0.0182), (-0.285, 0.0148)], y=SY, sides=32,
+                                      closed=True))      # the hood ring (thin: it shows inside the rear ring when aimed)
     add(g, 'fsight_wzN__metal', hs([slab(C([(-0.304, SY - 0.013), (-0.296, SY - 0.013), (-0.2978, SY), (-0.3022, SY)]),
                                          'zy', -0.0038, 0.0038)], bevel=0.0008))      # the post
 
-    # ---------------------------------------------------------------- THE REAR SIGHT: the drum between two ears
-    RZ0, RZ1 = 0.098, 0.146
-    rbase = slab(C(rect(RZ0 - 0.004, RZ1 + 0.002, RC + 0.006, RT + 0.005, 0.003)), 'zy', -0.0238, 0.0238)
-    ears = [slab(C([(RZ0 - 0.006, RT + 0.002), (RZ1, RT + 0.002), (RZ1, SY - 0.006, 0.01), (RZ0 + 0.014, SY + 0.005, 0.012),
-                    (RZ0 - 0.006, RT + 0.01, 0.006)]), 'zy', *sorted((s * 0.0186, s * 0.0238))) for s in (1, -1)]
-    add(g, 'sight_wzN__metal', hs([rbase] + ears, bevel=0.0026))
-    drum = slab(C([(0.122 + 0.0178 * math.cos(2 * math.pi * k / 12), 0.0178 * math.sin(2 * math.pi * k / 12), 0, 's')
-                   for k in range(12)]), 'zx', RT, SY + 0.0145)
-    ap = lathe([(0.096, 0), (0.096, 0.0038), (0.15, 0.0038), (0.15, 0)], y=SY, sides=12)
-    add(g, 'sight_wzN__metal', hs([drum], cuts=[ap], bevel=0.0022, cb=0))
+    # ---------------------------------------------------------------- THE REAR SIGHT: a thin aperture ring
+    # (12 Dec 2026, the owner: "some of the aimdown signs on the base guns like the smg are hard to see through": the
+    # solid drum between two tall ears left a pinhole. Now the drum's aperture alone, a thin ring on the aim line (the
+    # opening 0.76 of its width, the wall 0.12, Rivals' ring sight) seated in a low plate, nothing beside it above its
+    # bottom; the hooded front post shows inside it.)
+    RZ0, RZ1, RO, RI = 0.098, 0.146, 0.0143, 0.0113          # (the opening's bottom just clears the receiver's top)
+    rbase = slab(C(rect(RZ0 - 0.004, RZ1 + 0.002, RC + 0.006, RT - 0.0006, 0.003)), 'zy', -0.02, 0.02)     # (a saddle)
+    ring = lathe([(0.117, RI), (0.117, RO), (0.127, RO), (0.127, RI)], y=SY, sides=44, closed=True)
+    add(g, 'sight_wzN__metal', hs([rbase], bevel=0.0013))
+    add(g, 'sight_wzN__metal', hs([ring], bevel=0.0013))      # (apart: a union leaves a sliver under the opening)
 
     # ---------------------------------------------------------------- THE HANDGUARD (teal, wide, three big ribs, a lip)
     HG = C([(-0.0145, 0.0262), (0.0145, 0.0262), (0.0215, 0.016, 0, 's'), (0.0232, -0.006, 0, 's'), (0.0186, -0.025, 0, 's'),
