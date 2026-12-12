@@ -21,6 +21,9 @@
 #     hangs the flame and smoke trail there).
 # (critics 12 Dec: round 1 7/10 twice (thin wire, small rockets, flat nozzles, straps that didn't strap, a hand-truck
 # handle); round 2 8/10 GO twice; round 3 their polish: round wire, bigger fins, the recessed throat)
+# THE PLAIN CART (w_pj_cart, key pj_cart, 12 Dec, for the cannon's ground shot so both carts match): cart() below, the
+# same basket and chassis without the rockets, in CartServer's fixed 0.6 x 1.0 x 0.95 box, its origin on the floor and
+# its four wheels nodes of their own (the live cart's contract; see cart()). Critics: 8/10 GO twice.
 # CONTRACT (the w_pj_* kit projectiles'): metres, gunkit's frame (x right, y up, z back), the nose toward -z, kind
 # 'proj', origin at the middle of the model's box. Spots: centre (0, 0, 0), nose (the rockets' tips' line on the middle,
 # the front-most point), ride (the basket floor's middle, its top), exhaust_l / exhaust_r (the mouths' centres, also
@@ -185,8 +188,10 @@ def leg_z(y):
     return lerp(CZB + 0.004, HZ - 0.012, (y - YC - 0.03) / (HY - 0.045 - YC - 0.03))
 
 
-def chassis(g):
-    """the base loop, tray, struts, legs, handle and castors (node cart, zone B; the tyres and hubs N)"""
+def chassis(g, wheels=False):
+    """the base loop, tray, struts, legs, handle and castors (node cart, zone B; the tyres and hubs N). wheels: each
+       castor's tyre and hub on a node of its own (wheel_fl / fr / rl / rr, its pivot the axle's centre, the axle along x:
+       the game spins them), as the plain cart's contract"""
     base = [(u, YC, v) for u, v in round_poly([(CXF, CZF), (CXB, CZB), (-CXB, CZB), (-CXF, CZF)], 0.05, 3)]
     add(g, 'cart_wzB__frame', loop(base, RC, (0.0, 1.0, 0.0)))
     for z in (-0.16, -0.05, 0.06, 0.17):                               # (the lower tray: four bars across the loop)
@@ -227,10 +232,14 @@ def chassis(g):
             add(g, 'cart_wzB__frame', lathe([(cx - fw - 0.011, 0), (cx - fw - 0.011, 0.008), (cx + fw + 0.011, 0.008), (cx + fw + 0.011, 0)],
                                             axis='x', y=ya, z=zc, sides=8))
             h = WW / 2
+            node = 'cart'
+            if wheels:
+                node = 'wheel_%s%s' % ('f' if cz == CZF else 'r', 'l' if s < 0 else 'r')
+                g.origins[node] = (cx, ya, zc)
             # (the hub's rim is the tyre's bore: its sides 4 mm in, no face of it beside the tyre's)
-            add(g, 'cart_wzN__black', lathe([(cx - h, 0.033), (cx - h, 0.048), (cx - h + 0.006, WR), (cx + h - 0.006, WR),
+            add(g, node + '_wzN__black', lathe([(cx - h, 0.033), (cx - h, 0.048), (cx - h + 0.006, WR), (cx + h - 0.006, WR),
                                              (cx + h, 0.048), (cx + h, 0.033)], axis='x', y=ya, z=zc, sides=20, closed=True))
-            add(g, 'cart_wzN__hub', lathe([(cx - h + 0.004, 0), (cx - h + 0.004, 0.033), (cx + h - 0.004, 0.033), (cx + h - 0.004, 0)],
+            add(g, node + '_wzN__hub', lathe([(cx - h + 0.004, 0), (cx - h + 0.004, 0.033), (cx + h - 0.004, 0.033), (cx + h - 0.004, 0)],
                                           axis='x', y=ya, z=zc, sides=20))
 
 
@@ -332,7 +341,43 @@ def cartrocket():
     return g
 
 
-BUILD = {'pj_cartrocket': cartrocket}
+def cart():
+    """the plain cart, w_pj_cart (the cannon's ground shot): the rocket cart without its rockets, in CartServer's fixed
+       box (0.6 W x 1.0 H x 0.95 L: the hit box is that size and the cart grows by ScaleTo, so the model must not poke
+       out of it). The same basket and chassis; only the push handle stands taller and less raked (bar at y 0.97, z 0.444:
+       11 degrees, was 13) so the length fits. Live w_pj_cart's contract: the origin on the floor under the box's middle
+       (CartServer lifts the kit's pivot by H/2 onto its box's bottom), the four wheels their own nodes"""
+    global HZ, HY
+    keep = HZ, HY
+    HZ, HY = 0.444, 0.97
+    try:
+        g = ProjGun('w_pj_cart')
+        g.slot('wire', 'babec3', 'p'); g.rough['wire'] = 0.52
+        g.slot('frame', '34373d', 'p'); g.rough['frame'] = 0.5
+        g.slot('violet', VIOLET, 'p'); g.rough['violet'] = 0.45
+        g.slot('black', BLACK, 'r')
+        g.slot('hub', HUB, 'p')
+        g.origins = {}
+        basket(g)
+        chassis(g, wheels=True)
+    finally:
+        HZ, HY = keep
+    hw, zf, zb, _ = wall(0.0)
+    _, zf1, _, _ = wall(1.0)
+    spots = {'nose': (0.0, YT, zf1 - 0.026), 'ride': (0.0, YB + RF + 0.009, (zf + zb) / 2)}
+    # (the origin under the box's middle: x and z centred, y 0 stays the floor the tyres touch)
+    lo, hi = g.bounds()
+    c = ((lo[0] + hi[0]) / 2, 0.0, (lo[2] + hi[2]) / 2)
+    M = Matrix.Translation(-K._P(*c))
+    for bm in g.pieces.values(): bm.transform(M)
+    sh = lambda v: tuple(round(a - b, 4) for a, b in zip(v, c))
+    g.spots = {k: sh(v) for k, v in spots.items()}
+    g.spots['centre'] = (0.0, 0.0, 0.0)
+    g.origins = {k: sh(v) for k, v in g.origins.items()}
+    return g
+
+
+BUILD = {'pj_cartrocket': cartrocket, 'pj_cart': cart}
 
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
