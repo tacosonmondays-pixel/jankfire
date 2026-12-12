@@ -17,7 +17,7 @@ L.IMG = {
 	-- recoloured, hub_kit_atlas.py ... red: white icons, charcoal plates, the PLAY red on the lit plate, the ring and the "+".
 	-- the purple kit: 93180605535102, one swap back)
 	atlas = "rbxassetid://133643480992772",
-	bar = "rbxassetid://73995473408832", -- (3 Dec 2026: the count bars, 62% opaque; was 92081860580532)
+	bar = "rbxassetid://130433536580011", -- (12 Dec 2026: the count bars in the red kit's grey, bar.png; was 73995473408832, 62% opaque)
 	xp_track = "rbxassetid://136682592897024",
 	xp_fill = "rbxassetid://107402431405829",
 	trap = "rbxassetid://75548905355527", -- (3 Dec 2026: the top bar's soft rounded trapezoid, 70% opaque; was 121506694930819)
