@@ -35,7 +35,7 @@ local T = setmetatable({
 }, { __index = require(script.Parent:WaitForChild("Theme")) }) :: any
 local ACCENT, TEXT, GREY, DIM, RED = Color3.fromRGB(226, 36, 44), Color3.fromRGB(240, 240, 236), Color3.fromRGB(150, 152, 156), Color3.fromRGB(92, 94, 99), Color3.fromRGB(235, 96, 86)
 local PANEL, CARD, INK, WHITE = Color3.fromRGB(13, 14, 16), Color3.fromRGB(24, 26, 30), Color3.fromRGB(16, 17, 19), Color3.new(1, 1, 1)
-local FONT, FONT_BOLD, FONT_TITLE = T.FONT, T.FONT_BOLD, Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
+local FONT, FONT_BOLD, FONT_TITLE = T.FONT, Font.fromEnum(Enum.Font.FredokaOne), Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- (12 Dec, both critics: the labels in the names' round heavy face, not a second sans)
 local KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.G] = 4 }
 -- (plain words only: the owner's no-flavour-text rule. 18 Nov: the jokey subtitles under LOADOUT went, and these names)
 local MODE_NAMES = { normal = "NORMAL", reverse = "REVERSE", full = "FULL" } -- (the owner's words for them, as in Rivals)
@@ -1151,9 +1151,9 @@ local function arrows(row: ScrollingFrame, parent: GuiObject)
 		local _, _, maxX = span(row)
 		l.Visible = row.Visible and maxX > 1 and row.CanvasPosition.X > 1
 		r.Visible = row.Visible and maxX > 1 and row.CanvasPosition.X < maxX - 1
-		lf.Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2 - 4)
-		rf.Position = UDim2.new(pos.X.Scale + size.X.Scale, pos.X.Offset + size.X.Offset, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2 - 4)
-		lf.Size = UDim2.fromOffset(120, math.max(0, size.Y.Offset - 8)); rf.Size = lf.Size
+		lf.Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2)
+		rf.Position = UDim2.new(pos.X.Scale + size.X.Scale, pos.X.Offset + size.X.Offset, pos.Y.Scale, pos.Y.Offset + size.Y.Offset / 2)
+		lf.Size = UDim2.fromOffset(120, size.Y.Offset + 6); rf.Size = lf.Size -- (12 Dec: the full height, no tile foot showing under it)
 		lf.Visible = l.Visible; rf.Visible = r.Visible
 	end
 	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize", "Position", "Size", "Visible" } do
@@ -1450,14 +1450,11 @@ refresh = function()
 		local paints = e.live
 		for m, b in modeBtns do
 			local on = m == md and paints
-			b:set(MODE_NAMES[m], paints, if on then Color3.fromRGB(236, 236, 240) else Color3.fromRGB(50, 50, 58))
+			b:set(MODE_NAMES[m], paints, if on then Color3.fromRGB(104, 104, 114) else Color3.fromRGB(50, 50, 58))
 			b.mark.Visible = false -- (12 Dec: the fill alone says it; no red underline, a coloured strip)
 			b.face.BackgroundTransparency = 0 -- (R6 critics: every choice a visible chip, the worn one light)
-			local edge = b.face:FindFirstChild("Edge") :: UIStroke?
-			if edge then edge.Enabled = not on end
-			if on then b.face.TextColor3 = Color3.fromRGB(16, 16, 20) end
-			local ink = b.face:FindFirstChild("Ink") :: UIStroke? -- (dark words on the light fill: no dark outline, it smudged)
-			if ink then ink.Enabled = not on end
+			local edge = b.face:FindFirstChild("Edge") :: UIStroke? -- (the worn one: a white ring, as a picked tile and an open button)
+			if edge then edge.Color = if on then Color3.new(1, 1, 1) else Color3.fromRGB(92, 92, 104) end
 		end
 	end)
 	News.guard("hats", hatsRefresh, e)
@@ -1693,7 +1690,7 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 		label(chip, "DEFAULT", 15, UDim2.new(), UDim2.fromScale(1, 1), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
 	else
 		-- (12 Dec, both critics: the gun clear of the name under it and lit brighter, so it stands out on the dark)
-		local sv, scam = viewport(chip, { Size = UDim2.new(1, 0, 1, -27), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(200, 203, 212) })
+		local sv, scam = viewport(chip, { Size = UDim2.new(1, 0, 1, -12), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(200, 203, 212) }) -- (12 Dec: -27 -> -12, the gun bigger)
 		local m, rel = previewModel(wid, nil, sid)
 		if m then
 			News.KS.lay(m, rel)

@@ -185,7 +185,7 @@ function K.tile(o: GuiObject, color: string)
 	rim.ZIndex = o.ZIndex + 1
 	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 7); rc.Parent = rim
 	local rs = Instance.new("UIStroke")
-	rs.Color = if color == "dark" then Color3.fromRGB(92, 92, 100) else c.top:Lerp(c.bottom, 0.35)
+	rs.Color = if color == "dark" then Color3.fromRGB(92, 92, 100) else c.top:Lerp(Color3.new(1, 1, 1), 0.18) -- (12 Dec: a bright rarity rim)
 	rs.Thickness = 3; rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	rs.Parent = rim
 	rim.Parent = o

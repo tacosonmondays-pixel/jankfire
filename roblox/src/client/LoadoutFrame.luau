@@ -50,10 +50,10 @@ local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE"
 
 -- the two canvases: a desktop's 1080 tall, a phone's 560 (its words and buttons a size up for a thumb)
 local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 430, RW = 430, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
-	BARH = 136, RB = 96, SP = 128, name = 54, line = 17, desc = 21, rowTxt = 28, cap = 17, hdr = 22, word = 22, prof = 26, lvl = 17,
+	BARH = 136, RB = 96, SP = 128, name = 54, line = 17, desc = 21, rowTxt = 28, cap = 17, hdr = 22, word = 26, prof = 26, lvl = 17,
 	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 18, key = 30 }
 local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 296, RW = 296, PROF = 66, AV = 50, SEARCH = 64, ROW = 66, HDR = 30,
-	BARH = 104, RB = 76, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 21, cap = 18, hdr = 19, word = 19, prof = 20, lvl = 18,
+	BARH = 104, RB = 76, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 21, cap = 18, hdr = 19, word = 24, prof = 20, lvl = 18,
 	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 18, key = 24 }
 -- (a phone's canvas shows at about 0.73: 60 points = a thumb's 44 px, 16 points = 12 px, the smallest words it has)
 
@@ -153,7 +153,8 @@ local function gunPic(holder: Frame, id: string, tilt: number, fill: number, asp
 	for _, d in holder:GetChildren() do if d:IsA("ViewportFrame") then d:Destroy() end end
 	local e = Roster.byId[id]
 	if not e or not e.live then return end
-	local pv, pc = X.viewport(holder, { Name = "Pic", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = holder.ZIndex })
+	local pv, pc = X.viewport(holder, { Name = "Pic", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = holder.ZIndex,
+		Ambient = Color3.fromRGB(196, 198, 206), LightColor = Color3.new(1, 1, 1) }) -- (12 Dec: brighter, dark guns read as smudges on the panel)
 	pc.FieldOfView = 30
 	local m, rel = X.previewModel(id, X.hatOf(id), X.skinOf(id))
 	if not m then return end
@@ -353,9 +354,28 @@ local function thumbs(e: any)
 	end
 	-- Wrap: a disc of it (factory paint: an empty ring)
 	local wr = rb.wrap
-	if wr.key ~= wid then
-		wr.key = wid
+	if wr.key ~= wid .. tostring(S.phone) then
+		wr.key = wid .. tostring(S.phone)
 		for _, d in wr.thumb:GetChildren() do d:Destroy() end
+		-- (12 Dec, the critics: the real item, not a stand-in: a copy of the worn wrap's tile, tipped, over the circle)
+		local tile: GuiObject? = nil
+		for _, d in (X.bars.wraps or wr.thumb):GetDescendants() do
+			if d:IsA("GuiObject") and d:GetAttribute("WrapId") == wid then tile = d; break end
+		end
+		if tile then
+			local c = tile:Clone()
+			for _, d in c:GetDescendants() do
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d.Name == "Lock" or d.Name == "Padlock" or d.Name == "New" then d:Destroy() end
+			end
+			c.AnchorPoint = Vector2.new(0.5, 0.5); c.Position = UDim2.fromScale(0.5, 0.52); c.Rotation = -10; c.Active = false
+			local rbd = if S.phone then 76 else 96
+			new("UIScale", { Scale = rbd * 1.5 * 0.6 / math.max(1, c.Size.Y.Offset) }, c)
+			for _, d in c:GetDescendants() do if d:IsA("GuiObject") then d.ZIndex = 9 end end
+			c.ZIndex = 9
+			c.Parent = wr.thumb
+		end
+		if not tile then -- (no tile to copy yet: the drawn disc, as before, and try again next time)
+		wr.key = ""
 		local disc = new("Frame", { Name = "Disc", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.6, 0.6), BackgroundColor3 = C.row, ZIndex = 9 }, wr.thumb)
 		corner(disc, 1)
@@ -376,6 +396,7 @@ local function thumbs(e: any)
 				end
 			end)
 			new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 0.3 }, disc)
+		end
 		end
 	end
 	-- Hat: the hat, turning a little (none: a plus)
@@ -502,7 +523,7 @@ local function stripRow(h: Instance): ScrollingFrame?
 	return nil
 end
 local function stripWidth(t: string, h: Frame): number
-	if t == "wraps" then return 1000 end
+	if t == "wraps" or true then return 1000 end -- (12 Dec: every strip 1000 wide, as the wraps', so it doesn't jump between tabs)
 	local row = stripRow(h)
 	local lay = row and row:FindFirstChildOfClass("UIListLayout")
 	if not lay then return 1260 end
@@ -613,10 +634,10 @@ local function place()
 		r.btn.Size = UDim2.new(1, 0, 0, d.ROW)
 		r.name.TextSize = d.rowTxt
 		-- (12 Dec, the comparer: the weapon on the left, bigger, its name laid over its right half, as a game's list)
-		local nx = math.floor(picW * 1.3 * 0.42)
+		local nx = math.floor(picW * 1.35 * 0.42)
 		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(nx, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -nx - 10, 0, d.ROW * 0.28)
 		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -8, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
-		r.pic.AnchorPoint = Vector2.new(0, 0.5); r.pic.Position = UDim2.new(0, 0, 0.5, 0); r.pic.Size = UDim2.fromOffset(math.floor(picW * 1.3), d.ROW + 22)
+		r.pic.AnchorPoint = Vector2.new(0, 0.5); r.pic.Position = UDim2.new(0, 0, 0.5, 0); r.pic.Size = UDim2.fromOffset(math.floor(picW * 1.35), d.ROW - 2) -- (12 Dec: inside its own row, not hanging into the next)
 		r.looks = "" -- (framed again at the new size)
 		rowText(r)
 	end
