@@ -297,8 +297,9 @@ local function roundButton(id: string, i: number)
 	corner(shade, 1)
 	local thumb = new("Frame", { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, btn)
 	if id ~= "back" then -- (12 Dec, the comparer: an item's picture big, breaking out over the circle's top)
-		thumb.AnchorPoint = Vector2.new(0.5, 0.5); thumb.Position = UDim2.fromScale(0.5, if id == "effects" then 0.5 else 0.4)
-		thumb.Size = UDim2.fromScale(if id == "effects" then 1.15 else 1.34, if id == "effects" then 1.15 else 1.34)
+		local k = if id == "effects" then 1.15 elseif id == "skin" then 1.34 elseif id == "wrap" then 1.5 else 1.6
+		thumb.AnchorPoint = Vector2.new(0.5, 0.5); thumb.Position = UDim2.fromScale(0.5, if id == "effects" then 0.5 else 0.36)
+		thumb.Size = UDim2.fromScale(k, k)
 	end
 	local grow = new("UIScale", {}, btn)
 	local word = text(barRoot, "Word_" .. id, WORD[id], BOLD, C.white, Enum.TextXAlignment.Center)
@@ -481,7 +482,7 @@ end
 local function rowText(r: any)
 	-- (a name with nothing under it may take two lines rather than be cut short; it gives a carried row's key cap its room)
 	local R = r.btn.Size.Y.Offset
-	local nx = math.floor(r.pic.Size.X.Offset / 1.1 * 0.5) -- (12 Dec: over the weapon's right half, which sits on the left)
+	local nx = math.floor(r.pic.Size.X.Offset * 0.42) -- (12 Dec: over the weapon's right half, which sits on the left)
 	local w = -nx - 10 - (if r.key.Visible then math.floor(R * 0.38) + 8 else 0)
 	local two = not r.cap.Visible
 	r.name.TextWrapped = two
@@ -612,10 +613,10 @@ local function place()
 		r.btn.Size = UDim2.new(1, 0, 0, d.ROW)
 		r.name.TextSize = d.rowTxt
 		-- (12 Dec, the comparer: the weapon on the left, bigger, its name laid over its right half, as a game's list)
-		local nx = math.floor(picW * 0.5)
+		local nx = math.floor(picW * 1.3 * 0.42)
 		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(nx, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -nx - 10, 0, d.ROW * 0.28)
 		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -8, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
-		r.pic.AnchorPoint = Vector2.new(0, 0.5); r.pic.Position = UDim2.new(0, 0, 0.5, 0); r.pic.Size = UDim2.fromOffset(math.floor(picW * 1.1), d.ROW + 12)
+		r.pic.AnchorPoint = Vector2.new(0, 0.5); r.pic.Position = UDim2.new(0, 0, 0.5, 0); r.pic.Size = UDim2.fromOffset(math.floor(picW * 1.3), d.ROW + 22)
 		r.looks = "" -- (framed again at the new size)
 		rowText(r)
 	end
@@ -812,7 +813,7 @@ local function place()
 	local old = math.clamp((if S.phone then 6 else 6.6) * (py1 - py0) / (2 * math.tan(math.rad(15)) * span), 5, 30)
 	-- (round 5: then filled to the weapon's own outline, gunDist; a phone's open strip lays it flatter, so it's wider)
 	S.fr = { roomW = ix1 - ix0, boxH = math.max(1, py1 - py0), fw = if sideOff then 0.84 elseif S.phone then 1 else 0.94,
-		fh = if sideOff then 0.97 elseif tray then 0.92 else 0.86, dmin = old / 1.45 }
+		fh = if sideOff then 0.97 elseif tray then 0.92 else 0.86, dmin = old / (if sideOff then 2.4 else 1.45) } -- (a phone's open strip: let it come closer)
 	S.rollT = if sideOff then -0.1 elseif tray then -0.24 else -0.42 -- (12 Dec: flatter over an open strip, so it's framed bigger)
 	S.distT = gunDist() or old
 	if not S.dist then
