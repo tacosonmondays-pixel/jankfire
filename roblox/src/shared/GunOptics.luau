@@ -44,16 +44,41 @@ GunOptics.OPTICS = {
 -- on (the irons), skins = the skins that
 -- differ: false = that skin stays iron (its body has no place for the mount), a Vector3 = the optic and mount moved by
 -- that much (file metres) on that skin. any other skin wears it as the base gun does
-type Row = { model: string?, seat: Vector3?, s: number?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)? }
+type Row = { model: string?, seat: Vector3?, s: number?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)?, low: number? }
 type Gun = { mount: string?, hide: { string }, skins: { [string]: Vector3 | boolean }?, sights: { [string]: Row } }
+-- (12 Dec 2026: guns-exporter's mounts, gun_mounts.py b30d3f88; seats, scales, carriers, hide lists and the starting
+-- aimZ from its README: each aimZ keeps the aimed view's cover near the irons'. low = the eye that much lower in the
+-- window (metres): the 870's and AA-12's far ends showed as a hump at the holo window's bottom edge). hats: on the optic's
+-- top where the gun's own seat would sit under the optic (smg, ar, lmg, autoshot); hat = false where that seat stays
+-- clear of it (the 870's on the tube, the Vector's ahead of the riser); the pistol's dot is too small to wear one)
 GunOptics.GUNS = {
-	smg = { mount = "w_mount_smg", hide = {}, sights = { reddot = {}, holo = {} } },
-	ar = { mount = "w_mount_ar", hide = {}, sights = { reddot = {}, holo = {} } },
-	pistol = { hide = {}, sights = { reddot = { model = "minidot", carrier = "slide" } } },
-	shotgun = { mount = "w_mount_shotgun", hide = {}, sights = { reddot = {}, holo = {} } },
-	burst = { mount = "w_mount_burst", hide = {}, sights = { reddot = {}, holo = {} } },
-	lmg = { mount = "w_mount_lmg", hide = {}, sights = { reddot = {}, holo = {} } },
-	autoshot = { mount = "w_mount_autoshot", hide = {}, sights = { reddot = {}, holo = {} } },
+	smg = { mount = "w_mount_smg", hide = { "sight__metal", "fsight__metal" }, sights = {
+		reddot = { seat = Vector3.new(0, 0.0545, 0.03), s = 1.2, aimZ = -0.107, carrier = "body" },
+		holo = { seat = Vector3.new(0, 0.0545, 0.03), s = 1.2, aimZ = -0.096, carrier = "body" },
+	} },
+	ar = { mount = "w_mount_ar", hide = { "sight__metal", "fsight__metal" }, sights = {
+		reddot = { seat = Vector3.new(0, 0.086, -0.03), s = 1.35, aimZ = -0.015, carrier = "body" },
+		holo = { seat = Vector3.new(0, 0.086, -0.03), s = 1.35, aimZ = -0.0115, carrier = "body" },
+	} },
+	pistol = { hide = { "slide__fsight", "slide__rsight", "slide__dot", "slide__rdot", "slide__plate" }, sights = {
+		reddot = { model = "minidot", seat = Vector3.new(0, 0.0412, -0.001), s = 1.4, aimZ = -0.028, carrier = "slide" },
+	} },
+	shotgun = { mount = "w_mount_shotgun", hide = { "sight__metal", "fsight__plate", "fsight__insert" }, sights = {
+		reddot = { seat = Vector3.new(0, 0.0705, -0.06), s = 1.15, aimZ = -0.102, carrier = "body", hat = false },
+		holo = { seat = Vector3.new(0, 0.0705, -0.065), s = 1.15, aimZ = -0.091, carrier = "body", low = 0.003, hat = false },
+	} },
+	burst = { mount = "w_mount_burst", hide = { "sight__dark", "fsight__dark" }, sights = {
+		reddot = { seat = Vector3.new(0, 0.118, 0.02), s = 1.35, aimZ = -0.047, carrier = "rail", hat = false },
+		holo = { seat = Vector3.new(0, 0.118, 0.02), s = 1.35, aimZ = -0.047, carrier = "rail", hat = false },
+	} },
+	lmg = { mount = "w_mount_lmg", hide = { "sight__dark" }, sights = {
+		reddot = { seat = Vector3.new(0, 0.1052, -0.035), s = 1.35, aimZ = -0.103, carrier = "cover" },
+		holo = { seat = Vector3.new(0, 0.1052, -0.03), s = 1.35, aimZ = -0.100, carrier = "cover" },
+	} },
+	autoshot = { mount = "w_mount_autoshot", hide = { "sight__dark" }, sights = {
+		reddot = { seat = Vector3.new(0, 0.0776, 0.045), s = 1.25, aimZ = -0.102, carrier = "deck" },
+		holo = { seat = Vector3.new(0, 0.0776, 0.05), s = 1.25, aimZ = -0.091, carrier = "deck", low = 0.004 },
+	} },
 } :: { [string]: Gun }
 
 -- ------------------------------------------------------------------ the catalog (the loadout's SIGHT strip)
@@ -136,7 +161,7 @@ function GunOptics.ads(wid: string, id: string?, skin: string?): { aimZ: number?
 	local o = GunOptics.OPTICS[r.model or id]
 	if not o then return nil end
 	local sc = r.s or 1
-	return { aimZ = r.aimZ, sight = r.seat + shift + Vector3.new(0, o.axis, o.lens) * sc }
+	return { aimZ = r.aimZ, sight = r.seat + shift + Vector3.new(0, o.axis, o.lens) * sc - Vector3.new(0, r.low or 0, 0) }
 end
 
 -- ------------------------------------------------------------------ on a gun model

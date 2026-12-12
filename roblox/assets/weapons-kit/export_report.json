@@ -6004,7 +6004,7 @@
    {
     "name": "slide_wzA__metal",
     "upload": "slide_wzA__metal__s6a707b",
-    "tris": 420,
+    "tris": 466,
     "look": {
      "color": "6a707b",
      "metal": 1.0,
@@ -6026,9 +6026,81 @@
     "paint": "s6a707b"
    },
    {
+    "name": "slide_wzA__plate",
+    "upload": "slide_wzA__plate__s6a707b",
+    "tris": 60,
+    "look": {
+     "color": "6a707b",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0182,
+     0.041,
+     -0.0247
+    ],
+    "hi": [
+     0.0184,
+     0.0492,
+     0.0227
+    ],
+    "paint": "s6a707b"
+   },
+   {
     "name": "slide_wzN__dark",
     "upload": "slide_wzN__dark__p26282d",
-    "tris": 336,
+    "tris": 212,
+    "look": {
+     "color": "26282d",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0138,
+     0.0126,
+     -0.2595
+    ],
+    "hi": [
+     0.0138,
+     0.0435,
+     -0.247
+    ],
+    "paint": "p26282d"
+   },
+   {
+    "name": "slide_wzN__fsight",
+    "upload": "slide_wzN__fsight__p26282d",
+    "tris": 56,
+    "look": {
+     "color": "26282d",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0042,
+     0.0472,
+     -0.2457
+    ],
+    "hi": [
+     0.0042,
+     0.0585,
+     -0.224
+    ],
+    "paint": "p26282d"
+   },
+   {
+    "name": "slide_wzN__rsight",
+    "upload": "slide_wzN__rsight__p26282d",
+    "tris": 68,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -6039,12 +6111,12 @@
     },
     "lo": [
      -0.0148,
-     0.0126,
-     -0.2595
+     0.0472,
+     0.0266
     ],
     "hi": [
      0.0148,
-     0.0585,
+     0.0584,
      0.052
     ],
     "paint": "p26282d"
@@ -6052,7 +6124,31 @@
    {
     "name": "slide_wzN__dot",
     "upload": "slide_wzN__dot__pdcd8cc",
-    "tris": 144,
+    "tris": 48,
+    "look": {
+     "color": "dcd8cc",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0025,
+     0.0505,
+     -0.2255
+    ],
+    "hi": [
+     0.0025,
+     0.0555,
+     -0.2235
+    ],
+    "paint": "pdcd8cc"
+   },
+   {
+    "name": "slide_wzN__rdot",
+    "upload": "slide_wzN__rdot__pdcd8cc",
+    "tris": 96,
     "look": {
      "color": "dcd8cc",
      "metal": 0.0,
@@ -6063,8 +6159,8 @@
     },
     "lo": [
      -0.0097,
-     0.0505,
-     -0.2255
+     0.0556,
+     0.0505
     ],
     "hi": [
      0.0097,
@@ -6074,7 +6170,7 @@
     "paint": "pdcd8cc"
    }
   ],
-  "tris": 3720,
+  "tris": 3826,
   "lo": [
    -0.0306,
    -0.1648,
@@ -6085,7 +6181,7 @@
    0.0585,
    0.0914
   ],
-  "bytes": 269748,
+  "bytes": 285168,
   "turned": true,
   "meta": {
    "kind": "weapon",
@@ -103734,7 +103830,7 @@
    {
     "name": "optic_wzN__body",
     "upload": "optic_wzN__body__p2c2f34",
-    "tris": 1780,
+    "tris": 1680,
     "look": {
      "color": "2c2f34",
      "metal": 0.0,
@@ -103758,7 +103854,7 @@
    {
     "name": "optic_wzN__glass",
     "upload": "optic_wzN__glass__gb4ccd229",
-    "tris": 40,
+    "tris": 60,
     "look": {
      "color": "b4ccd2",
      "metal": 0.0,
@@ -103768,14 +103864,14 @@
      "tex": false
     },
     "lo": [
-     -0.0116,
-     0.0147,
-     -0.04
+     -0.0163,
+     0.0102,
+     -0.0405
     ],
     "hi": [
-     0.0118,
-     0.0383,
-     -0.039
+     0.0163,
+     0.0428,
+     -0.0395
     ],
     "paint": "gb4ccd229"
    },
@@ -103830,7 +103926,7 @@
    {
     "name": "optic_wzN__lens",
     "upload": "optic_wzN__lens__gd6e6e21f",
-    "tris": 28,
+    "tris": 60,
     "look": {
      "color": "d6e6e2",
      "metal": 0.0,
@@ -103840,19 +103936,19 @@
      "tex": false
     },
     "lo": [
-     -0.012,
-     0.0145,
+     -0.014,
+     0.0125,
      0.0295
     ],
     "hi": [
-     0.012,
-     0.0385,
+     0.014,
+     0.0405,
      0.0315
     ],
     "paint": "gd6e6e21f"
    }
   ],
-  "tris": 2004,
+  "tris": 1956,
   "lo": [
    -0.0182,
    -0.0049,
@@ -103863,7 +103959,7 @@
    0.0545,
    0.035
   ],
-  "bytes": 158204,
+  "bytes": 151020,
   "turned": true,
   "meta": {
    "kind": "optic",
@@ -103904,8 +104000,8 @@
    "axisY": 0.0265,
    "lensZ": 0.0305,
    "window": [
-    0.023,
-    0.023
+    0.027,
+    0.027
    ],
    "hatRoom": [
     0.0154,
@@ -104282,6 +104378,918 @@
   },
   "nodes": {
    "optic_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_mount_smg": {
+  "pieces": [
+   {
+    "name": "mount_wzN__body",
+    "upload": "mount_wzN__body__p2c2f34",
+    "tris": 1584,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.026,
+     0.0112,
+     -0.07
+    ],
+    "hi": [
+     0.026,
+     0.0545,
+     0.085
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "mount_wzN__trim",
+    "upload": "mount_wzN__trim__m43474e",
+    "tris": 208,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.028,
+     0.0155,
+     -0.0604
+    ],
+    "hi": [
+     0.0286,
+     0.0218,
+     0.0754
+    ],
+    "paint": "m43474e"
+   }
+  ],
+  "tris": 1792,
+  "lo": [
+   -0.028,
+   0.0112,
+   -0.07
+  ],
+  "hi": [
+   0.0286,
+   0.0545,
+   0.085
+  ],
+  "bytes": 170116,
+  "turned": true,
+  "meta": {
+   "kind": "mount",
+   "id": "mount_smg",
+   "set": "kit",
+   "lo": [
+    -0.028,
+    0.0112,
+    -0.07
+   ],
+   "hi": [
+    0.0286,
+    0.0545,
+    0.085
+   ],
+   "spots": {
+    "seat_reddot": [
+     0.0,
+     0.0545,
+     0.03
+    ],
+    "seat_holo": [
+     0.0,
+     0.0545,
+     0.03
+    ]
+   },
+   "gun": "smg",
+   "seats": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.0545,
+      0.03
+     ],
+     "scale": 1.2
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.0545,
+      0.03
+     ],
+     "scale": 1.2
+    }
+   },
+   "carrier": "body",
+   "hide": [
+    "sight_wzN__metal",
+    "fsight_wzN__metal"
+   ],
+   "hat": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1199,
+      0.03
+     ],
+     "room": [
+      0.0185,
+      0.0185
+     ]
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1091,
+      0.0318
+     ],
+     "room": [
+      0.0372,
+      0.0348
+     ]
+    }
+   }
+  },
+  "nodes": {
+   "mount_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_mount_ar": {
+  "pieces": [
+   {
+    "name": "mount_wzN__body",
+    "upload": "mount_wzN__body__p2c2f34",
+    "tris": 1084,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0365,
+     -0.004,
+     -0.12
+    ],
+    "hi": [
+     0.014,
+     0.086,
+     0.04
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "mount_wzN__trim",
+    "upload": "mount_wzN__trim__m43474e",
+    "tris": 280,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0425,
+     0.0035,
+     -0.1034
+    ],
+    "hi": [
+     -0.0355,
+     0.0356,
+     -0.0425
+    ],
+    "paint": "m43474e"
+   }
+  ],
+  "tris": 1364,
+  "lo": [
+   -0.0425,
+   -0.004,
+   -0.12
+  ],
+  "hi": [
+   0.014,
+   0.086,
+   0.04
+  ],
+  "bytes": 123864,
+  "turned": true,
+  "meta": {
+   "kind": "mount",
+   "id": "mount_ar",
+   "set": "kit",
+   "lo": [
+    -0.0425,
+    -0.004,
+    -0.12
+   ],
+   "hi": [
+    0.014,
+    0.086,
+    0.04
+   ],
+   "spots": {
+    "seat_reddot": [
+     0.0,
+     0.086,
+     -0.03
+    ],
+    "seat_holo": [
+     0.0,
+     0.086,
+     -0.03
+    ]
+   },
+   "gun": "ar",
+   "seats": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.086,
+      -0.03
+     ],
+     "scale": 1.35
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.086,
+      -0.03
+     ],
+     "scale": 1.35
+    }
+   },
+   "carrier": "body",
+   "hide": [
+    "sight_wzN__metal",
+    "fsight_wzN__metal"
+   ],
+   "hat": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1596,
+      -0.03
+     ],
+     "room": [
+      0.0208,
+      0.0208
+     ]
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1474,
+      -0.028
+     ],
+     "room": [
+      0.0419,
+      0.0392
+     ]
+    }
+   }
+  },
+  "nodes": {
+   "mount_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_mount_shotgun": {
+  "pieces": [
+   {
+    "name": "mount_wzN__body",
+    "upload": "mount_wzN__body__p2c2f34",
+    "tris": 1672,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0285,
+     0.018,
+     -0.195
+    ],
+    "hi": [
+     0.0285,
+     0.0705,
+     0.025
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "mount_wzN__trim",
+    "upload": "mount_wzN__trim__m43474e",
+    "tris": 208,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0307,
+     0.0239,
+     -0.1529
+    ],
+    "hi": [
+     0.0311,
+     0.0302,
+     -0.0471
+    ],
+    "paint": "m43474e"
+   }
+  ],
+  "tris": 1880,
+  "lo": [
+   -0.0307,
+   0.018,
+   -0.195
+  ],
+  "hi": [
+   0.0311,
+   0.0705,
+   0.025
+  ],
+  "bytes": 167524,
+  "turned": true,
+  "meta": {
+   "kind": "mount",
+   "id": "mount_shotgun",
+   "set": "kit",
+   "lo": [
+    -0.0307,
+    0.018,
+    -0.195
+   ],
+   "hi": [
+    0.0311,
+    0.0705,
+    0.025
+   ],
+   "spots": {
+    "seat_reddot": [
+     0.0,
+     0.0705,
+     -0.06
+    ],
+    "seat_holo": [
+     0.0,
+     0.0705,
+     -0.065
+    ]
+   },
+   "gun": "shotgun",
+   "seats": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.0705,
+      -0.06
+     ],
+     "scale": 1.15
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.0705,
+      -0.065
+     ],
+     "scale": 1.15
+    }
+   },
+   "carrier": "body",
+   "hide": [
+    "sight_wzN__metal",
+    "fsight_wzN__plate",
+    "fsight_wzN__insert"
+   ],
+   "hat": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1332,
+      -0.06
+     ],
+     "room": [
+      0.0177,
+      0.0177
+     ]
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1228,
+      -0.0633
+     ],
+     "room": [
+      0.0356,
+      0.0333
+     ]
+    }
+   }
+  },
+  "nodes": {
+   "mount_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_mount_burst": {
+  "pieces": [
+   {
+    "name": "mount_wzN__body",
+    "upload": "mount_wzN__body__p2c2f34",
+    "tris": 764,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0285,
+     0.0945,
+     -0.045
+    ],
+    "hi": [
+     0.0285,
+     0.118,
+     0.082
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "mount_wzN__trim",
+    "upload": "mount_wzN__trim__m43474e",
+    "tris": 104,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0312,
+     0.0956,
+     0.0164
+    ],
+    "hi": [
+     0.0322,
+     0.1035,
+     0.0236
+    ],
+    "paint": "m43474e"
+   }
+  ],
+  "tris": 868,
+  "lo": [
+   -0.0312,
+   0.0945,
+   -0.045
+  ],
+  "hi": [
+   0.0322,
+   0.118,
+   0.082
+  ],
+  "bytes": 81280,
+  "turned": true,
+  "meta": {
+   "kind": "mount",
+   "id": "mount_burst",
+   "set": "kit",
+   "lo": [
+    -0.0312,
+    0.0945,
+    -0.045
+   ],
+   "hi": [
+    0.0322,
+    0.118,
+    0.082
+   ],
+   "spots": {
+    "seat_reddot": [
+     0.0,
+     0.118,
+     0.02
+    ],
+    "seat_holo": [
+     0.0,
+     0.118,
+     0.02
+    ]
+   },
+   "gun": "burst",
+   "seats": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.118,
+      0.02
+     ],
+     "scale": 1.35
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.118,
+      0.02
+     ],
+     "scale": 1.35
+    }
+   },
+   "carrier": "rail",
+   "hide": [
+    "sight_wzN__dark",
+    "fsight_wzN__dark"
+   ],
+   "hat": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1916,
+      0.02
+     ],
+     "room": [
+      0.0208,
+      0.0208
+     ]
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1794,
+      0.022
+     ],
+     "room": [
+      0.0419,
+      0.0392
+     ]
+    }
+   }
+  },
+  "nodes": {
+   "mount_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_mount_lmg": {
+  "pieces": [
+   {
+    "name": "mount_wzN__body",
+    "upload": "mount_wzN__body__p2c2f34",
+    "tris": 1048,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.019,
+     0.0892,
+     -0.149
+    ],
+    "hi": [
+     0.019,
+     0.1052,
+     0.048
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "mount_wzN__trim",
+    "upload": "mount_wzN__trim__m43474e",
+    "tris": 108,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0021,
+     0.1048,
+     -0.1269
+    ],
+    "hi": [
+     0.0021,
+     0.1064,
+     0.0259
+    ],
+    "paint": "m43474e"
+   }
+  ],
+  "tris": 1156,
+  "lo": [
+   -0.019,
+   0.0892,
+   -0.149
+  ],
+  "hi": [
+   0.019,
+   0.1064,
+   0.048
+  ],
+  "bytes": 106296,
+  "turned": true,
+  "meta": {
+   "kind": "mount",
+   "id": "mount_lmg",
+   "set": "kit",
+   "lo": [
+    -0.019,
+    0.0892,
+    -0.149
+   ],
+   "hi": [
+    0.019,
+    0.1064,
+    0.048
+   ],
+   "spots": {
+    "seat_reddot": [
+     0.0,
+     0.1052,
+     -0.035
+    ],
+    "seat_holo": [
+     0.0,
+     0.1052,
+     -0.03
+    ]
+   },
+   "gun": "lmg",
+   "seats": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1052,
+      -0.035
+     ],
+     "scale": 1.35
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1052,
+      -0.03
+     ],
+     "scale": 1.35
+    }
+   },
+   "carrier": "cover",
+   "hide": [
+    "sight_wzN__dark"
+   ],
+   "hat": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1788,
+      -0.035
+     ],
+     "room": [
+      0.0208,
+      0.0208
+     ]
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1666,
+      -0.028
+     ],
+     "room": [
+      0.0419,
+      0.0392
+     ]
+    }
+   },
+   "notes": "the rail is the feed cover's: mount and optic ride node cover (it opens on reload with them on)"
+  },
+  "nodes": {
+   "mount_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_mount_autoshot": {
+  "pieces": [
+   {
+    "name": "mount_wzN__body",
+    "upload": "mount_wzN__body__p2c2f34",
+    "tris": 1856,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0131,
+     0.0695,
+     -0.24
+    ],
+    "hi": [
+     0.0129,
+     0.0776,
+     0.1
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "mount_wzN__trim",
+    "upload": "mount_wzN__trim__m43474e",
+    "tris": 168,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0144,
+     0.0696,
+     -0.2266
+    ],
+    "hi": [
+     0.0144,
+     0.0712,
+     0.0866
+    ],
+    "paint": "m43474e"
+   }
+  ],
+  "tris": 2024,
+  "lo": [
+   -0.0144,
+   0.0695,
+   -0.24
+  ],
+  "hi": [
+   0.0144,
+   0.0776,
+   0.1
+  ],
+  "bytes": 186436,
+  "turned": true,
+  "meta": {
+   "kind": "mount",
+   "id": "mount_autoshot",
+   "set": "kit",
+   "lo": [
+    -0.0144,
+    0.0695,
+    -0.24
+   ],
+   "hi": [
+    0.0144,
+    0.0776,
+    0.1
+   ],
+   "spots": {
+    "seat_reddot": [
+     0.0,
+     0.0776,
+     0.045
+    ],
+    "seat_holo": [
+     0.0,
+     0.0776,
+     0.05
+    ]
+   },
+   "gun": "autoshot",
+   "seats": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.0776,
+      0.045
+     ],
+     "scale": 1.25
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.0776,
+      0.05
+     ],
+     "scale": 1.25
+    }
+   },
+   "carrier": "deck",
+   "hide": [
+    "sight_wzN__dark"
+   ],
+   "hat": {
+    "reddot": {
+     "at": [
+      0.0,
+      0.1457,
+      0.045
+     ],
+     "room": [
+      0.0192,
+      0.0192
+     ]
+    },
+    "holo": {
+     "at": [
+      0.0,
+      0.1345,
+      0.0519
+     ],
+     "room": [
+      0.0387,
+      0.0363
+     ]
+    }
+   }
+  },
+  "nodes": {
+   "mount_wzN": {
     "at": [
      0.0,
      0.0,
