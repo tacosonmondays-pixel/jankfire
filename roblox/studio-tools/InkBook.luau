@@ -9,11 +9,11 @@
 -- (its size), both in file metres: GunInk multiplies them by the gun model's K.
 local PICS = { A14 = 95797006218205, A16 = 100892985908316, A18 = 119487300509141, A21 = 85495883412719, A24 = 95985067573919, A40 = 83960204044768, A57 = 86196186095895, DA = 86828817844577 }
 local GUNS = {
-	ar = { pack = 116171644118047, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	ar = { pack = 82351415129092, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	burst = { pack = 85858954667523, pics = { ["A~fp"] = "A14", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	lmg = { pack = 83844759300548, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	pistol = { pack = 108669421841729, pics = { ["A~fp"] = "A18", ["A~tp"] = "A57", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	revolver = { pack = 104923043910597, pics = { ["A~fp"] = "A16", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	lmg = { pack = 107004524196524, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	pistol = { pack = 124174950777500, pics = { ["A~fp"] = "A18", ["A~tp"] = "A57", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	revolver = { pack = 132201554378459, pics = { ["A~fp"] = "A16", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	shotgun = { pack = 72813826681893, pics = { ["A~fp"] = "A16", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	smg = { pack = 103690853532529, pics = { ["A~fp"] = "A14", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	sniper = { pack = 75598846443197, pics = { ["A~fp"] = "A21", ["A~tp"] = "A14", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
