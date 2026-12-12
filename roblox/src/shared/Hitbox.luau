@@ -49,6 +49,26 @@ export type Prof = { neck: number, top: number, r: number? }
 -- 5.85 over the feet, so 4.75 to 6.97 (the old head box began at 4.86: his chin was a body hit). HitR = the head's
 -- radius (else half its height: Carl's disc)
 Hitbox.CUTOUT = { neck = 4.75, top = 6.97, r = 1.12 }
+-- (12 Dec 2026, the owner: "what do we do about people with offet size avatars I think people call them minis") a
+-- player's body (server/BodySize marks it with the attribute HitStd) is at least as easy to hit as Roblox's standard
+-- body: each of its parts hits as at least that part's size on the standard R15 body (classic proportions, scales 1;
+-- measured 12 Dec) or R6 body, around the part's own centre, so it follows every pose. a slim package's torso (the
+-- owner's is 1.3 studs wide, 0.84 deep) hits as 2 x 1; a part bigger than standard keeps its own size (what you see
+-- always hits). BodySize puts minis back to the standard size first and scales heads to 1.2; this is the rest
+Hitbox.STD = {
+	Head = Vector3.new(1.2, 1.2, 1.2), UpperTorso = Vector3.new(2, 1.6, 1), LowerTorso = Vector3.new(2, 0.4, 1),
+	LeftUpperArm = Vector3.new(1, 1.17, 1), LeftLowerArm = Vector3.new(1, 1.05, 1), LeftHand = Vector3.new(1, 0.3, 1),
+	RightUpperArm = Vector3.new(1, 1.17, 1), RightLowerArm = Vector3.new(1, 1.05, 1), RightHand = Vector3.new(1, 0.3, 1),
+	LeftUpperLeg = Vector3.new(1, 1.22, 1), LeftLowerLeg = Vector3.new(1, 1.19, 1), LeftFoot = Vector3.new(1, 0.3, 1),
+	RightUpperLeg = Vector3.new(1, 1.22, 1), RightLowerLeg = Vector3.new(1, 1.19, 1), RightFoot = Vector3.new(1, 0.3, 1),
+	Torso = Vector3.new(2, 2, 1), ["Left Arm"] = Vector3.new(1, 2, 1), ["Right Arm"] = Vector3.new(1, 2, 1),
+	["Left Leg"] = Vector3.new(1, 2, 1), ["Right Leg"] = Vector3.new(1, 2, 1),
+} :: { [string]: Vector3 }
+local function atLeastStd(name: string, size: Vector3): Vector3
+	local s = Hitbox.STD[name]
+	if not s then return size end
+	return Vector3.new(math.max(size.X, s.X), math.max(size.Y, s.Y), math.max(size.Z, s.Z))
+end
 local profs: { [Instance]: { t: number, p: Prof? } } = setmetatable({}, { __mode = "k" }) :: any
 local function restInRoot(m: Instance, root: BasePart, part: BasePart): CFrame?
 	local cf, cur = CFrame.identity, part
@@ -82,6 +102,7 @@ function Hitbox.profile(m: Instance?): Prof?
 			local m0 = math.min(size.X, size.Y, size.Z)
 			size = Vector3.new(m0 * mesh.Scale.X, m0 * mesh.Scale.Y, m0 * mesh.Scale.Z)
 		end
+		if m:GetAttribute("HitStd") == true then size = atLeastStd("Head", size) end -- (a player: Hitbox.STD)
 		local up, h = mid + Hitbox.ROOT_UP, size.Y
 		if up > 1 and up < 15 and h > 0.2 and h < 5 then p = { neck = up - h / 2, top = up + h / 2, r = math.max(size.X, size.Z) / 2 } end
 	elseif root then
@@ -204,8 +225,9 @@ Hitbox.ARMS = {
 }
 export type Piece = { part: BasePart, cf: CFrame, h: Vector3, head: boolean, arm: boolean }
 -- a part's size as you see it: an R6 / classic Head is a 2x1x1 part drawn by its Head mesh (a 1.25 ball of its smallest
--- side); everything else is its own size (an R15 MeshPart is its mesh's bounds)
-local function seenSize(p: BasePart): Vector3
+-- side); everything else is its own size (an R15 MeshPart is its mesh's bounds). std: a player's body (HitStd): at
+-- least the standard body's part (Hitbox.STD)
+local function seenSize(p: BasePart, std: boolean?): Vector3
 	local size = p.Size
 	if p.Name == "Head" then
 		local mesh = p:FindFirstChildOfClass("SpecialMesh")
@@ -214,6 +236,7 @@ local function seenSize(p: BasePart): Vector3
 			size = Vector3.new(m0 * mesh.Scale.X, m0 * mesh.Scale.Y, m0 * mesh.Scale.Z)
 		end
 	end
+	if std then size = atLeastStd(p.Name, size) end
 	return size
 end
 -- where each part sits in the root's space at rest: the joint chain up to the root (Motor6D / Weld C0 * C1^-1, an
@@ -253,10 +276,11 @@ function Hitbox.restPieces(m: Instance?): ({ Piece }?, number)
 			memo[p] = cf
 			return cf
 		end
+		local std = m:GetAttribute("HitStd") == true
 		for _, p in m:GetChildren() do
 			if p:IsA("BasePart") and Hitbox.PARTS[p.Name] then
 				local cf = rest(p, 0) :: CFrame
-				local h = seenSize(p) / 2
+				local h = seenSize(p, std) / 2
 				table.insert(list, { part = p, cf = cf, h = h, head = p.Name == "Head", arm = Hitbox.ARMS[p.Name] == true })
 				rad = math.max(rad, cf.Position.Magnitude + h.Magnitude)
 			end
@@ -274,9 +298,10 @@ function Hitbox.livePieces(m: Instance?): { Piece }?
 	local now = os.clock()
 	if not c or now - c.t > 2 then
 		local list: { Piece } = {}
+		local std = m:GetAttribute("HitStd") == true
 		for _, p in m:GetChildren() do
 			if p:IsA("BasePart") and Hitbox.PARTS[p.Name] then
-				table.insert(list, { part = p, cf = p.CFrame, h = seenSize(p) / 2, head = p.Name == "Head", arm = Hitbox.ARMS[p.Name] == true })
+				table.insert(list, { part = p, cf = p.CFrame, h = seenSize(p, std) / 2, head = p.Name == "Head", arm = Hitbox.ARMS[p.Name] == true })
 			end
 		end
 		c = { t = now, list = list }

@@ -163,6 +163,7 @@ local function bodyOf(ch)
 		ch.DescendantAdded:Connect(mark)
 		ch.DescendantRemoving:Connect(mark)
 		task.delay(1.5, function() b.dirty = true end) -- the scaled leg lengths, once the avatar has settled
+		ch:GetAttributeChangedSignal("HipBase"):Connect(function() b.dirty = true end) -- (BodySize fitted it: new legs)
 		ch.AncestryChanged:Connect(function() if not ch.Parent then bodies[ch] = nil end end)
 	end
 	if b.dirty then collect(ch, b) end
@@ -176,7 +177,10 @@ local function myPose(ch, hum)
 	-- (4 Dec) HOUSE HUNT's prone lowers HipHeight too (Body.sink): it read as a slide, and the slide's lean (28 degrees,
 	-- outright on the whole body) bent the lying body up off the floor with its legs in it
 	if (Body.sink or 0) > 0 then return "stand" end
-	hipBase = math.max(hipBase or hum.HipHeight, hum.HipHeight)
+	-- (12 Dec) the fitted standing hip BodySize writes (HipBase): a tall avatar fitted down to the standard body would
+	-- otherwise keep its taller spawn hip as the max here and read as sliding for the rest of the life
+	local fitted = ch:GetAttribute("HipBase")
+	hipBase = if type(fitted) == "number" then fitted else math.max(hipBase or hum.HipHeight, hum.HipHeight)
 	if hum.HipHeight < hipBase - 0.5 then return "slide" end
 	if not UIS:GetFocusedTextBox() and Binds.on("crouch") then return "crouch" end -- (held or toggled, any key bound to it: Jankfire.Binds)
 	return "stand"

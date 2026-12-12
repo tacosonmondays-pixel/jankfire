@@ -630,6 +630,7 @@ end)
 local lv: LinearVelocity? = nil
 local lastSet: Vector3? = nil -- the velocity we asked for last step (the fling guard compares against it)
 local hipBase = 2
+local standOff = 0 -- studs: this body's standing root over 3 above the feet (taken off the camera)
 local function setup(ch: Model)
 	releaseHook(false)
 	st = Movement.newState()
@@ -645,7 +646,20 @@ local function setup(ch: Model)
 	-- marble slip and the grapple's BONK go over on purpose, with PlatformStand)
 	hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 	hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-	hipBase = hum.HipHeight
+	-- the standing hip: BodySize (server) writes the fitted body's hip as HipBase once the avatar is fitted (about 2 s
+	-- after spawn); until then the spawn-time hip. Reading it once here kept a resized body's old hip forever (a
+	-- fitted mini stood 0.9 studs in the floor, a slightly short body 0.2)
+	-- (and the eye: the camera stands at the root + 1.5, so an R15 root still a little off 3 over the feet (within
+	-- BodySize's ROOT_OK) comes back off the camera: every R15 eye at the standard height. R6 stands its root at 3)
+	local function setHip(h: number)
+		hipBase = h
+		standOff = if hum.RigType == Enum.HumanoidRigType.R15 then h + root.Size.Y / 2 - 3 else 0
+	end
+	setHip((ch:GetAttribute("HipBase") :: number?) or hum.HipHeight)
+	ch:GetAttributeChangedSignal("HipBase"):Connect(function()
+		local h = ch:GetAttribute("HipBase") :: number?
+		if h and ch == player.Character then setHip(h) end
+	end)
 	lastSet = nil
 	Body.attach(st, hum, root)
 	local att = root:FindFirstChild("RootAttachment") :: Attachment? or Instance.new("Attachment", root)
@@ -1190,7 +1204,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 	end
 	-- the camera drops for a crouch / slide, the body sinks a bit into a slide (jank)
 	eye += (Movement.eyeTarget(st) - eye) * math.min(1, dt * 14)
-	hum.CameraOffset = Vector3.new(0, eye - Config.standEye - (Body.eyeDrop or 0), 0) -- (Body.eyeDrop: HOUSE HUNT's prone)
+	hum.CameraOffset = Vector3.new(0, eye - Config.standEye - (Body.eyeDrop or 0) - standOff, 0) -- (Body.eyeDrop: HOUSE HUNT's prone)
 	hum.HipHeight = hipBase - (if st.sliding then 0.9 else 0) - Body.sink -- (Body.sink: HOLDOUT's lie-down)
 	Hud.speed(math.sqrt(st.vx * st.vx + st.vz * st.vz) / Config.S, st.sliding, st.hook ~= nil)
 	if rope and not st.hook then dropRope() end
