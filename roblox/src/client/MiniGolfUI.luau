@@ -504,7 +504,8 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 	local ceil: number? = nil
 	local root = model:FindFirstChild("Root") :: BasePart?
 	if model:GetAttribute("Course") == "wing" and root and S.hallH then ceil = root.Position.Y + S.hallH - 3 end
-	local chosen = CFrame.lookAt(target - dir * back + Vector3.new(0, up, 0), target + dir * ahead)
+	local focus = target + dir * ahead
+	local chosen = CFrame.lookAt(target - dir * back + Vector3.new(0, up, 0), focus)
 	for k = 0, 6 do
 		local b = back * (1 + 0.28 * k)
 		local u = up * (1 + 0.4 * k) + (if cup then math.max(0, cup.Y - target.Y) * 0.8 else 0)
@@ -513,12 +514,16 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 		local look = target + dir * ahead * math.max(0.25, 1 - 0.1 * k)
 		if cup then look = look:Lerp(cup, math.min(0.5, 0.07 * k)) end
 		chosen = CFrame.lookAt(pos, look)
+		focus = look
 		if not cup or (inView(chosen, cup, fov, aspect) and inView(chosen, target, fov, aspect)) then break end
 	end
 	-- in front of the room's walls: a solid piece between the dummy and the camera brings it in
 	local skip = skipList(model)
 	local _, hit = along(target, chosen.Position, skip, 6)
-	local look = chosen.Position + chosen.LookVector * 10
+	-- (12 Dec: the look was a point 10 ahead of where the camera wanted to be; with the camera pulled back far for the
+	-- cup and a hall wall close behind the dummy, that point lay beyond the wall, behind the camera brought in front of
+	-- it, and the camera stared into the wall. it looks at the framing's own focus now, wherever the camera ends up)
+	local look = focus
 	local pos = chosen.Position
 	if hit then pos = hit.Position + (target - chosen.Position).Unit * 0.9 end
 	-- and off them: a solid face within 4 studs sideways pushes the camera away from it
@@ -569,7 +574,14 @@ local function frameShot(model: Model, target: Vector3, cup: Vector3?, dir: Vect
 			pos = if over then over.Position + (target - upPos).Unit * 0.9 else upPos
 		end
 	end
-	return CFrame.lookAt(pos, look)
+	if (look - pos).Magnitude < 1 then look = pos + dir end
+	-- the dummy always in the frame: if the focus leaves it out, look between them, then at the dummy
+	local out = CFrame.lookAt(pos, look)
+	if not inView(out, target, fov, aspect) then
+		out = CFrame.lookAt(pos, target:Lerp(look, 0.5))
+		if not inView(out, target, fov, aspect) and (target - pos).Magnitude > 1 then out = CFrame.lookAt(pos, target) end
+	end
+	return out
 end
 -- (12 Dec, the Grove kit's plants in the wing: their meshes are look-only, CanQuery off, so the rays above never see
 -- them; a cypress pot stands 6.9 high) a plant whose box the line from the camera to the dummy or the cup crosses fades
