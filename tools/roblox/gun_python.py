@@ -10,9 +10,10 @@
 #     strap, the bottom, the recoil shield with one shallow panel a side, the frame back to the grip; the cylinder
 #     latch on its left (the side first person sees);
 #   - the barrel (node "barrel", wrap A): the round barrel with its crowned muzzle standing proud, the underlug
-#     (narrower than the barrel), the vent rib, the ramp front sight;
+#     (narrower than the barrel), the vent rib, the ramp front sight with its red insert (slot "insert", 12 Dec);
 #   - the fluted cylinder with its six chambers (node "cylinder", wrap B: it turns a chamber per shot);
-#   - the hammer with its big spur (node "hammer"); the rear sight on the top strap (node "sight");
+#   - the hammer with its big spur (node "hammer"); the rear sight on the top strap (node "sight"), its notch
+#     outlined off-white (slot "dot");
 #   - the walnut grip with two finger grooves and its medallions (node "grip", wrap B); the guard and the trigger (node "guard").
 # Wrap zones: A (normal) = the frame and the barrel; B (reverse) = the cylinder and the grip; N = sights, hammer,
 # latch, guard, trigger, medallions, chambers.
@@ -31,6 +32,7 @@ def python():
     g.slot('metal', '5f6570', 's'); g.rough['metal'] = 0.42
     g.slot('steel', '5d636d', 's'); g.rough['steel'] = 0.45
     g.slot('wood', '7d5538', 'r'); g.slot('dark', '26282d', 'p'); g.slot('void', '060708', 'm')
+    g.slot('dot', 'dcd8cc', 'p'); g.slot('insert', 'b8392d', 'p')   # (the sights' accents: off-white outline, red insert)
     g.spots = live_spots(key)
     BY, SY = g.spots['muzzle'][1], g.spots['sight'][1]        # the bore 0.03, the eye line 0.0833
     MZ = g.spots['muzzle'][2]                                  # the muzzle -0.29
@@ -63,6 +65,12 @@ def python():
     fs = slab(C([(-0.284, 0.046), (-0.27, 0.046), (-0.238, 0.064), (-0.241, SY, 0.0025), (-0.256, SY, 0.0025)]),
               'zy', -0.0042, 0.0042)          # (the ramp sight; 8.4 mm: aimed it's 0.4 of the rear notch, light either side)
     add(g, 'barrel_wzN__dark', hs([fs], bevel=0.0015, segs=1))
+    # (round 2, the real Python: a red insert in the ramp, on its rear face's top 40 %, just under the dark tip; laid on
+    # the face's slope, 0.5 mm proud)
+    def ramp_z(y): return -0.238 - 0.003 * (y - 0.064) / (SY - 0.064)
+    ya, yb = SY - 0.0092, SY - 0.0019
+    add(g, 'barrel_wzN__insert', hs([slab(C([(ramp_z(ya) + 0.0005, ya), (ramp_z(yb) + 0.0005, yb), (ramp_z(yb) - 0.002, yb),
+                                             (ramp_z(ya) - 0.002, ya)]), 'zy', -0.0034, 0.0034)], bevel=0.0004))
 
     # ---------------------------------------------------------------- THE CYLINDER (node cylinder, zone B): it turns
     CR = 0.049                                                 # (its radius: it stands well proud of the frame)
@@ -93,6 +101,12 @@ def python():
               -0.0135, 0.0135)
     notch = slab(C(rect(0.01, 0.05, SY - 0.003, SY + 0.01, 0.0008)), 'zy', -0.0047, 0.0047)
     add(g, 'sight_wzN__dark', hs([rs], cuts=[notch], bevel=0.002, segs=1, cb=0.0005))
+    # (round 2, the real Python's white-outline rear: a thin off-white U round the notch on the rear face, 0.8 mm out
+    # from its edge, 1.2 mm wide, its legs stopping under the top edge's round)
+    uo = slab(C([(-0.0067, SY - 0.0022), (-0.0067, SY - 0.005, 0.0012), (0.0067, SY - 0.005, 0.0012), (0.0067, SY - 0.0022),
+                 (0.0055, SY - 0.0022), (0.0055, SY - 0.0038, 0.0004), (-0.0055, SY - 0.0038, 0.0004), (-0.0055, SY - 0.0022)]),
+              'xy', 0.0385, 0.0405)
+    add(g, 'sight_wzN__dot', hs([uo], bevel=0.0003))
 
     # ---------------------------------------------------------------- THE GRIP (node grip, zone B) AND ITS MEDALLIONS
     # (a real wheel-gun grip: the backstrap hump, a rounded butt, the front swelling under the fingers)

@@ -5,7 +5,8 @@
 # blue on the grip panels. A Government-size 1911 at about 1.45 x real (the live pistol's spots: muzzle -0.255, the
 # 18-degree mag drop and the cocked hammer the game's GunParts already drive, Weapons.luau pistol parts):
 #   - the slide (node "slide"): arched top, rear cocking serrations, ejection port (right) with the barrel hood in it,
-#     barrel bushing and recoil spring plug at the nose, the front blade and the rear notch on the aim line;
+#     barrel bushing and recoil spring plug at the nose, the front blade and the rear notch on the aim line, the
+#     modern 1911's three off-white dots (slot "dot", 12 Dec round 2);
 #   - the frame: dust cover, the trigger guard loop, front strap, the grooved mainspring housing, the GI grip safety's
 #     tang, the slide stop and the thumb safety (left), the mag release, pins;
 #   - the hammer (node "hammer"), cocked, its ring spur, on the live pivot;
@@ -29,6 +30,7 @@ def m1911():
     # (satin gunmetal slide, a dark frame, the live pistol's slate blue on the grips)
     g.slot('metal', '6a707b', 's'); g.rough['metal'] = 0.4; g.slot('dark', '26282d', 'p')
     g.slot('panel', '485a82', 'p'); g.slot('void', '060708', 'm')
+    g.slot('dot', 'dcd8cc', 'p')                                # (the sight dots: off-white, the one accent)
     g.spots = live_spots(key)
     SY, BY = g.spots['sight'][1], g.spots['muzzle'][1]        # the aim line 0.0585, the bore 0.03
     SW, ST, SB = 0.0198, 0.0492, 0.0122                         # the slide's half width, top, bottom
@@ -59,14 +61,19 @@ def m1911():
                                      y=BY, sides=28, closed=True))
     add(g, 'slide_wzN__dark', lathe([(Z0 - 0.0016, 0), (Z0 - 0.0016, 0.0046), (Z0 - 0.0006, 0.0054), (Z0 + 0.004, 0.0054),
                                      (Z0 + 0.004, 0)], y=SB + 0.0058, sides=24))      # the recoil spring plug
-    add(g, 'slide_wzN__dark', hs([slab(C([(-0.246, ST - 0.002), (-0.224, ST - 0.002), (-0.228, SY, 0.002),
+    add(g, 'slide_wzN__dark', hs([slab(C([(-0.246, ST - 0.002), (-0.224, ST - 0.002), (-0.224, SY, 0.0016),
                                            (-0.242, SY, 0.0024)]), 'zy', -0.0042, 0.0042)], bevel=0.0012))     # the blade
-    # (12 Dec 2026, see-through aiming: the rear's ears top out AT the aim line, the notch 3 mm under it and 0.3 of the
-    # block wide, so the blade's tip shows level with the ears with light either side)
-    rs = slab(C([(0.026, ST - 0.002), (0.052, ST - 0.002), (0.052, SY, 0.0015), (0.032, SY, 0.0025)]), 'zy',
+    # (12 Dec 2026, see-through aiming: the rear's ears top out AT the aim line, the notch 0.3 of the block wide, so the
+    # blade's tip shows level with the ears with light either side. Round 2, the modern 1911's 3-dot sights: a dot on
+    # the blade's rear face (now upright) 0.6 of its width, two on the rear's face beside the notch, sized and set so
+    # the three read level and alike from the eye (the blade is 2.9 x as far: its dot 5.5 mm under the tip, the rear's
+    # 1.9 mm under the line); the notch 4 mm deep and the rear's top edge crisper, so the rear dots sit on its flat)
+    rs = slab(C([(0.026, ST - 0.002), (0.052, ST - 0.002), (0.052, SY, 0.001), (0.032, SY, 0.0025)]), 'zy',
               -0.0148, 0.0148)
-    notch = slab(C(rect(0.02, 0.06, SY - 0.003, SY + 0.02)), 'zy', -0.0045, 0.0045)
-    add(g, 'slide_wzN__dark', hs([rs], cuts=[notch], bevel=0.0018, cb=0))
+    notch = slab(C(rect(0.02, 0.06, SY - 0.004, SY + 0.02)), 'zy', -0.0045, 0.0045)
+    add(g, 'slide_wzN__dark', hs([rs], cuts=[notch], bevel=0.0012, cb=0))
+    for x, y, r, z in ((0.0, SY - 0.0055, 0.0025, -0.224), (-0.0086, SY - 0.0019, 0.00105, 0.052), (0.0086, SY - 0.0019, 0.00105, 0.052)):
+        add(g, 'slide_wzN__dot', lathe([(z - 0.0015, 0), (z - 0.0015, r), (z + 0.0005, r), (z + 0.0005, 0)], y=y, x=x, sides=24))
 
     # ---------------------------------------------------------------- THE BARREL (its hood in the port, the muzzle)
     add(g, 'barrel_wzN__dark', lathe([(Z0 - 0.001, 0), (Z0 - 0.001, 0.0106), (-0.1, 0.0106), (-0.1, 0)], y=BY, sides=20))

@@ -84,6 +84,7 @@ def m249():
     add(g, 'cover_wzN__dark', hs([neck], bevel=0.0015))
     add(g, 'cover_wzN__dark', hs([lathe([(0.0745, RI), (0.0745, RO), (0.0835, RO), (0.0835, RI)], y=SY, sides=48, closed=True)],
                                  bevel=0.0013))
+    # (no elevation drum: the ring stands 1.3 mm over the lid, so any knob there stands beside the ring, round 1's rule)
     g.origins['cover'] = (0.0, 0.065, 0.08)
 
     # ---------------------------------------------------------------- THE BARREL, GAS TUBE, GAS BLOCK, HIDER (node barrel)
@@ -123,6 +124,11 @@ def m249():
     post = slab(C([(-0.008, SY - 0.026), (0.008, SY - 0.026), (0.008, SY - 0.004), (0.0, SY + 0.0006, 0, 's'),
                    (-0.008, SY - 0.004)]), 'xy', -0.783, -0.769)        # (its tip on the eye line, the ring's middle)
     add(g, 'sight_wzN__dark', hs([post], bevel=0.0012))
+    # (round 2, the real M249's HOODED post: a thin ring round it, the wall 0.12 of its width, standing in the base under
+    # the line, so aimed the picture is ring in ring like the smg's: the hood about a third of the rear ring's opening
+    # (half would want a 74 mm hood, wider than the barrel: the front is 6 x as far from the eye as the rear ring))
+    add(g, 'sight_wzN__dark', hs([lathe([(-0.787, 0.019), (-0.787, 0.025), (-0.773, 0.025), (-0.773, 0.019)], y=SY, sides=32,
+                                        closed=True)], bevel=0.0015))
 
     # ---------------------------------------------------------------- THE HANDGUARD (node fore, zone B) AND THE BIPOD
     hg = slab(C([(-0.038, BY - 0.01), (0.038, BY - 0.01), (0.038, -0.054, 0.012), (0.022, -0.076, 0.012),

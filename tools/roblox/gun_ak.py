@@ -8,7 +8,7 @@
 #     (the handle and the carrier seen in the port are node "charge"); the two big pins;
 #   - the ribbed dust cover and the spring's button;
 #   - the rear sight block and leaf; the gas tube under the upper handguard, the gas block, the cleaning rod;
-#   - the tall front sight with its ears (their tops on the aim line, 12 Dec); the slant brake (longer underneath);
+#   - the tall front sight, its round post between two ears (12 Dec, round 2: the real AK picture); the slant brake;
 #   - the lower handguard with its grooves and bands, the grip, the stock with its drop, the buttplate;
 #   - the curved ribbed magazine (node "mag").
 # Same key and spots as the live AR. The mag's middle within a few mm of the live base's; the charging handle where an
@@ -89,10 +89,12 @@ def ak():
                   (-0.254, 0.096, 0.006), (-0.264, 0.074, 0.006)]), 'zy', -0.022, 0.022)
     add(g, 'sight_wzN__metal', hs([rsb], bevel=0.0036))
     leaf = slab(C([(-0.25, 0.098), (-0.166, 0.098), (-0.166, 0.109, 0.002), (-0.25, 0.1065, 0.002)]), 'zy', -0.0165, 0.0165)
-    # (12 Dec 2026, see-through aiming: the notch plate's ears top out AT the aim line, the notch 3 mm under it and 0.3 of
-    # the plate wide, so the front post's tip shows level with the ears with light either side; the slider stays under it)
+    # (12 Dec 2026, see-through aiming: the notch plate's ears top out AT the aim line; the slider stays under it.
+    # Round 2, the real AK: a U notch 4 mm deep, 0.36 of the plate wide (not 0.3: the front sight's ears have to fit
+    # inside it), so the post shows between its two ears, the AK's crown, light between each)
     notch = slab(C([(-0.182, 0.1), (-0.164, 0.1), (-0.164, SY, 0.0015), (-0.182, SY, 0.0015)]), 'zy', -0.0215, 0.0215)
-    vcut = slab(C([(-0.19, SY - 0.003), (-0.16, SY - 0.003), (-0.16, 0.13), (-0.19, 0.13)]), 'zy', -0.0065, 0.0065)
+    vcut = slab(C([(-0.0078, SY + 0.02), (-0.0078, SY - 0.004, 0.002), (0.0078, SY - 0.004, 0.002), (0.0078, SY + 0.02)]),
+                'xy', -0.19, -0.16)
     slider = slab(C(rect(-0.23, -0.206, 0.1, 0.1085, 0.003)), 'zy', -0.019, 0.019)
     add(g, 'sight_wzN__metal', hs([leaf, notch, slider], cuts=[vcut], bevel=0.0016, cb=0))
 
@@ -109,16 +111,17 @@ def ak():
     F0, F1 = -0.63, -0.682
     fring = lathe([(F0, 0), (F0, 0.0305), (F1, 0.0305), (F1, 0)], y=BY, sides=16)
     tower = slab(C([(F0, BY + 0.012), (F1, BY + 0.012), (F1 + 0.005, 0.09), (F0 - 0.018, 0.09)]), 'zy', -0.0228, 0.0228)
-    # (the ears top out AT the aim line and stand wide, so when aimed they hide behind the rear sight's ears: only the
-    # post shows in the notch, 0.4 of its width)
-    ears = slab(C([(-0.0295, 0.08), (0.0295, 0.08), (0.0295, SY, 0.003), (0.0165, SY, 0.003), (0.0165, 0.099),
-                   (-0.0165, 0.099), (-0.0165, SY, 0.003), (-0.0295, SY, 0.003)]), 'xy', F0 - 0.016, F1 + 0.007)
+    # (round 2, the real AK: two slim ears 1 mm over the post's tip, 2.5 post widths apart, so aimed they stand inside
+    # the rear's U either side of the post, light between and outside them; apart from the tower: thin, a softer bevel)
+    ears = slab(C([(-0.017, 0.08), (0.017, 0.08), (0.017, SY + 0.001, 0.0018), (0.012, SY + 0.001, 0.0012), (0.012, 0.099),
+                   (-0.012, 0.099), (-0.012, SY + 0.001, 0.0012), (-0.017, SY + 0.001, 0.0018)]), 'xy', F0 - 0.016, F1 + 0.007)
     lug = slab(C([(F0 - 0.004, BY - 0.02), (F1, BY - 0.02), (F1, BY - 0.045, 0.006), (F0 - 0.012, BY - 0.04, 0.006)]),
                'zy', -0.0095, 0.0095)
-    add(g, 'fsight_wzN__metal', hs([fring, tower, ears, lug], bevel=0.0034))
+    add(g, 'fsight_wzN__metal', hs([fring, tower, lug], bevel=0.0034))
+    add(g, 'fsight_wzN__metal', hs([ears], bevel=0.0015))
     FM = (F0 + F1) / 2 - 0.004
     add(g, 'fsight_wzN__metal', hs([slab(C([(FM - 0.0058, 0.088), (FM + 0.0058, 0.088), (FM + 0.0034, SY),
-                                            (FM - 0.0034, SY)]), 'zy', -0.0058, 0.0058)], bevel=0.0008))
+                                            (FM - 0.0034, SY)]), 'zy', -0.0048, 0.0048)], bevel=0.0008))
 
     # ---------------------------------------------------------------- THE SLANT BRAKE (longer underneath)
     comp = lathe([(F1 + 0.002, 0), (F1 + 0.002, 0.031), (-0.737, 0.031), (-0.737, 0)], y=BY, sides=20)
