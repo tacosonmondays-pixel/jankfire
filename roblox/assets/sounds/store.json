@@ -4386,6 +4386,30 @@
     "region": null,
     "L": -28
    }
+  ],
+  "cart_rocket_launch": [
+   {
+    "id": 9118591176,
+    "title": "Rocket Amateur Model Ignite Quick Burn 1 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.4,
+     1.5
+    ],
+    "L": -22
+   }
+  ],
+  "cart_rocket_fly": [
+   {
+    "id": 9118591417,
+    "title": "Rocket Amateur Model Ignite Quick Burn 2 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     1.75,
+     3.9
+    ],
+    "L": -27
+   }
   ]
  },
  "vol": {
@@ -4666,7 +4690,9 @@
   "zm_bomb_fizz": -26,
   "zm_bomb_fall": -23,
   "hunt_cloth": -28,
-  "hunt_pop": -24
+  "hunt_pop": -24,
+  "cart_rocket_launch": -23,
+  "cart_rocket_fly": -30
  },
  "jitter": {
   "skin_ar_seraph_fire": 0.03,
@@ -4790,7 +4816,8 @@
   "zm_heli": true,
   "zm_wind": true,
   "zm_tubehum": true,
-  "golf_fan": true
+  "golf_fan": true,
+  "cart_rocket_fly": true
  },
  "roll": {
   "gun_water": [
@@ -4916,6 +4943,10 @@
   "golf_fan": [
    8,
    70
+  ],
+  "cart_rocket_fly": [
+   8,
+   160
   ]
  }
 }

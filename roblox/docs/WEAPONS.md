@@ -523,21 +523,31 @@ ball; the Water Pistol as the fastest gun in the game, piercing; Water + Taser a
   standing in it; a refused step waits, it never shrinks. So it never closes a doorway or a corridor, and two carts
   never grow into one wall.
 - Aimed more than **30 degrees up**, it fires the **rocket cart** instead (`rocket`): a mini cart (0.45 x) with two
-  rockets. 9 m/s out of the muzzle, flying straight for 0.35 s; then it speeds up to 40 m/s and grows to a cart's
-  size over 1.5 s (speed eases in: slow first). It homes on the nearest enemy (never a teammate, never you) within 55
+  rockets. 9 m/s out of the muzzle, flying straight for 0.35 s; then it speeds up to 40 m/s and grows to a cart's size
+  over 1.5 s (speed eases in: slow first). It homes on the nearest enemy (never a teammate, never you) within 55
   degrees left or right of where it's heading (any height: you fired it up, they're below), within 70 m, that it can
-  see; the lock is re-picked every 0.25 s and kept unless another is
-  clearly nearer. It turns 2.4 rad/s at most: about a 17 m circle at full speed, so a late strafe beats it. It goes off
-  on a wall, a body, within 1.2 m of its target, or after 5 s: 40 at the middle of a 3 m blast falling to 30 % at the
-  edge (never a kill from full health on its own), a shove; you only get the shove (0.6). 2 out per player (the oldest
-  fizzles).
+  see; the lock is re-picked every 0.25 s and kept unless another is clearly nearer. It turns 4 rad/s at most: about a
+  10 m circle at full speed, so it drops onto someone standing 8 m off or more but misses point-blank (about 4 m), and
+  a late sidestep up close can still slip it. (2.4 rad/s, the first try, flew over anyone nearer than about 20 m: Play
+  test 12 Dec, then an offline flight sim of 4 launch angles x 6 ranges, standing and strafing at 16 and 24 studs/s.)
+  It goes off on a wall, a body, within 1.2 m of its target, or after 5 s: 40 at the middle of a 3 m blast falling to
+  30 % at the edge (never a kill from full health on its own), a shove; you only get the shove (0.6). 2 out per player
+  (the oldest fizzles).
 - **Shoot it down:** any enemy's hitscan shot whose line passes within its body + 0.4 m of where it was in the last
   0.4 s, with no wall between, pops it (no damage). Combat sends the shot's lines to WeaponProj (ServerStorage
   JankShotLine).
 - Its model: guns-remodel's `w_pj_cartrocket` (MIX look, metres, nose -Z, origin middle, Exhaust_L / Exhaust_R) when it
   lands; till then the cart's kit model with two Overdrive Rig missiles strapped on. Kills and mastery count to the cart.
+- Sounds (real recordings, Pro Sound Effects): `cart_rocket_launch` = "Rocket Amateur Model Ignite Quick Burn 1"
+  (9118591176, 0.4-1.5 s), `cart_rocket_fly` = its "Quick Burn 2" (9118591417), the steady burn 1.75-3.9 s looped on
+  the rocket. Levels measured with an AudioAnalyzer next to two library sounds of known L (store.json).
+- Play test (place v2115): fired from the training balcony at a standing dummy, 45 degrees at 12 m took 28.5, 35
+  degrees at 9 m took 22.5.
 
-**Bowling Ball Launcher** (`bowling`): three of the four ideas were built; the fourth (sounds) is real recordings.
+**Bowling Ball Launcher** (`bowling`): three of the four ideas were built. The fourth, better sounds, was not: Roblox's
+licensed library (Pro Sound Effects) has no bowling-alley roll or pin crash beyond the "Bowling Ping" already used for
+the strike, and other uploads can't be trusted as real recordings. Play test (v2115): a right-hook throw bent right,
+banked off the first wall at 0.8 of its speed with the hook spent, and broke on the second.
 - **Hook:** strafe or flick the camera as you fire and the ball curves that way once it grips: from 0.2 to 1.4 s of its
   roll, up to 0.42 rad/s (about 29 degrees in all). The claim is your strafe (-1..1 across the camera) + your turn
   rate / 4 rad/s, clamped; the server only bends the roll by it, never speeds it. Clients bend it the same; fixes 5 a

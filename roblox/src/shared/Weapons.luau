@@ -579,11 +579,12 @@ local W: { [string]: Weapon } = {
 		-- they have rockets attached and they home in") a shot aimed more than `pitch` degrees up: a mini cart on rockets,
 		-- `k0` of a cart's size, `speed` studs/s, flying straight for `boost` s, then speeding up to `speedMax` and growing to
 		-- full size over `accel` s. it homes on the nearest enemy (never a teammate) within `cone` degrees left or right of
-		-- where it's heading (any height) and `seek` studs that it can see, turning `turn` rad/s at most (a strafe at close
-		-- range beats it). it goes off on the first wall or body or after `life` s: `dmg` at the middle of `radius`,
-		-- falling to 30 % at the edge, so it never kills from full health on its own. any enemy's bullet through it shoots
-		-- it down (Combat, WeaponProj). 2 out per player at most
-		rocket = { pitch = 30, k0 = 0.45, speed = 9 * S, speedMax = 40 * S, boost = 0.35, accel = 1.5, turn = 2.4, cone = 55, seek = 70 * S,
+		-- where it's heading (any height) and `seek` studs that it can see, turning `turn` rad/s at most: a 10 m circle at
+		-- full speed, so it drops onto someone standing 8 m off or more but misses point-blank, and a late sidestep up close
+		-- can still slip it (2.4 flew over anyone nearer than 20 m: Play test, 12 Dec). it goes off on the first wall or
+		-- body or after `life` s: `dmg` at the middle of `radius`, falling to 30 % at the edge, so it never kills from full
+		-- health on its own. any enemy's bullet through it shoots it down (Combat, WeaponProj). 2 out per player at most
+		rocket = { pitch = 30, k0 = 0.45, speed = 9 * S, speedMax = 40 * S, boost = 0.35, accel = 1.5, turn = 4.0, cone = 55, seek = 70 * S,
 			life = 5, r = 0.32 * S, hitR = 0.6 * S, fuse = 1.2 * S, radius = 3 * S, dmg = 40, kb = 22 * S, selfKb = 0.6, perPlayer = 2 },
 		snd = "gun_cart",
 		recoilVM = { back = 2.6, up = 6, roll = 1, side = 0.2, punch = 0.04 },
