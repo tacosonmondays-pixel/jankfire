@@ -61,9 +61,11 @@ def m1911():
                                      (Z0 + 0.004, 0)], y=SB + 0.0058, sides=24))      # the recoil spring plug
     add(g, 'slide_wzN__dark', hs([slab(C([(-0.246, ST - 0.002), (-0.224, ST - 0.002), (-0.228, SY, 0.002),
                                            (-0.242, SY, 0.0024)]), 'zy', -0.0042, 0.0042)], bevel=0.0012))     # the blade
-    rs = slab(C([(0.026, ST - 0.002), (0.052, ST - 0.002), (0.052, SY + 0.0065, 0.002), (0.032, SY + 0.0065, 0.003)]), 'zy',
+    # (12 Dec 2026, see-through aiming: the rear's ears top out AT the aim line, the notch 3 mm under it and 0.3 of the
+    # block wide, so the blade's tip shows level with the ears with light either side)
+    rs = slab(C([(0.026, ST - 0.002), (0.052, ST - 0.002), (0.052, SY, 0.0015), (0.032, SY, 0.0025)]), 'zy',
               -0.0148, 0.0148)
-    notch = slab(C(rect(0.02, 0.06, SY, SY + 0.02)), 'zy', -0.0042, 0.0042)
+    notch = slab(C(rect(0.02, 0.06, SY - 0.003, SY + 0.02)), 'zy', -0.0045, 0.0045)
     add(g, 'slide_wzN__dark', hs([rs], cuts=[notch], bevel=0.0018, cb=0))
 
     # ---------------------------------------------------------------- THE BARREL (its hood in the port, the muzzle)
