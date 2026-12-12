@@ -496,6 +496,44 @@ moving parts. The hand-off notes, with each gun's game differences up front, are
 - Glass: the importer (WeaponImport.paint) turns a colour's alpha into Transparency = clamp(1 - a, 0.2, 0.75), so 0.75
   is the clearest glass can be. Anything clearer has to come through the colour.
 
+## See-through aimed sights on the MIX base guns (12 Dec 2026)
+
+The owner said "some of the aimdown signs on the base guns like the smg are hard to see through.." guns-remodel measured the aimed
+pictures (`fp_audit.py --ads [--ids]`, `sight_picture.py`) and gave targets as ratios (vault `Research/Rivals sights.md`):
+- **Ring sights:** the opening is at least 0.75 of the ring's width and the wall 0.10-0.15. A narrow base, nothing beside
+  the ring above its bottom, and the post's tip on the ring's centre.
+- **Notch sights:** the ear tops sit AT the aim line, the notch is 2-4 mm under it and about 0.3 of the block wide, and the
+  post's tip is on the line at about 0.4 of the notch's width.
+
+They size the sight on screen afterwards with aimZ, so the shapes are drawn to ratios.
+
+| key | gun | what was wrong | now | commit |
+|---|---|---|---|---|
+| smg | MP5 | solid drum between ears, 0.9 % pinhole | thin aperture ring on a saddle, thinner front hood | 62814c4c |
+| ar | AK | notch floor above the line, post hidden | ears on the line, 3 mm notch 0.3 wide; slider and front ears under the line; wider post | 20874e25 |
+| pistol | 1911 | notch floor level with the blade tip | ears on the line, 3 mm notch 0.3 wide | 20874e25 |
+| shotgun | 870 | thick octagon ring between tall ears | thin ghost ring on a low saddle | 2498069d |
+| lmg | M249 | 42 mm block round a 16 mm hole | washer ring on a narrow neck | 2498069d |
+| burst | Vector | post 2.1 mm low, thick arched ring | post on the line, ears under its tip, washer ring | a4e89040 |
+| revolver | Python | blade as wide as the notch | 3 mm notch 0.35 wide, slimmer blade | a4e89040 |
+
+**Building traps:**
+- A lathe washer with inside/outside 0.79 measures an opening of 0.75 once its bevels and sides are drawn.
+- Keep the ring and its base as separate solids in the same piece. A union cuts a sliver under the opening, and export
+  folds it (holescan finds it).
+- Keep the bevel under half the wall. A 1.2 mm bevel on a 2.4 mm wall leaves no flat face, and that folds too.
+- The gap from the receiver's top to the aim line caps the ring: the opening's bottom has to clear the receiver.
+- Anything between the notch and the post that rises above the line hides the tip. The AK's elevation slider stood 1 mm
+  over it.
+- Front ears beside a post fill the notch or ring. Bring their tops down to the line (they then hide behind the rear
+  ears), or under the post's tip.
+- Set the post's width from the aimed picture, not the file. Seen from the eye, the front plane shrinks to about
+  0.4-0.5 of the rear's, so a post 0.4 of the notch is roughly as wide as the notch in metres.
+- Read `sight_picture.py`'s column with care. When the blade fills the centre column, the first rear solid it reports
+  is the notch's floor, not the block's top (the Python's "+0.73 %").
+- `fp_audit --file` on a raw builder glb shows "cover" about 1.6 % higher than live, because the ads.hide names don't
+  match the raw piece names. The rows and the column are exact.
+
 ## Preset shapes
 
 The owner's other question ("preset shapes out there can help with making things look less ai?") is answered in the
