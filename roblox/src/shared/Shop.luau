@@ -524,7 +524,7 @@ do
 	Shop.Event = if okE then EV else nil
 	local BLURB = {
 		crate = "One Christmas weapon skin you don't have yet.",
-		bag = "One Christmas hat for one gun, or a Christmas card look, you don't have yet.",
+		bag = "One Christmas hat you don't have yet, for one gun.", -- (12 Dec: hats only, no Christmas card looks exist)
 		spray = "One Christmas wrap you don't have yet, for one gun.",
 	}
 	local RAR = { crate = "epic", bag = "rare", spray = "common" }

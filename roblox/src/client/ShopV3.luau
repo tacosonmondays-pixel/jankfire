@@ -1144,6 +1144,9 @@ function M.build(C: any, X: any)
 		local legs = {}
 		for _, o in skins do if o.rarity == "legendary" then table.insert(legs, o) end end
 		if #legs == 0 then for _, o in skins do if o.rarity == "epic" then table.insert(legs, o) end end end
+		-- (12 Dec 2026, the launch: main, "anything not finished stays hidden, no coming soon items and no empty tiles":
+		-- no showcase till there's a Christmas skin to show)
+		if #legs > 0 then
 		local fx = W / px(1260)
 		local hh2 = if k then px(230) else px(300)
 		local hero = new("TextButton", { Name = "XmasHero", AutoButtonColor = false, Text = "", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y),
@@ -1177,10 +1180,7 @@ function M.build(C: any, X: any)
 			if heroBtn and heroBtn.Parent then (heroBtn.Parent :: Instance):Destroy() end
 			heroBtn = nil
 			for j, d in dl do d.BackgroundTransparency = if j == i then 0 else 0.7 end
-			if not o then
-				hn.Text = "CHRISTMAS SKINS"; hs.Text = "COMING SOON"
-				return
-			end
+			if not o then return end
 			hn.Text = string.upper(o.name)
 			hs.Text = string.upper(o.rarity) .. "  ·  " .. string.upper(Shop.weaponName(o.weapon))
 			V.show(stage, V.gun(o.weapon or "ar", nil, nil, nil, o.item), SPIN, 0.95)
@@ -1198,6 +1198,7 @@ function M.build(C: any, X: any)
 			end)
 		end
 		y += hh2 + px(44)
+		end
 		if #skins > 0 then
 			y = heading(sc, "CHRISTMAS SKINS", "each one on its own  ·  they're in the case too", y)
 			local per = if k then 3 else 4
@@ -1226,9 +1227,18 @@ function M.build(C: any, X: any)
 			y += th + px(40)
 		end
 
-		-- the three containers
-		y = heading(sc, "CHRISTMAS CRATES", "candy canes or Robux  ·  the case Robux only", y, "shop")
-		local list = Shop.eventBoxes and Shop.eventBoxes.xmas or {}
+		-- the three containers (12 Dec 2026, the launch: only the ones that can be had now; a box with nothing in it on
+		-- Roblox yet (the Christmas Case till its skins are in) or no way to pay isn't shown at all, never COMING SOON)
+		local list = {}
+		local caseIn = false
+		for _, o in (Shop.eventBoxes and Shop.eventBoxes.xmas or {}) :: { any } do
+			if not Shop.soon(o.id) and (o.canes or (o.robux and Shop.containerProduct(o.id))) then
+				table.insert(list, o)
+				if not o.canes then caseIn = true end
+			end
+		end
+		if #list > 0 then
+		y = heading(sc, "CHRISTMAS CRATES", if caseIn then "candy canes or Robux  ·  the case Robux only" else "candy canes or Robux", y, "shop")
 		local gap = px(14)
 		local per = math.max(1, #list)
 		local cwid = (W - (per - 1) * gap) / per
@@ -1275,6 +1285,7 @@ function M.build(C: any, X: any)
 			c.MouseButton1Click:Connect(function() if not soon then ShopUI.ask(o.id) end end)
 		end
 		y += ch + px(40)
+		end
 
 		-- how canes are earned, and today's event quests
 		y = heading(sc, "EARN CANDY CANES", "while the event is on", y)
@@ -1414,7 +1425,7 @@ function M.build(C: any, X: any)
 		end)
 		pcall(icon, "packs", "coin", 52, 10)
 		pcall(icon, "inventory", "grid", 46, 16)
-		pcall(function() if tabs.xmas then view("xmas", V.container("cratexmas")) end end) -- (the Christmas Case, till the event has its own art)
+		pcall(function() if tabs.xmas then view("xmas", V.container(if Shop.soon("cratexmas") then "bagxmas" else "cratexmas")) end end) -- (the Christmas Case once it sells, else the bag)
 	end
 	-- the wallet: the kit's dark pills (coins with a "+" to COINS, tickets), the mock's sizes
 	local wallet = new("Frame", { Name = "V3Wallet", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, px(46)),

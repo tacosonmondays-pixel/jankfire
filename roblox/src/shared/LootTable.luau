@@ -166,7 +166,7 @@ local XMAS_RED = Color3.fromRGB(200, 44, 52)
 L.CONTAINERS.cratexmas = { name = "Christmas Case", plural = "Christmas Cases", set = "Christmas", label = "Christmas Case",
 	desc = "Christmas weapon skins", types = { "skin" }, base = "crate", event = "xmas", band = XMAS_RED }
 L.CONTAINERS.bagxmas = { name = "Christmas Duffel Bag", plural = "Christmas Duffel Bags", set = "Christmas", label = "Christmas Duffel Bag",
-	desc = "Christmas hats and card looks", types = { "hat", "effect", "kill", "emote", "grapple" }, base = "bag", event = "xmas", band = XMAS_RED }
+	desc = "Christmas hats", types = { "hat", "effect", "kill", "emote", "grapple" }, base = "bag", event = "xmas", band = XMAS_RED }
 L.CONTAINERS.sprayxmas = { name = "Christmas Spray Can", plural = "Christmas Spray Cans", set = "Christmas Set", label = "Christmas Spray Can",
 	desc = "Christmas wraps", types = { "wrap" }, base = "spray", event = "xmas", band = XMAS_RED }
 -- an event's things beyond their own data's event = key (a Roster wrap or a GunHats hat with event = "xmas", a skin of
