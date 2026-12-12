@@ -229,14 +229,18 @@ function M.build(ctx: any): any
 		local before: { [Instance]: boolean } = {}
 		for _, d in m:GetDescendants() do before[d] = true end
 		if id ~= "iron" then S.fit(m, wid, id) end
-		local added: { BasePart } = {}
+		local added: { BasePart }, own: { BasePart } = {}, {}
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.Anchored = true; d.CastShadow = false
-				if not before[d] and d.Transparency < 0.99 then table.insert(added, d) end -- (not GunOptics' hidden anchors)
+				if not before[d] and d.Transparency < 0.99 then -- (not GunOptics' hidden anchors)
+					table.insert(added, d)
+					if string.sub(d.Name, 1, 6) == "optic_" then table.insert(own, d) end
+				end
 			end
 		end
-		return m, added
+		-- (framed on the optic alone: its mount runs along the rail and pulled the shot down onto the receiver)
+		return m, if #own > 0 then own else added
 	end
 	local spot: { [string]: { c: Vector3, s: Vector3 } } = {} -- (per gun and skin: where its sight sits, in the model's own space)
 	local function spotOf(wid: string, m: Model, added: { BasePart }): (Vector3?, Vector3?)
@@ -279,8 +283,8 @@ function M.build(ctx: any): any
 		-- (from behind (the eye's side: a gun's muzzle is its -Z) and to the side, a little above: the sight's shape and its
 		-- window, some of the gun under it)
 		local pv = if m.PrimaryPart then m.PrimaryPart.CFrame else m:GetPivot()
-		local dir = (pv.RightVector * 0.9 + pv.UpVector * 0.5 + pv.LookVector * -0.8).Unit
-		local dist = math.max(sz.Magnitude, 0.4) * 3.2
+		local dir = (pv.RightVector * 0.6 + pv.UpVector * 0.45 + pv.LookVector * -1).Unit
+		local dist = math.max(sz.Magnitude, 0.3) * 2.1
 		cam.CFrame = CFrame.lookAt(c + dir * dist, c)
 		return true
 	end
@@ -434,8 +438,8 @@ function M.build(ctx: any): any
 	function strip.thumb(parent: Instance, e: any)
 		for _, d in parent:GetChildren() do d:Destroy() end
 		local list = e and S.list(e.id)
-		-- (a model breaks out over the circle as the other buttons' pictures do; a drawn sight sits inside it)
-		if parent:IsA("GuiObject") then parent.Size = if e and models(e.id) then UDim2.fromScale(1.3, 1.3) else UDim2.fromScale(0.62, 0.62) end
+		-- (a model fills the circle: a close-up has no outline to break out with; a drawn sight sits inside it)
+		if parent:IsA("GuiObject") then parent.Size = if e and models(e.id) then UDim2.fromScale(0.92, 0.92) else UDim2.fromScale(0.62, 0.62) end
 		picture(parent, if e then e.id else "", if list then S.shows(e.id) else "iron", 9)
 	end
 	function strip.has(e: any): boolean
