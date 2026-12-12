@@ -555,6 +555,34 @@ They size the sight on screen afterwards with aimZ, so the shapes are drawn to r
 - `fp_audit --ads` prints `NEAR <key> <m> <piece>`, the nearest visible point to the eye. Under 0.034 m it flags
   `<< CLIPS`. It ignores the view's edges, so it errs on the safe side.
 
+**Round 2: the real guns' sights (12 Dec 2026, 7eb55745).** The owner: "base it off actual aimdown sights ... based
+off the guns theyre based off".
+
+| gun | change |
+|---|---|
+| AK | a crown of two ears round the post inside a U notch |
+| 1911 | three dots |
+| M249 | a hood ring round the post |
+| Python | a red insert and an off-white notch outline |
+| 870 | a light front blade |
+
+The accents are new slots `dot` (dcd8cc) and `insert` (b8392d) in zone N. Lessons:
+- **Work out the eye's distances first.** The eye sits at file z = sight.z + back / k, where `back` and `k` come from
+  fp_audit's ads_hold. Then a front piece looks D_front / D_rear times smaller than one at the rear (AK 2.45, 1911 2.9,
+  Python 2.6, M249 6.1).
+  - Dots meant to read level and alike: rear height = front height x D_rear / D_front, and the same for the sizes.
+  - A front part shows above the rear notch's floor only down to floor depth x D_front / D_rear.
+- **Ears beside a post can only show inside the notch if they fit in it.** With the post 0.4 of the notch and the ears
+  2.5 post widths apart, the ears sit exactly behind the rear's shoulders. Narrow the post, widen the notch (the AK:
+  0.36 of the plate), keep the ears slim, and keep the U's corner radius small so its walls stay upright.
+- **A front piece's share of the rear ring is capped by the distances.** The M249's hood at half the rear opening would
+  be 74 mm; a third reads as ring in ring.
+- **curvekit `lathe` halves its sides** (2 x round(sides / 4)): sides=12 gives a hexagon. Round dots want 24 or more.
+- **Taking a piece out of a union can fold the rest.** The 870's ramp folded once its blade became a separate piece;
+  moving a hidden face 1 mm fixed it. Run holescan after every split.
+- **Judge dot heights on the full-size render, not on sight_picture's x4 zoom.** In the zoom the 1911's rear dots
+  looked higher than the front one; at full size all three are centred on the same row.
+
 ## Preset shapes
 
 The owner's other question ("preset shapes out there can help with making things look less ai?") is answered in the
