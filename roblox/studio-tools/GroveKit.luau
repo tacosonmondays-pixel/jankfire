@@ -137,14 +137,15 @@ G.SPOTS = {}
 -- cameras sit behind the tees: hole 1 west of x -42, hole 3 south of z -24, hole 4 x -28..-22, hole 6 west of x -42
 -- at z 23, hole 5 east of x 10 at z 3)
 G.SPOTS.golf = {
+	-- (the walls' pilaster plinths stand 1.75 proud of the wall line: north z 53.25, west x -58.25, east x 58.25)
 	-- the north-west corner pocket (behind hole 9's cup): an L hedge in the corner, a boxwood run down the west wall, a
 	-- double topiary and a privet, fountain grass at their feet
 	{ "CornerHedge", -55.0, 0, 50.3, 90 },
 	{ "Boxwood", -56.6, 0, 42.2, 90 },
 	{ "DoubleTopiary", -50.5, 0, 46.5, 0 },
 	{ "RoundPrivet", -50.0, 0, 39.0, 35 },
-	{ "FountainGrass", -50.2, 0, 52.6, 0 },
-	{ "FountainGrass", -47.2, 0, 52.4, 70 },
+	{ "FountainGrass", -51.6, 0, 51.6, 0 },
+	{ "FountainGrass", -47.2, 0, 51.4, 70 },
 	{ "FountainGrass", -53.2, 0, 37.0, 140 },
 	{ "FountainGrass", -46.6, 0, 43.5, 200 },
 	-- against the clubhouse partition's north face: two cypress pots and grass (hole 6's camera line z 23 stays clear)
@@ -157,8 +158,8 @@ G.SPOTS.golf = {
 	{ "RoundPrivet", -0.2, 3.0, 39.0, 20, 0.75 },
 	{ "RoundPrivet", 28.4, 3.0, 39.0, 200, 0.75 },
 	{ "CypressPot", 32.6, 0, 41.0, 0 },
-	{ "DoubleTopiary", 33.4, 0, 52.4, 0 },
-	{ "Boxwood", 39.6, 0, 53.1, 0 },
+	{ "DoubleTopiary", 33.0, 0, 50.9, 0 },
+	{ "Boxwood", 40.4, 0, 51.3, 0 },
 	-- the gallery's foot between hole 4/5 and the columns: boxwood runs behind hole 4's cup and east of hole 5's tee
 	-- camera, grass between (column plinths at z -27 and -3 stay clear)
 	{ "Boxwood", 31.0, 0, -17.0, 90 },
@@ -167,11 +168,11 @@ G.SPOTS.golf = {
 	{ "FountainGrass", 31.0, 0, 1.5, 250 },
 	-- up on the gallery, past hole 7's green (the stair top's landing at z 30-32 stays clear)
 	{ "CypressPot", 57.0, 12, 24.5, 0 },
-	{ "FountainGrass", 57.4, 12, 19.5, 110 },
+	{ "FountainGrass", 56.4, 12, 19.5, 110 },
 	-- south of the clubhouse (hole 1's tee camera sits west of the tee at z -48.5: nothing tall there)
-	{ "CypressPot", -57.0, 0, -31.6, 0 },
-	{ "CypressPot", -49.4, 0, -31.6, 0 },
-	{ "Boxwood", -57.0, 0, -38.2, 90 },
+	{ "CypressPot", -56.0, 0, -31.6, 0 },
+	{ "CypressPot", -50.4, 0, -31.6, 0 },
+	{ "Boxwood", -56.2, 0, -38.2, 90 },
 }
 
 function G.dress(folder: Instance, key: string, site: CFrame): (number, number)

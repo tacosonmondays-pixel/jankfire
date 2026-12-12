@@ -31,6 +31,15 @@ function GW.build(K, parent, site, live)
 	end
 	local C = GW.course()
 	site = site or GW.site(C)
+	-- (12 Dec 2026, the owner's Grove foliage pack) the hall's planting comes from GroveKit's golf list when the kit's
+	-- templates are in the place (ServerStorage.JankfireMeshes.Grove): round privets grow in the seat planters, hedges,
+	-- cypress pots and grass along the walls; without the kit the moss topiaries stay
+	local grove = nil
+	do
+		local SS = game:GetService("ServerStorage")
+		local gm, lib = SS.PolishBackup:FindFirstChild("GroveKit"), SS:FindFirstChild("JankfireMeshes")
+		if gm and lib and lib:FindFirstChild("Grove") then grove = require(gm:Clone()) end
+	end
 	local f = K.begin(parent, GW.FOLDER, site, "grand", { Style = "warm" }, live)
 	-- (not a hub of its own: no Site for HubTravel, no pad folders)
 	f:SetAttribute("Site", nil)
@@ -77,8 +86,10 @@ function GW.build(K, parent, site, live)
 	local function planter(x, z, y)
 		K.cyl(F, "Shell", "Planter", x, y, y + 2.2, z, 2.8, WALNUT, MAT.Wood) -- (round 8: a walnut planter, a darker clipped box)
 		K.cyl(F, "Scenery", "PlanterRim", x, y + 2.2, y + 2.5, z, 3.1, BRASS, MAT.Metal)
-		K.cyl(F, "Scenery", "PlanterHedge", x, y + 2.4, y + 3.6, z, 2.6, "3e5a34", MAT.Grass, { ghost = true })
-		K.ball(F, "Scenery", "PlanterHedgeTop", x, y + 3.6, z, 2.6, "3e5a34", MAT.Grass, { ghost = true })
+		if not grove then -- (the Grove kit's privet takes the pot: GroveKit.SPOTS.golf)
+			K.cyl(F, "Scenery", "PlanterHedge", x, y + 2.4, y + 3.6, z, 2.6, "3e5a34", MAT.Grass, { ghost = true })
+			K.ball(F, "Scenery", "PlanterHedgeTop", x, y + 3.6, z, 2.6, "3e5a34", MAT.Grass, { ghost = true })
+		end
 	end
 
 	-- ---------------------------------------------------------------- the floor
@@ -431,6 +442,7 @@ function GW.build(K, parent, site, live)
 			z.Parent = zf
 		end
 	end
+	if grove then grove.dress(f, "golf", site) end
 	return f
 end
 
