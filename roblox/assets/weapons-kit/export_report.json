@@ -103277,5 +103277,456 @@
   },
   "uv": true,
   "paint": "kit"
+ },
+ "w_pj_cartrocket": {
+  "pieces": [
+   {
+    "name": "cart_wzA__wire",
+    "upload": "cart_wzA__wire__pbabec3",
+    "tris": 2260,
+    "look": {
+     "color": "babec3",
+     "metal": 0.0,
+     "rough": 0.52,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.281,
+     -0.055,
+     -0.491
+    ],
+    "hi": [
+     0.281,
+     0.3935,
+     0.311
+    ],
+    "paint": "pbabec3"
+   },
+   {
+    "name": "cart_wzB__frame",
+    "upload": "cart_wzB__frame__p34373d",
+    "tris": 2340,
+    "look": {
+     "color": "34373d",
+     "metal": 0.0,
+     "rough": 0.5,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.236,
+     -0.4341,
+     -0.3607
+    ],
+    "hi": [
+     0.236,
+     0.4825,
+     0.48
+    ],
+    "paint": "p34373d"
+   },
+   {
+    "name": "cart_wzN__violet",
+    "upload": "cart_wzN__violet__p7755ad",
+    "tris": 192,
+    "look": {
+     "color": "7755ad",
+     "metal": 0.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.218,
+     0.3515,
+     -0.501
+    ],
+    "hi": [
+     0.218,
+     0.4775,
+     0.475
+    ],
+    "paint": "p7755ad"
+   },
+   {
+    "name": "cart_wzN__black",
+    "upload": "cart_wzN__black__p16171b",
+    "tris": 960,
+    "look": {
+     "color": "16171b",
+     "metal": 0.0,
+     "rough": 0.9,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.217,
+     -0.4825,
+     -0.363
+    ],
+    "hi": [
+     0.217,
+     -0.3625,
+     0.357
+    ],
+    "paint": "r16171b"
+   },
+   {
+    "name": "cart_wzN__hub",
+    "upload": "cart_wzN__hub__p8e949d",
+    "tris": 320,
+    "look": {
+     "color": "8e949d",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.213,
+     -0.4555,
+     -0.336
+    ],
+    "hi": [
+     0.213,
+     -0.3895,
+     0.33
+    ],
+    "paint": "p8e949d"
+   },
+   {
+    "name": "Exhaust_L_wzN__void",
+    "upload": "Exhaust_L_wzN__void__m060708",
+    "tris": 288,
+    "look": {
+     "color": "060708",
+     "metal": 1.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.3943,
+     0.1082,
+     0.499
+    ],
+    "hi": [
+     -0.2757,
+     0.2268,
+     0.501
+    ],
+    "paint": "m060708"
+   },
+   {
+    "name": "Exhaust_R_wzN__void",
+    "upload": "Exhaust_R_wzN__void__m060708",
+    "tris": 288,
+    "look": {
+     "color": "060708",
+     "metal": 1.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     0.2757,
+     0.1082,
+     0.499
+    ],
+    "hi": [
+     0.3943,
+     0.2268,
+     0.501
+    ],
+    "paint": "m060708"
+   },
+   {
+    "name": "rocket_wzA__tube",
+    "upload": "rocket_wzA__tube__m2c2f35",
+    "tris": 336,
+    "look": {
+     "color": "2c2f35",
+     "metal": 1.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.395,
+     0.1075,
+     -0.329
+    ],
+    "hi": [
+     0.395,
+     0.2275,
+     0.401
+    ],
+    "paint": "m2c2f35"
+   },
+   {
+    "name": "rocket_wzB__body",
+    "upload": "rocket_wzB__body__p9a9fa5",
+    "tris": 2032,
+    "look": {
+     "color": "9a9fa5",
+     "metal": 0.0,
+     "rough": 0.62,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.4322,
+     0.0703,
+     -0.495
+    ],
+    "hi": [
+     0.4322,
+     0.2647,
+     0.4289
+    ],
+    "paint": "p9a9fa5"
+   },
+   {
+    "name": "rocket_wzB__nozzle",
+    "upload": "rocket_wzB__nozzle__p62656b",
+    "tris": 768,
+    "look": {
+     "color": "62656b",
+     "metal": 0.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.41,
+     0.0925,
+     0.411
+    ],
+    "hi": [
+     0.41,
+     0.2425,
+     0.5
+    ],
+    "paint": "p62656b"
+   },
+   {
+    "name": "rocket_wzB__frame",
+    "upload": "rocket_wzB__frame__p34373d",
+    "tris": 912,
+    "look": {
+     "color": "34373d",
+     "metal": 0.0,
+     "rough": 0.5,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.412,
+     0.1415,
+     -0.201
+    ],
+    "hi": [
+     0.412,
+     0.1935,
+     0.156
+    ],
+    "paint": "p34373d"
+   },
+   {
+    "name": "rocket_wzN__void",
+    "upload": "rocket_wzN__void__m060708",
+    "tris": 192,
+    "look": {
+     "color": "060708",
+     "metal": 1.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.3663,
+     0.1362,
+     0.433
+    ],
+    "hi": [
+     0.3663,
+     0.1988,
+     0.437
+    ],
+    "paint": "m060708"
+   },
+   {
+    "name": "rocket_wzN__wire",
+    "upload": "rocket_wzN__wire__pbabec3",
+    "tris": 672,
+    "look": {
+     "color": "babec3",
+     "metal": 0.0,
+     "rough": 0.52,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.401,
+     0.0932,
+     -0.195
+    ],
+    "hi": [
+     0.401,
+     0.2628,
+     0.15
+    ],
+    "paint": "pbabec3"
+   }
+  ],
+  "tris": 11560,
+  "lo": [
+   -0.4322,
+   -0.4825,
+   -0.501
+  ],
+  "hi": [
+   0.4322,
+   0.4825,
+   0.501
+  ],
+  "bytes": 878224,
+  "turned": true,
+  "meta": {
+   "kind": "proj",
+   "id": "pj_cartrocket",
+   "set": "kit",
+   "lo": [
+    -0.4322,
+    -0.4825,
+    -0.501
+   ],
+   "hi": [
+    0.4322,
+    0.4825,
+    0.501
+   ],
+   "spots": {
+    "nose": [
+     0.0,
+     0.1675,
+     -0.495
+    ],
+    "ride": [
+     0.0,
+     -0.021,
+     -0.06
+    ],
+    "exhaust_l": [
+     -0.335,
+     0.1675,
+     0.5
+    ],
+    "exhaust_r": [
+     0.335,
+     0.1675,
+     0.5
+    ],
+    "centre": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "pivots": {
+    "Exhaust_L": [
+     -0.335,
+     0.1675,
+     0.5
+    ],
+    "Exhaust_R": [
+     0.335,
+     0.1675,
+     0.5
+    ]
+   }
+  },
+  "nodes": {
+   "cart_wzA": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "cart_wzB": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "cart_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "Exhaust_L_wzN": {
+    "at": [
+     -0.335,
+     0.1675,
+     0.5
+    ],
+    "turned": false
+   },
+   "Exhaust_R_wzN": {
+    "at": [
+     0.335,
+     0.1675,
+     0.5
+    ],
+    "turned": false
+   },
+   "rocket_wzA": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "rocket_wzB": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   },
+   "rocket_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
  }
 }
