@@ -134,6 +134,8 @@ local function pillBuild(stage: Instance)
 		Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, p)
 	local sw = new("Frame", { Name = "Swatch", BorderSizePixel = 0, Size = UDim2.fromOffset(46, 46), ZIndex = 9, LayoutOrder = 1 }, p)
 	corner(sw, 8)
+	-- (12 Dec, the comparer: the item's icon in the pill: a copy of its own tile from the strip, words and locks taken off)
+	local ic = new("Frame", { Name = "ItemIcon", BackgroundTransparency = 1, Size = UDim2.fromOffset(60, 60), ZIndex = 9, LayoutOrder = 0, Visible = false }, p)
 	local nm = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 54),
 		FontFace = HEAVY, TextSize = 46, TextColor3 = C.white, Text = "", ZIndex = 9, LayoutOrder = 2 }, p)
 	ink(nm)
@@ -143,7 +145,7 @@ local function pillBuild(stage: Instance)
 	corner(sub, 9)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, sub)
 	new("UIStroke", { Name = "Ink", Transparency = 1 }, sub) -- (dark words on the white: no edge)
-	S.pill = { p = p, sw = sw, nm = nm, sub = sub }
+	S.pill = { p = p, sw = sw, nm = nm, sub = sub, ic = ic, icKey = "" }
 end
 
 -- a weapon's picture in its own looks (as the old armory cards drew it), into a frame
@@ -241,6 +243,7 @@ local function buildList()
 			local st = new("UIStroke", { Color = C.white, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 			local nm = text(btn, "Name", e.name, HEAVY, if e.live then C.white else C.dim)
 			nm.TextTruncate = Enum.TextTruncate.AtEnd; nm.ZIndex = 3
+			ink(nm) -- (a name over its weapon: a dark edge to read on it)
 			local cap = text(btn, "Cap", "", BOLD, C.grey)
 			cap.ZIndex = 3
 			-- (11 Dec: no box round a row, the weapon big and spilling past it, its name over it, as the reference's list)
@@ -293,6 +296,10 @@ local function roundButton(id: string, i: number)
 		AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6, Visible = false }, barRoot)
 	corner(shade, 1)
 	local thumb = new("Frame", { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, btn)
+	if id ~= "back" then -- (12 Dec, the comparer: an item's picture big, breaking out over the circle's top)
+		thumb.AnchorPoint = Vector2.new(0.5, 0.5); thumb.Position = UDim2.fromScale(0.5, if id == "effects" then 0.5 else 0.4)
+		thumb.Size = UDim2.fromScale(if id == "effects" then 1.15 else 1.34, if id == "effects" then 1.15 else 1.34)
+	end
 	local grow = new("UIScale", {}, btn)
 	local word = text(barRoot, "Word_" .. id, WORD[id], BOLD, C.white, Enum.TextXAlignment.Center)
 	word.ZIndex = 10; word.AnchorPoint = Vector2.new(0.5, 0)
@@ -474,13 +481,14 @@ end
 local function rowText(r: any)
 	-- (a name with nothing under it may take two lines rather than be cut short; it gives a carried row's key cap its room)
 	local R = r.btn.Size.Y.Offset
-	local w = -math.floor(R * 1.1) - 22 - (if r.key.Visible then math.floor(R * 0.38) + 8 else 0) -- (the name may run over the picture's tail)
+	local nx = math.floor(r.pic.Size.X.Offset / 1.1 * 0.5) -- (12 Dec: over the weapon's right half, which sits on the left)
+	local w = -nx - 10 - (if r.key.Visible then math.floor(R * 0.38) + 8 else 0)
 	local two = not r.cap.Visible
 	r.name.TextWrapped = two
 	if two then
-		r.name.Position = UDim2.fromOffset(14, R * 0.08); r.name.Size = UDim2.new(1, w, 0, R * 0.84)
+		r.name.Position = UDim2.fromOffset(nx, R * 0.08); r.name.Size = UDim2.new(1, w, 0, R * 0.84)
 	else
-		r.name.Position = UDim2.fromOffset(14, R * 0.14); r.name.Size = UDim2.new(1, w, 0, R * 0.42)
+		r.name.Position = UDim2.fromOffset(nx, R * 0.14); r.name.Size = UDim2.new(1, w, 0, R * 0.42)
 	end
 end
 
@@ -603,9 +611,11 @@ local function place()
 	for _, r in rows do
 		r.btn.Size = UDim2.new(1, 0, 0, d.ROW)
 		r.name.TextSize = d.rowTxt
-		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(14, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -picW - 22, 0, d.ROW * 0.28)
-		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -picW - 10, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
-		r.pic.Position = UDim2.new(1, -2, 0.5, 0); r.pic.Size = UDim2.fromOffset(picW, d.ROW + 2)
+		-- (12 Dec, the comparer: the weapon on the left, bigger, its name laid over its right half, as a game's list)
+		local nx = math.floor(picW * 0.5)
+		r.cap.TextSize = d.cap; r.cap.Position = UDim2.fromOffset(nx, d.ROW * 0.58); r.cap.Size = UDim2.new(1, -nx - 10, 0, d.ROW * 0.28)
+		r.key.Size = UDim2.fromOffset(ks, ks); r.key.Position = UDim2.new(1, -8, 0.5, 0); r.keyT.TextSize = math.floor(ks * 0.56)
+		r.pic.AnchorPoint = Vector2.new(0, 0.5); r.pic.Position = UDim2.new(0, 0, 0.5, 0); r.pic.Size = UDim2.fromOffset(math.floor(picW * 1.1), d.ROW + 12)
 		r.looks = "" -- (framed again at the new size)
 		rowText(r)
 	end
@@ -732,7 +742,7 @@ local function place()
 		local x = 8 + sp * (b.i - 0.5) + (if id == "back" then 0 else apart)
 		b.btn.Size = UDim2.fromOffset(rbD, rbD); b.btn.Position = UDim2.fromOffset(x, rbD / 2)
 		b.shade.Size = UDim2.fromOffset(rbD, rbD); b.shade.Position = UDim2.fromOffset(x, rbD / 2 + (if S.phone then 3 else 5))
-		b.word.Position = UDim2.fromOffset(x, rbD + (if S.phone then 4 else 7)); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word
+		b.word.Position = UDim2.fromOffset(x, rbD - math.floor(d.word * 0.5)); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word -- (12 Dec: on the circle's foot)
 		if TRAYS[id] then
 			local dot = X.News.tabDots and X.News.tabDots[TRAYS[id]]
 			if dot then
@@ -784,7 +794,7 @@ local function place()
 			local ts = math.floor(d.name * 0.9) -- (12 Dec: was 0.62, "a debug label")
 			S.tName.TextSize = ts
 			S.tName.Position = UDim2.fromOffset(W / 2, pad); S.tName.Size = UDim2.fromOffset(W - 2 * pad, ts + 6)
-			py0 = pad + ts + 10
+			py0 = pad + math.floor(ts * 0.55) -- (12 Dec: the name over the room's top, the weapon gets the height)
 		end
 	end
 	local py1 = (if tray then trayTop else circleTop) - gap
@@ -802,8 +812,8 @@ local function place()
 	local old = math.clamp((if S.phone then 6 else 6.6) * (py1 - py0) / (2 * math.tan(math.rad(15)) * span), 5, 30)
 	-- (round 5: then filled to the weapon's own outline, gunDist; a phone's open strip lays it flatter, so it's wider)
 	S.fr = { roomW = ix1 - ix0, boxH = math.max(1, py1 - py0), fw = if sideOff then 0.84 elseif S.phone then 1 else 0.94,
-		fh = if tray then 0.9 else 0.86, dmin = old / 1.45 }
-	S.rollT = if sideOff then -0.16 else -0.42
+		fh = if sideOff then 0.97 elseif tray then 0.92 else 0.86, dmin = old / 1.45 }
+	S.rollT = if sideOff then -0.1 elseif tray then -0.24 else -0.42 -- (12 Dec: flatter over an open strip, so it's framed bigger)
 	S.distT = gunDist() or old
 	if not S.dist then
 		S.dist = S.distT
@@ -1268,7 +1278,7 @@ function F.build(ctx: any)
 	S.tName = text(stage, "StripWeapon", "", HEAVY, C.white, Enum.TextXAlignment.Center)
 	S.tName.AnchorPoint = Vector2.new(0.5, 0); S.tName.ZIndex = 6; S.tName.Visible = false
 	pillBuild(stage)
-	X.News.pill = function(kind: string, name: string, rar: string?, line: string)
+	X.News.pill = function(kind: string, name: string, rar: string?, line: string, id: string?)
 		local P = S.pill
 		-- (12 Dec, both critics: a big "Default" over the stage, or floating by a phone strip's title, read as a placeholder:
 		-- a default (no rarity) has nothing to name, the weapon's own name is on the right)
@@ -1278,15 +1288,42 @@ function F.build(ctx: any)
 			for _, c in hv:GetChildren() do if c:IsA("UIStroke") then c.Enabled = rar ~= nil end end
 		end
 		if not P or X.getTab() ~= kind or S.phone then return end -- (a phone's strip says the name in its own header)
-		if rar == nil then -- (a default: the weapon's own name, no swatch, no line under it)
+		if rar == nil then -- (a default: the weapon's own name, its line says which default)
 			local e = Roster.byId[X.state.focus]
 			name = if e then e.name else name
-			line = ""
+			line = if kind == "skins" then "Default skin" elseif kind == "wraps" then "Default paint" else "No hat"
 		end
 		P.nm.Text = name
-		P.sw.Visible = rar ~= nil -- (a default has no rarity: no empty square)
+		local got = false
+		X.News.guard("pill icon", function()
+			local key = kind .. "|" .. tostring(id) .. "|" .. tostring(X.state.focus)
+			if P.icKey == key then got = P.ic.Visible; return end
+			for _, c in P.ic:GetChildren() do c:Destroy() end
+			local attr = if kind == "skins" then "SkinId" elseif kind == "wraps" then "WrapId" else "HatId"
+			local barF = X.bars[kind]
+			local src: GuiObject? = nil
+			if barF and id then
+				for _, d in barF:GetDescendants() do
+					if d:IsA("GuiObject") and d:GetAttribute(attr) == id and d.Visible then src = d; break end
+				end
+			end
+			local chip = if src and src:IsA("TextButton") then src elseif src then src:FindFirstChildWhichIsA("TextButton") else nil
+			if not chip or chip.AbsoluteSize.Y < 1 then P.icKey = ""; return end
+			local c = chip:Clone()
+			for _, d in c:GetDescendants() do
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d.Name == "Lock" or d.Name == "Padlock" or d.Name == "New" then d:Destroy() end
+			end
+			c.AnchorPoint = Vector2.new(0.5, 0.5); c.Position = UDim2.fromScale(0.5, 0.5); c.Active = false
+			new("UIScale", { Scale = 60 / math.max(1, c.Size.Y.Offset) }, c)
+			c.Parent = P.ic
+			-- (a skin's picture is added a moment after its tile: try again next time until it's there)
+			P.icKey = if kind ~= "skins" or c:FindFirstChildWhichIsA("ViewportFrame", true) then key else ""
+			got = true
+		end)
+		P.ic.Visible = got
+		P.sw.Visible = rar ~= nil and not got -- (a default has no rarity: no empty square; an icon says it all)
 		local pd = P.p:FindFirstChildOfClass("UIPadding")
-		if pd then pd.PaddingLeft = UDim.new(0, if rar then 10 else 20) end
+		if pd then pd.PaddingLeft = UDim.new(0, if rar or got then 10 else 20) end
 		if rar then X.News.KS.tile(P.sw, X.News.KS.RARITY[rar] or "grey") end
 		P.sub.Text = line
 		P.p.Visible = true; P.sub.Visible = line ~= ""

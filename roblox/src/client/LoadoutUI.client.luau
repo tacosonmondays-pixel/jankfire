@@ -1125,7 +1125,7 @@ local function span(row: ScrollingFrame): (number, number, number)
 end
 local function arrows(row: ScrollingFrame, parent: GuiObject)
 	local function btn(txt: string, right: boolean): TextButton
-		local b = new("TextButton", { Text = txt, AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(16, 18, 22), BackgroundTransparency = 0.15,
+		local b = new("TextButton", { Text = txt, AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(16, 18, 22), BackgroundTransparency = 1, -- (12 Dec: on its solid fade, no box of its own)
 			BorderSizePixel = 0, AnchorPoint = Vector2.new(if right then 1 else 0, 0.5), FontFace = FONT_BOLD, TextSize = 26, TextColor3 = TEXT,
 			Size = UDim2.fromOffset(34, 64), ZIndex = 20, Visible = false }, parent)
 		T.corner(b, 6)
@@ -1140,7 +1140,7 @@ local function arrows(row: ScrollingFrame, parent: GuiObject)
 	-- (round 7: a fade under each arrow: the cut card at the edge fades out instead of sitting under it)
 	local function fade(right: boolean): Frame
 		local fd = new("Frame", { Name = "Fade", BackgroundColor3 = PANEL, BorderSizePixel = 0, AnchorPoint = Vector2.new(if right then 1 else 0, 0.5), ZIndex = 19, Visible = false }, parent)
-		new("UIGradient", { Rotation = if right then 0 else 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.12), NumberSequenceKeypoint.new(1, 0.06) }) }, fd) -- (round 10: opaque sooner)
+		new("UIGradient", { Rotation = if right then 0 else 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.3), NumberSequenceKeypoint.new(0.55, 0), NumberSequenceKeypoint.new(1, 0) }) }, fd) -- (round 10: opaque sooner)
 		return fd
 	end
 	local lf, rf = fade(false), fade(true)
@@ -1182,6 +1182,7 @@ for i, wr in News.MW.wrapList() do -- (Roster.wraps, then the mastery camos)
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(106, 114), LayoutOrder = i, ZIndex = 4 }, swatchRow)
 	local shadow = new("Frame", { BackgroundColor3 = Roster.RARITY[wr.rarity].color, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 0), ZIndex = 4, Visible = false }, holder)
 	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BorderSizePixel = 0, Size = UDim2.fromOffset(106, 108), ZIndex = 5 }, holder)
+	chip:SetAttribute("WrapId", wr.id) -- (the header pill's icon is a copy of this tile, LoadoutFrame)
 	T.corner(chip, 8)
 	local st = T.edge(chip, nil, 0.8)
 	local rcol = if wr.id == "default" then "dark" else News.KS.RARITY[wr.rarity] or "grey"
@@ -1421,7 +1422,7 @@ refresh = function()
 				if (state.hover and state.hover ~= wid) or (state.modeHover and state.modeHover ~= md) then '  <font color="#9ca2ac">(trying it on)</font>' else "")
 			if News.pill then
 				News.pill("wraps", wr.name, if wr.id == "default" then nil else wr.rarity, if wr.id == "default" then "" else Roster.RARITY[wr.rarity].name .. " wrap"
-					.. (if wr.mastery then "  ·  mastery level " .. tostring(News.MW.byId[wr.id] and News.MW.byId[wr.id].level or 0) else ""))
+					.. (if wr.mastery then "  ·  mastery level " .. tostring(News.MW.byId[wr.id] and News.MW.byId[wr.id].level or 0) else ""), wr.id)
 			end
 		end
 	end)
@@ -1591,6 +1592,7 @@ for i, hid in GunHats.ORDER do
 	local h = GunHats.HATS[hid]
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(CW, 120), LayoutOrder = i, ZIndex = 4 }, hatRow)
 	local chip = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = CARD, BorderSizePixel = 0, Size = UDim2.fromOffset(CW, 112), ZIndex = 5 }, holder)
+	chip:SetAttribute("HatId", hid) -- (the header pill's icon)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, chip)
 	local st = T.edge(chip, nil, 0.8)
 	-- (11 Dec 2026: the hat tiles as the skins', the owner's square tile in its rarity's colour falling to dark at the
@@ -1816,9 +1818,9 @@ skinsRefresh = function(e: any)
 		local src = if shownId ~= "default" and e.live then News.source(shownId) else ""
 		News.src.Text = (if src ~= "" then src .. "  ·  " else "") .. "hover to try it on · click to wear it"
 		if News.pill then -- (11 Dec: the shown skin's name pill over the stage, LoadoutFrame)
-			if shownId == "default" then News.pill("skins", "Default", nil, "") else -- (one line: the critics read "Default / Default skin" as said twice)
+			if shownId == "default" then News.pill("skins", "Default", nil, "", "default") else -- (one line: the critics read "Default / Default skin" as said twice)
 				local nm2, rar2 = skinInfo(shownId)
-				News.pill("skins", nm2, rar2, (Roster.RARITY[rar2] or Roster.RARITY.common).name .. " skin" .. (if src ~= "" then "  ·  " .. src else ""))
+				News.pill("skins", nm2, rar2, (Roster.RARITY[rar2] or Roster.RARITY.common).name .. " skin" .. (if src ~= "" then "  ·  " .. src else ""), shownId)
 			end
 		end
 	end)
@@ -1892,7 +1894,7 @@ hatsRefresh = function(e: any)
 			local rc = Roster.RARITY[h.rarity].color
 			hName.Text = ('%s  <font color="#%s">%s</font>%s'):format(h.name, rc:ToHex(), string.upper(Roster.RARITY[h.rarity].name),
 				if state.hatHover and state.hatHover ~= cur then '  <font color="#9ca2ac">(trying it on)</font>' else "")
-			if News.pill then News.pill("hats", h.name, if shownId == "none" then nil else h.rarity, Roster.RARITY[h.rarity].name .. " hat") end
+			if News.pill then News.pill("hats", h.name, if shownId == "none" then nil else h.rarity, Roster.RARITY[h.rarity].name .. " hat", shownId) end
 		end
 	end)
 	noHats.Visible = not e.live or e.slot == "utility"
