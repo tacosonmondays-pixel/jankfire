@@ -14,7 +14,7 @@ local GUNS = {
 	lmg = { pack = 107004524196524, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	pistol = { pack = 124174950777500, pics = { ["A~fp"] = "A18", ["A~tp"] = "A57", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	revolver = { pack = 132201554378459, pics = { ["A~fp"] = "A16", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	shotgun = { pack = 72813826681893, pics = { ["A~fp"] = "A16", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	shotgun = { pack = 97757742567204, pics = { ["A~fp"] = "A16", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	smg = { pack = 103690853532529, pics = { ["A~fp"] = "A14", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 	sniper = { pack = 75598846443197, pics = { ["A~fp"] = "A21", ["A~tp"] = "A14", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 }
