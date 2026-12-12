@@ -31,6 +31,10 @@ def m1911():
     g.slot('metal', '6a707b', 's'); g.rough['metal'] = 0.4; g.slot('dark', '26282d', 'p')
     g.slot('panel', '485a82', 'p'); g.slot('void', '060708', 'm')
     g.slot('dot', 'dcd8cc', 'p')                                # (the sight dots: off-white, the one accent)
+    # (12 Dec 2026, the swappable sights: the front blade, the rear sight and the rear's two dots are their own pieces,
+    # same colours, so the game can hide them with the mini dot on: slide_wzN__fsight, slide_wzN__rsight, slide_wzN__rdot)
+    g.slot('fsight', '26282d', 'p'); g.slot('rsight', '26282d', 'p'); g.slot('rdot', 'dcd8cc', 'p')
+    g.slot('plate', '6a707b', 's'); g.rough['plate'] = 0.4      # (the optic cut's cover plate: the slide's own paint)
     g.spots = live_spots(key)
     SY, BY = g.spots['sight'][1], g.spots['muzzle'][1]        # the aim line 0.0585, the bore 0.03
     SW, ST, SB = 0.0198, 0.0492, 0.0122                         # the slide's half width, top, bottom
@@ -52,8 +56,16 @@ def m1911():
             z = 0.0065 + 0.0116 * k
             cuts.append(slab(C(rect(z, z + 0.0056, SB + 0.0045, ST - 0.0085)), 'zy', a, b))
     cuts.append(slab(C(rect(-0.096, -0.028, 0.022, ST + 0.01, 0.002)), 'zy', 0.0045, 0.04))     # the ejection port
+    # (12 Dec 2026, the swappable sights: an optic cut between the port and the rear sight, the full width (the slide's
+    # shoulders milled off, its floor 7.6 mm under the crown) where the mini dot's base sits with its sides flush with
+    # the slide's, and a cover plate filling it in the slide's own shape (slide_wzA__plate: hidden with the dot on))
+    PZ0, PZ1, PF = -0.025, 0.023, 0.0415
+    cuts.append(slab(C(rect(PZ0, PZ1, PF, ST + 0.01)), 'zy', -0.04, 0.04))
     bore = lathe([(Z0 - 0.01, 0), (Z0 - 0.01, 0.0142), (Z0 + 0.01, 0.0142), (Z0 + 0.01, 0)], y=BY, sides=24)
     add(g, 'slide_wzA__metal', hs([sl], cuts=cuts + [bore], bevel=0.0036, segs=2, cb=0))
+    plate = slab(XS, 'xy', PZ0 + 0.0003, PZ1 - 0.0003)     # (its foot 0.5 mm into the floor: no faces back to back)
+    add(g, 'slide_wzA__plate', hs([plate], cuts=[slab(C(rect(PZ0 - 0.01, PZ1 + 0.01, SB - 0.01, PF - 0.0005)), 'zy', -0.04, 0.04)],
+                                  bevel=0.0008, segs=1, cb=0))
     # the barrel bushing and the recoil spring plug in its nose; the sights
     # (the round bushing stands just proud of the slide's flat face)
     add(g, 'slide_wzN__dark', lathe([(Z0 - 0.0045, 0.0104), (Z0 - 0.0045, 0.0128), (Z0 - 0.0035, 0.0138), (Z0 + 0.008, 0.0138),
@@ -61,7 +73,7 @@ def m1911():
                                      y=BY, sides=28, closed=True))
     add(g, 'slide_wzN__dark', lathe([(Z0 - 0.0016, 0), (Z0 - 0.0016, 0.0046), (Z0 - 0.0006, 0.0054), (Z0 + 0.004, 0.0054),
                                      (Z0 + 0.004, 0)], y=SB + 0.0058, sides=24))      # the recoil spring plug
-    add(g, 'slide_wzN__dark', hs([slab(C([(-0.246, ST - 0.002), (-0.224, ST - 0.002), (-0.224, SY, 0.0016),
+    add(g, 'slide_wzN__fsight', hs([slab(C([(-0.246, ST - 0.002), (-0.224, ST - 0.002), (-0.224, SY, 0.0016),
                                            (-0.242, SY, 0.0024)]), 'zy', -0.0042, 0.0042)], bevel=0.0012))     # the blade
     # (12 Dec 2026, see-through aiming: the rear's ears top out AT the aim line, the notch 0.3 of the block wide, so the
     # blade's tip shows level with the ears with light either side. Round 2, the modern 1911's 3-dot sights: a dot on
@@ -71,9 +83,10 @@ def m1911():
     rs = slab(C([(0.026, ST - 0.002), (0.052, ST - 0.002), (0.052, SY, 0.001), (0.032, SY, 0.0025)]), 'zy',
               -0.0148, 0.0148)
     notch = slab(C(rect(0.02, 0.06, SY - 0.004, SY + 0.02)), 'zy', -0.0045, 0.0045)
-    add(g, 'slide_wzN__dark', hs([rs], cuts=[notch], bevel=0.0012, cb=0))
+    add(g, 'slide_wzN__rsight', hs([rs], cuts=[notch], bevel=0.0012, cb=0))
     for x, y, r, z in ((0.0, SY - 0.0055, 0.0025, -0.224), (-0.0086, SY - 0.0019, 0.00105, 0.052), (0.0086, SY - 0.0019, 0.00105, 0.052)):
-        add(g, 'slide_wzN__dot', lathe([(z - 0.0015, 0), (z - 0.0015, r), (z + 0.0005, r), (z + 0.0005, 0)], y=y, x=x, sides=24))
+        add(g, 'slide_wzN__dot' if z < 0 else 'slide_wzN__rdot',
+            lathe([(z - 0.0015, 0), (z - 0.0015, r), (z + 0.0005, r), (z + 0.0005, 0)], y=y, x=x, sides=24))
 
     # ---------------------------------------------------------------- THE BARREL (its hood in the port, the muzzle)
     add(g, 'barrel_wzN__dark', lathe([(Z0 - 0.001, 0), (Z0 - 0.001, 0.0106), (-0.1, 0.0106), (-0.1, 0)], y=BY, sides=20))
