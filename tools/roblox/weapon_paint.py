@@ -157,7 +157,7 @@ def web_code(look):
 # builders ask ("Paint: the wood wants kind 'r' ... set by guns-remodel with the upload"). Only a plain 'p' code turns.
 #   gun -> {material slot: kind}
 KIT_KIND = {'w_ar': {'wood': 'r'}, 'w_shotgun': {'wood': 'r'}, 'w_lever': {'wood': 'r'}, 'w_sawnoff': {'wood': 'r'}, 'w_autoshot': {'rubber': 'r', 'cord': 'r'}, 'w_redline': {'rubber': 'r'}, 'w_marbles': {'wood': 'r'},
-            'w_optic_holo': {'rubber': 'r'}, 'w_pj_cartrocket': {'black': 'r'}}
+            'w_optic_holo': {'rubber': 'r'}, 'w_pj_cartrocket': {'black': 'r'}, 'w_pj_cart': {'black': 'r'}}
 
 
 def kit_code(gun, piece):
