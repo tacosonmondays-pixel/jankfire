@@ -67,9 +67,19 @@ local CFG = {
 	bed = { id = "9125446564", vol = 0.35 } :: { id: string, vol: number }?,
 	bowl = { id = "9113415861", vol = 0.7 } :: { id: string, vol: number }?,
 	-- the planet's surface (nil: the plain dark ball): a sphere mesh, its picture, the mesh's own width, a tint over the
-	-- picture, a turn about the lens line (radians); and the space behind (nil: Roblox's starry default) - six faces
-	planet = nil :: { mesh: string, tex: string, size: number, tint: { number }?, spin: number? }?,
-	sky = nil :: { Bk: string, Dn: string, Ft: string, Lf: string, Rt: string, Up: string, stars: number? }?,
+	-- picture, a turn about the lens line (radians), and optional clouds: a picture with see-through gaps on a ball just
+	-- over it, their tint and how see-through. The owner's pick (11 Dec): the Earth from tryler2's free model 5114510418
+	-- (its whole-world picture and its clouds) on our own sphere; its land-only layer added nothing over that picture
+	planet = {
+		mesh = "102586171371390", tex = "3979253452", size = 1, tint = { 1, 1, 1.05 }, spin = 0,
+		clouds = "3979174088", cloudTint = 0.8, cloudSee = 0.35,
+	} :: { mesh: string, tex: string, size: number, tint: { number }?, spin: number?, clouds: string?, cloudTint: number?,
+		cloudSee: number? }?,
+	-- the space behind (nil: Roblox's starry default night) - six faces; with one the key is Roblox's sun (its sky box goes
+	-- dark at night). The owner's pick (11 Dec): the Milky Way sky 136402262 by Hydrablox (free, Creator Store)
+	sky = {
+		Bk = "155441936", Dn = "155441802", Ft = "155441818", Lf = "155441777", Rt = "155441874", Up = "155441905", stars = 0,
+	} :: { Bk: string, Dn: string, Ft: string, Lf: string, Rt: string, Up: string, stars: number? }?,
 }
 
 -- where it plays: far over every map (client-only parts). Stage space = the ship's own frame (studs), axes kept;
@@ -366,7 +376,10 @@ local function cornerBall(sp: any, pc: Vector3, eye: Vector3)
 		sp.ballQ = turnTo(DIAG, to) * CFrame.fromAxisAngle(DIAG, if CFG.planet then CFG.planet.spin or 0 else 0)
 	end
 	local q = sp.ballQ
-	sp.planet.ball.CFrame = CFrame.new(pc) * turnTo(q:VectorToWorldSpace(DIAG), to) * q
+	local cf = CFrame.new(pc) * turnTo(q:VectorToWorldSpace(DIAG), to) * q
+	local P = sp.planet
+	P.ball.CFrame = cf
+	if P.clouds then P.clouds.CFrame = cf end
 end
 local function setBallSize(p: Part, m: SpecialMesh, size: number)
 	size = math.max(size, 0.05)
@@ -559,13 +572,27 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 	local ball, bm = bigBall(2 * pr, Color3.fromRGB(126, 124, 134), Enum.Material.SmoothPlastic, pl)
 	ball.CFrame = STAGE * CFrame.new(pc)
 	local look = CFG.planet
+	local clouds
 	if look then
-		bm.MeshType = Enum.MeshType.FileMesh
-		bm.MeshId = "rbxassetid://" .. look.mesh
-		bm.TextureId = "rbxassetid://" .. look.tex
-		bm.Scale = Vector3.one * (2 * pr / look.size)
-		local tn = look.tint
-		if tn then bm.VertexColor = Vector3.new(tn[1], tn[2], tn[3]) end
+		local function dress(m: SpecialMesh, tex: string, k: number, lift: number)
+			m.MeshType = Enum.MeshType.FileMesh
+			m.MeshId = "rbxassetid://" .. look.mesh
+			m.TextureId = "rbxassetid://" .. tex
+			m.Scale = Vector3.one * (2 * pr * k / look.size)
+			local tn = look.tint or { 1, 1, 1 }
+			m.VertexColor = Vector3.new(tn[1], tn[2], tn[3]) * lift
+		end
+		dress(bm, look.tex, 1, 1)
+		if look.clouds then
+			-- (a picture's see-through parts show only on a part that is itself see-through: there, the gaps in the clouds)
+			local cm
+			clouds, cm = bigBall(2 * pr, Color3.fromRGB(126, 124, 134), Enum.Material.SmoothPlastic, pl)
+			clouds.Name = "Clouds"
+			clouds.CFrame = ball.CFrame
+			clouds.Transparency = look.cloudSee or 0.02
+			clouds.CastShadow = false
+			dress(cm, look.clouds, 1.004, look.cloudTint or 1)
+		end
 	end
 	-- (the limb: Roblox's sphere is faceted at this size - its edge a polygon - so the bright edge is drawn on the true
 	-- silhouette instead, each frame from the lens: a thin line and its glow outside it, warm where the sun is coming up)
@@ -578,7 +605,7 @@ local function buildSpace(folder: Instance, step: (() -> boolean)?): any?
 		limb.halo[i] = part({ Name = "LimbGlow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1, 1), Material = Enum.Material.Neon,
 			Color = LIMB_COOL, Transparency = 0.82 }, pl)
 	end
-	sp.planet = { ball = ball, bm = bm, limb = limb, model = pl }
+	sp.planet = { ball = ball, bm = bm, limb = limb, model = pl, clouds = clouds }
 	-- (the towns: clusters of warm lights on the side away from the sun)
 	local sun = V(D.suns[1].dir).Unit
 	local rng = Random.new(10)
@@ -827,11 +854,19 @@ local function solveLight(key: string, want: Vector3): { number }
 	local best, bt, bl = -2, 0, 0
 	-- (deep night only: with the sun just under the horizon Roblox's sky goes dawn-blue, v10's stays dark - the
 	-- lean's light is ~7 deg off v10's for it)
+	-- (with a sky box picked the key is the sun instead, kept up: Roblox darkens a sky box at night. Every key's way is
+	-- above the horizon, so the sun meets each exactly - the lean's too)
+	local day = CFG.sky ~= nil
 	local function try(t: number, l: number)
 		L.ClockTime = t
 		L.GeographicLatitude = l
-		if L:GetSunDirection().Y > -0.45 then return end
-		local s = L:GetMoonDirection():Dot(want)
+		local sd = L:GetSunDirection()
+		if day then
+			if sd.Y < 0.05 then return end
+		elseif sd.Y > -0.45 then
+			return
+		end
+		local s = (if day then sd else L:GetMoonDirection()):Dot(want)
 		if s > best then best, bt, bl = s, t, l end
 	end
 	for t = 0, 23.75, 0.25 do for l = -90, 90, 5 do try(t, l) end end
@@ -905,6 +940,14 @@ end
 function Deep._key(k: string): { number }
 	return solveLight(k, keyDir(k))
 end
+-- (Roblox's sun is far stronger than its moon at one Brightness: the key's strength with the sun as the key, matched by
+-- eye on Studio captures of the same frames; workspace attribute DeepKeyK to try others)
+local KEY_SUN = 0.25
+local function keyK(): number
+	if not CFG.sky then return 1 end
+	local k = workspace:GetAttribute("DeepKeyK")
+	return if type(k) == "number" then k else KEY_SUN
+end
 -- a shot's light (on the cut): the look's settings, the key's direction
 local function lookFor(sc: any, shot: string)
 	local L = game:GetService("Lighting")
@@ -914,7 +957,8 @@ local function lookFor(sc: any, shot: string)
 	local key = if shot == "S2_lean" then "lean" elseif kitchen then "kitchen" else "sun"
 	local sol = Deep._key(key)
 	L.ClockTime, L.GeographicLatitude = sol[1], sol[2]
-	if sc.sky then sc.sky.StarCount = if kitchen then 1200 else 3000 end
+	if sc.sky and not CFG.sky then sc.sky.StarCount = if kitchen then 1200 else 3000 end
+	L.Brightness *= keyK()
 	if sc.dof then
 		sc.dof.Enabled = kitchen
 	end
@@ -1379,7 +1423,15 @@ local function setFrame(sc: any, f: number, kitchen: boolean, camW: CFrame, dt: 
 	-- the landing: the hit glow, the cracks lighting as the grow passes them, the rocks lifting
 	local hit = fxN("hit", f)
 	sp.hitBB.Enabled = hit > 0 and not kitchen
-	if hit > 0 then sp.hitBB.Size = UDim2.fromScale(hit * 2.4, hit * 2.4) end
+	if hit > 0 then
+		-- (in the shell with the cracks, a little nearer than them: on the ball's own surface half the glow sank into the
+		-- planet, a hard arc across it once the planet had a picture)
+		local tgt = STAGE * V(F.tgt)
+		local d = tgt - camW.Position
+		local k = farK(d.Magnitude) * 0.96
+		sp.hitA.WorldPosition = camW.Position + d * k
+		sp.hitBB.Size = UDim2.fromScale(hit * 2.4 * k, hit * 2.4 * k)
+	end
 	local grow = fxN("grow", f)
 	local cnet = fxN("cnet", f) > 0.5 and not kitchen
 	for _, c in sp.cracks do
@@ -1712,7 +1764,7 @@ function Deep.step(s: any, w: number): (string, number, boolean)
 		-- (the key's strength: v10's two suns, the warm one as Roblox's light; while the sun is up never under 1.5 - v10's
 		-- far and roof shots ran it at 0.72, which Blender's exposure made a lit deck and Roblox's light leaves dark)
 		local sv = fx("suns", f)
-		if type(sv) == "table" then L.Brightness = 1.1 * (if fxN("sunup", f) > 0.5 then math.max(sv[1], 1.5) else sv[1]) end
+		if type(sv) == "table" then L.Brightness = 1.1 * keyK() * (if fxN("sunup", f) > 0.5 then math.max(sv[1], 1.5) else sv[1]) end
 	end
 	setFrame(sc, f, kitchen, camW, dt, fov)
 	-- the impact frames, the sounds on their frames
