@@ -169,5 +169,8 @@
  "scales@scales_kangaroo": 136378703267175,
  "rig_arms": 95435024988085,
  "pj_rigmissile": 85310108600947,
- "pj_cartrocket": 102071856255040
+ "pj_cartrocket": 102071856255040,
+ "optic_reddot": 100557459619548,
+ "optic_holo": 93429116369237,
+ "optic_minidot": 114297605654463
 }

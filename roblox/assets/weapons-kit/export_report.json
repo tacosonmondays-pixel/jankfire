@@ -103728,5 +103728,569 @@
   },
   "uv": true,
   "paint": "kit"
+ },
+ "w_optic_reddot": {
+  "pieces": [
+   {
+    "name": "optic_wzN__body",
+    "upload": "optic_wzN__body__p2c2f34",
+    "tris": 1780,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0182,
+     -0.0049,
+     -0.043
+    ],
+    "hi": [
+     0.028,
+     0.0545,
+     0.035
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "optic_wzN__glass",
+    "upload": "optic_wzN__glass__gb4ccd229",
+    "tris": 40,
+    "look": {
+     "color": "b4ccd2",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 0.16,
+     "tex": false
+    },
+    "lo": [
+     -0.0116,
+     0.0147,
+     -0.04
+    ],
+    "hi": [
+     0.0118,
+     0.0383,
+     -0.039
+    ],
+    "paint": "gb4ccd229"
+   },
+   {
+    "name": "optic_wzN__violet",
+    "upload": "optic_wzN__violet__p7755ad",
+    "tris": 60,
+    "look": {
+     "color": "7755ad",
+     "metal": 0.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     0.0275,
+     0.0217,
+     -0.0048
+    ],
+    "hi": [
+     0.0288,
+     0.0313,
+     0.0048
+    ],
+    "paint": "p7755ad"
+   },
+   {
+    "name": "optic_wzN__trim",
+    "upload": "optic_wzN__trim__m43474e",
+    "tris": 96,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0158,
+     -0.0049,
+     -0.0035
+    ],
+    "hi": [
+     0.016,
+     0.0025,
+     0.0035
+    ],
+    "paint": "m43474e"
+   },
+   {
+    "name": "optic_wzN__lens",
+    "upload": "optic_wzN__lens__gd6e6e21f",
+    "tris": 28,
+    "look": {
+     "color": "d6e6e2",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 0.12,
+     "tex": false
+    },
+    "lo": [
+     -0.012,
+     0.0145,
+     0.0295
+    ],
+    "hi": [
+     0.012,
+     0.0385,
+     0.0315
+    ],
+    "paint": "gd6e6e21f"
+   }
+  ],
+  "tris": 2004,
+  "lo": [
+   -0.0182,
+   -0.0049,
+   -0.043
+  ],
+  "hi": [
+   0.0288,
+   0.0545,
+   0.035
+  ],
+  "bytes": 158204,
+  "turned": true,
+  "meta": {
+   "kind": "optic",
+   "id": "optic_reddot",
+   "set": "kit",
+   "lo": [
+    -0.0182,
+    -0.0049,
+    -0.043
+   ],
+   "hi": [
+    0.0288,
+    0.0545,
+    0.035
+   ],
+   "spots": {
+    "centre": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "lens": [
+     0.0,
+     0.0265,
+     0.0305
+    ],
+    "front": [
+     0.0,
+     0.0265,
+     -0.043
+    ],
+    "hat": [
+     0.0,
+     0.0545,
+     0.0
+    ]
+   },
+   "axisY": 0.0265,
+   "lensZ": 0.0305,
+   "window": [
+    0.023,
+    0.023
+   ],
+   "hatRoom": [
+    0.0154,
+    0.0154
+   ]
+  },
+  "nodes": {
+   "optic_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_optic_holo": {
+  "pieces": [
+   {
+    "name": "optic_wzN__body",
+    "upload": "optic_wzN__body__p2c2f34",
+    "tris": 782,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0235,
+     -0.008,
+     -0.041
+    ],
+    "hi": [
+     0.0235,
+     0.0455,
+     0.034
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "optic_wzN__glass",
+    "upload": "optic_wzN__glass__gb4ccd229",
+    "tris": 20,
+    "look": {
+     "color": "b4ccd2",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 0.16,
+     "tex": false
+    },
+    "lo": [
+     -0.0158,
+     0.0177,
+     -0.015
+    ],
+    "hi": [
+     0.0158,
+     0.0423,
+     -0.014
+    ],
+    "paint": "gb4ccd229"
+   },
+   {
+    "name": "optic_wzN__violet",
+    "upload": "optic_wzN__violet__p7755ad",
+    "tris": 60,
+    "look": {
+     "color": "7755ad",
+     "metal": 0.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     0.0231,
+     0.0049,
+     -0.0371
+    ],
+    "hi": [
+     0.0241,
+     0.0121,
+     -0.0299
+    ],
+    "paint": "p7755ad"
+   },
+   {
+    "name": "optic_wzN__rubber",
+    "upload": "optic_wzN__rubber__p1b1d20",
+    "tris": 112,
+    "look": {
+     "color": "1b1d20",
+     "metal": 0.0,
+     "rough": 0.9,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0105,
+     0.0066,
+     0.0322
+    ],
+    "hi": [
+     0.0105,
+     0.0107,
+     0.0345
+    ],
+    "paint": "r1b1d20"
+   },
+   {
+    "name": "optic_wzN__trim",
+    "upload": "optic_wzN__trim__m43474e",
+    "tris": 64,
+    "look": {
+     "color": "43474e",
+     "metal": 1.0,
+     "rough": 0.4,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0158,
+     -0.0047,
+     0.0067
+    ],
+    "hi": [
+     0.0228,
+     0.0023,
+     0.0133
+    ],
+    "paint": "m43474e"
+   },
+   {
+    "name": "optic_wzN__lens",
+    "upload": "optic_wzN__lens__gd6e6e21f",
+    "tris": 20,
+    "look": {
+     "color": "d6e6e2",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 0.12,
+     "tex": false
+    },
+    "lo": [
+     -0.016,
+     0.0175,
+     0.012
+    ],
+    "hi": [
+     0.016,
+     0.0425,
+     0.014
+    ],
+    "paint": "gd6e6e21f"
+   }
+  ],
+  "tris": 1058,
+  "lo": [
+   -0.0235,
+   -0.008,
+   -0.041
+  ],
+  "hi": [
+   0.0241,
+   0.0455,
+   0.0345
+  ],
+  "bytes": 99928,
+  "turned": true,
+  "meta": {
+   "kind": "optic",
+   "id": "optic_holo",
+   "set": "kit",
+   "lo": [
+    -0.0235,
+    -0.008,
+    -0.041
+   ],
+   "hi": [
+    0.0241,
+    0.0455,
+    0.0345
+   ],
+   "spots": {
+    "centre": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "lens": [
+     0.0,
+     0.03,
+     0.013
+    ],
+    "front": [
+     0.0,
+     0.03,
+     -0.019
+    ],
+    "hat": [
+     0.0,
+     0.0455,
+     0.0015
+    ]
+   },
+   "axisY": 0.03,
+   "lensZ": 0.013,
+   "window": [
+    0.03,
+    0.023
+   ],
+   "hatRoom": [
+    0.031,
+    0.029
+   ]
+  },
+  "nodes": {
+   "optic_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
+ },
+ "w_optic_minidot": {
+  "pieces": [
+   {
+    "name": "optic_wzN__body",
+    "upload": "optic_wzN__body__p2c2f34",
+    "tris": 402,
+    "look": {
+     "color": "2c2f34",
+     "metal": 0.0,
+     "rough": 0.6,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0137,
+     0.0,
+     -0.017
+    ],
+    "hi": [
+     0.0137,
+     0.0305,
+     0.017
+    ],
+    "paint": "p2c2f34"
+   },
+   {
+    "name": "optic_wzN__violet",
+    "upload": "optic_wzN__violet__p7755ad",
+    "tris": 44,
+    "look": {
+     "color": "7755ad",
+     "metal": 0.0,
+     "rough": 0.45,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0063,
+     0.007,
+     0.0091
+    ],
+    "hi": [
+     -0.0045,
+     0.0098,
+     0.0119
+    ],
+    "paint": "p7755ad"
+   },
+   {
+    "name": "optic_wzN__lens",
+    "upload": "optic_wzN__lens__gd6e6e21f",
+    "tris": 12,
+    "look": {
+     "color": "d6e6e2",
+     "metal": 0.0,
+     "rough": 0.75,
+     "glow": 0.0,
+     "alpha": 0.12,
+     "tex": false
+    },
+    "lo": [
+     -0.0095,
+     0.01,
+     -0.012
+    ],
+    "hi": [
+     0.0095,
+     0.026,
+     -0.01
+    ],
+    "paint": "gd6e6e21f"
+   }
+  ],
+  "tris": 458,
+  "lo": [
+   -0.0137,
+   0.0,
+   -0.017
+  ],
+  "hi": [
+   0.0137,
+   0.0305,
+   0.017
+  ],
+  "bytes": 42536,
+  "turned": true,
+  "meta": {
+   "kind": "optic",
+   "id": "optic_minidot",
+   "set": "kit",
+   "lo": [
+    -0.0137,
+    0.0,
+    -0.017
+   ],
+   "hi": [
+    0.0137,
+    0.0305,
+    0.017
+   ],
+   "spots": {
+    "centre": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "lens": [
+     0.0,
+     0.018,
+     -0.011
+    ],
+    "front": [
+     0.0,
+     0.018,
+     -0.017
+    ],
+    "hat": [
+     0.0,
+     0.0305,
+     -0.0105
+    ]
+   },
+   "axisY": 0.018,
+   "lensZ": -0.011,
+   "window": [
+    0.018,
+    0.015
+   ],
+   "hatRoom": [
+    0.0176,
+    0.003
+   ]
+  },
+  "nodes": {
+   "optic_wzN": {
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned": false
+   }
+  },
+  "uv": true,
+  "paint": "kit"
  }
 }

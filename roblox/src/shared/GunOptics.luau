@@ -25,24 +25,25 @@ GunOptics.SIGHTS = {
 GunOptics.byId = {} :: { [string]: Sight }
 for _, s in GunOptics.SIGHTS do GunOptics.byId[s.id] = s end
 
--- the optic models: their template, and where their eye sits (file metres from the model's origin, the middle of the
--- clamp's foot): axis = the optic axis's height, lens = the eye-side lens's z (the reticle is drawn on it), win = the
--- window's inner width (metres: the reticle is sized against it), top = where a hat stands on it (nil: no hat on it)
+-- the optic models (guns-exporter's gun_optics.py, built at real size): their template, and where their eye sits (file
+-- metres from the model's origin, the middle of the clamp's foot on the rail top): axis = the optic axis's height,
+-- lens = the eye-side lens's z (the reticle is drawn on it), win = the window's inner width, top = where a hat stands
+-- on it (nil: too small, the hat stays on the gun). a seat's scale s grows all of it
 type Optic = { tmpl: string, axis: number, lens: number, win: number, top: Vector3?, ring: boolean? }
 GunOptics.OPTICS = {
-	reddot = { tmpl = "w_optic_reddot", axis = 0.03, lens = 0.03, win = 0.022 },
-	holo = { tmpl = "w_optic_holo", axis = 0.035, lens = 0.035, win = 0.03, ring = true },
-	minidot = { tmpl = "w_optic_minidot", axis = 0.016, lens = 0.012, win = 0.018 },
+	reddot = { tmpl = "w_optic_reddot", axis = 0.0265, lens = 0.0305, win = 0.023, top = Vector3.new(0, 0.0545, 0) },
+	holo = { tmpl = "w_optic_holo", axis = 0.030, lens = 0.013, win = 0.030, top = Vector3.new(0, 0.0455, 0.0015), ring = true },
+	minidot = { tmpl = "w_optic_minidot", axis = 0.018, lens = -0.011, win = 0.018 },
 } :: { [string]: Optic }
 
 -- per gun, per sight: model = which optic (default: the sight's own id), seat = the optic's foot in the gun's frame
--- (file metres), aimZ = the aimed view's eye distance (Holds ads.aimZ, tuned so the cover matches the iron's),
+-- (file metres), s = the optic's scale on this gun (the gun models are bigger than life: about 1.2 to 1.4), aimZ = the aimed view's eye distance (Holds ads.aimZ, tuned so the cover matches the iron's),
 -- carrier = the node the optic rides (the pistol's slide), hat = a hat's seat while this optic is on (nil: on the
 -- optic's top; false: the gun's own seat)
 -- per gun: mount = its mount model, hide = the nodes hidden while an optic is on (the irons), skins = the skins that
 -- differ: false = that skin stays iron (its body has no place for the mount), a Vector3 = the optic and mount moved by
 -- that much (file metres) on that skin. any other skin wears it as the base gun does
-type Row = { model: string?, seat: Vector3?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)? }
+type Row = { model: string?, seat: Vector3?, s: number?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)? }
 type Gun = { mount: string?, hide: { string }, skins: { [string]: Vector3 | boolean }?, sights: { [string]: Row } }
 GunOptics.GUNS = {
 	smg = { mount = "w_mount_smg", hide = {}, sights = { reddot = {}, holo = {} } },
@@ -133,7 +134,8 @@ function GunOptics.ads(wid: string, id: string?, skin: string?): { aimZ: number?
 	if not r or not r.seat or not id then return nil end
 	local o = GunOptics.OPTICS[r.model or id]
 	if not o then return nil end
-	return { aimZ = r.aimZ, sight = r.seat + shift + Vector3.new(0, o.axis, o.lens) }
+	local sc = r.s or 1
+	return { aimZ = r.aimZ, sight = r.seat + shift + Vector3.new(0, o.axis, o.lens) * sc }
 end
 
 -- ------------------------------------------------------------------ on a gun model
@@ -221,29 +223,32 @@ function GunOptics.fit(m: Model, wid: string, id: string?, k: number?): Model?
 	local opt = Instance.new("Model")
 	opt.Name = "GunOptic"
 	-- each kit model on its own hidden anchor, welded to the carrier: the mount in the gun's own frame, the optic at its seat
-	local function place(tmpl: Model, at: CFrame, name: string)
+	local sc = r.s or 1
+	local function place(tmpl: Model, at: CFrame, name: string, kf: number)
 		local a = Instance.new("Part")
 		a.Name = name; a.Size = Vector3.one * 0.02; a.Transparency = 1
 		a.Anchored = false; a.CanCollide = false; a.CanQuery = false; a.CanTouch = false; a.Massless = true; a.CastShadow = false
 		a.CFrame = at
 		a.Parent = opt
 		local w = Instance.new("WeldConstraint"); w.Part0 = carrier; w.Part1 = a; w.Parent = a
-		fitKit(tmpl, a, kk, opt)
+		fitKit(tmpl, a, kf, opt)
 	end
 	local mt = g.mount and lib:FindFirstChild(g.mount)
-	if mt and mt:IsA("Model") then place(mt, root.CFrame * CFrame.new(shift * kk), "MountRoot") end
-	place(ot, root.CFrame * CFrame.new((r.seat + shift) * kk), "OpticRoot")
+	if mt and mt:IsA("Model") then place(mt, root.CFrame * CFrame.new(shift * kk), "MountRoot", kk) end
+	place(ot, root.CFrame * CFrame.new((r.seat + shift) * kk), "OpticRoot", kk * sc)
 	for _, d in opt:GetDescendants() do
 		if not d:IsA("BasePart") then continue end
 		d.CastShadow = false
 		d:SetAttribute("NoWrap", true); d:SetAttribute("WrapTr", 1) -- (a wrap never paints the optic: its glass, its reticle)
-		if d:GetAttribute("WrapSlot") == "lens" then
-			-- the window: clear with a faint tint (never Glass: Roblox hides what's behind a glass part's see-through)
+		local sl = d:GetAttribute("WrapSlot")
+		if sl == "lens" or sl == "glass" then
+			-- the window (lens: the eye-side pane the reticle is on; glass: the front pane): clear with a faint tint (never
+			-- Glass: Roblox hides what's behind a glass part's see-through)
 			d.Material = Enum.Material.SmoothPlastic
-			d.Color = Color3.fromRGB(196, 222, 226)
-			d.Transparency = 0.9
+			d.Color = if sl == "lens" then Color3.fromRGB(214, 230, 226) else Color3.fromRGB(180, 204, 210)
+			d.Transparency = if sl == "lens" then 0.9 else 0.86
 			d.Reflectance = 0
-			reticle(d, o, kk)
+			if sl == "lens" then reticle(d, o, kk * sc) end
 		end
 	end
 	-- the gun's own sights out of the way (Transparency: GunParts and the hand code drive Hide and LTM every frame)
@@ -255,7 +260,7 @@ function GunOptics.fit(m: Model, wid: string, id: string?, k: number?): Model?
 	end
 	-- a hat's seat while it's on: the optic's top (or the row's own), in the gun's frame
 	if r.hat ~= false then
-		local h = if typeof(r.hat) == "Vector3" then r.hat + shift elseif o.top then r.seat + shift + o.top else nil
+		local h = if typeof(r.hat) == "Vector3" then r.hat + shift elseif o.top then r.seat + shift + o.top * sc else nil
 		if h then opt:SetAttribute("HatAt", h) end
 	end
 	opt.PrimaryPart = opt:FindFirstChild("OpticRoot") :: BasePart
