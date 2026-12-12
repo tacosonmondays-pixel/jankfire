@@ -134,15 +134,20 @@ def mower():
     hdl = slab(C([(-0.378, 0.03), (-0.378, 0.07, 0.01), (0.138, 0.07, 0.01), (0.138, 0.03)]), 'zy', -0.017, 0.017)
     win = slab(C([(-0.33, 0.03), (-0.33, 0.056, 0.008), (0.07, 0.056, 0.008), (0.07, 0.03)]), 'zy', -0.03, 0.03)
     add(g, 'deck_wzA__frame', hs([hdl], cuts=[win], bevel=0.005, segs=2, cb=0.0008))
-    # (the rear sight: a peep ring on the rear post, centred on the sight line, on a web)
-    add(g, 'sight_wzN__dark', lathe([(0.103, 0.0055), (0.103, 0.0115), (0.117, 0.0115), (0.117, 0.0055)], y=SY, sides=32, closed=True))
-    add(g, 'sight_wzN__dark', hs([slab(C(rect(0.103, 0.117, 0.064, SY - 0.009)), 'zy', -0.007, 0.007)], bevel=0.0012))
-    # (the front sight: a post on the front post, its top on the sight line, two ears guarding it)
+    # (the rear sight: a peep ring centred on the sight line. 12 Dec 2026, round 2: the thick ring (opening 0.48 of its
+    # width) is a thin washer, the opening 0.78 (0.75 aimed), the wall 0.11, 6 mm deep. The 8 mm between the handle's top and the line
+    # caps it: its foot stands straight in the handle's top, no web above it (one would stand in the opening))
+    add(g, 'sight_wzN__dark', hs([lathe([(0.107, 0.0082), (0.107, 0.0105), (0.113, 0.0105), (0.113, 0.0082)], y=SY, sides=40,
+                                        closed=True)], bevel=0.0008))
+    # (the front sight: a post on the front post, its top on the sight line, two ears guarding it. Round 2: the ears
+    # top out 2 mm under the post's tip (they stood 4.5 mm over the line), the base 2 mm lower, so aimed the post's tip
+    # stands clear in the ring's middle with the ears either side of it, light between)
     blade = slab(C([(-0.354, 0.068), (-0.336, 0.068), (-0.34, SY + 0.0005, 0.0012), (-0.35, SY + 0.0005, 0.0012)]), 'zy', -0.0038, 0.0038)
-    base = slab(C(rect(-0.36, -0.33, 0.064, 0.074)), 'zy', -0.018, 0.018)
-    ears = [slab(C([(-0.358, 0.07), (-0.332, 0.07), (-0.337, SY + 0.0045), (-0.353, SY + 0.0045)]), 'zy', *sorted((sx * 0.011, sx * 0.017)))
-            for sx in (1, -1)]
-    add(g, 'sight_wzN__dark', hs([blade, base] + ears, bevel=0.0014))
+    base = slab(C(rect(-0.36, -0.33, 0.064, 0.072)), 'zy', -0.018, 0.018)
+    ears = [slab(C([(-0.358, 0.07), (-0.332, 0.07), (-0.337, SY - 0.002, 0.0012), (-0.353, SY - 0.002, 0.0012)]), 'zy',
+                 *sorted((sx * 0.011, sx * 0.017))) for sx in (1, -1)]
+    for part in [base, blade] + ears:      # (apart: a union's top face round three islands triangulated across)
+        add(g, 'sight_wzN__dark', hs([part], bevel=0.0014))
 
     # ---------------------------------------------------------------- THE DRUM (node mag, zone B): the wheel
     DY, DZ, DR = -0.155, -0.1, 0.08
