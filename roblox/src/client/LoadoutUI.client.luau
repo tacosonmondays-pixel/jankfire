@@ -1451,7 +1451,7 @@ refresh = function()
 		for m, b in modeBtns do
 			local on = m == md and paints
 			b:set(MODE_NAMES[m], paints, if on then T.CARD_HI else nil)
-			b.mark.Visible = on
+			b.mark.Visible = false -- (12 Dec, both critics: the tick alone says it; a red underline was a second cue and a coloured strip)
 			if b.tick then News.KS.setPiece(b.tick, if on then "ticked" else "box"); b.tick.ImageTransparency = if paints then 0 else 0.6 end
 		end
 	end)
@@ -1686,12 +1686,13 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 	if sid == "default" then
 		label(chip, "DEFAULT", 15, UDim2.new(), UDim2.fromScale(1, 1), GREY, Enum.TextXAlignment.Center).FontFace = FONT_BOLD
 	else
-		local sv, scam = viewport(chip, { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(170, 173, 182) })
+		-- (12 Dec, both critics: the gun clear of the name under it and lit brighter, so it stands out on the dark)
+		local sv, scam = viewport(chip, { Size = UDim2.new(1, 0, 1, -27), BackgroundTransparency = 1, ZIndex = 6, Ambient = Color3.fromRGB(200, 203, 212) })
 		local m, rel = previewModel(wid, nil, sid)
 		if m then
 			News.KS.lay(m, rel)
 			m.Parent = sv
-			News.KS.fit(sv, scam, m, 0.03)
+			News.KS.fit(sv, scam, m, 0.01)
 		end
 	end
 	local tick = label(chip, "\u{2713}", 20, UDim2.fromOffset(2, 0), UDim2.fromOffset(22, 22), WHITE, Enum.TextXAlignment.Center)

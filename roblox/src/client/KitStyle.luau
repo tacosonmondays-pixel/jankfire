@@ -164,7 +164,7 @@ end
 local INKY = Color3.fromRGB(12, 12, 16)
 function K.shade(color: string, y: number): Color3 -- (the tile's fill at a height, 0 top to 1 foot)
 	local c = K.COLORS[color] or K.COLORS.grey
-	return c.bottom:Lerp(INKY, 0.42 + 0.46 * math.clamp(y, 0, 1))
+	return c.bottom:Lerp(INKY, 0.3 + 0.56 * math.clamp(y, 0, 1)) -- (12 Dec: a lighter top, the critics: the art lost on near black)
 end
 function K.tile(o: GuiObject, color: string)
 	local c = K.COLORS[color] or K.COLORS.grey

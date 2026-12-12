@@ -53,7 +53,7 @@ local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 430, RW = 430, PROF
 	BARH = 136, RB = 96, SP = 128, name = 54, line = 17, desc = 21, rowTxt = 28, cap = 17, hdr = 22, word = 22, prof = 26, lvl = 17,
 	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 18, key = 30 }
 local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 296, RW = 296, PROF = 66, AV = 50, SEARCH = 64, ROW = 66, HDR = 30,
-	BARH = 96, RB = 66, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 21, cap = 18, hdr = 19, word = 19, prof = 20, lvl = 18,
+	BARH = 104, RB = 76, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 21, cap = 18, hdr = 19, word = 19, prof = 20, lvl = 18,
 	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 18, key = 24 }
 -- (a phone's canvas shows at about 0.73: 60 points = a thumb's 44 px, 16 points = 12 px, the smallest words it has)
 
@@ -304,14 +304,12 @@ local function roundButton(id: string, i: number)
 		bar(thumb, "C1", C.white, UDim2.fromScale(0.26, 0.08), -45, UDim2.fromScale(0.47, 0.408), 9)
 		bar(thumb, "C2", C.white, UDim2.fromScale(0.26, 0.08), 45, UDim2.fromScale(0.47, 0.592), 9)
 	elseif id == "effects" then
-		-- (round 5: a burst, eight rays round an open middle, a hit's flash: the kill effects' own sign)
-		for k = 0, 7 do
-			local deg = k * 45 - 90
-			local L = if k % 2 == 0 then 0.21 else 0.12
-			local rc = 0.12 + L / 2
-			local f = bar(thumb, "Ray" .. k, C.white, UDim2.fromScale(L, 0.075), deg,
-				UDim2.fromScale(0.5 + math.cos(math.rad(deg)) * rc, 0.5 + math.sin(math.rad(deg)) * rc), 9)
-			corner(f, 2)
+		-- (12 Dec: a solid eight-point star, two squares crossed, a hit's flash as one shape; the eight thin rays round an
+		-- open middle read as a loading spinner to both critics)
+		for k = 0, 1 do
+			local sq = new("Frame", { Name = "Star" .. k, BackgroundColor3 = C.white, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.34), Rotation = k * 45 + 22.5, ZIndex = 9 }, thumb)
+			corner(sq, 3)
 		end
 	end
 	local function hov(on: boolean) tween(grow, 0.12, { Scale = if on then 1.08 else 1 }) end
@@ -1265,7 +1263,15 @@ function F.build(ctx: any)
 	pillBuild(stage)
 	X.News.pill = function(kind: string, name: string, rar: string?, line: string)
 		local P = S.pill
+		-- (12 Dec, both critics: a big "Default" over the stage, or floating by a phone strip's title, read as a placeholder:
+		-- a default (no rarity) has nothing to name, the weapon's own name is on the right)
+		local hv = S.hdr and S.hdr[kind]
+		if hv then
+			hv.TextTransparency = if rar == nil then 1 else 0
+			for _, c in hv:GetChildren() do if c:IsA("UIStroke") then c.Enabled = rar ~= nil end end
+		end
 		if not P or X.getTab() ~= kind or S.phone then return end -- (a phone's strip says the name in its own header)
+		if rar == nil then P.p.Visible = false; return end
 		P.nm.Text = name
 		P.sw.Visible = rar ~= nil -- (a default has no rarity: no empty square)
 		local pd = P.p:FindFirstChildOfClass("UIPadding")
