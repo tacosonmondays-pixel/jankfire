@@ -255,7 +255,7 @@ crate = function(color: Color3): Model
 	m.PrimaryPart = box
 	return m
 end
-local function previewModel(id: string, hat: string?, skin: string?): (Model?, CFrame)
+local function previewModel(id: string, hat: string?, skin: string?, sight: string?): (Model?, CFrame)
 	local e = Roster.byId[id]
 	local m: Model?
 	if not e or not e.live then m = crate(if e then e.color else GREY)
@@ -269,6 +269,9 @@ local function previewModel(id: string, hat: string?, skin: string?): (Model?, C
 	local _, size = m:GetBoundingBox()
 	local r = size.Magnitude / 2
 	local want = if e and e.live then 3 else 2.3 -- (a crate is all bulk: a size down, or it swallows the podium)
+	-- (12 Dec: its sight, GunOptics through LoadoutSights: the one asked for, else the worn one. on after it is measured,
+	-- as a hat, so a tall sight never shrinks the gun; before it is scaled, on the gun as built)
+	if e and e.live and News.sights then News.guard("sight on", News.sights.fit, m, id, sight or News.sights.wornOf(id)) end
 	-- its hat goes on after it is measured, so a hat never shrinks the weapon or moves it on the table
 	local hm = nil
 	if hat and hat ~= "none" and e and e.live then
@@ -469,7 +472,7 @@ end
 -- what a card's picture wears (a change rebuilds it)
 function News.armLooks(id: string): string
 	local w, md = wrapOf(id)
-	return skinOf(id) .. "|" .. hatOf(id) .. "|" .. w .. "|" .. md
+	return skinOf(id) .. "|" .. hatOf(id) .. "|" .. w .. "|" .. md .. "|" .. (if News.sights then News.sights.wornOf(id) else "")
 end
 -- the card's colour: the higher rarity of the weapon's skin and wrap (none: free, grey; coming soon: dark)
 function News.armColor(e: any): string
@@ -1290,7 +1293,7 @@ end
 local cardKey: { [string]: string } = {}
 local function cardModel(c: Card, id: string)
 	local wid, md = wrapOf(id)
-	local k = id .. "|" .. wid .. "|" .. md .. "|" .. hatOf(id) .. "|" .. skinOf(id)
+	local k = id .. "|" .. wid .. "|" .. md .. "|" .. hatOf(id) .. "|" .. skinOf(id) .. "|" .. (if News.sights then News.sights.wornOf(id) else "")
 	if cardKey[c.slot] == k then return end
 	cardKey[c.slot] = k
 	for _, d in c.vp:GetChildren() do if d:IsA("Model") then d:Destroy() end end
@@ -1315,19 +1318,20 @@ local function showPreview(id: string)
 	if state.modeHover and Roster.byId[id] and Roster.byId[id].live then md = state.modeHover end
 	local hat = if state.hatHover and Roster.byId[id] and Roster.byId[id].live then state.hatHover else hatOf(id)
 	local skin = if state.skinHover and Roster.byId[id] and Roster.byId[id].live then state.skinHover else skinOf(id)
-	if shown and shown.id == id and shown.hat == hat and shown.skin == skin then
+	local sight = if News.sights and Roster.byId[id] and Roster.byId[id].live then News.sights.shownFor(id) else nil -- (12 Dec: tried or worn)
+	if shown and shown.id == id and shown.hat == hat and shown.skin == skin and shown.sight == sight then
 		local k = wid .. "/" .. md
 		if shownWrap ~= k then shownWrap = k; WeaponModels.wrap(shown.model, wid, md) end
 		return
 	end
 	local turnIn = not shown or shown.id ~= id
 	if shown then shown.model:Destroy(); shown = nil end
-	local m, rel = previewModel(id, hat, skin)
+	local m, rel = previewModel(id, hat, skin, sight)
 	if not m then return end
 	WeaponModels.wrap(m, wid, md)
 	shownWrap = wid .. "/" .. md
 	m.Parent = vp
-	shown = { id = id, model = m, rel = rel, hat = hat, skin = skin }
+	shown = { id = id, model = m, rel = rel, hat = hat, skin = skin, sight = sight }
 	News.shown = shown -- (LoadoutFrame frames it on its own outline: 11 Dec)
 	if turnIn then spin.yaw -= 0.7 end -- a small turn-in on the swap (it eases back to its rest pose; not for a hat)
 end
@@ -2403,7 +2407,8 @@ News.sights = (function(): any
 	local ok2, strip = pcall((Mod :: any).build, {
 		Roster = Roster, News = News, T = T, stage = stage, panel = panel, label = label, viewport = viewport, arrows = arrows,
 		lockOver = lockOver, lockLook = lockLook, trying = trying, play = play, refresh = function() refresh() end,
-		TEXT = TEXT, WHITE = WHITE, GREY = GREY, PANEL = PANEL, FONT_TITLE = FONT_TITLE, FONT_BOLD = FONT_BOLD,
+		ask = ask, say = say, skinOf = skinOf, wrapOf = wrapOf, WeaponModels = WeaponModels,
+		TEXT = TEXT, WHITE = WHITE, GREY = GREY, PANEL = PANEL, RED = RED, FONT_TITLE = FONT_TITLE, FONT_BOLD = FONT_BOLD,
 	})
 	if not ok2 then warn("[jankfire] LoadoutSights build: " .. tostring(strip)); return nil end
 	return strip
