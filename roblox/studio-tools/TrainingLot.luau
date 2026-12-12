@@ -1575,6 +1575,14 @@ function L.build(b, T): string
 	theHill()
 	gold()
 	if TV.EGG_DOOR then eggDoor(TV.EGG_DOOR) end -- (the gold dummies' door, where the training hall puts it)
+	-- (12 Dec 2026, the owner's Grove foliage pack) a fern and grass at every third round tree's foot, when the kit is in
+	-- the place: GroveKit.dressLot
+	local SS = game:GetService("ServerStorage")
+	local gm, glib = SS.PolishBackup:FindFirstChild("GroveKit"), SS:FindFirstChild("JankfireMeshes")
+	if gm and glib and glib:FindFirstChild("Grove") then
+		local ok, err = pcall(function() require(gm:Clone()).dressLot(root.LotScenery, root) end)
+		if not ok then warn("GroveKit lot: " .. tostring(err)) end
+	end
 	-- where you are on the lot (TheLot: the attribute OnLot, its light and sounds): the loading bay inside the garage door
 	-- and everything past the façade. (17 Nov: one box from the garage door's line across the whole width took in the
 	-- range's far end and the basement too, so they had the lot's open-air light; they are the hall's now, the basement's
