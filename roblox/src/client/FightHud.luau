@@ -699,14 +699,37 @@ do
 		bar(duplex, MID, UDim2.fromScale(0.5, 0.5 + i * 0.025), UDim2.new(0, if i % 2 == 0 then 16 else 10, 0, 2))
 	end
 end
--- the Second Opinion's: a red dot, short lines either side with a gap round it, a post coming up from below
+-- the Marksman Rifle's (the scythe's rifle form shares it): the real SVD's PSO-1 (12 Dec 2026, the owner: "base it off
+-- actual aimdown sights"), its lit aim chevron in red with the tip on the middle, three small chevrons under it for
+-- holding over far away, a mil scale either side with a gap round the chevrons, a line up from below, and the range
+-- curve over its base line low on the left. no digits
 local marks = reticle("Marksman")
-bar(marks, Vector2.new(1, 0.5), UDim2.fromScale(0.465, 0.5), UDim2.new(0.3, 0, 0, 2))
-bar(marks, Vector2.new(0, 0.5), UDim2.fromScale(0.535, 0.5), UDim2.new(0.3, 0, 0, 2))
-bar(marks, Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.535), UDim2.new(0, 2, 0.2, 0))
-bar(marks, Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1), UDim2.new(0, 6, 0.27, 0))
-local mdot = bar(marks, MID, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.011, 0.011), Color3.fromRGB(255, 52, 52))
-local mdc = Instance.new("UICorner"); mdc.CornerRadius = UDim.new(0.5, 0); mdc.Parent = mdot
+do
+	local function chevron(y: number, len: number, color: Color3?) -- (a "^" with its tip at (0.5, y), legs 35 degrees out)
+		local dx, dy = math.sin(math.rad(35)) * len / 2, math.cos(math.rad(35)) * len / 2
+		bar(marks, MID, UDim2.fromScale(0.5 - dx, y + dy), UDim2.new(0, 2, len, 0), color).Rotation = 35
+		bar(marks, MID, UDim2.fromScale(0.5 + dx, y + dy), UDim2.new(0, 2, len, 0), color).Rotation = -35
+	end
+	chevron(0.5, 0.034, Color3.fromRGB(255, 52, 52))
+	for i = 1, 3 do chevron(0.5 + 0.022 + i * 0.016, 0.016) end
+	local MIL = 0.0095 -- (the PSO-1 sees 6 degrees: about 105 mils across the lens)
+	local sy = 0.5 + 0.026
+	bar(marks, Vector2.new(1, 0.5), UDim2.fromScale(0.5 - 0.03, sy), UDim2.new(10 * MIL - 0.03 + MIL, 0, 0, 2))
+	bar(marks, Vector2.new(0, 0.5), UDim2.fromScale(0.5 + 0.03, sy), UDim2.new(10 * MIL - 0.03 + MIL, 0, 0, 2))
+	for i = 4, 11 do
+		local h = if i % 5 == 0 then 12 else 6
+		bar(marks, Vector2.new(0.5, 1), UDim2.fromScale(0.5 - i * MIL, sy), UDim2.new(0, 2, 0, h))
+		bar(marks, Vector2.new(0.5, 1), UDim2.fromScale(0.5 + i * MIL, sy), UDim2.new(0, 2, 0, h))
+	end
+	bar(marks, Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.5 + 0.1), UDim2.new(0, 2, 0.4, 0))
+	local bx0, bx1, by = 0.5 - 0.3, 0.5 - 0.12, 0.5 + 0.2 -- (the range finder: a base line, a curve rising to the right)
+	bar(marks, Vector2.new(0, 0.5), UDim2.fromScale(bx0, by), UDim2.new(bx1 - bx0, 0, 0, 2))
+	bar(marks, Vector2.new(0.5, 1), UDim2.fromScale(bx1, by), UDim2.new(0, 2, 0, 10))
+	for i = 0, 10 do
+		local t = i / 10
+		bar(marks, MID, UDim2.fromScale(bx0 + (bx1 - bx0) * t, by - 0.012 - 0.07 * t ^ 1.7), UDim2.new(0, 3, 0, 3))
+	end
+end
 -- the soft edge: rings just inside the lens's rim, darkest at the rim (their width follows the lens's size on screen)
 local SOFT = { 0.25, 0.45, 0.62, 0.76, 0.87, 0.94 } -- transparency, rim inward
 local softRings = {}
