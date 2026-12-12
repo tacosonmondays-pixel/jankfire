@@ -1509,6 +1509,7 @@ refresh = function()
 	end)
 	News.guard("hats", hatsRefresh, e)
 	News.guard("skins", skinsRefresh, e)
+	if News.sights then News.guard("sights", News.sights.refresh, e) end
 	News.guard("new marks", News.refresh, e)
 	News.guard("save line", function()
 		local save = me:GetAttribute("LoadoutSave")
@@ -1917,6 +1918,7 @@ local function setTab(t: string)
 	wbar.Parent.Visible = t == "wraps"
 	hHolder.Visible = t == "hats"
 	sHolder.Visible = t == "skins"
+	if News.sights then News.sights.holder.Visible = t == "sights" end
 	armBody.Parent.Visible = t == "armory" and not (News.L and News.L.ok)
 	state.hover, state.hatHover, state.modeHover, state.skinHover = nil, nil, nil, nil
 	for name, b in tabBtns do
@@ -2391,12 +2393,27 @@ end)
 -- the owner: "make it look like the rivals one. Large gun, buttons on the bottom for skins and stuff, mastery on the side,
 -- on the left you can search through the other guns and your profile at the top": LoadoutFrame.luau places and dresses
 -- this screen's pieces in that layout (and a phone's); everything above still decides what they say and do
+-- (12 Dec: the SIGHTS strip, each gun's Iron / Red Dot / Holo, its own module (this script is at Luau's 200-local limit);
+-- nil until the sights data is in the place, and then the frame keeps its five buttons)
+News.sights = (function(): any
+	local m = script.Parent:FindFirstChild("LoadoutSights")
+	if not (m and m:IsA("ModuleScript")) then return nil end
+	local ok, Mod = pcall(require, m)
+	if not ok then warn("[jankfire] LoadoutSights: " .. tostring(Mod)); return nil end
+	local ok2, strip = pcall((Mod :: any).build, {
+		Roster = Roster, News = News, T = T, stage = stage, panel = panel, label = label, viewport = viewport, arrows = arrows,
+		lockOver = lockOver, lockLook = lockLook, trying = trying, play = play, refresh = function() refresh() end,
+		TEXT = TEXT, WHITE = WHITE, GREY = GREY, PANEL = PANEL, FONT_TITLE = FONT_TITLE, FONT_BOLD = FONT_BOLD,
+	})
+	if not ok2 then warn("[jankfire] LoadoutSights build: " .. tostring(strip)); return nil end
+	return strip
+end)()
 News.L = require(script.Parent:WaitForChild("LoadoutFrame")) :: any
 News.guard("frame build", News.L.build, {
 	gui = gui, stage = stage, uiScale = uiScale, state = state, News = News, titleBox = titleBox, subtitle = subtitle, saveLbl = saveLbl,
 	done = done, flairBtn = flairBtn, cards = cards, armHolder = armBody.Parent, previewBox = previewBox, vcam = vcam,
 	info = info, infoName = infoName, words = words, gimBox = gimBox, gimText = gimText, statRows = statRows,
-	equipBtn = equipBtn, brassBtn = News.brassBtn, tabBtns = tabBtns, bars = { wraps = wbar.Parent, hats = hHolder, skins = sHolder },
+	equipBtn = equipBtn, brassBtn = News.brassBtn, tabBtns = tabBtns, bars = { wraps = wbar.Parent, hats = hHolder, skins = sHolder, sights = News.sights and News.sights.holder },
 	panelsIn = panelsIn, setTab = setTab, getTab = function() return tab end, setOpen = setOpen, refresh = function() refresh() end,
 	pick = pick, wrapOf = wrapOf, hatOf = hatOf, skinOf = skinOf, onKey = onKey, keyOf = keyOf, trying = trying,
 	previewModel = previewModel, viewport = viewport, play = play, WeaponModels = WeaponModels, GunHats = GunHats,

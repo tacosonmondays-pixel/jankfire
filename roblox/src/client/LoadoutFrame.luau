@@ -103,8 +103,8 @@ local heads: { [string]: any } = {}
 local card: any = {}
 local rb: { [string]: any } = {}
 local order = { "back", "skin", "wrap", "hat", "effects" }
-local WORD = { back = "BACK", skin = "SKIN", wrap = "WRAP", hat = "HAT", effects = "EFFECTS" }
-local TRAYS = { skin = "skins", wrap = "wraps", hat = "hats" }
+local WORD = { back = "BACK", skin = "SKIN", wrap = "WRAP", sight = "SIGHT", hat = "HAT", effects = "EFFECTS" }
+local TRAYS = { skin = "skins", wrap = "wraps", hat = "hats", sight = "sights" } -- (sight: only with the sights data, LoadoutSights)
 
 local function touch(): boolean -- (a touch screen: no keys to name)
 	return (UIS.TouchEnabled and not UIS.KeyboardEnabled) or me:GetAttribute("TouchOn") == true
@@ -298,8 +298,8 @@ local function roundButton(id: string, i: number)
 	corner(shade, 1)
 	local thumb = new("Frame", { Name = "Thumb", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, btn)
 	if id ~= "back" then -- (12 Dec, the comparer: an item's picture big, breaking out over the circle's top)
-		local k = if id == "effects" then 1.15 elseif id == "skin" then 1.34 elseif id == "wrap" then 1.5 else 1.6
-		thumb.AnchorPoint = Vector2.new(0.5, 0.5); thumb.Position = UDim2.fromScale(0.5, if id == "effects" then 0.5 else 0.36)
+		local k = if id == "effects" then 1.15 elseif id == "skin" then 1.34 elseif id == "wrap" then 1.5 elseif id == "sight" then 0.62 else 1.6
+		thumb.AnchorPoint = Vector2.new(0.5, 0.5); thumb.Position = UDim2.fromScale(0.5, if id == "effects" or id == "sight" then 0.5 else 0.36)
 		thumb.Size = UDim2.fromScale(k, k)
 	end
 	local grow = new("UIScale", {}, btn)
@@ -439,6 +439,13 @@ local function thumbs(e: any)
 	dim(rb.skin, not live)
 	dim(rb.wrap, not live)
 	dim(rb.hat, not live or e.slot == "utility")
+	-- Sight: the worn one's picture (LoadoutSights)
+	local sg, SX = rb.sight, X.News.sights
+	if sg and SX then
+		local k2 = SX.key(e) .. tostring(S.phone)
+		if sg.key ~= k2 then sg.key = k2; X.News.guard("sight button", SX.thumb, sg.thumb, e) end
+		sg.word.TextTransparency = if SX.has(e) then 0 else 0.5
+	end
 	-- the open strip's button: a purple ring
 	local tab = X.getTab()
 	for id, b in rb do
@@ -603,7 +610,7 @@ local function place()
 	local W, H = S.W, S.H
 	local pad, gap = d.pad, d.gap
 	local top = math.max(pad, S.top + 6)
-	local tray = S.tabId == "skins" or S.tabId == "wraps" or S.tabId == "hats"
+	local tray = S.tabId == "skins" or S.tabId == "wraps" or S.tabId == "hats" or S.tabId == "sights"
 	local sideOff = S.phone and tray -- (a phone's open strip takes the width: the columns step aside)
 	-- left
 	left.Visible = not sideOff
@@ -763,7 +770,9 @@ local function place()
 	local cx1 = W - pad - d.RW - gap
 	local mid = (cx0 + cx1) / 2
 	local apart = d.gap * 2 -- (Back leaves the screen; the other four dress the weapon: a gap between)
-	local sp = math.min(d.SP, (cx1 - cx0 - 20 - apart) / #order)
+	-- (a phone's open strip hides the columns: the buttons take the whole width, so six keep their size: 12 Dec)
+	local sp = math.min(d.SP, ((if sideOff then W - 2 * pad else cx1 - cx0) - 20 - apart) / #order)
+	local wsz = if sp < 80 then d.word - 2 else d.word -- (six on a phone between its columns: EFFECTS clear of HAT)
 	local barW = sp * #order + 16 + apart
 	local barTop = H - pad - d.BARH
 	barRoot.Position = UDim2.fromOffset(mid - barW / 2, barTop); barRoot.Size = UDim2.fromOffset(barW, d.BARH)
@@ -774,7 +783,7 @@ local function place()
 		local x = 8 + sp * (b.i - 0.5) + (if id == "back" then 0 else apart)
 		b.btn.Size = UDim2.fromOffset(rbD, rbD); b.btn.Position = UDim2.fromOffset(x, rbD / 2)
 		b.shade.Size = UDim2.fromOffset(rbD, rbD); b.shade.Position = UDim2.fromOffset(x, rbD / 2 + (if S.phone then 3 else 5))
-		b.word.Position = UDim2.fromOffset(x, rbD - math.floor(d.word * 0.5)); b.word.Size = UDim2.fromOffset(sp, d.word + 4); b.word.TextSize = d.word -- (12 Dec: on the circle's foot)
+		b.word.Position = UDim2.fromOffset(x, rbD - math.floor(d.word * 0.5)); b.word.Size = UDim2.fromOffset(sp, wsz + 4); b.word.TextSize = wsz -- (12 Dec: on the circle's foot)
 		if TRAYS[id] then
 			local dot = X.News.tabDots and X.News.tabDots[TRAYS[id]]
 			if dot then
@@ -1187,6 +1196,7 @@ function F.build(ctx: any)
 	barRoot = new("Frame", { Name = "FrameBar", BackgroundTransparency = 1, ZIndex = 6 }, stage)
 	barPlate = plate(barRoot, "Plate")
 	corner(barPlate, 14)
+	if ctx.bars.sights then table.insert(order, 4, "sight") end -- (12 Dec: SIGHT after WRAP, once the sights data is in the place)
 	for i, id in order do roundButton(id, i) end
 
 	-- the strips (skins, wraps, hats): the kit's plate, round corners
@@ -1329,7 +1339,7 @@ function F.build(ctx: any)
 		if rar == nil then -- (a default: the weapon's own name, its line says which default)
 			local e = Roster.byId[X.state.focus]
 			name = if e then e.name else name
-			line = if kind == "skins" then "Default skin" elseif kind == "wraps" then "Default paint" else "No hat"
+			line = if kind == "skins" then "Default skin" elseif kind == "wraps" then "Default paint" elseif kind == "hats" then "No hat" else line
 		end
 		P.nm.Text = name
 		local got = false
@@ -1337,7 +1347,7 @@ function F.build(ctx: any)
 			local key = kind .. "|" .. tostring(id) .. "|" .. tostring(X.state.focus)
 			if P.icKey == key then got = P.ic.Visible; return end
 			for _, c in P.ic:GetChildren() do c:Destroy() end
-			local attr = if kind == "skins" then "SkinId" elseif kind == "wraps" then "WrapId" else "HatId"
+			local attr = if kind == "skins" then "SkinId" elseif kind == "wraps" then "WrapId" elseif kind == "sights" then "SightId" else "HatId"
 			local barF = X.bars[kind]
 			local src: GuiObject? = nil
 			if barF and id then
@@ -1431,7 +1441,7 @@ function F.build(ctx: any)
 		local open = can and xv.isOpen()
 		if card.partsRow.on ~= open then card.partsRow.on = open; lit(card.partsRow, open) end
 	end)
-	-- (Studio tests: the player attribute FrameTest = "tab:<skins|wraps|hats|armory>" / "search:<words>" / "focus:<id>" /
+	-- (Studio tests: the player attribute FrameTest = "tab:<skins|wraps|hats|sights|armory>" / "search:<words>" / "focus:<id>" /
 	-- "stats" / "parts")
 	if game:GetService("RunService"):IsStudio() then
 		me:GetAttributeChangedSignal("FrameTest"):Connect(function()
