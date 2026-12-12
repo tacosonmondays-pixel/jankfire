@@ -35,6 +35,23 @@ The bake works in the gun file's frame: metres, +y up, −z muzzle, +x the charg
   cylinder...) gets its own pieces, so its ink rides with it. Everything else is `body`. In the first-person view the
   sights' shading is a group of its own, `sight`, so it can fade while you aim. Pieces in the gun's `aimhide` list
   (`gun_ink_guns.json`: the ones Holds.luau's `ads.hide` fades while you aim, the SMG's butt pad) join that group.
+- **Swappable sights** (12 Dec 2026, guns-remodel's `Shared.GunOptics`; the bake reads `GunOptics.luau` for the gun's
+  row, by field name, so its seats and hide list are the one source):
+  - `iron`: the pieces in the row's `hide` list (a node, `sight`, or one slot of one, `slide__plate`) get their own
+    hull and dots in both views. It wins over the moving groups (the pistol's irons are slide slots). GunInk welds it
+    to the biggest iron piece, which GunOptics makes Transparency 1 under an optic, so the irons' ink goes with them.
+  - `mount` and `opt_<sight>`: the mount (in the gun's own frame) and each sight's optic (its model put at the row's
+    `seat`, scaled by `s`) are imported into the gun's scene and baked like the gun: the gun's strip, U, widths, light
+    and dots. The occlusion context is the gun without its irons, plus the mount and that optic. The mount is baked once,
+    with the first sight. The `lens` and `glass` panes get no ink and don't shade.
+  - The window: a face is left out of both layers when it sits inside the panes' outline seen along the optic axis
+    (grown 1.2 mm × `s`) and doesn't face away from the axis, or when it faces the axis within 1.6 × the panes' reach
+    (a red dot's flared mouth). That drops the bore's or hood's inner wall and any face the decimation laid across the
+    opening, so the window stays clear.
+  - The info file gets `iron`, `mount` and `sights` (`seat`, `s`, `tmpl` as baked). `gun_ink_book.py` stamps `Seat`
+    (file metres) and `Sc` on each `opt_<sight>` piece. Previews add `plain/E_<sight>_fp/side/q34` and close-ups
+    `plain/A/D/E_<sight>_zoom` (front quarter) and `_back` (the eye's side: the window must be clear).
+  - `"nooptics": true` in a gun's `gun_ink_guns.json` row skips all of it.
 - **Per gun** (`tools/roblox/gun_ink_guns.json`): `move`, `skip` (node prefixes left without ink but still shading
   the rest: the sniper's lens, the LMG's belt links), `aimhide`, and `kfp` / `ktp` / `eye` (the first-person K and hip
   camera, measured in Play 11 Dec 2026, so lines and dots come out the AR's size on screen).
@@ -101,6 +118,13 @@ The bake works in the gun file's frame: metres, +y up, −z muzzle, +x the charg
   - First person: a piece copies its carrier's `Hide`, and Arsenal's loop hides it.
   - Third person: a piece copies its carrier's LocalTransparencyModifier.
 - **Settings off.** Turning a setting off removes that layer's pieces; turning it on puts them back.
+- **Optics.** The `iron` group rides the biggest piece GunOptics would hide (its `hide` list on the gun's `WrapNode` /
+  `WrapSlot`). When the gun has a `GunOptic` child (GunOptics.fit), the `mount` pieces go on its `MountRoot`
+  (`MountRoot.CFrame × At × K`) and the `opt_<Optic attribute>` pieces on its `OpticRoot`:
+  `(At − Seat) / Sc × K × s`, with `s` the gun's GunOptics row scale now, so a seat moved after the bake still fits.
+  Each is welded to, and fades and hides with, the optic's or mount's biggest piece that isn't a pane. `scan()` notices
+  an optic fitted, swapped or removed on a gun already inked and redoes only those pieces. Live since place v2139
+  (ar, smg, pistol mini dot, shotgun, burst, lmg; the autoshot has no ink yet).
 
 ## Cost
 

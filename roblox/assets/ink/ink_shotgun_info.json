@@ -2,24 +2,43 @@
  "id": "shotgun",
  "groups": [
   "body",
-  "pump"
+  "iron",
+  "pump",
+  "opt_reddot",
+  "mount",
+  "opt_holo"
  ],
  "pieces": {
   "A~fp~body~line": "A16",
+  "A~fp~iron~line": "A16",
   "A~fp~pump~line": "A16",
   "A~tp~body~line": "A24",
+  "A~tp~iron~line": "A24",
   "A~tp~pump~line": "A24",
   "D~fp~body~sh": "DA",
-  "D~fp~sight~sh": "DA",
+  "D~fp~iron~sh": "DA",
   "D~fp~pump~sh": "DA",
   "D~tp~body~sh": "DA",
-  "D~tp~pump~sh": "DA"
+  "D~tp~iron~sh": "DA",
+  "D~tp~pump~sh": "DA",
+  "A~fp~opt_reddot~line": "A16",
+  "A~fp~mount~line": "A16",
+  "A~tp~opt_reddot~line": "A24",
+  "A~tp~mount~line": "A24",
+  "D~fp~mount~sh": "DA",
+  "D~fp~opt_reddot~sh": "DA",
+  "D~tp~mount~sh": "DA",
+  "D~tp~opt_reddot~sh": "DA",
+  "A~fp~opt_holo~line": "A16",
+  "A~tp~opt_holo~line": "A24",
+  "D~fp~opt_holo~sh": "DA",
+  "D~tp~opt_holo~sh": "DA"
  },
  "tris": {
-  "A_fp": 2298,
-  "A_tp": 2446,
-  "D_fp": 6485,
-  "D_tp": 5768
+  "A_fp": 4041,
+  "A_tp": 4301,
+  "D_fp": 8930,
+  "D_tp": 7991
  },
  "levels": [
   0.03,
@@ -41,5 +60,31 @@
   "rows": 3,
   "w": 960,
   "h": 720
+ },
+ "iron": [
+  "sight__metal",
+  "fsight__plate",
+  "fsight__insert"
+ ],
+ "mount": "w_mount_shotgun",
+ "sights": {
+  "reddot": {
+   "seat": [
+    0.0,
+    0.0705,
+    -0.06
+   ],
+   "s": 1.15,
+   "tmpl": "w_optic_reddot"
+  },
+  "holo": {
+   "seat": [
+    0.0,
+    0.0705,
+    -0.065
+   ],
+   "s": 1.15,
+   "tmpl": "w_optic_holo"
+  }
  }
 }

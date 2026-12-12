@@ -19,6 +19,11 @@
 --   its outline from 90 to 110 (a few pixels there)
 -- A skin (a model of its own: the model's Skin attribute) stays plain for now; a wrap paints the gun under the ink
 -- (the pieces are NoWrap). A layer turned off is removed, not hidden: nothing of it is left to draw.
+-- SWAPPABLE SIGHTS (12 Dec 2026, guns-remodel's Shared.GunOptics): the irons' ink is its own group, "iron", riding the
+-- biggest iron piece (GunOptics' hide list), so it goes when GunOptics hides the irons under an optic. The optic and its
+-- mount are inked like the gun (groups "opt_<sight>" and "mount", baked in the gun's frame at the seat and scale stamped
+-- on them): put on the fitted GunOptic's OpticRoot / MountRoot at the live seat scale, welded to and fading with the
+-- optic's biggest piece (never the lens or glass: the window stays clear). A new or removed optic is picked up by scan().
 -- Studio test hook: shared.GunInk (counts, guns, refresh).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -26,14 +31,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Settings = require(script.Parent:WaitForChild("Settings")) :: any
 local VM = require(script.Parent:WaitForChild("Viewmodel")) :: any
+local GunOptics: any = nil
+do
+	local Shared = ReplicatedStorage:WaitForChild("Jankfire")
+	local mod = Shared:WaitForChild("GunOptics", 10)
+	if mod then
+		local ok, r = pcall(require, mod :: any)
+		if ok then GunOptics = r end
+	end
+end
 
 local cam = workspace.CurrentCamera
 local AIM0, AIM1 = 0.2, 0.65 -- (Settings.live.aim: the fp ink fades out between these)
 local SH0, SH1 = 10, 13 -- (studs: a third-person gun's shading fades out between these)
 local LN0, LN1 = 90, 110 -- (and its outline)
 
-type Piece = { part: BasePart, carrier: BasePart, layer: string, aimFade: boolean, tr: number, hide: boolean }
-type Gun = { model: Model, root: BasePart, fp: boolean, gun: string, pieces: { Piece }, ink: Folder? }
+type Piece = { part: BasePart, carrier: BasePart, layer: string, aimFade: boolean, tr: number, hide: boolean, opt: boolean }
+type Gun = { model: Model, root: BasePart, fp: boolean, gun: string, pieces: { Piece }, ink: Folder?, optic: Instance? }
 
 local guns: { [Model]: Gun } = {}
 local on = { A = true, D = true }
@@ -50,14 +64,25 @@ local function nodeOf(d: BasePart): string
 	return (string.gsub(n, "_wz%a+$", ""))
 end
 
--- the gun's own pieces (the template's: they carry WrapNode; not the hands, a hat or a duo's other gun)
-local function carriers(m: Model, root: BasePart, groups: { [string]: boolean }): { [string]: BasePart }
+-- the irons GunOptics hides under an optic (its hide list: a node, "sight", or one slot of one, "slide__plate")
+local function ironOf(gun: string): { [string]: boolean }?
+	local row = GunOptics and GunOptics.GUNS and GunOptics.GUNS[gun]
+	if type(row) ~= "table" or type(row.hide) ~= "table" then return nil end
+	local set: { [string]: boolean } = {}
+	for _, e in row.hide do set[string.lower(e)] = true end
+	return set
+end
+
+-- the gun's own pieces (the template's: they carry WrapNode; not the hands, a hat, a duo's other gun or the optic)
+local function carriers(m: Model, root: BasePart, groups: { [string]: boolean }, iron: { [string]: boolean }?): { [string]: BasePart }
 	local best: { [string]: BasePart } = {}
 	local vol: { [string]: number } = {}
 	for _, d in m:GetChildren() do
 		if not d:IsA("BasePart") or d == root or d:GetAttribute("WrapNode") == nil then continue end
 		local n = nodeOf(d)
-		local g = if groups[n] then n else "body"
+		local sl = d:GetAttribute("WrapSlot")
+		local g = if iron and (iron[n] or (type(sl) == "string" and iron[n .. "__" .. string.lower(sl)])) then "iron"
+			elseif groups[n] then n else "body"
 		local v = d.Size.X * d.Size.Y * d.Size.Z
 		if not vol[g] or v > vol[g] then best[g] = d; vol[g] = v end
 		-- (its rest pose against the root: GunParts.attach stamps it as it welds the fresh model; a gun it never
@@ -67,15 +92,33 @@ local function carriers(m: Model, root: BasePart, groups: { [string]: boolean })
 	return best
 end
 
-local function clearLayer(G: Gun, layer: string?)
+local function clearLayer(G: Gun, layer: string?, optOnly: boolean?)
 	for i = #G.pieces, 1, -1 do
 		local P = G.pieces[i]
-		if layer == nil or P.layer == layer then P.part:Destroy(); table.remove(G.pieces, i) end
+		if (layer == nil or P.layer == layer) and (not optOnly or P.opt) then P.part:Destroy(); table.remove(G.pieces, i) end
 	end
 end
 
--- put one layer's pieces on a gun
-local function addLayer(G: Gun, layer: string)
+-- the fitted optic's (or mount's) biggest piece: what its ink is welded to and fades with (never the lens or glass)
+local function kitPart(opt: Instance, node: string): BasePart?
+	local best: BasePart? = nil
+	local bv = -1
+	for _, d in opt:GetDescendants() do
+		if not d:IsA("BasePart") or d:GetAttribute("WrapNode") ~= node then continue end
+		local sl = d:GetAttribute("WrapSlot")
+		if sl == "lens" or sl == "glass" then continue end
+		local v = d.Size.X * d.Size.Y * d.Size.Z
+		if v > bv then best = d; bv = v end
+	end
+	return best
+end
+
+local function isOptGroup(g: any): boolean
+	return g == "mount" or (type(g) == "string" and string.sub(g, 1, 4) == "opt_")
+end
+
+-- put one layer's pieces on a gun (optOnly: only the optic's and mount's, after the optic changed)
+local function addLayer(G: Gun, layer: string, optOnly: boolean?)
 	local lib = ReplicatedStorage:FindFirstChild("JankfireInk")
 	local src = lib and lib:FindFirstChild(G.gun)
 	if not src then return end
@@ -84,11 +127,25 @@ local function addLayer(G: Gun, layer: string)
 	if type(k) ~= "number" then return end
 	local view = if G.fp then "fp" else "tp"
 	local groups: { [string]: boolean } = {}
+	local hasIron = false
 	for _, p in src:GetChildren() do
 		local g = p:GetAttribute("Group")
-		if type(g) == "string" and g ~= "body" and g ~= "sight" then groups[g] = true end
+		if g == "iron" then hasIron = true
+		elseif type(g) == "string" and g ~= "body" and g ~= "sight" and not isOptGroup(g) then groups[g] = true end
 	end
-	local car = carriers(m, root, groups)
+	local car = carriers(m, root, groups, if hasIron then ironOf(G.gun) else nil)
+	-- the optic GunOptics.fit put on (a child Model "GunOptic"; the model's Optic attribute = its sight): its pieces sit
+	-- at the seat scale the gun has now (the bake's is stamped on each piece: Sc)
+	local opt = m:FindFirstChild("GunOptic")
+	G.optic = opt
+	local oid = m:GetAttribute("Optic")
+	local oRoot = opt and opt:FindFirstChild("OpticRoot")
+	local mRoot = opt and opt:FindFirstChild("MountRoot")
+	local oPart = opt and kitPart(opt, "optic")
+	local mPart = opt and kitPart(opt, "mount")
+	local grow = GunOptics and GunOptics.GUNS and GunOptics.GUNS[G.gun]
+	local srow = type(oid) == "string" and grow and grow.sights and grow.sights[oid]
+	local sNow = if srow and type(srow.s) == "number" then srow.s else 1
 	if not G.ink or not G.ink.Parent then
 		local f = Instance.new("Folder")
 		f.Name = "Ink"
@@ -98,8 +155,37 @@ local function addLayer(G: Gun, layer: string)
 	for _, p in src:GetChildren() do
 		if not p:IsA("BasePart") or p:GetAttribute("Layer") ~= layer or p:GetAttribute("View") ~= view then continue end
 		local g = p:GetAttribute("Group")
-		local c = car[if g == "sight" then "body" else g]
 		local at, size = p:GetAttribute("At"), p:GetAttribute("S")
+		if isOptGroup(g) then
+			if typeof(at) ~= "CFrame" or typeof(size) ~= "Vector3" then continue end
+			local isMount = g == "mount"
+			local base = if isMount then mRoot else oRoot
+			local kp = if isMount then mPart else oPart
+			if not (base and base:IsA("BasePart") and kp) then continue end
+			if not isMount and g ~= "opt_" .. tostring(oid) then continue end
+			local cf: CFrame, sz: Vector3
+			if isMount then -- (the mount is in the gun's own frame, on MountRoot)
+				cf = base.CFrame * CFrame.new(at.Position * k) * at.Rotation
+				sz = size * k
+			else -- (the optic: its own frame from the bake's seat and scale, on OpticRoot at today's scale)
+				local seat, sc = p:GetAttribute("Seat"), p:GetAttribute("Sc")
+				if typeof(seat) ~= "Vector3" or type(sc) ~= "number" or sc <= 0 then continue end
+				local f = k * sNow / sc
+				cf = base.CFrame * CFrame.new((at.Position - seat) * f) * at.Rotation
+				sz = size * f
+			end
+			local h = p:Clone()
+			h.Size = sz
+			h.CFrame = cf
+			local wd = Instance.new("Weld")
+			wd.Part0 = kp; wd.Part1 = h; wd.C0 = kp.CFrame:Inverse() * cf; wd.Parent = h
+			h.Transparency = 1
+			h.Parent = G.ink
+			table.insert(G.pieces, { part = h, carrier = kp, layer = layer, aimFade = G.fp, tr = 1, hide = false, opt = true })
+			continue
+		end
+		if optOnly then continue end
+		local c = car[if g == "sight" then "body" else g]
 		local rest = c and c:GetAttribute("InkRest")
 		if not c or typeof(at) ~= "CFrame" or typeof(size) ~= "Vector3" or typeof(rest) ~= "CFrame" then continue end
 		local h = p:Clone()
@@ -111,7 +197,7 @@ local function addLayer(G: Gun, layer: string)
 		h.Transparency = 1 -- (the first step shows it)
 		h.Parent = G.ink
 		table.insert(G.pieces, { part = h, carrier = c, layer = layer,
-			aimFade = G.fp, tr = 1, hide = false })
+			aimFade = G.fp, tr = 1, hide = false, opt = false })
 	end
 end
 
@@ -122,7 +208,7 @@ local function track(m: Model, fp: boolean)
 	if not root or type(gun) ~= "string" or m:GetAttribute("Skin") ~= nil then return end
 	local lib = ReplicatedStorage:FindFirstChild("JankfireInk")
 	if not (lib and lib:FindFirstChild(gun)) then return end
-	local G: Gun = { model = m, root = root, fp = fp, gun = gun, pieces = {}, ink = nil }
+	local G: Gun = { model = m, root = root, fp = fp, gun = gun, pieces = {}, ink = nil, optic = nil }
 	guns[m] = G
 	carriers(m, root, {}) -- (every piece's rest pose now, whether a layer is on yet or not)
 	for layer, isOn in on do
@@ -143,6 +229,17 @@ Settings.watch("gfx.inkShade", function(v: any) setLayer("D", v ~= false) end)
 -- the guns to ink: your viewmodel, and every body's third-person gun (and a duo's second, inside it)
 local scanT = 0
 local function scan()
+	-- (an optic fitted, swapped or taken off a gun already inked: its pieces again)
+	for m, G in guns do
+		local opt = m:FindFirstChild("GunOptic")
+		if m.Parent and opt ~= G.optic then
+			clearLayer(G, nil, true)
+			G.optic = opt
+			for layer, isOn in on do
+				if isOn then addLayer(G, layer, true) end
+			end
+		end
+	end
 	local vm = VM.model
 	if vm and vm.Parent then track(vm, true) end
 	for _, pl in Players:GetPlayers() do
@@ -196,12 +293,13 @@ RunService:BindToRenderStep("GunInk", Enum.RenderPriority.Camera.Value + 50, ste
 shared.GunInk = {
 	guns = guns,
 	counts = function(): { [string]: number }
-		local n = { guns = 0, pieces = 0, shown = 0 }
+		local n = { guns = 0, pieces = 0, shown = 0, opt = 0 }
 		for _, G in guns do
 			n.guns += 1
 			for _, P in G.pieces do
 				n.pieces += 1
 				if P.tr < 0.99 then n.shown += 1 end
+				if P.opt then n.opt += 1 end
 			end
 		end
 		return n

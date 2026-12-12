@@ -7,15 +7,18 @@
 -- A piece: "<layer>~<view>~<group>~<kind>" (layer A = the outline, D = the dot shading; view fp / tp; group = the
 -- moving node it rides, body, or the first-person sights), with At (its frame against the gun file's origin) and S
 -- (its size), both in file metres: GunInk multiplies them by the gun model's K.
+-- Swappable sights (gun_ink.py): group "iron" = the irons GunOptics hides under an optic; "mount" = the optic mount, in
+-- the gun's frame; "opt_<sight>" = that sight's optic, baked at its GunOptics seat and scale, stamped here as Seat
+-- (file metres) and Sc: GunInk moves those pieces onto the fitted optic's OpticRoot by them.
 local PICS = { A14 = 95797006218205, A16 = 100892985908316, A18 = 119487300509141, A21 = 85495883412719, A24 = 95985067573919, A40 = 83960204044768, A57 = 86196186095895, DA = 86828817844577 }
 local GUNS = {
-	ar = { pack = 82351415129092, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	burst = { pack = 85858954667523, pics = { ["A~fp"] = "A14", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	lmg = { pack = 107004524196524, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	pistol = { pack = 124174950777500, pics = { ["A~fp"] = "A18", ["A~tp"] = "A57", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	ar = { pack = 83871692905595, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" }, sights = { holo = { seat = Vector3.new(0.0, 0.086, -0.03), s = 1.35 }, reddot = { seat = Vector3.new(0.0, 0.086, -0.03), s = 1.35 } } },
+	burst = { pack = 103856185361157, pics = { ["A~fp"] = "A14", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" }, sights = { holo = { seat = Vector3.new(0.0, 0.118, 0.02), s = 1.35 }, reddot = { seat = Vector3.new(0.0, 0.118, 0.02), s = 1.35 } } },
+	lmg = { pack = 97264631429098, pics = { ["A~fp"] = "A16", ["A~tp"] = "A21", ["D~fp"] = "DA", ["D~tp"] = "DA" }, sights = { holo = { seat = Vector3.new(0.0, 0.1052, -0.03), s = 1.35 }, reddot = { seat = Vector3.new(0.0, 0.1052, -0.035), s = 1.35 } } },
+	pistol = { pack = 120934661026179, pics = { ["A~fp"] = "A18", ["A~tp"] = "A57", ["D~fp"] = "DA", ["D~tp"] = "DA" }, sights = { reddot = { seat = Vector3.new(0.0, 0.0412, -0.001), s = 1.4 } } },
 	revolver = { pack = 132201554378459, pics = { ["A~fp"] = "A16", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	shotgun = { pack = 97757742567204, pics = { ["A~fp"] = "A16", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
-	smg = { pack = 103690853532529, pics = { ["A~fp"] = "A14", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
+	shotgun = { pack = 111831173887496, pics = { ["A~fp"] = "A16", ["A~tp"] = "A24", ["D~fp"] = "DA", ["D~tp"] = "DA" }, sights = { holo = { seat = Vector3.new(0.0, 0.0705, -0.065), s = 1.15 }, reddot = { seat = Vector3.new(0.0, 0.0705, -0.06), s = 1.15 } } },
+	smg = { pack = 108152667436128, pics = { ["A~fp"] = "A14", ["A~tp"] = "A40", ["D~fp"] = "DA", ["D~tp"] = "DA" }, sights = { holo = { seat = Vector3.new(0.0, 0.0545, 0.03), s = 1.2 }, reddot = { seat = Vector3.new(0.0, 0.0545, 0.03), s = 1.2 } } },
 	sniper = { pack = 75598846443197, pics = { ["A~fp"] = "A21", ["A~tp"] = "A14", ["D~fp"] = "DA", ["D~tp"] = "DA" } },
 }
 local InsertService = game:GetService("InsertService")
@@ -49,6 +52,9 @@ for gun, row in GUNS do
 		p:SetAttribute("S", mp.Size / ps)
 		p:SetAttribute("Layer", layer); p:SetAttribute("View", view); p:SetAttribute("Group", grp); p:SetAttribute("Ink", kind)
 		p:SetAttribute("NoWrap", true)
+		local sid = string.match(grp, "^opt_(.+)$")
+		local st = sid and row.sights and row.sights[sid]
+		if st then p:SetAttribute("Seat", st.seat); p:SetAttribute("Sc", st.s) end
 		p.Anchored = false; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.Massless = true
 		p.CastShadow = false
 		p.Material = Enum.Material.Neon

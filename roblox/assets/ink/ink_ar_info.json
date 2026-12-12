@@ -3,28 +3,47 @@
  "groups": [
   "body",
   "charge",
-  "mag"
+  "iron",
+  "mag",
+  "opt_reddot",
+  "mount",
+  "opt_holo"
  ],
  "pieces": {
   "A~fp~body~line": "A16",
   "A~fp~charge~line": "A16",
+  "A~fp~iron~line": "A16",
   "A~fp~mag~line": "A16",
   "A~tp~body~line": "A21",
   "A~tp~charge~line": "A21",
+  "A~tp~iron~line": "A21",
   "A~tp~mag~line": "A21",
   "D~fp~body~sh": "DA",
   "D~fp~charge~sh": "DA",
-  "D~fp~sight~sh": "DA",
+  "D~fp~iron~sh": "DA",
   "D~fp~mag~sh": "DA",
   "D~tp~body~sh": "DA",
   "D~tp~charge~sh": "DA",
-  "D~tp~mag~sh": "DA"
+  "D~tp~iron~sh": "DA",
+  "D~tp~mag~sh": "DA",
+  "A~fp~opt_reddot~line": "A16",
+  "A~fp~mount~line": "A16",
+  "A~tp~opt_reddot~line": "A21",
+  "A~tp~mount~line": "A21",
+  "D~fp~mount~sh": "DA",
+  "D~fp~opt_reddot~sh": "DA",
+  "D~tp~mount~sh": "DA",
+  "D~tp~opt_reddot~sh": "DA",
+  "A~fp~opt_holo~line": "A16",
+  "A~tp~opt_holo~line": "A21",
+  "D~fp~opt_holo~sh": "DA",
+  "D~tp~opt_holo~sh": "DA"
  },
  "tris": {
-  "A_fp": 2945,
-  "A_tp": 3026,
-  "D_fp": 7737,
-  "D_tp": 6620
+  "A_fp": 4728,
+  "A_tp": 4920,
+  "D_fp": 9870,
+  "D_tp": 8527
  },
  "levels": [
   0.03,
@@ -46,5 +65,30 @@
   "rows": 3,
   "w": 960,
   "h": 720
+ },
+ "iron": [
+  "sight__metal",
+  "fsight__metal"
+ ],
+ "mount": "w_mount_ar",
+ "sights": {
+  "reddot": {
+   "seat": [
+    0.0,
+    0.086,
+    -0.03
+   ],
+   "s": 1.35,
+   "tmpl": "w_optic_reddot"
+  },
+  "holo": {
+   "seat": [
+    0.0,
+    0.086,
+    -0.03
+   ],
+   "s": 1.35,
+   "tmpl": "w_optic_holo"
+  }
  }
 }
