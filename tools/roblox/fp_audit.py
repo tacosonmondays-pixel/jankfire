@@ -16,6 +16,7 @@
 #                       through": the AIMED view instead, as Viewmodel.adsPos places it: the aim line on the screen's centre,
 #                       no turn, 0.17 m + aimZ from the eye pushed back by the zoom, the camera at fov / zoom, the weapon's and
 #                       the skin's ads.hide pieces left out; out: <key>_ads.png)
+#           [--aimz V]  (the aimed view at this aimZ instead of holds.json's: to fit one before writing it)
 #           [--ids]     (each piece flat in its own colour, no light, the colours printed as 'IDS key piece r g b': to tell
 #                       which piece is where, e.g. what hides a front post; out: <key>[_ads]_ids.png)
 import bpy, bmesh, sys, os, json, math
@@ -39,6 +40,7 @@ if v: W, H = [int(x) for x in v.split('x')]
 v = opt('--samples', int); SAMPLES = v if v else SAMPLES
 while '--file' in rest:
     i = rest.index('--file'); f = rest[i + 1]; key = rest[i + 3]; del rest[i:i + 4]; files[key] = f
+if '--aimz' in rest: i = rest.index('--aimz'); del rest[i:i + 2]
 keys = [k for k in rest if not k.startswith('--')] + list(files)
 os.makedirs(out_dir, exist_ok=True)
 
@@ -94,7 +96,9 @@ def ads_of(key):
     sk = (a.get('skins') or {}).get(skin, {}) if skin else {}
     sight = sk.get('sight') or a.get('sight') or sight
     hide = list(a.get('hide') or []) + list(sk.get('hide') or [])
-    return sight, zoom, sk.get('aimZ', a.get('aimZ', 0)), hide
+    az = sk.get('aimZ', a.get('aimZ', 0))
+    if '--aimz' in sys.argv: az = float(sys.argv[sys.argv.index('--aimz') + 1])  # (try an aimZ before writing it)
+    return sight, zoom, az, hide
 
 
 def ads_hold(key):
@@ -113,8 +117,8 @@ def ads_hold(key):
 
 def hidden(name, hide):
     """the game's match (Viewmodel): a piece whose name is the prefix, or the prefix and an underscore on"""
-    n = name.split('.')[0]
-    return any(n == h or n.startswith(h + '_') for h in hide)
+    n = name.split('.')[0].lower()  # (the game lowers both sides: holds.json writes _wzn__, the files _wzN__)
+    return any(n == h.lower() or n.startswith(h.lower() + '_') for h in hide)
 
 
 def reset():
@@ -252,6 +256,15 @@ for key in keys:
     else:
         M = hold(key)
     for o in objs: o.matrix_world = M @ o.matrix_world
+    if ADS:  # the nearest visible point (metres in front of the eye): Roblox clips at 0.1 studs = 0.033 m
+        cam_inv = sc.camera.matrix_world.inverted(); best = (9e9, '')
+        for o in objs:
+            if o.hide_render or o.type != 'MESH': continue
+            mw = cam_inv @ o.matrix_world
+            for v in o.data.vertices:
+                d = -(mw @ v.co).z
+                if d < best[0]: best = (d, o.name.split('.')[0])
+        print('NEAR %s %.4f %s%s' % (key, best[0], best[1], '   << CLIPS (under 0.033 m)' if best[0] < 0.034 else ''))
     if '--ids' in sys.argv:
         sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.render.filter_size = 0.01
         sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0

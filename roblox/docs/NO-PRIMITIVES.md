@@ -534,6 +534,27 @@ They size the sight on screen afterwards with aimZ, so the shapes are drawn to r
 - `fp_audit --file` on a raw builder glb shows "cover" about 1.6 % higher than live, because the ads.hide names don't
   match the raw piece names. The rows and the column are exact.
 
+**Installed and aimed (guns-remodel, 12 Dec):** new kit ids are in `weapons-kit/assets.json`. The aimZ fits are in
+`holds.json` (`fp_audit.py --ads <key> --aimz V` tries a value without editing; cover = share of the screen the gun hides):
+
+| key | aimZ (was) | cover | sight on screen |
+|---|---|---|---|
+| smg | -0.05 (0.05) | 13.2 % | ring about 9 % of the width |
+| ar | -0.2 (-0.06) | 6.4 % | notch block about 7 % |
+| pistol | -0.07 (-0.01) | 6.9 % | block about 9.5 %, light both sides of the blade |
+| shotgun | -0.05 (-0.01) | 12.1 % | ring 5.6 % (capped by the receiver under the aim line) |
+| lmg | -0.08 (-0.07) | 13.0 % | ring about 9 % |
+| revolver | -0.14 (0.03) | 8.6 % | block about 7 % |
+| burst | -0.09 (same) | 8.5 % | ring 11.9 % |
+
+- A skin row's aimZ wins over the gun's, and a skin without one takes the gun's. Every skin of a changed gun got the old
+  value written into its own row, so the skins aim exactly as before.
+- Viewmodel lowercases names before matching `ads.hide`, so `fp_audit` does too. The holds file writes `_wzN__`, and the
+  game reads it as `_wzn__`.
+- A negative `back` (stock behind the eye) is fine: those pieces are outside the view.
+- `fp_audit --ads` prints `NEAR <key> <m> <piece>`, the nearest visible point to the eye. Under 0.034 m it flags
+  `<< CLIPS`. It ignores the view's edges, so it errs on the safe side.
+
 ## Preset shapes
 
 The owner's other question ("preset shapes out there can help with making things look less ai?") is answered in the
