@@ -287,6 +287,11 @@ function W.kit(only)
 			if d:IsA("MeshPart") then
 				local lit = d.Material == Enum.Material.Neon or d.Material == Enum.Material.Glass
 				d:SetAttribute("WrapUV", if g.uv and not lit then true else nil)
+				-- (12 Dec 2026: the sights' contrast pieces, slots "dot" (the 1911's three dots, the 870's light blade,
+				-- the Python's outline) and "insert" (the Python's red insert), keep their colour under every wrap,
+				-- WHOLE GUN too: WeaponModels.wrap skips NoWrap pieces)
+				local sl = string.match(string.lower(d.Name), "_wz%a+__(%w+)")
+				if sl == "dot" or sl == "insert" then d:SetAttribute("NoWrap", true) end
 			end
 		end
 		-- the kit's finish, checked: flat colour, smooth plastic (or the one glowing / glass piece, a matte rubber

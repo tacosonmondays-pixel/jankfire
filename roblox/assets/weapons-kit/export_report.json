@@ -148,7 +148,7 @@
    {
     "name": "fsight_wzN__metal",
     "upload": "fsight_wzN__metal__s575c66",
-    "tris": 496,
+    "tris": 444,
     "look": {
      "color": "575c66",
      "metal": 1.0,
@@ -164,7 +164,7 @@
     ],
     "hi": [
      0.0304,
-     0.114,
+     0.1148,
      -0.63
     ],
     "paint": "s575c66"
@@ -292,7 +292,7 @@
    {
     "name": "sight_wzN__metal",
     "upload": "sight_wzN__metal__s575c66",
-    "tris": 468,
+    "tris": 476,
     "look": {
      "color": "575c66",
      "metal": 1.0,
@@ -362,7 +362,7 @@
     "paint": "s575c66"
    }
   ],
-  "tris": 5088,
+  "tris": 5044,
   "lo": [
    -0.0414,
    -0.3634,
@@ -370,10 +370,10 @@
   ],
   "hi": [
    0.0635,
-   0.114,
+   0.1148,
    0.478
   ],
-  "bytes": 405728,
+  "bytes": 403784,
   "turned": true,
   "meta": {
    "kind": "weapon",
@@ -386,7 +386,7 @@
    ],
    "hi": [
     0.0635,
-    0.114,
+    0.1148,
     0.478
    ],
    "spots": {
@@ -4380,7 +4380,7 @@
    {
     "name": "sight_wzN__dark",
     "upload": "sight_wzN__dark__p26282d",
-    "tris": 136,
+    "tris": 392,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -4390,13 +4390,13 @@
      "tex": false
     },
     "lo": [
-     -0.0195,
+     -0.025,
      0.036,
      -0.809
     ],
     "hi": [
-     0.0195,
-     0.1039,
+     0.025,
+     0.1288,
      -0.7411
     ],
     "paint": "p26282d"
@@ -4450,7 +4450,7 @@
     "paint": "r18191c"
    }
   ],
-  "tris": 6312,
+  "tris": 6568,
   "lo": [
    -0.119,
    -0.24,
@@ -4458,10 +4458,10 @@
   ],
   "hi": [
    0.06,
-   0.1193,
+   0.1288,
    0.538
   ],
-  "bytes": 512476,
+  "bytes": 532972,
   "turned": true,
   "meta": {
    "kind": "weapon",
@@ -4474,7 +4474,7 @@
    ],
    "hi": [
     0.06,
-    0.1193,
+    0.1288,
     0.538
    ],
    "spots": {
@@ -6028,7 +6028,7 @@
    {
     "name": "slide_wzN__dark",
     "upload": "slide_wzN__dark__p26282d",
-    "tris": 344,
+    "tris": 336,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -6048,9 +6048,33 @@
      0.052
     ],
     "paint": "p26282d"
+   },
+   {
+    "name": "slide_wzN__dot",
+    "upload": "slide_wzN__dot__pdcd8cc",
+    "tris": 144,
+    "look": {
+     "color": "dcd8cc",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0097,
+     0.0505,
+     -0.2255
+    ],
+    "hi": [
+     0.0097,
+     0.0576,
+     0.0525
+    ],
+    "paint": "pdcd8cc"
    }
   ],
-  "tris": 3584,
+  "tris": 3720,
   "lo": [
    -0.0306,
    -0.1648,
@@ -6061,7 +6085,7 @@
    0.0585,
    0.0914
   ],
-  "bytes": 254552,
+  "bytes": 269748,
   "turned": true,
   "meta": {
    "kind": "weapon",
@@ -7131,6 +7155,30 @@
     "paint": "p26282d"
    },
    {
+    "name": "barrel_wzN__insert",
+    "upload": "barrel_wzN__insert__pb8392d",
+    "tris": 44,
+    "look": {
+     "color": "b8392d",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0034,
+     0.0741,
+     -0.2426
+    ],
+    "hi": [
+     0.0034,
+     0.0813,
+     -0.2391
+    ],
+    "paint": "pb8392d"
+   },
+   {
     "name": "body_wzA__metal",
     "upload": "body_wzA__metal__s5f6570",
     "tris": 372,
@@ -7369,9 +7417,33 @@
      0.04
     ],
     "paint": "p26282d"
+   },
+   {
+    "name": "sight_wzN__dot",
+    "upload": "sight_wzN__dot__pdcd8cc",
+    "tris": 88,
+    "look": {
+     "color": "dcd8cc",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.0066,
+     0.0783,
+     0.0385
+    ],
+    "hi": [
+     0.0067,
+     0.0809,
+     0.0405
+    ],
+    "paint": "pdcd8cc"
    }
   ],
-  "tris": 3676,
+  "tris": 3808,
   "lo": [
    -0.049,
    -0.2214,
@@ -7382,7 +7454,7 @@
    0.0833,
    0.1526
   ],
-  "bytes": 264716,
+  "bytes": 277624,
   "turned": true,
   "meta": {
    "kind": "weapon",
@@ -8247,7 +8319,7 @@
    {
     "name": "fsight_wzN__plate",
     "upload": "fsight_wzN__plate__p26282d",
-    "tris": 260,
+    "tris": 192,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -8263,10 +8335,34 @@
     ],
     "hi": [
      0.0264,
-     0.0712,
+     0.0652,
      -0.676
     ],
     "paint": "p26282d"
+   },
+   {
+    "name": "fsight_wzN__dot",
+    "upload": "fsight_wzN__dot__pdcd8cc",
+    "tris": 56,
+    "look": {
+     "color": "dcd8cc",
+     "metal": 0.0,
+     "rough": 0.38,
+     "glow": 0.0,
+     "alpha": 1.0,
+     "tex": false
+    },
+    "lo": [
+     -0.005,
+     0.0637,
+     -0.7031
+    ],
+    "hi": [
+     0.005,
+     0.0711,
+     -0.6919
+    ],
+    "paint": "pdcd8cc"
    },
    {
     "name": "pump_wzB__wood",
@@ -8389,7 +8485,7 @@
     "paint": "r18191c"
    }
   ],
-  "tris": 4176,
+  "tris": 4164,
   "lo": [
    -0.0351,
    -0.17,
@@ -8400,7 +8496,7 @@
    0.0826,
    0.416
   ],
-  "bytes": 298768,
+  "bytes": 298192,
   "turned": true,
   "meta": {
    "kind": "weapon",
