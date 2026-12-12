@@ -76,19 +76,24 @@ def vector():
             for z in (-0.3, -0.24, -0.18, -0.12, -0.06, 0.0)]
     add(g, 'rail_wzN__dark', hs([rail], cuts=rcut, bevel=0.0018, cb=0.0006))
     # (the rear: a low A-frame and a small ghost ring just ahead of the eye; nothing crosses the eye line in its hole)
-    rbase = slab(C([(0.084, RAIL_T - 0.003), (0.144, RAIL_T - 0.003), (0.144, RAIL_T + 0.01, 0.004), (0.11, SY - 0.006),
-                    (0.094, SY - 0.006), (0.084, RAIL_T + 0.01, 0.004)]), 'zy', -0.019, 0.019)
-    ring = slab(C([(-0.0175, SY - 0.016), (0.0175, SY - 0.016), (0.0175, SY + 0.006, 0.008), (0.0, SY + 0.0165, 0, 's'),
-                   (-0.0175, SY + 0.006, 0.008)]), 'xy', 0.094, 0.11)
-    hole = lathe([(0.08, 0), (0.08, 0.0098), (0.12, 0.0098), (0.12, 0)], y=SY, sides=24)
-    add(g, 'sight_wzN__dark', hs([rbase, ring], through=[hole], bevel=0.0022, cb=0.0006))
+    # (12 Dec 2026, see-through aiming: the thick arched ring is now a washer, the opening 0.75 of its width, on a narrow
+    # neck over the A-frame; ring, neck and frame apart: a union leaves slivers)
+    RO, RI = 0.0175, 0.0138
+    rbase = slab(C([(0.084, RAIL_T - 0.003), (0.144, RAIL_T - 0.003), (0.144, RAIL_T + 0.01, 0.004), (0.112, SY - RO - 0.004, 0.003),
+                    (0.092, SY - RO - 0.004, 0.003), (0.084, RAIL_T + 0.01, 0.004)]), 'zy', -0.019, 0.019)
+    neck = slab(C(rect(0.097, 0.107, SY - RO - 0.006, SY - RO + 0.0022, 0.002)), 'zy', -0.0065, 0.0065)
+    add(g, 'sight_wzN__dark', hs([rbase], bevel=0.0022))
+    add(g, 'sight_wzN__dark', hs([neck], bevel=0.0015))
+    add(g, 'sight_wzN__dark', hs([lathe([(0.098, RI), (0.098, RO), (0.106, RO), (0.106, RI)], y=SY, sides=48, closed=True)],
+                                 bevel=0.0013))
     # (the front: two ears round a post whose tip sits on the eye line)
-    fbody = slab(C([(-0.384, RAIL_T - 0.003), (-0.326, RAIL_T - 0.003), (-0.326, RAIL_T + 0.01, 0.004), (-0.348, SY + 0.004, 0.004),
-                    (-0.368, SY + 0.004, 0.004), (-0.384, RAIL_T + 0.01, 0.004)]), 'zy', -0.022, 0.022)
+    # (the ears' tops 3 mm under the post's tip, so aimed the tip stands clear in the ring, 12 Dec)
+    fbody = slab(C([(-0.384, RAIL_T - 0.003), (-0.326, RAIL_T - 0.003), (-0.326, RAIL_T + 0.01, 0.004), (-0.348, SY - 0.0025, 0.004),
+                    (-0.368, SY - 0.0025, 0.004), (-0.384, RAIL_T + 0.01, 0.004)]), 'zy', -0.022, 0.022)
     win = slab(C(rect(-0.4, -0.31, RAIL_T + 0.016, SY + 0.03)), 'zy', -0.0112, 0.0112)            # (between the ears)
     add(g, 'fsight_wzN__dark', hs([fbody], cuts=[win], bevel=0.0024, cb=0.0006))
-    post = slab(C([(-0.0045, RAIL_T + 0.012), (0.0045, RAIL_T + 0.012), (0.0045, SY - 0.004), (0.0, SY - 0.0015, 0, 's'),
-                   (-0.0045, SY - 0.004)]), 'xy', -0.362, -0.352)
+    post = slab(C([(-0.0045, RAIL_T + 0.012), (0.0045, RAIL_T + 0.012), (0.0045, SY - 0.0025), (0.0, SY + 0.0006, 0, 's'),
+                   (-0.0045, SY - 0.0025)]), 'xy', -0.362, -0.352)          # (its tip on the eye line, 12 Dec)
     add(g, 'fsight_wzN__dark', hs([post], bevel=0.0012))
 
     # ---------------------------------------------------------------- THE CHARGING HANDLE (moving: on the live charge)

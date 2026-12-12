@@ -61,7 +61,7 @@ def python():
     add(g, 'barrel_wzN__void', lathe([(MZ - 0.0006, 0), (MZ - 0.0006, 0.0122), (MZ + 0.004, 0.0122), (MZ + 0.004, 0)],
                                      y=BY, sides=20))
     fs = slab(C([(-0.284, 0.046), (-0.27, 0.046), (-0.238, 0.064), (-0.241, SY, 0.0025), (-0.256, SY, 0.0025)]),
-              'zy', -0.006, 0.006)                                                                  # (the ramp sight)
+              'zy', -0.0042, 0.0042)          # (the ramp sight; 8.4 mm: aimed it's 0.4 of the rear notch, light either side)
     add(g, 'barrel_wzN__dark', hs([fs], bevel=0.0015, segs=1))
 
     # ---------------------------------------------------------------- THE CYLINDER (node cylinder, zone B): it turns
@@ -87,9 +87,11 @@ def python():
                'zy', -0.0075, 0.0075)
     add(g, 'hammer_wzN__dark', hs([ham], bevel=0.0025, segs=1))
     g.origins['hammer'] = (0.0, 0.033, 0.052)
-    rs = slab(C([(0.018, 0.062), (0.04, 0.062), (0.04, SY, 0.002), (0.018, SY, 0.002)]), 'zy',
+    # (12 Dec 2026, see-through aiming: the ears top out AT the aim line, the notch 3 mm under it and 0.35 of the block
+    # wide, so the blade shows level with the ears with light either side)
+    rs = slab(C([(0.018, 0.062), (0.04, 0.062), (0.04, SY, 0.0012), (0.018, SY, 0.0012)]), 'zy',
               -0.0135, 0.0135)
-    notch = slab(C(rect(0.01, 0.05, SY - 0.0065, SY + 0.01, 0.0015)), 'zy', -0.0032, 0.0032)
+    notch = slab(C(rect(0.01, 0.05, SY - 0.003, SY + 0.01, 0.0008)), 'zy', -0.0047, 0.0047)
     add(g, 'sight_wzN__dark', hs([rs], cuts=[notch], bevel=0.002, segs=1, cb=0.0005))
 
     # ---------------------------------------------------------------- THE GRIP (node grip, zone B) AND ITS MEDALLIONS
