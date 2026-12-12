@@ -934,7 +934,8 @@ local modeBtns: { [string]: Btn } = {}
 -- part of one three-way switch (12 Dec, four critic reports: a pick-one is a switch, not tick boxes): the worn mode
 -- filled light with dark words, the other two dark; hovering a chip tries it on
 for i, md in Roster.MODES do
-	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -20 - (4 - i) * 150, 0, 10), UDim2.fromOffset(148, 30))
+	local b = button(wbar, MODE_NAMES[md], "chip", UDim2.new(1, -20 - (4 - i) * 156, 0, 10), UDim2.fromOffset(148, 30))
+	new("UIStroke", { Name = "Edge", ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(92, 92, 104), Thickness = 2 }, b.face)
 	b.face.MouseEnter:Connect(function() state.modeHover = md; if state.open then refresh() end end)
 	b.face.MouseLeave:Connect(function() if state.modeHover == md then state.modeHover = nil; if state.open then refresh() end end end)
 	b.face.SelectionGained:Connect(function() state.modeHover = md; if state.open then refresh() end end) -- (a controller's pick tries it on, as the mouse's hover)
@@ -1222,7 +1223,7 @@ do -- (the search: a dark see-through bar with a round face, as the weapons' sea
 	local box = new("TextBox", { Name = "WrapSearch", Text = "", PlaceholderText = "Search wraps", ClearTextOnFocus = false,
 		FontFace = News.KS.NAME_FONT, TextSize = 16, TextColor3 = WHITE, PlaceholderColor3 = Color3.fromRGB(150, 150, 158),
 		TextXAlignment = Enum.TextXAlignment.Left, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BackgroundTransparency = 0.35,
-		BorderSizePixel = 0, Position = UDim2.fromOffset(18, 40), Size = UDim2.fromOffset(330, 26), ZIndex = 4 }, wbar)
+		BorderSizePixel = 0, Position = UDim2.fromOffset(18, 38), Size = UDim2.fromOffset(330, 30), ZIndex = 4 }, wbar) -- (12 Dec: 26 -> 30, a thumb)
 	T.corner(box, 6)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, box)
 	new("UIStroke", { Color = Color3.fromRGB(80, 80, 88), Thickness = 1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
@@ -1437,7 +1438,7 @@ refresh = function()
 			-- (a mastery camo's lock says the weapon level that unlocks it)
 			local mg = if s.wr.mastery and lk and not trying() then lk:FindFirstChild("Glyph") :: TextLabel? else nil
 			-- (11 Dec: the level top left, the padlock kept top right, as every locked card)
-			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.Size = UDim2.fromOffset(44, 17); mg.Position = UDim2.fromOffset(4, 2); mg.TextXAlignment = Enum.TextXAlignment.Left
+			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.TextSize = 14; mg.Size = UDim2.fromOffset(56, 20); mg.Position = UDim2.fromOffset(5, 3); mg.TextXAlignment = Enum.TextXAlignment.Left
 				local pl = lk and lk:FindFirstChild("Padlock") :: GuiObject?; if pl then pl.Visible = true end end
 			s.st.Color = WHITE -- (11 Dec round 2: the picked one by its solid ring, white; red is for fills)
 			s.st.Transparency = if on then 0 else 0.86
@@ -1448,9 +1449,11 @@ refresh = function()
 		local paints = e.live
 		for m, b in modeBtns do
 			local on = m == md and paints
-			b:set(MODE_NAMES[m], paints, if on then Color3.fromRGB(236, 236, 240) else nil)
+			b:set(MODE_NAMES[m], paints, if on then Color3.fromRGB(236, 236, 240) else Color3.fromRGB(50, 50, 58))
 			b.mark.Visible = false -- (12 Dec: the fill alone says it; no red underline, a coloured strip)
-			b.face.BackgroundTransparency = if on then 0 else 0.25
+			b.face.BackgroundTransparency = 0 -- (R6 critics: every choice a visible chip, the worn one light)
+			local edge = b.face:FindFirstChild("Edge") :: UIStroke?
+			if edge then edge.Enabled = not on end
 			if on then b.face.TextColor3 = Color3.fromRGB(16, 16, 20) end
 			local ink = b.face:FindFirstChild("Ink") :: UIStroke? -- (dark words on the light fill: no dark outline, it smudged)
 			if ink then ink.Enabled = not on end
