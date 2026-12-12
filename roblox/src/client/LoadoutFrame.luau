@@ -1173,7 +1173,9 @@ function F.build(ctx: any)
 		for _, h in ctx.bars do
 			for _, d in h:GetDescendants() do
 				if d:IsA("TextButton") and (d.Text == "\u{2039}" or d.Text == "\u{203A}") then table.insert(S.tap.arrows, d) end
-				if d:IsA("ScrollingFrame") then d.ScrollBarThickness = 0 end -- (no stray bar under a strip)
+				-- (no stray bar under a strip; 12 Dec: at thickness 0 the bar still drew a 1 px hairline under the tiles, both
+				-- critics' "a row taken out": its picture goes too)
+				if d:IsA("ScrollingFrame") then d.ScrollBarThickness = 0; d.ScrollBarImageTransparency = 1 end
 			end
 		end
 		-- (each strip's shown name just after its title, not at a fixed 130; cut short with dots in a narrow strip)
@@ -1204,7 +1206,7 @@ function F.build(ctx: any)
 		for t, h in ctx.bars do
 			local row = stripRow(h)
 			if not row then continue end
-			row.ScrollBarThickness = 0 -- (its arrows page it)
+			row.ScrollBarThickness = 0; row.ScrollBarImageTransparency = 1 -- (its arrows page it; no hairline either)
 			local function one(d: Instance)
 				if d:IsA("UICorner") and d.CornerRadius.Scale == 0 and d.CornerRadius.Offset >= 3 and d.CornerRadius.Offset <= 8 then
 					d.CornerRadius = UDim.new(0, 6) -- (every card the same corner)
