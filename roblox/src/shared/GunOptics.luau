@@ -43,39 +43,64 @@ GunOptics.OPTICS = {
 -- per gun: mount = its mount model, hide = the nodes ("rsight") or node slots ("slide__rsight") hidden while an optic is
 -- on (the irons), skins = the skins that
 -- differ: false = that skin stays iron (its body has no place for the mount), a Vector3 = the optic and mount moved by
--- that much (file metres) on that skin. any other skin wears it as the base gun does
+-- that much (file metres) on that skin. any other skin wears it as the base gun does. skinHide = whole nodes hidden on a
+-- skin as well (a skin's own sights come in other slots than the base gun's: the AR skins' sight__cdark, sight__gold)
 type Row = { model: string?, seat: Vector3?, s: number?, aimZ: number?, carrier: string?, hat: (Vector3 | boolean)?, low: number? }
-type Gun = { mount: string?, hide: { string }, skins: { [string]: Vector3 | boolean }?, sights: { [string]: Row } }
+type Gun = { mount: string?, hide: { string }, skinHide: { string }?, skins: { [string]: Vector3 | boolean }?, sights: { [string]: Row } }
+-- (12 Dec skin audit, rays in Edit: the skins' tops under the optic stand higher than the base guns' — they were built on
+-- the older bodies — so the stack lifts by the difference to sit on them; false where the skin's own body fills the
+-- window: the bullpup's own scope, the infernal and seraph crowns, horns and handles)
+local function lift(y: number): Vector3
+	return Vector3.new(0, y, 0)
+end
 -- (12 Dec 2026: guns-exporter's mounts, gun_mounts.py b30d3f88; seats, scales, carriers, hide lists and the starting
 -- aimZ from its README: each aimZ keeps the aimed view's cover near the irons'. low = the eye that much lower in the
 -- window (metres): the 870's and AA-12's far ends showed as a hump at the holo window's bottom edge). hats: on the optic's
 -- top where the gun's own seat would sit under the optic (smg, ar, lmg, autoshot); hat = false where that seat stays
 -- clear of it (the 870's on the tube, the Vector's ahead of the riser); the pistol's dot is too small to wear one)
 GunOptics.GUNS = {
-	smg = { mount = "w_mount_smg", hide = { "sight__metal", "fsight__metal" }, sights = {
+	smg = { mount = "w_mount_smg", hide = { "sight__metal", "fsight__metal" }, skins = {
+		smg_beta = lift(0.006), smg_duckling = lift(0.007), smg_ducky_tripo = lift(0.008), smg_label = lift(0.004),
+		smg_pumpkin = lift(0.006), smg_uzi = lift(0.005),
+	}, sights = {
 		reddot = { seat = Vector3.new(0, 0.0545, 0.03), s = 1.2, aimZ = -0.107, carrier = "body" },
 		holo = { seat = Vector3.new(0, 0.0545, 0.03), s = 1.2, aimZ = -0.096, carrier = "body" },
 	} },
-	ar = { mount = "w_mount_ar", hide = { "sight__metal", "fsight__metal" }, sights = {
+	ar = { mount = "w_mount_ar", hide = { "sight__metal", "fsight__metal" }, skinHide = { "sight", "fsight" }, skins = {
+		ar_bullpup = false, ar_infernal = false, ar_seraph = false,
+		ar_beta = lift(0.038), ar_classic = lift(0.024), ar_cute_a = lift(0.039), ar_cute_b = lift(0.039),
+		ar_cute_c = lift(0.039), ar_cute_d = lift(0.039), ar_duckling = lift(0.022), ar_keytar = lift(0.028),
+		ar_lacquer = lift(0.025), ar_seraph_tripo = lift(0.067),
+	}, sights = {
 		reddot = { seat = Vector3.new(0, 0.086, -0.03), s = 1.35, aimZ = -0.015, carrier = "body" },
 		holo = { seat = Vector3.new(0, 0.086, -0.03), s = 1.35, aimZ = -0.0115, carrier = "body" },
 	} },
-	pistol = { hide = { "slide__fsight", "slide__rsight", "slide__dot", "slide__rdot", "slide__plate" }, sights = {
+	pistol = { hide = { "slide__fsight", "slide__rsight", "slide__dot", "slide__rdot", "slide__plate" }, skins = {
+		-- (all iron for now: the rays read the slide's box, which the rear notch makes taller than the slide)
+		pistol_infernal = false, pistol_seraph = false, pistol_beta = false, pistol_calc = false, pistol_classic = false,
+		pistol_cute_a = false, pistol_cute_b = false, pistol_cute_c = false, pistol_cute_d = false, pistol_duckling = false,
+		pistol_ducky_tripo = false,
+	}, sights = {
 		reddot = { model = "minidot", seat = Vector3.new(0, 0.0412, -0.001), s = 1.4, aimZ = -0.028, carrier = "slide" },
 	} },
-	shotgun = { mount = "w_mount_shotgun", hide = { "sight__metal", "fsight__plate", "fsight__insert" }, sights = {
+	shotgun = { mount = "w_mount_shotgun", hide = { "sight__metal", "fsight__plate", "fsight__insert" }, skins = {
+		shotgun_bone = lift(0.011), shotgun_classic = lift(0.012), shotgun_umbrella = lift(0.012),
+	}, sights = {
 		reddot = { seat = Vector3.new(0, 0.0705, -0.06), s = 1.15, aimZ = -0.102, carrier = "body", hat = false },
 		holo = { seat = Vector3.new(0, 0.0705, -0.065), s = 1.15, aimZ = -0.091, carrier = "body", low = 0.003, hat = false },
 	} },
-	burst = { mount = "w_mount_burst", hide = { "sight__dark", "fsight__dark" }, sights = {
+	burst = { mount = "w_mount_burst", hide = { "sight__dark", "fsight__dark" }, skinHide = { "sight", "fsight" }, skins = {
+		burst_seraph = false, burst_ticket = false,
+		burst_beta = lift(0.031), burst_classic = lift(0.026), burst_infernal = lift(0.031),
+	}, sights = {
 		reddot = { seat = Vector3.new(0, 0.118, 0.02), s = 1.35, aimZ = -0.047, carrier = "rail", hat = false },
 		holo = { seat = Vector3.new(0, 0.118, 0.02), s = 1.35, aimZ = -0.047, carrier = "rail", hat = false },
 	} },
-	lmg = { mount = "w_mount_lmg", hide = { "sight__dark" }, sights = {
+	lmg = { mount = "w_mount_lmg", hide = { "sight__dark" }, skins = { lmg_beta = lift(0.003), lmg_ducky = lift(0.003) }, sights = {
 		reddot = { seat = Vector3.new(0, 0.1052, -0.035), s = 1.35, aimZ = -0.103, carrier = "cover" },
 		holo = { seat = Vector3.new(0, 0.1052, -0.03), s = 1.35, aimZ = -0.100, carrier = "cover" },
 	} },
-	autoshot = { mount = "w_mount_autoshot", hide = { "sight__dark" }, sights = {
+	autoshot = { mount = "w_mount_autoshot", hide = { "sight__dark" }, skins = { autoshot_trimmer = false }, sights = {
 		reddot = { seat = Vector3.new(0, 0.0776, 0.045), s = 1.25, aimZ = -0.102, carrier = "deck" },
 		holo = { seat = Vector3.new(0, 0.0776, 0.05), s = 1.25, aimZ = -0.091, carrier = "deck", low = 0.004 },
 	} },
@@ -281,11 +306,13 @@ function GunOptics.fit(m: Model, wid: string, id: string?, k: number?): Model?
 		end
 	end
 	-- the gun's own sights out of the way (Transparency: GunParts and the hand code drive Hide and LTM every frame)
+	local sh = if type(skin) == "string" then g.skinHide else nil
 	for _, c in m:GetDescendants() do
 		if c:IsA("BasePart") and not c:IsDescendantOf(opt) then
-			-- (a hide entry names a node, "rsight", or one slot of a node, "slide__rsight")
+			-- (a hide entry names a node, "rsight", or one slot of a node, "slide__rsight"; on a skin, skinHide's whole nodes too)
 			local nd, sl = c:GetAttribute("WrapNode"), c:GetAttribute("WrapSlot")
-			if type(nd) == "string" and (table.find(g.hide, nd) or (type(sl) == "string" and table.find(g.hide, nd .. "__" .. sl))) then
+			if type(nd) == "string" and (table.find(g.hide, nd) or (type(sl) == "string" and table.find(g.hide, nd .. "__" .. sl))
+				or (sh and table.find(sh, nd))) then
 				c.Transparency = 1
 			end
 		end
