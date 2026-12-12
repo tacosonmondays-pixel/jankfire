@@ -38,7 +38,7 @@ local PANEL, CARD, INK, WHITE = Color3.fromRGB(13, 14, 16), Color3.fromRGB(24, 2
 local FONT, FONT_BOLD, FONT_TITLE = T.FONT, Font.fromEnum(Enum.Font.FredokaOne), Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- (12 Dec, both critics: the labels in the names' round heavy face, not a second sans)
 local KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.G] = 4 }
 -- (plain words only: the owner's no-flavour-text rule. 18 Nov: the jokey subtitles under LOADOUT went, and these names)
-local MODE_NAMES = { normal = "NORMAL", reverse = "REVERSE", full = "FULL" } -- (the owner's words for them, as in Rivals)
+local MODE_NAMES = { normal = "Normal", reverse = "Reverse", full = "Full" } -- (the owner's words for them, as in Rivals)
 local SOON_GIMMICK = "not on roblox yet."
 
 local function play(name: string) pcall(Sfx.play, name) end
@@ -1439,7 +1439,7 @@ refresh = function()
 			-- (a mastery camo's lock says the weapon level that unlocks it)
 			local mg = if s.wr.mastery and lk and not trying() then lk:FindFirstChild("Glyph") :: TextLabel? else nil
 			-- (11 Dec: the level top left, the padlock kept top right, as every locked card)
-			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.TextSize = 14; mg.Size = UDim2.fromOffset(56, 20); mg.Position = UDim2.fromOffset(5, 3); mg.TextXAlignment = Enum.TextXAlignment.Left
+			if mg then mg.Text = News.fmt("LV %d", News.MW.byId[s.wr.id] and News.MW.byId[s.wr.id].level or 0); mg.FontFace = FONT_BOLD; mg.TextSize = 17; mg.Size = UDim2.fromOffset(64, 22); mg.Position = UDim2.fromOffset(5, 3); mg.TextXAlignment = Enum.TextXAlignment.Left
 				local pl = lk and lk:FindFirstChild("Padlock") :: GuiObject?; if pl then pl.Visible = true end end
 			s.st.Color = WHITE -- (11 Dec round 2: the picked one by its solid ring, white; red is for fills)
 			s.st.Transparency = if on then 0 else 0.86

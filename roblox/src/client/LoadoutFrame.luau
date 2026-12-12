@@ -51,10 +51,10 @@ local SLOTWORD = { primary = "PRIMARY", secondary = "SECONDARY", melee = "MELEE"
 -- the two canvases: a desktop's 1080 tall, a phone's 560 (its words and buttons a size up for a thumb)
 local DD = { H = 1080, minW = 1600, pad = 28, gap = 16, LW = 430, RW = 430, PROF = 104, AV = 80, SEARCH = 58, ROW = 70, HDR = 40,
 	BARH = 136, RB = 96, SP = 128, name = 54, line = 17, desc = 21, rowTxt = 28, cap = 17, hdr = 22, word = 26, prof = 26, lvl = 17,
-	search = 20, card = 16, EQ = 68, eqTxt = 24, act = 58, actT = 18, actS = 18, key = 30 }
+	search = 20, card = 16, EQ = 68, eqTxt = 30, act = 58, actT = 22, actS = 21, key = 30 }
 local DP = { H = 560, minW = 980, pad = 12, gap = 10, LW = 296, RW = 296, PROF = 66, AV = 50, SEARCH = 64, ROW = 66, HDR = 30,
 	BARH = 104, RB = 76, SP = 92, name = 34, line = 18, desc = 18, rowTxt = 21, cap = 18, hdr = 19, word = 24, prof = 20, lvl = 18,
-	search = 18, card = 11, EQ = 62, eqTxt = 21, act = 60, actT = 16, actS = 18, key = 24 }
+	search = 18, card = 11, EQ = 62, eqTxt = 26, act = 60, actT = 19, actS = 20, key = 24 }
 -- (a phone's canvas shows at about 0.73: 60 points = a thumb's 44 px, 16 points = 12 px, the smallest words it has)
 
 local X: any = nil -- (LoadoutUI's pieces and helpers: F.build's argument)
@@ -367,9 +367,14 @@ local function thumbs(e: any)
 			for _, d in c:GetDescendants() do
 				if d:IsA("TextLabel") or d:IsA("TextButton") or d.Name == "Lock" or d.Name == "Padlock" or d.Name == "New" then d:Destroy() end
 			end
-			c.AnchorPoint = Vector2.new(0.5, 0.5); c.Position = UDim2.fromScale(0.5, 0.52); c.Rotation = -10; c.Active = false
+			-- (round 2 critics: the whole tile read as a pasted thumbnail: only the folded sheet and its shadow, no square)
+			c.BackgroundTransparency = 1
+			for _, d in c:GetChildren() do
+				if d:IsA("UIStroke") or d:IsA("UIGradient") or d.Name == "KitRim" or d.Name == "KitGloss" or d.Name == "KitWell" then d:Destroy() end
+			end
+			c.AnchorPoint = Vector2.new(0.5, 0.5); c.Position = UDim2.fromScale(0.56, 0.44); c.Rotation = -6; c.Active = false
 			local rbd = if S.phone then 76 else 96
-			new("UIScale", { Scale = rbd * 1.5 * 0.6 / math.max(1, c.Size.Y.Offset) }, c)
+			new("UIScale", { Scale = rbd * 1.5 * 0.82 / math.max(1, c.Size.Y.Offset) }, c)
 			for _, d in c:GetDescendants() do if d:IsA("GuiObject") then d.ZIndex = 9 end end
 			c.ZIndex = 9
 			c.Parent = wr.thumb
@@ -544,6 +549,11 @@ local function fitStrip(t: string, h: Frame): number
 	if hv and t ~= "wraps" then hv.Size = UDim2.fromOffset(math.max(60, iw - hv.Position.X.Offset - 14), 26) end
 	local sc = h:FindFirstChild("FrameScale") or new("UIScale", { Name = "FrameScale" }, h)
 	sc.Scale = s
+	local row = stripRow(h) -- (12 Dec, both critics: one width left skins half empty: its tiles in the middle)
+	local lay = row and row:FindFirstChildOfClass("UIListLayout")
+	if lay and row then -- (only when they all fit: a longer row starts at its first tile)
+		lay.HorizontalAlignment = if lay.AbsoluteContentSize.X <= row.AbsoluteWindowSize.X then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+	end
 	return 188 * s
 end
 
@@ -811,20 +821,25 @@ local function place()
 	-- the columns, so a long weapon passes behind them rather than being cut off at an edge
 	local py0 = if S.phone then pad else top
 	if S.tName then
-		S.tName.Visible = sideOff
+		S.tName.Visible = sideOff and not S.pill -- (12 Dec, both critics: a phone's strip shows the item's pill, as a desktop)
 		if sideOff then
 			local ts = math.floor(d.name * 0.9) -- (12 Dec: was 0.62, "a debug label")
 			S.tName.TextSize = ts
 			S.tName.Position = UDim2.fromOffset(W / 2, pad); S.tName.Size = UDim2.fromOffset(W - 2 * pad, ts + 6)
-			py0 = pad + math.floor(ts * 0.55) -- (12 Dec: the name over the room's top, the weapon gets the height)
+			py0 = pad + (if S.pill then math.floor(66 * 0.7 * 0.8) else math.floor(ts * 0.55)) -- (the weapon gets the height)
 		end
 	end
 	local py1 = (if tray then trayTop else circleTop) - gap
 	local ix0, ix1 = if sideOff then pad else cx0, if sideOff then W - pad else cx1
 	if S.pill then -- (the shown item's pill: the top of the room between the columns, over the weapon; a desktop's)
-		S.pill.p.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 2)
+		local inRow = S.phone and sideOff -- (a phone: one row, the white line inside the dark pill, smaller)
+		S.pill.sub.Parent = if inRow then S.pill.p else S.pill.p.Parent
+		S.pill.sub.LayoutOrder = 3
+		local pk = S.pill.p:FindFirstChild("PillScale") or new("UIScale", { Name = "PillScale" }, S.pill.p)
+		pk.Scale = if inRow then 0.7 else 1
+		S.pill.p.Position = UDim2.fromOffset((ix0 + ix1) / 2, if inRow then pad else py0 + 2)
 		S.pill.sub.Position = UDim2.fromOffset((ix0 + ix1) / 2, py0 + 76)
-		if not tray or S.phone then S.pill.p.Visible = false; S.pill.sub.Visible = false end
+		if not tray then S.pill.p.Visible = false; S.pill.sub.Visible = false end
 		for _, hv in S.hdr or {} do hv.Visible = S.phone == true end -- (a strip's own name line: the pill says it)
 	end
 	local half = math.min(mid, W - mid)
@@ -1128,9 +1143,9 @@ function F.build(ctx: any)
 	card.ruleA = rule("RuleA", 4)
 	card.acts = new("Frame", { Name = "Actions", BackgroundTransparency = 1, LayoutOrder = 5 }, card.info)
 	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10) }, card.acts)
-	card.statsRow = actionRow(card.acts, "Stats", 1, "STATS")
+	card.statsRow = actionRow(card.acts, "Stats", 1, "Stats") -- (12 Dec, the comparer: title case, as a game's labels)
 	glyphStats(card.statsRow.glyph)
-	card.partsRow = actionRow(card.acts, "Breakdown", 2, "BREAKDOWN")
+	card.partsRow = actionRow(card.acts, "Breakdown", 2, "Breakdown")
 	glyphParts(card.partsRow.glyph)
 	card.stats = plate(card.col, "StatsCard"); card.stats.LayoutOrder = 2; auto(card.stats)
 	new("UIPadding", {}, card.stats)
@@ -1309,7 +1324,7 @@ function F.build(ctx: any)
 			hv.TextTransparency = if rar == nil then 1 else 0
 			for _, c in hv:GetChildren() do if c:IsA("UIStroke") then c.Enabled = rar ~= nil end end
 		end
-		if not P or X.getTab() ~= kind or S.phone then return end -- (a phone's strip says the name in its own header)
+		if not P or X.getTab() ~= kind then return end
 		if rar == nil then -- (a default: the weapon's own name, its line says which default)
 			local e = Roster.byId[X.state.focus]
 			name = if e then e.name else name
