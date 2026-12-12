@@ -64,7 +64,8 @@ local function roll(p: Player): { any }
 	local pool = {}
 	for _, id in Shop.liveSkins() do
 		local _, r = Shop.itemInfo("skin", id)
-		if Shop.DEAL_PICK[r] and not Loot.owns(p, "skin", id) then
+		-- (12 Dec 2026: never an event's skin, a Christmas one: those sell only on their event's tab, full price)
+		if Shop.DEAL_PICK[r] and not Loot.owns(p, "skin", id) and not (type(Shop.eventItem) == "function" and Shop.eventItem("skin", id)) then
 			table.insert(pool, { id = id, r = r, gun = Shop.skinWeapon(id), set = setOf(id) })
 		end
 	end

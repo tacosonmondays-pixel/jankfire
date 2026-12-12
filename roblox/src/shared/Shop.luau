@@ -246,6 +246,7 @@ function Shop.coinPrice(o: any, n: number?, missing: number?): number?
 	if type(o) ~= "table" then return nil end
 	local cp = Shop.MONEY.coinPrices :: any
 	if o.type == "single" then
+		if type(Shop.eventItem) == "function" and Shop.eventItem(o.kind, o.item) then return nil end -- (12 Dec: an event's single, a Christmas skin: Robux only, no coins)
 		local t = cp.singles[o.kind]
 		return if t then t[o.rarity] else nil
 	elseif o.type == "container" then
@@ -463,6 +464,12 @@ function Shop.singleId(it: Item): string
 	if Shop.gunless(it.kind) or not it.weapon then return it.kind .. ":" .. it.id end
 	return it.kind .. ":" .. it.id .. "@" .. it.weapon
 end
+-- (12 Dec 2026) the event a thing belongs to (LootTable.eventOf), or nil: kept out of the deals and coin prices
+function Shop.eventItem(kind: any, id: any): string?
+	if type(kind) ~= "string" or type(id) ~= "string" then return nil end
+	if not (LootTable and type(LootTable.eventOf) == "function") then return nil end
+	return LootTable.eventOf(kind, id)
+end
 -- (4 Dec 2026) an event's own weapon skins as single offers, rarest first (the CHRISTMAS tab's row; each at the
 -- standard skin price of its rarity, the shared "skin:<rarity>" products)
 function Shop.eventSkins(key: string): { Offer }
@@ -523,7 +530,7 @@ do
 	if em and em:IsA("ModuleScript") then okE, EV = pcall(require, em) end
 	Shop.Event = if okE then EV else nil
 	local BLURB = {
-		crate = "One Christmas weapon skin you don't have yet.",
+		crate = "One Christmas weapon skin, wrap or hat you don't have yet.", -- (12 Dec: the case rolls all three)
 		bag = "One Christmas hat you don't have yet, for one gun.", -- (12 Dec: hats only, no Christmas card looks exist)
 		spray = "One Christmas wrap you don't have yet, for one gun.",
 	}

@@ -163,8 +163,11 @@ end
 -- (else its family's, base, tinted with band). stock already won opens any time, the event over or not
 L.EVENTS = { xmas = { "cratexmas", "bagxmas", "sprayxmas" } } :: { [string]: { string } }
 local XMAS_RED = Color3.fromRGB(200, 44, 52)
+-- (12 Dec 2026, the launch, main for the owner ("Ship SMG and pistol"): the case rolls the Christmas skins AND the
+-- Christmas wraps and hats, at the rarity weights; needs = "skin": it stays hidden (L.soon) till at least one Christmas
+-- skin is in the place. a later skin row with event = "xmas" joins it, odds and all, with no other change)
 L.CONTAINERS.cratexmas = { name = "Christmas Case", plural = "Christmas Cases", set = "Christmas", label = "Christmas Case",
-	desc = "Christmas weapon skins", types = { "skin" }, base = "crate", event = "xmas", band = XMAS_RED }
+	desc = "Christmas weapon skins, wraps and hats", types = { "skin", "wrap", "hat" }, needs = "skin", base = "crate", event = "xmas", band = XMAS_RED }
 L.CONTAINERS.bagxmas = { name = "Christmas Duffel Bag", plural = "Christmas Duffel Bags", set = "Christmas", label = "Christmas Duffel Bag",
 	desc = "Christmas hats", types = { "hat", "effect", "kill", "emote", "grapple" }, base = "bag", event = "xmas", band = XMAS_RED }
 L.CONTAINERS.sprayxmas = { name = "Christmas Spray Can", plural = "Christmas Spray Cans", set = "Christmas Set", label = "Christmas Spray Can",
@@ -635,7 +638,15 @@ end
 -- "coming soon": nothing of this kind is on Roblox yet (or, an event's, one of its wraps has no picture yet)
 function L.soon(kind: string): boolean
 	if #L.waiting(kind) > 0 then return true end
-	return #L.cosmetics(kind) == 0
+	local cos = L.cosmetics(kind)
+	local c = L.CONTAINERS[kind]
+	local need = c and (c :: any).needs
+	if type(need) == "string" then -- (12 Dec: a container that's only worth it with one of these, the Christmas Case's skins)
+		local any = false
+		for _, i in cos do if i.type == need then any = true; break end end
+		if not any then return true end
+	end
+	return #cos == 0
 end
 
 -- what is left to win, by rarity: for each rarity, the guns that still have something of it and per gun the cosmetics

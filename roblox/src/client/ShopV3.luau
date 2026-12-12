@@ -1144,6 +1144,7 @@ function M.build(C: any, X: any)
 		local legs = {}
 		for _, o in skins do if o.rarity == "legendary" then table.insert(legs, o) end end
 		if #legs == 0 then for _, o in skins do if o.rarity == "epic" then table.insert(legs, o) end end end
+		if #legs == 0 then for _, o in skins do table.insert(legs, o) end end -- (12 Dec: the launch's two are rares)
 		-- (12 Dec 2026, the launch: main, "anything not finished stays hidden, no coming soon items and no empty tiles":
 		-- no showcase till there's a Christmas skin to show)
 		if #legs > 0 then
