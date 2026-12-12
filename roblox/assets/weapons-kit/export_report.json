@@ -967,7 +967,7 @@
    {
     "name": "sight_wzN__dark",
     "upload": "sight_wzN__dark__m26282d",
-    "tris": 412,
+    "tris": 508,
     "look": {
      "color": "26282d",
      "metal": 1.0,
@@ -983,8 +983,8 @@
     ],
     "hi": [
      0.018,
-     0.0895,
-     0.117
+     0.0885,
+     0.113
     ],
     "paint": "m26282d"
    },
@@ -1133,7 +1133,7 @@
     "paint": "r1d1f22"
    }
   ],
-  "tris": 7804,
+  "tris": 7900,
   "lo": [
    -0.0688,
    -0.2402,
@@ -1141,10 +1141,10 @@
   ],
   "hi": [
    0.0688,
-   0.0895,
+   0.0885,
    0.5046
   ],
-  "bytes": 595204,
+  "bytes": 602792,
   "turned": true,
   "meta": {
    "kind": "weapon",
@@ -1157,7 +1157,7 @@
    ],
    "hi": [
     0.0688,
-    0.0895,
+    0.0885,
     0.5046
    ],
    "spots": {
@@ -8319,7 +8319,7 @@
    {
     "name": "fsight_wzN__plate",
     "upload": "fsight_wzN__plate__p26282d",
-    "tris": 192,
+    "tris": 248,
     "look": {
      "color": "26282d",
      "metal": 0.0,
@@ -8335,17 +8335,17 @@
     ],
     "hi": [
      0.0264,
-     0.0652,
+     0.0711,
      -0.676
     ],
     "paint": "p26282d"
    },
    {
-    "name": "fsight_wzN__dot",
-    "upload": "fsight_wzN__dot__pdcd8cc",
-    "tris": 56,
+    "name": "fsight_wzN__insert",
+    "upload": "fsight_wzN__insert__pb8392d",
+    "tris": 44,
     "look": {
-     "color": "dcd8cc",
+     "color": "b8392d",
      "metal": 0.0,
      "rough": 0.38,
      "glow": 0.0,
@@ -8353,16 +8353,16 @@
      "tex": false
     },
     "lo": [
-     -0.005,
-     0.0637,
-     -0.7031
+     -0.0038,
+     0.0662,
+     -0.6953
     ],
     "hi": [
-     0.005,
-     0.0711,
-     -0.6919
+     0.0038,
+     0.0696,
+     -0.692
     ],
-    "paint": "pdcd8cc"
+    "paint": "pb8392d"
    },
    {
     "name": "pump_wzB__wood",
@@ -8485,7 +8485,7 @@
     "paint": "r18191c"
    }
   ],
-  "tris": 4164,
+  "tris": 4208,
   "lo": [
    -0.0351,
    -0.17,
@@ -8496,7 +8496,7 @@
    0.0826,
    0.416
   ],
-  "bytes": 298192,
+  "bytes": 302836,
   "turned": true,
   "meta": {
    "kind": "weapon",
