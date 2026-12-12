@@ -76,10 +76,12 @@ GunOptics.GUNS = {
 		holo = { seat = Vector3.new(0, 0.086, -0.03), s = 1.35, aimZ = -0.0115, carrier = "body" },
 	} },
 	pistol = { hide = { "slide__fsight", "slide__rsight", "slide__dot", "slide__rdot", "slide__plate" }, skins = {
-		-- (all iron for now: the rays read the slide's box, which the rear notch makes taller than the slide)
-		pistol_infernal = false, pistol_seraph = false, pistol_beta = false, pistol_calc = false, pistol_classic = false,
-		pistol_cute_a = false, pistol_cute_b = false, pistol_cute_c = false, pistol_cute_d = false, pistol_duckling = false,
-		pistol_ducky_tripo = false,
+		-- (12 Dec, precise collision rays: every slide top flat; infernal's horns fill the window; seraph's +31 mm
+		-- waits for a look)
+		pistol_infernal = false, pistol_seraph = false,
+		pistol_beta = lift(0.0107), pistol_calc = lift(0.0105), pistol_classic = lift(0.0105), pistol_cute_a = lift(0.0107),
+		pistol_cute_b = lift(0.0107), pistol_cute_c = lift(0.0172), pistol_cute_d = lift(0.0172), pistol_duckling = lift(0.0133),
+		pistol_ducky_tripo = lift(0.017),
 	}, sights = {
 		reddot = { model = "minidot", seat = Vector3.new(0, 0.0412, -0.001), s = 1.4, aimZ = -0.028, carrier = "slide" },
 	} },
