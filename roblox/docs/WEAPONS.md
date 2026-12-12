@@ -544,22 +544,39 @@ ball; the Water Pistol as the fastest gun in the game, piercing; Water + Taser a
 - Play test (place v2115): fired from the training balcony at a standing dummy, 45 degrees at 12 m took 28.5, 35
   degrees at 9 m took 22.5.
 
-**Bowling Ball Launcher** (`bowling`): three of the four ideas were built. The fourth, better sounds, was not: Roblox's
-licensed library (Pro Sound Effects) has no bowling-alley roll or pin crash beyond the "Bowling Ping" already used for
-the strike, and other uploads can't be trusted as real recordings. Play test (v2115): a right-hook throw bent right,
-banked off the first wall at 0.8 of its speed with the hook spent, and broke on the second.
-- **Hook:** strafe or flick the camera as you fire and the ball curves that way once it grips: from 0.2 to 1.4 s of its
-  roll, up to 0.42 rad/s (about 29 degrees in all). The claim is your strafe (-1..1 across the camera) + your turn
-  rate / 4 rad/s, clamped; the server only bends the roll by it, never speeds it. Clients bend it the same; fixes 5 a
-  second while it bends.
-- **Bank:** the first wall sends it back at 80 % into the wall (was 25 %); the second breaks it (`bounces` 2). The hook
-  is spent on the bank.
-- **Spare / Strike pay:** 2 people in one roll (SPARE) = your next ball in 0.45 s; 3+ (STRIKE) = your next ball at
-  once. Pins fly where it happened (4 on a spare, 10 on a strike; `w_pj_pin` if it's in the kit, else a stand-in), and
-  SPARE / STRIKE now show as small callouts.
-- Picked over the others because each changes how you play it (aim around corners, line people up, bank shots) without
-  more damage: 45 a hit is unchanged.
-- The Roster card had the Auto Shotgun's text and stats; now its own (45 / 0.77 a second / rolls).
+**Bowling Ball Launcher** (`bowling`), reworked (owner's second word, 12 Dec 2026): "slow and clunky but super strong",
+shattering into mini grenades. This replaces the hook / bank / spare-strike version from earlier the same day (built,
+Play-tested at v2115, then dropped: none of it fits a ball that stops on the first thing it hits).
+- **Heavy:** one ball every 2.4 s (was 1.3), 85 on the body it hits (was 45 on everyone in its way), a heavy kick up the
+  camera (`kick` 0.05) and the gun (`recoilVM`), and you move at 0.8 speed with it out (`speedMul`).
+- **Shatters** on the first body, the first steep surface (a wall: the surface normal under 0.7 up), 1 s after it first
+  touched the floor, when it slows under 3 m/s (a lob, at the top of its arc) or at the end of its 4 s life. A floor never
+  breaks it: a throw at someone's feet still rolls on into them.
+- **Mini grenades:** 5 thrown up and out (off a wall: out of the wall, spread along it), 3-6 m/s out and about 6 m/s up,
+  bouncing (0.35) and settling fast. They pop on their own fuses, 0.55 to 0.85 s, one after another. Each pop is 24 at
+  the middle of 2.8 m, 30 % at the edge.
+- **No wipe:** all of one ball's pops hurt a person 40 at most together, and a pop never sets another off. Your own pops
+  only shove you (0.6), as with every explosive: no damage to yourself.
+- **Kill maths:** 85 + any 15 of the pops kills from full, so a direct hit on someone who stays put is a kill; a direct
+  hit alone leaves them on 15. Two balls are always a kill (4.8 s at most). Someone standing where it shatters without
+  being hit takes up to 40.
+- Model: `w_pj_minigren` when guns-remodel / guns-exporter make it (asked 12 Dec: about 0.22 m, the launcher's colour as
+  a band). Till then a dark round stand-in.
+- Sounds: the ball's crack is `bowl_hit`; each pop is `rig_missile_boom` (Pro Sound Effects "Small Explosion" takes)
+  pitched up 15 %, quieter. Real recordings, no new uploads.
+- Server: WeaponProj `shatter` / `grenStep` / `grenBlast`, kind `minigren`; the clients get the grenades in one `projn`
+  message (pk "minigren") and bounce them on the floor as the server does.
+
+**Tennis Ball Launcher** (`tennis`), buffed (owner, 12 Dec 2026: "needs to shoot faster and maybe more bounces right now
+it's super weak"):
+- 3.6 balls a second, held down (cd 0.5 -> 0.28, now automatic); 22 a hit (was 20); 7 bounces (was 5), the bonus per
+  bounce (+30 %) still capped at the 5th (x2.5, `bonusMax`); 62 m/s (was 55); keeps 85 % of its speed off each bounce
+  (was 80 %); lives 6 s (was 4.5). Every bounce's hit stays live. Knockback 7 -> 6 m/s a ball: there are nearly twice as
+  many.
+- **Time to kill from full:** straight on 2.0 s -> 1.12 s (5 balls); off one bounce (28.6) 1.5 s -> 0.84 s (4 balls); a
+  head straight on (33) 1.5 s -> 0.84 s. Damage a second straight on 40 -> 79. For comparison: AR 0.9 s, SMG 0.88 s, LMG
+  0.75 s, Pistol 0.8 s. So it's still below the rifles straight on, and level with them off a bounce.
+- Server load: 3.6 throws a second and one fix per hard bounce; soft bounces (under 3 m/s) send nothing.
 
 **Water Pistol** (`water`), now a **primary**
 - The fastest gun in the game: **45 squirts a second** (15 shots a second, 3 squirts each), against the Minigun's 25.
@@ -609,7 +626,7 @@ corridor at once, and with the Taser it is the strongest close-range pair.
 | **Minigun** `minigun` | primary | `#c8c8c8` | spins up, then never stops. the bullets shove people and the recoil is strong enough to fly on. |
 | **Sniper** `sniper` | primary | `#ff4fd8` | a headshot always kills, a body shot sends them flying off the map. hipfire is a gamble. |
 | **Chicken Rocket** `chicken` | primary | `#ffe14d` | rubber chickens that explode. shoot your own feet to rocket jump. no chickens were consulted. |
-| **Bowling Ball Launcher** `bowling` | primary | `#6b7bff` | rolls along the floor and bowls over everyone in the lane. strafe or flick to hook it; it banks off one wall; a spare or strike reloads it sooner. |
+| **Bowling Ball Launcher** `bowling` | primary | `#6b7bff` | slow and heavy: hits for 85 and shatters on a body or a wall (or after a second of rolling) into five mini grenades. you move slower with it out. |
 | **Bow** `bow` | primary | `#c88a4a` | hold to draw, let go to loose. every arrow gets a random tip: power, fire, boom, gas, or a 4 second nap. |
 | **Peel Shooter** `banana` | primary | `#ffe135` | hard bananas that bonk and make them slip. misses stay on the floor as peels for 30 s. |
 | **Shredder** `shredder` | primary | `#ffb31a` | an industrial vacuum: suck them in, shred them, spit them out the chute. overheats after 4 s. |
@@ -620,7 +637,7 @@ corridor at once, and with the Taser it is the strongest close-range pair.
 | **Yeehaw** `lever` | primary | `#ff6b8b` | crank it after every shot. keep hitting the same person and it stings up to x1.45. yeehaw. |
 | **Lawn Mower** `autoshot` | primary | `#4ad66b` | an automatic shotgun with a box mag. less per shot than the pump, but it never stops. mows people. |
 | **Nail Gun** `nailgun` | primary | `#ff6f3c` | fires nails, fast. six in a row and they're nailed to the wall behind them like a poster. |
-| **Tennis Ball Launcher** `tennis` | primary | `#d4ff3a` | fuzzy balls that bounce up to 5 times and hit harder every bounce. bank it round a corner. |
+| **Tennis Ball Launcher** `tennis` | primary | `#d4ff3a` | fuzzy balls that bounce up to 7 times and hit harder every bounce, up to the 5th. hold to keep firing. bank it round a corner. |
 | **Shopping Cart Cannon** `cart` | primary | `#9b5cff` | fires a shopping cart that runs people over; parked, it grows into bigger cover. aimed up, a homing rocket cart. |
 | **Revolver** `revolver` | secondary | `#e0c070` | six shots, a cowboy twirl after each one. hold the trigger and it fans the rest out like a western. |
 | **Plan B** `pistol` | secondary | `#a0b4ff` | a plain pistol for when plan A runs dry. 12 shots, and the slide locks back to say you're empty. |

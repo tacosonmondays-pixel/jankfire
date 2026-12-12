@@ -477,10 +477,14 @@ local W: { [string]: Weapon } = {
 	},
 	tennis = {
 		id = "tennis", name = "Tennis Ball Launcher", slot = "primary", kind = "proj", proj = "ball", color = rgb(0xd4ff3a),
-		desc = "fuzzy balls that bounce up to 5 times and hit harder every bounce. bank it round a corner.",
+		desc = "fuzzy balls that bounce up to 7 times and hit harder every bounce, up to the 5th. hold to keep firing. bank it round a corner.",
 		-- (26 Nov 2026, flying players) 40 -> 55 m/s, a 0.3 m body sphere (the wall one stays the ball's own 0.1 m)
-		cd = 0.5, speed = 55 * S, grav = 14, r = 0.1 * S, hitR = 0.3 * S, bounce = 0.8, dmg = 20, kb = 7 * S, kbUp = 2.5 * S, life = 4.5,
-		bounces = 5, bonus = 0.3, minBounce = 3, range = 200 * S,
+		-- (owner, 12 Dec 2026: "Tennis ball launcher needs to shoot faster and maybe more bounces right now it's super weak")
+		-- 2 -> 3.6 balls a second, held down (cd 0.5 -> 0.28, auto), 20 -> 22 a hit, 5 -> 7 bounces with the bonus still
+		-- capped at the 5th (x2.5, bonusMax), 55 -> 62 m/s, 0.8 -> 0.85 of its speed kept off each bounce, 4.5 -> 6 s.
+		-- every bounce's hit stays live. time to kill straight on 2.0 -> 1.12 s, off one bounce 1.5 -> 0.84 s (WEAPONS.md)
+		auto = true, cd = 0.28, speed = 62 * S, grav = 14, r = 0.1 * S, hitR = 0.3 * S, bounce = 0.85, dmg = 22, kb = 6 * S, kbUp = 2.5 * S, life = 6,
+		bounces = 7, bonus = 0.3, bonusMax = 5, minBounce = 3, range = 200 * S,
 		snd = "tennis_fire",
 		recoilVM = { back = 0.9, up = 3, roll = 0.8, side = 0.15, punch = 0.012 },
 		vm = { p = Vector3.new(0.2, -0.2, -0.4) * S, r = Vector3.new(0, 0.04, 0), s = 0.7 },
@@ -516,17 +520,24 @@ local W: { [string]: Weapon } = {
 	-- rolls along the floor and bowls over everyone in its way, on through them (WeaponProj "bowl")
 	bowling = {
 		id = "bowling", name = "Bowling Ball Launcher", slot = "primary", kind = "proj", proj = "bowl", color = rgb(0x6b7bff),
-		desc = "rolls a bowling ball along the floor that knocks over everyone in its way. strafe or flick as you fire to hook it. it banks off one wall. two in one roll is a spare, three a strike: your next ball is ready at once.",
+		desc = "slow and heavy. the ball hits for 85 and shatters on a body or a wall, or after a second of rolling, into five mini grenades that pop a moment later. you move slower with it out.",
 		-- (26 Nov 2026, flying players) 30 -> 42 m/s, a flatter throw (gravity 30 -> 20) and a 0.8 m body sphere: it bowls
 		-- through people a little off the floor too
-		cd = 1.3, speed = 42 * S, grav = 20, r = 0.45 * S, hitR = 0.8 * S, bounce = 0.25, dmg = 45, kb = 40 * S, kbUp = 10 * S, life = 6, range = 200 * S,
-		-- (owner, 12 Dec 2026: "Bowling ball launcher how do we make better") a HOOK: strafe or flick the aim as you fire and
-		-- it curves that way once it grips, up to 0.42 rad/s from 0.2 to 1.4 s of its roll (about 29 degrees in all, a 300
-		-- stud bend); one BANK: the first wall gives back 80 % of its speed (the second breaks it); a SPARE (2 people in one
-		-- roll) has your next ball ready in 0.45 s, a STRIKE (3+) at once, with the pins thrown (WeaponProj, ProjClient)
-		hook = { turn = 0.42, from = 0.2, to = 1.4 }, bank = 0.8, bounces = 2, strike = { spare = 0.45, strike = 0 },
+		-- (owner, 12 Dec 2026, second word, over the hook / bank / strike of the first: "should be like it's slow and clunky but
+		-- super strong ... shatter on impact with something like mini grenades") one ball every 2.4 s (was 1.3), 85 on the
+		-- body it hits (was 45 on everyone in its way: it stops on the first now), 20 % slower on your feet with it out
+		-- (speedMul), a heavy kick up the camera (kick) and the gun. it SHATTERS on the first body, the first steep surface
+		-- (a wall: normal under 0.7 up), after `shatter.roll` s on the floor, when it slows under 3 m/s or at the end of its
+		-- life: a floor never breaks it, so a roll goes on. the pieces: `n` mini grenades thrown up and out (off a wall: out
+		-- of it), popping on their own fuses `fuse` s apart. each pop is `dmg` at the middle of `radius`, 30 % at the edge;
+		-- one ball's pops hurt a person `cap` at most all together (no wipe), and they never set each other off. your own
+		-- pops only shove you (as every explosive): no damage. 85 + any 15 of the pops kills from full (WeaponProj shatter)
+		cd = 2.4, speed = 40 * S, grav = 20, r = 0.45 * S, hitR = 0.8 * S, bounce = 0.25, dmg = 85, kb = 22 * S, kbUp = 9 * S, life = 4, range = 200 * S,
+		speedMul = 0.8, kick = 0.05,
+		shatter = { n = 5, roll = 1.0, up = 6 * S, out = { 3 * S, 6 * S }, fuse = { 0.55, 0.85 }, r = 0.11 * S, grav = 26, bounce = 0.35,
+			radius = 2.8 * S, dmg = 24, kb = 14 * S, selfKb = 0.6, cap = 40 },
 		snd = "gun_bowling", hitSnd = "bowl_hit",
-		recoilVM = { back = 2.2, up = 7, roll = 1, side = 0.2, punch = 0.04 },
+		recoilVM = { back = 3.4, up = 11, roll = 1.6, side = 0.3, punch = 0.07 },
 		vm = { p = Vector3.new(0.22, -0.24, -0.42) * S, r = Vector3.new(0, 0.03, 0), s = 0.65 },
 		mdl = { lo = Vector3.new(-0.11, -0.2091, -0.61), hi = Vector3.new(0.11, 0.11, 0.1385), muzzle = Vector3.new(0, 0, -0.5), grip = Vector3.new(0, -0.1099, 0.026), fore = Vector3.new(0, -0.146, -0.255),
 			parts = { refill = { node = "ball", back = 1.0 } } }, -- (the kit model's, 76cbc02: the loaded ball goes with the shot)

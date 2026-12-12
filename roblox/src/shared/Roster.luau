@@ -61,9 +61,9 @@ add({ id = "sniper", slot = "primary", name = "Sniper", color = "a2457c", live =
 add({ id = "chicken", slot = "primary", name = "Chicken Rocket", color = "ffe14d", live = true, gimmick = "exploding rubber chickens. every shot kicks you the other way: aim down to fly.",
 	desc = "Rubber chickens that explode. Every shot's back-blast kicks you the other way to your aim: aim down to fly, chain a few to stay up. Shoot your feet to rocket jump.",
 	stats = { { label = "DAMAGE", text = "55", bar = 0.46 }, { label = "FIRE RATE", text = "1.18/s", bar = 0.05 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
-add({ id = "bowling", slot = "primary", name = "Bowling Ball Launcher", color = "6b7bff", live = true, gimmick = "rolls a ball that bowls over everyone in its way. strafe to hook it; a strike reloads it at once.",
-	desc = "Rolls a bowling ball along the floor that knocks over everyone in its way, 45 each, and keeps rolling. Strafe or flick your aim as you fire and it hooks that way. It banks off one wall. Two people in one roll is a SPARE (the next ball comes quicker), three is a STRIKE (the next ball is ready at once).",
-	stats = { { label = "DAMAGE", text = "45", bar = 0.38 }, { label = "FIRE RATE", text = "0.77/s", bar = 0.04 }, { label = "RANGE", text = "rolls", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
+add({ id = "bowling", slot = "primary", name = "Bowling Ball Launcher", color = "6b7bff", live = true, gimmick = "slow, heavy, hits for 85 and shatters into five mini grenades.",
+	desc = "One heavy ball every 2.4 seconds. It hits for 85 and shatters on a body or a wall, or after a second of rolling, into five mini grenades that pop a moment later. You move slower with it out.",
+	stats = { { label = "DAMAGE", text = "85 + 5 x24", bar = 0.71 }, { label = "FIRE RATE", text = "0.42/s", bar = 0.02 }, { label = "RANGE", text = "rolls", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
 add({ id = "bow", slot = "primary", name = "Bow", color = "c88a4a", live = true, gimmick = "",
 	desc = "Hold to draw, let go to fire. Every arrow gets a random tip: regular, power, knockback, flame, explosion, gas or sleep (knocks them flat for 4 s).",
 	stats = { { label = "DAMAGE", text = "70", bar = 0.58 }, { label = "FIRE RATE", text = "2.86/s", bar = 0.13 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
@@ -91,9 +91,9 @@ add({ id = "autoshot", slot = "primary", name = "Auto Shotgun", color = "4ad66b"
 add({ id = "nailgun", slot = "primary", name = "Nail Gun", color = "ff6f3c", live = true, gimmick = "six nails in a row pin them to the wall behind them for a second.",
 	desc = "Fires nails, fast. Land six in a row and they are nailed to the wall behind them for a second.",
 	stats = { { label = "DAMAGE", text = "9", bar = 0.08 }, { label = "FIRE RATE", text = "11/s", bar = 0.5 }, { label = "RANGE", text = "120 m", bar = 0.49 }, { label = "MAG", text = "36", bar = 0.6 } } })
-add({ id = "tennis", slot = "primary", name = "Tennis Ball Launcher", color = "d4ff3a", live = true, gimmick = "balls that bounce up to 5 times, harder every bounce. bank it round a corner.",
-	desc = "Fuzzy balls that bounce off everything up to 5 times, hitting harder every bounce. Bank it round a corner.",
-	stats = { { label = "DAMAGE", text = "20", bar = 0.17 }, { label = "FIRE RATE", text = "2/s", bar = 0.09 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
+add({ id = "tennis", slot = "primary", name = "Tennis Ball Launcher", color = "d4ff3a", live = true, gimmick = "balls that bounce up to 7 times, harder every bounce. bank it round a corner.",
+	desc = "Fuzzy balls that bounce off everything up to 7 times, hitting harder every bounce up to the 5th. Hold to keep firing. Bank it round a corner.",
+	stats = { { label = "DAMAGE", text = "22", bar = 0.18 }, { label = "FIRE RATE", text = "3.6/s", bar = 0.16 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
 add({ id = "cart", slot = "primary", name = "Shopping Cart Cannon", color = "9b5cff", live = true, gimmick = "fires a cart that runs people over and grows into cover. aim up and it fires a homing mini cart on rockets.",
 	desc = "Fires a shopping cart that runs people over. Parked, it slowly grows into bigger cover. Aim up at the sky and it fires a mini cart on rockets instead: it starts slow, speeds up, grows and homes in on the nearest enemy in front of it. Shoot it down before it lands.",
 	stats = { { label = "DAMAGE", text = "??", bar = 0.15 }, { label = "FIRE RATE", text = "0.63/s", bar = 0.03 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })

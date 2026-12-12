@@ -69,7 +69,8 @@ type Proj = { id: number, wid: string, k: string, owner: Fighter, p: Vector3, v:
 	charge: number?, tip: string?, -- (the Bow's draw and the arrow's tip)
 	tgt: Fighter?, look: Vector3?, seekT: number?, -- (the Overdrive Rig's missiles: who it homes on, the salvo's aim)
 	dmg: number?, -- (batch E: a thrown card's own damage, by its rank)
-	hook: number?, hist: { { t: number, p: Vector3 } }? } -- (12 Dec 2026: the bowling ball's hook, -1..1; the rocket cart's last places)
+	hist: { { t: number, p: Vector3 } }?, -- (12 Dec 2026: the rocket cart's last places)
+	fuse: number?, pool: { [Fighter]: number }?, rollT: number? } -- (12 Dec 2026: a mini grenade's fuse and its ball's damage so far per person; when the bowling ball first touched the floor)
 
 local projs: { Proj } = {}
 local nextId = 0
@@ -219,17 +220,63 @@ local function sleep(t: Fighter)
 	fx("sleep", { model = Fight.model(t), dur = 4 })
 end
 
--- (owner, 12 Dec 2026) the bowling ball's SPARE (2 people in one roll) and STRIKE (3): your next ball sooner (strike.spare
--- s) or at once (strike.strike), the pins thrown where it happened (ProjClient), your own client's cooldown moved up too
-local function bowlBonus(pr: Proj, at: Vector3, st: string)
-	local sk = (W[pr.wid] :: any).strike
-	local wait = if sk then (if st == "strike" then sk.strike else sk.spare) else nil
-	if wait then
-		local n = now()
-		local g = pr.owner.gate
-		if g[pr.wid] and g[pr.wid] > n + wait then g[pr.wid] = n + wait end
+-- (owner, 12 Dec 2026, second word) the bowling ball SHATTERS into mini grenades (Weapons bowling.shatter): `n` thrown up
+-- and out from where it broke (off a wall: out of the wall, spread along it), each on its own fuse, `fuse` s apart.
+-- they share one pool: all of one ball's pops hurt a person `cap` at most (grenBlast)
+local function shatter(pr: Proj, at: Vector3, nrm: Vector3)
+	fx("projx", { id = pr.id, p = at, sh = true })
+	local sh = (W[pr.wid] :: any).shatter
+	if not sh then return end
+	local pool = {}
+	local wall = nrm.Y < 0.7 and Vector3.new(nrm.X, 0, nrm.Z).Magnitude > 1e-3
+	local out = if wall then Vector3.new(nrm.X, 0, nrm.Z).Unit else nil
+	local side = if out then out:Cross(Vector3.yAxis) else nil
+	local ids, ps, vs = {}, {}, {}
+	local a0 = math.random() * 2 * math.pi
+	for i = 1, sh.n do
+		local a = a0 + (i - 1) / sh.n * 2 * math.pi + (math.random() - 0.5) * 0.6
+		local sp = sh.out[1] + (sh.out[2] - sh.out[1]) * math.random()
+		local v: Vector3
+		if out and side then
+			v = out * sp * (0.6 + 0.5 * math.random()) + side * math.cos(a) * sp + Vector3.new(0, sh.up * (0.5 + 0.5 * math.random()), 0)
+		else
+			v = Vector3.new(math.cos(a), 0, math.sin(a)) * sp + Vector3.new(0, sh.up * (0.8 + 0.4 * math.random()), 0)
+		end
+		nextId += 1
+		local g: Proj = { id = nextId, wid = pr.wid, k = "minigren", owner = pr.owner, p = at + (out or Vector3.yAxis) * 0.1 * S, v = v, t0 = now(), b = 0,
+			fuse = sh.fuse[1] + (sh.fuse[2] - sh.fuse[1]) * (i - 1) / math.max(1, sh.n - 1), pool = pool }
+		table.insert(projs, g)
+		table.insert(ids, g.id); table.insert(ps, g.p); table.insert(vs, g.v)
 	end
-	fx("bowlstrike", { p = at, st = st, by = uid(pr.owner), cd = wait })
+	fx("projn", { w = pr.wid, pk = "minigren", by = uid(pr.owner), ids = ids, ps = ps, vs = vs, g = sh.grav, r = sh.r })
+end
+-- a mini grenade's pop: `dmg` at the middle of `radius`, 30 % at its edge, never past what's left of its ball's `cap` for
+-- that person; your own only shoves you. no pop sets another off
+local function grenBlast(pr: Proj, at: Vector3, sh: any)
+	local R = sh.radius
+	fx("projx", { id = pr.id, p = at, x = true, r = R })
+	local pool = pr.pool or {}
+	for _, t in Fight.all do
+		if not t.alive then continue end
+		if t.onlyFor ~= nil and t.onlyFor ~= pr.owner.ref then continue end
+		local c = centre(t)
+		if not c then continue end
+		local to = c - at
+		local dist = to.Magnitude
+		if dist > R then continue end
+		local f = 1 - dist / R
+		local dir = if dist < 0.1 * S then Vector3.yAxis else to.Unit
+		local kb = dir * sh.kb * (0.4 + 0.6 * f) + Vector3.new(0, 4 * S * f, 0)
+		if t == pr.owner then
+			Fight.hurt(t, 0, nil, pr.wid, false, kb * (sh.selfKb or 1), at, nil, true)
+		elseif Fight.allow(pr.owner, t) then
+			local dmg = math.min(sh.dmg * (0.3 + 0.7 * f), sh.cap - (pool[t] or 0))
+			if dmg > 0.5 then
+				pool[t] = (pool[t] or 0) + dmg
+				Fight.hurt(t, dmg, pr.owner, pr.wid, false, kb, c, at)
+			end
+		end
+	end
 end
 
 -- ------------------------------------------------------------------ a body hit
@@ -252,7 +299,7 @@ local function hitBody(pr: Proj, t: Fighter, at: Vector3, head: boolean): boolea
 		else
 			local ft = Fight.feet(t)
 			local hs = head -- (the sweep's own head box: the whole visible head, Hitbox.profile)
-			Fight.hurt(t, w.dmg * (1 + w.bonus * math.min(pr.b, w.bounces)) * (if hs then 1.5 else 1), pr.owner, pr.wid, hs, kb, at)
+			Fight.hurt(t, w.dmg * (1 + w.bonus * math.min(pr.b, w.bonusMax or w.bounces)) * (if hs then 1.5 else 1), pr.owner, pr.wid, hs, kb, at)
 		end
 		return true
 	elseif pr.k == "snow" then
@@ -315,26 +362,13 @@ local function hitBody(pr: Proj, t: Fighter, at: Vector3, head: boolean): boolea
 		if tip == "gas" then cloud(at, pr.owner, pr.wid) end
 		return true
 	elseif pr.k == "bowl" then
-		-- on through them: 45 and a shove along its roll each, then it rolls on a little slower
+		-- (owner, 12 Dec 2026, second word) the first body stops it: `dmg` and a shove along its roll, then it shatters there
 		local hv = Vector3.new(pr.v.X, 0, pr.v.Z)
 		local dir = if hv.Magnitude > 1e-3 then hv.Unit else Vector3.new(d.X, 0, d.Z)
 		local kb = dir * w.kb + Vector3.new(0, w.kbUp, 0)
-		local hits = pr.hitT or {}
-		pr.hitT = hits
-		local first = hits[t] == nil
-		hits[t] = now()
-		if own then Fight.knock(t, kb, pr.wid)
-		else
-			Fight.hurt(t, w.dmg, pr.owner, pr.wid, false, kb, at)
-			if first then
-				pr.victims = (pr.victims or 0) + 1
-				if pr.victims == 2 then callout(pr.owner, "SPARE", 1.0); bowlBonus(pr, at, "spare")
-				elseif pr.victims == 3 then callout(pr.owner, "STRIKE", 1.2); bowlBonus(pr, at, "strike") end
-			end
-		end
-		pr.v *= 0.85
-		fx("proju", { id = pr.id, p = at, v = pr.v, h = true })
-		return false
+		if own then Fight.knock(t, kb, pr.wid) else Fight.hurt(t, w.dmg, pr.owner, pr.wid, false, kb, at) end
+		shatter(pr, at, Vector3.yAxis)
+		return true
 	elseif pr.k == "slipper" then
 		local hits = pr.hitT or {}
 		pr.hitT = hits
@@ -479,19 +513,13 @@ local function fire(p: Player, wid: string, eye: Vector3, look: Vector3, claimC:
 	end
 	nextId += 1
 	local pr: Proj = { id = nextId, wid = wid, k = w.proj, owner = f, p = eye + look * start, v = look * speed + inherit, t0 = n, b = 0, thin = thin, charge = charge, tip = tip }
-	-- (12 Dec 2026) the bowling ball's hook: the client's strafe and flick as it fired, -1 (left) to 1 (right). it only
-	-- ever bends the roll, never speeds it, so the claim is just clamped
-	if w.hook and type(claimC) == "number" and claimC == claimC then
-		local hk = math.clamp(claimC :: number, -1, 1)
-		if math.abs(hk) > 0.05 then pr.hook = hk end
-	end
 	table.insert(projs, pr)
 	if w.proj == "slipper" then
 		pr.phase, pr.sync = 0, 0.08
 		outBy[f] = pr
 		p:SetAttribute("SlipperOut", true) -- (your hand is empty till it's back: the hold, Arsenal)
 	end
-	fx("proj", { id = pr.id, w = wid, by = uid(f), model = Fight.model(f), p = pr.p, v = pr.v, g = w.grav, r = r, thin = thin, tip = tip, hk = pr.hook })
+	fx("proj", { id = pr.id, w = wid, by = uid(f), model = Fight.model(f), p = pr.p, v = pr.v, g = w.grav, r = r, thin = thin, tip = tip })
 	-- (owner, 18 Nov 2026) the Chicken Rocket's back-blast: every shot shoves you the other way to your aim (aim down to
 	-- go up, behind you to dash), on the ground or in the air; no damage. your upward speed after it is capped
 	-- (thrustCapUp). a shot whose blast will reach you (the floor at your feet, a wall in your face) is the old rocket
@@ -721,17 +749,45 @@ end)
 
 -- ------------------------------------------------------------------ every Heartbeat
 local MAX_LIFE, BOUNCES = 6, 3 -- (the hard cap on any shot's life, s; bounces before one breaks, unless its row says)
+-- (12 Dec 2026) a mini grenade off a shattered bowling ball: falls, bounces (`bounce`, 0.7 of its slide kept each touch, so
+-- it settles fast), pops on its fuse. no body stops it: it only goes off on its fuse (grenBlast)
+local function grenStep(pr: Proj, w: any, dt: number, age: number): boolean
+	local sh = w.shatter
+	if not sh or not table.find(Fight.all, pr.owner) then fx("projx", { id = pr.id, p = pr.p, brk = true }); return false end
+	if age >= (pr.fuse or 0.7) then grenBlast(pr, pr.p, sh); return false end
+	pr.v -= Vector3.new(0, sh.grav * S * dt, 0)
+	local move = pr.v * dt
+	local hit = sphere(pr.p, sh.r, move)
+	if not hit then pr.p += move; return true end
+	local nrm = hit.Normal
+	pr.p += move.Unit * hit.Distance + nrm * 0.02
+	local vn = pr.v:Dot(nrm)
+	if vn < 0 then
+		local tangent = (pr.v - nrm * vn) * 0.7
+		if -vn > 1.5 * S then
+			pr.v = tangent - nrm * vn * sh.bounce
+			fx("proju", { id = pr.id, p = pr.p, v = pr.v })
+		else
+			pr.v = tangent
+		end
+	end
+	local q, n = Solid.lift(pr.p, sh.r)
+	if n then pr.p = q end
+	return true
+end
 local function stepOne(pr: Proj, dt: number): boolean -- (false: it's gone)
 	local w = W[pr.wid] :: any
 	local age = now() - pr.t0
 	if pr.k == "slipper" then return slipperStep(pr, w, dt, age) end
 	if pr.k == "cartrocket" then return rocketStep(pr, w, dt, age) end
-	-- (12 Dec 2026) the bowling ball's hook: once it grips (hook.from to hook.to s of its roll) it bends the hook's way,
-	-- level, its speed kept; the clients bend it the same (ProjClient), a fix sent 5 times a second while it bends
-	if pr.hook and w.hook and age >= w.hook.from and age <= w.hook.to then
-		pr.v = CFrame.Angles(0, -(pr.hook :: number) * w.hook.turn * dt, 0):VectorToWorldSpace(pr.v)
-		pr.sync = (pr.sync or 0) - dt
-		if (pr.sync :: number) <= 0 then pr.sync = 0.2; fx("proju", { id = pr.id, p = pr.p, v = pr.v }) end
+	if pr.k == "minigren" then return grenStep(pr, w, dt, age) end
+	-- (owner, 12 Dec 2026, second word) the bowling ball shatters `shatter.roll` s after it first touched the floor, when
+	-- it slows under 3 m/s (a lob at the top of its arc too) or at the end of its life. a body or a wall: below
+	if pr.k == "bowl" and w.shatter and table.find(Fight.all, pr.owner) then
+		if (pr.rollT and now() - pr.rollT >= w.shatter.roll) or (age > 0.5 and pr.v.Magnitude < 3 * S) or age > math.min(w.life or 5, MAX_LIFE) then
+			shatter(pr, pr.p, Vector3.yAxis)
+			return false
+		end
 	end
 	if pr.k == "rigmissile" and age <= math.min(w.life or 5, MAX_LIFE) then
 		-- (the Overdrive Rig's missile, web rigMissileStep) out of the rack straight up for `boost` s, speeding up; then it
@@ -843,14 +899,11 @@ local function stepOne(pr: Proj, dt: number): boolean -- (false: it's gone)
 			if nrm.Y > 0.7 then
 				pr.v = tangent * 0.995 - nrm * vn * e
 				if math.abs(pr.v.Y) < 1.2 * S then pr.v = Vector3.new(pr.v.X, 0, pr.v.Z) end
+				if not pr.rollT then pr.rollT = now() end
 			else
-				pr.b += 1 -- (a wall: it breaks on the BOUNCES-th)
-				if pr.b >= (w.bounces or BOUNCES) then fx("projx", { id = pr.id, p = pr.p, brk = true }); return false end
-				-- (12 Dec 2026) the first wall is a BANK: back at `bank` of its speed into the wall, the hook spent
-				pr.v = tangent - nrm * vn * (if w.bank and pr.b == 1 then w.bank else e)
-				local hooked = pr.hook ~= nil
-				pr.hook = nil
-				fx("proju", { id = pr.id, p = pr.p, v = pr.v, hk = if hooked then 0 else nil })
+				-- (owner, 12 Dec 2026, second word) a wall or anything steep: it shatters there
+				shatter(pr, pr.p, nrm)
+				return false
 			end
 		elseif pr.k == "ball" then
 			if math.abs(vn) > (w.minBounce or 3) * S then

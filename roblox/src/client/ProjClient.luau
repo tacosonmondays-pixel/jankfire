@@ -22,27 +22,11 @@ local W = Weapons.list
 local S = Weapons.S
 local nextT: { [string]: number } = {}
 
--- (owner, 12 Dec 2026) the bowling ball's hook as you throw it: your strafe (how much of your run goes to the camera's
--- side) plus your flick (how fast the camera turns: a full hook at 4 rad/s), -1 left to 1 right. the server bends the
--- roll by it (WeaponProj), so does every client here
-local yawV, lastYaw = 0, nil :: number?
-function P.hookClaim(): number
-	local cam = workspace.CurrentCamera
-	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
-	local strafe = 0
-	if cam and hum then
-		local rv = cam.CFrame.RightVector
-		local flat = Vector3.new(rv.X, 0, rv.Z)
-		if flat.Magnitude > 1e-3 then strafe = hum.MoveDirection:Dot(flat.Unit) end
-	end
-	return math.clamp(strafe + yawV / 4, -1, 1)
-end
 
 -- your click: the server decides everything (it gates the cooldown too); this only keeps you from spamming it
 function P.throw(held: string, eye: Vector3, look: Vector3, c: number?): boolean
 	local w = W[held] :: any
 	if not w or (w.kind ~= "proj" and w.kind ~= "bow") then return false end
-	if w.hook and c == nil then c = P.hookClaim() end
 	local t = os.clock()
 	if t < (nextT[held] or 0) then return false end
 	nextT[held] = t + (w.cd or 0.5)
@@ -79,16 +63,17 @@ local LOOK = {
 	snow = { Color3.fromRGB(240, 246, 252), "Ball", Vector3.new(0.78, 0.78, 0.78) },
 	blood = { Color3.fromRGB(120, 10, 24), "Ball", Vector3.new(0.4, 0.4, 0.4) },
 	bowl = { Color3.fromRGB(44, 52, 92), "Ball", Vector3.new(2.7, 2.7, 2.7) }, -- (weapons batch D)
+	minigren = { Color3.fromRGB(58, 62, 74), "Ball", Vector3.new(0.66, 0.66, 0.66) }, -- (12 Dec 2026: the shattered bowling ball's mini grenades, till w_pj_minigren is in)
 	slipper = { Color3.fromRGB(255, 154, 213), "Block", Vector3.new(1.0, 0.35, 2.1) },
 	arrow = { Color3.fromRGB(120, 90, 60), "Block", Vector3.new(0.12, 0.12, 2.4) },
 	card = { Color3.fromRGB(245, 245, 240), "Block", Vector3.new(0.27, 0.03, 0.39) }, -- (batch E)
 }
 type Live = { part: BasePart, p: Vector3, v: Vector3, g: number, k: string, spin: number, r: number?, t0: number?, e: number?, mb: number?,
-	hk: number?, sc: number? } -- (12 Dec 2026: the bowling ball's hook; the rocket cart's size drawn)
+	sc: number? } -- (12 Dec 2026: the rocket cart's size drawn)
 local live: { [number]: Live } = {}
 -- the kit models for the shots (guns-remodel, v813: JankfireWeapons w_pj_*, built in metres, nose along -Z, origin at
 -- the middle); a kind with none (the tennis ball, the blood cross) stays a simple shape
-local KIT = { cartrocket = "w_pj_cartrocket", rocket = "w_pj_chicken", peel = "w_pj_banana", snow = "w_pj_snowball", bowl = "w_pj_bowling", slipper = "w_pj_slipper", arrow = "w_pj_arrow", card = "w_pj_card", rigmissile = "w_pj_rigmissile" } :: { [string]: string }
+local KIT = { cartrocket = "w_pj_cartrocket", rocket = "w_pj_chicken", peel = "w_pj_banana", snow = "w_pj_snowball", bowl = "w_pj_bowling", minigren = "w_pj_minigren", slipper = "w_pj_slipper", arrow = "w_pj_arrow", card = "w_pj_card", rigmissile = "w_pj_rigmissile" } :: { [string]: string }
 -- (a thrown card shows its suit's pip only: the kit's pip_h / pip_s / pip_c / pip_d / pip_j sit on top of each other)
 local function pips(root: BasePart, suit: string?)
 	local m = root.Parent
@@ -245,17 +230,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 	for id, L in live do
 		if L.t0 and tnow - L.t0 > 7.5 then drop(id) end
 	end
-	local cam = workspace.CurrentCamera
-	if cam then -- (the camera's turn rate for the bowling hook, P.hookClaim: right is +, smoothed over ~0.1 s)
-		local lv = cam.CFrame.LookVector
-		local yaw = math.atan2(-lv.X, -lv.Z)
-		if lastYaw then
-			local d = yaw - (lastYaw :: number)
-			if d > math.pi then d -= 2 * math.pi elseif d < -math.pi then d += 2 * math.pi end
-			yawV += (-d / math.max(dt, 1 / 240) - yawV) * math.min(1, dt * 10)
-		end
-		lastYaw = yaw
-	end
 	for _, L in live do
 		local age = tnow - (L.t0 or tnow)
 		if L.k == "cartrocket" then
@@ -269,14 +243,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 				local m = topOf(L.part)
 				if m:IsA("Model") and math.abs(sc - (L.sc or 1)) > 0.01 then L.sc = sc; m:ScaleTo(sc) end
 			end
-		elseif L.hk and L.k == "bowl" then
-			-- (the bowling ball's hook, as WeaponProj bends it)
-			local hw = (W.bowling :: any).hook
-			if hw and age >= hw.from and age <= hw.to then L.v = CFrame.Angles(0, -(L.hk :: number) * hw.turn * dt, 0):VectorToWorldSpace(L.v) end
 		end
 		L.v -= Vector3.new(0, L.g * S * dt, 0)
 		local move = L.v * dt
-		if (L.k == "bowl" or L.k == "ball") and L.r and move.Magnitude > 1e-5 then
+		if (L.k == "bowl" or L.k == "ball" or L.k == "minigren") and L.r and move.Magnitude > 1e-5 then
 			-- (3 Dec 2026, the owner: projectiles "go through the floor rather than glide off it") the rolling kinds
 			-- keep to the floor here: a floor in the way stops the fall (a fast drop too, which the old ray from the
 			-- ball's top missed once the ball was past it), a real bounce comes off it as on the server, and a ball a
@@ -294,7 +264,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if n then
 				local vn = L.v:Dot(n)
 				if vn < 0 then
-					if L.k == "ball" and -vn > (L.mb or 3) * S then L.v = (L.v - n * vn) * 0.94 - n * vn * (L.e or 0)
+					if (L.k == "ball" or L.k == "minigren") and -vn > (L.mb or 3) * S then L.v = (L.v - n * vn) * (if L.k == "minigren" then 0.7 else 0.94) - n * vn * (L.e or 0)
+					elseif L.k == "minigren" then L.v = (L.v - n * vn) * 0.7 -- (settling, as WeaponProj's grenStep)
 					else L.v -= n * vn end
 				end
 			end
@@ -308,54 +279,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if m:IsA("Model") then m:PivotTo(cf) else L.part.CFrame = cf end
 	end
 end)
-
--- ---------------------------------------------------------------- the pins of a spare or a strike (12 Dec 2026)
--- n pins thrown up and out from where it happened, tumbling, gone in 0.9 s: the kit's w_pj_pin if it's in, else a white
--- stand-in with a red neck band. drawn here (anchored, a little arc each frame), never physics: nothing to trip on
-function P.pins(at: Vector3, n: number)
-	local flying: { { m: Model, p: Vector3, v: Vector3, r: Vector3, a: Vector3 } } = {}
-	for i = 1, n do
-		local m = kit("w_pj_pin")
-		if not m then
-			local body = Instance.new("Part")
-			body.Shape = Enum.PartType.Cylinder
-			body.Size = Vector3.new(0.38, 0.12, 0.12) * S
-			body.Color = Color3.fromRGB(236, 234, 228)
-			body.Material = Enum.Material.SmoothPlastic
-			local band = Instance.new("Part")
-			band.Shape = Enum.PartType.Cylinder
-			band.Size = Vector3.new(0.04, 0.125, 0.125) * S
-			band.Color = Color3.fromRGB(176, 38, 44)
-			band.Material = Enum.Material.SmoothPlastic
-			local mm = Instance.new("Model")
-			body.Parent = mm; band.Parent = mm
-			mm.PrimaryPart = body
-			band.CFrame = body.CFrame * CFrame.new(0.1 * S, 0, 0)
-			m = mm
-		end
-		local mm = m :: Model
-		for _, d in mm:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false; d.CastShadow = false end end
-		mm.Parent = folder
-		local ang = (i / n) * math.pi * 2 + math.random() * 0.6
-		local out = 3 * S + math.random() * 3 * S
-		table.insert(flying, { m = mm, p = at + Vector3.new(0, 0.3 * S, 0), v = Vector3.new(math.cos(ang) * out, 4 * S + math.random() * 4 * S, math.sin(ang) * out),
-			r = Vector3.new(math.random() * 6, math.random() * 6, math.random() * 6), a = Vector3.zero })
-	end
-	local t0 = os.clock()
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function(dt: number)
-		for _, q in flying do
-			q.v -= Vector3.new(0, 20 * S * dt, 0)
-			q.p += q.v * dt
-			q.a += q.r * dt
-			q.m:PivotTo(CFrame.new(q.p) * CFrame.Angles(q.a.X, q.a.Y, q.a.Z))
-		end
-		if os.clock() - t0 > 0.9 then
-			conn:Disconnect()
-			for _, q in flying do q.m:Destroy() end
-		end
-	end)
-end
 
 -- ---------------------------------------------------------------- peels, frost, the blood cross
 local peels: { [number]: Instance } = {} -- (the whole peel: its kit model or the stand-in part)
@@ -371,7 +294,7 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		local w = W[f.w] :: any
 		local kind = if type(f.pk) == "string" then f.pk else w and w.proj or "ball" -- (pk: a gun's other shot, the rocket cart)
 		live[f.id] = { part = shape(kind, tonumber(f.r)), p = f.p, v = f.v, g = tonumber(f.g) or 0, k = kind, spin = 0, r = tonumber(f.r), t0 = os.clock(),
-			e = w and tonumber(w.bounce), mb = w and tonumber(w.minBounce), hk = tonumber(f.hk) } -- (a ball's own bounce off a floor, as the server's)
+			e = w and tonumber(w.bounce), mb = w and tonumber(w.minBounce) } -- (a ball's own bounce off a floor, as the server's)
 		if kind == "bowl" then loopOn(live[f.id].part, "bowl_roll") end -- (batch D: the ball's roll, wherever it goes)
 		if kind == "cartrocket" then loopOn(live[f.id].part, "cart_rocket_fly"); Sfx.play("cart_rocket_launch", f.p, 0.9) end
 		if kind == "blood" then -- (the glowing dart and its trail, in the shooter's palette)
@@ -390,7 +313,6 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		local L = live[f.id]
 		if L and typeof(f.p) == "Vector3" and typeof(f.v) == "Vector3" then
 			L.p, L.v = f.p, f.v
-			if f.hk == 0 then L.hk = nil end -- (the bowling ball banked off a wall: its hook is spent)
 			if L.k == "ball" then Sfx.play("tennis_bounce", f.p, 0.8, 1 + 0.08 * (tonumber(f.b) or 0)) end
 			if f.h then -- (batch D: the bowling ball or the slipper went through someone)
 				Sfx.play(if L.k == "bowl" then "bowl_hit" else "slipper_hit", f.p, 0.9)
@@ -417,6 +339,12 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		drop(f.id)
 		if not at then return end
 		if f.c then Sfx.play("slipper_catch", at, 0.7) end -- (batch D: the slipper back in your hand)
+		if f.sh then
+			-- (owner, 12 Dec 2026, second word) the bowling ball shattered: a hard crack and a spray of chips, the mini
+			-- grenades come in their own message (projn)
+			Fx.impact(at, Vector3.yAxis, nil, Enum.Material.Slate, { hole = false, scale = 1.5 })
+			Sfx.play("bowl_hit", at, 1)
+		end
 		if f.brk and not f.x and not f.b then
 			-- (owner, 18 Nov 2026) it broke: its bounces or its time ran out. a small burst and a sound per kind
 			local snd = if kind == "peel" then "glorp" elseif kind == "bowl" then "clatter" elseif kind == "card" then "plip" else "pop"
@@ -427,7 +355,8 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		if f.x then
 			-- (4 Dec 2026: the shared blast throws no feathers unless asked; only the Chicken Rocket's keeps them)
 			Fx.explosion(at, tonumber(f.r) or 22.5, if kind == "rocket" then { feathers = true } else nil)
-			Sfx.play(if kind == "rigmissile" then "rig_missile_boom" else "boom", at, 1) -- (the Overdrive Rig's missiles: their own)
+			if kind == "minigren" then Sfx.play("rig_missile_boom", at, 0.7, 1.15) -- (12 Dec 2026: the mini grenades, the Rig's small real explosions pitched up a little)
+			else Sfx.play(if kind == "rigmissile" then "rig_missile_boom" else "boom", at, 1) end -- (the Overdrive Rig's missiles: their own)
 		elseif f.b then
 			if kind == "snow" then Fx.drip(at, 8); Sfx.play("thwack", at, 0.7)
 			elseif kind == "peel" then Fx.impact(at, Vector3.yAxis, nil, Enum.Material.SmoothPlastic, { hole = false, scale = 0.8 }); Sfx.play("bonk", at, 0.8)
@@ -445,21 +374,19 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 			Sfx.play("boom", f.p, 0.55)
 		end
 	elseif k == "projn" and type(f.ids) == "table" and type(f.ps) == "table" and type(f.vs) == "table" then
-		-- (batch E) a whole fan of cards in one message
+		-- (batch E) a whole fan of cards in one message. (12 Dec 2026) pk = "minigren": a shattered bowling ball's mini
+		-- grenades, bouncing on the floor here as on the server (the row's shatter.bounce)
+		local kind = if f.pk == "minigren" then "minigren" else "card"
+		local sh = (W[f.w] :: any) and (W[f.w] :: any).shatter
 		for i, id in f.ids do
 			local p, v = f.ps[i], f.vs[i]
 			if type(id) ~= "number" or typeof(p) ~= "Vector3" or typeof(v) ~= "Vector3" then continue end
-			local part = shape("card")
-			pips(part, if type(f.suit) == "string" then f.suit else nil)
-			live[id] = { part = part, p = p, v = v, g = tonumber(f.g) or 0, k = "card", spin = math.random() * 6, r = tonumber(f.r), t0 = os.clock() }
+			local part = shape(kind)
+			if kind == "card" then pips(part, if type(f.suit) == "string" then f.suit else nil) end
+			live[id] = { part = part, p = p, v = v, g = tonumber(f.g) or 0, k = kind, spin = math.random() * 6, r = tonumber(f.r), t0 = os.clock(),
+				e = if kind == "minigren" and sh then tonumber(sh.bounce) else nil, mb = if kind == "minigren" then 1.5 else nil }
 		end
-		if f.by ~= me.UserId then Sfx.play("card_throw", f.ps[1], 0.7) end
-	elseif k == "bowlstrike" and typeof(f.p) == "Vector3" then
-		-- (batch D: three down. 12 Dec 2026: two down too, a spare; the pins fly, and your next ball is sooner: WeaponProj)
-		local strike = f.st ~= "spare"
-		Sfx.play("bowl_strike", f.p, if strike then 1 else 0.75)
-		P.pins(f.p, if strike then 10 else 4)
-		if f.by == me.UserId and type(f.cd) == "number" then nextT.bowling = math.min(nextT.bowling or 0, os.clock() + f.cd) end
+		if kind == "card" and f.by ~= me.UserId then Sfx.play("card_throw", f.ps[1], 0.7) end
 	elseif k == "peel" and type(f.id) == "number" and typeof(f.p) == "Vector3" then
 		-- (owner, 18 Nov 2026: "they clip throught the floor") the peel lies flat on the surface it landed on (the server's
 		-- normal: slopes and steps too), turned at random about it, its lowest point on the surface
