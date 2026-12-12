@@ -292,6 +292,16 @@ function W.kit(only)
 				-- WHOLE GUN too: WeaponModels.wrap skips NoWrap pieces)
 				local sl = string.match(string.lower(d.Name), "_wz%a+__(%w+)")
 				if sl == "dot" or sl == "insert" then d:SetAttribute("NoWrap", true) end
+				-- (12 Dec 2026: a projectile's exhaust pieces, Exhaust_L_* / Exhaust_R_* (w_pj_cartrocket), carry an
+				-- Attachment of that name at the mouth, turned with the model (+z = out of the nozzle): ProjClient hangs
+				-- the flame there. The piece's middle is the mouth's centre)
+				local ex = string.match(d.Name, "^(Exhaust_[LR])_")
+				if ex and not d:FindFirstChild(ex) then
+					local a = Instance.new("Attachment")
+					a.Name = ex
+					a.Parent = d
+					a.WorldCFrame = CFrame.new(d.Position) * m:GetPivot().Rotation
+				end
 			end
 		end
 		-- the kit's finish, checked: flat colour, smooth plastic (or the one glowing / glass piece, a matte rubber
