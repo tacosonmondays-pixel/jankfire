@@ -1131,24 +1131,10 @@ local stage = T.scaled(overlay)
 
 -- ---------------------------------------------------------------- the laptop's pop-up ads (web public/js/ads.js)
 -- five windows at fixed spots over your view, one on the crosshair; each has its key in its close box (the mouse is
--- busy aiming): 1-5 close them; closing one sometimes brings back an ARE YOU SURE? (at most `sure` of them). they all
--- go when the time is up or you die. the words are the web game's own nonsense, minus anything Roblox wouldn't want
-local COPY = {
-	{ "CONGRATULATIONS", "you are the 1,000,000th person shot here today.", "CLAIM NOTHING" },
-	{ "DOCTORS HATE HIM", "local man stops dying with one weird trick (cover).", "LEARN COVER" },
-	{ "JANK COLA", "now with 30% more can.", "THIRST" },
-	{ "LOSE 100 HP FAST", "ask the person who sent you this.", "ASK THEM" },
-	{ "BREAD", "it's bread. buy bread.", "BREAD" },
-	{ "ONE WEIRD SPOON", "spoon owners in your area are furious.", "SEE SPOON" },
-	{ "IS YOUR GRASS TOUCHED?", "take our 40 minute quiz to find out.", "START QUIZ" },
-	{ "DEAD MALL CLEARANCE", "everything must go. it already went. come look at where it was.", "LOOK" },
-	{ "PREMIUM WALLS", "subscribe today. now 12% more solid.", "WALL ME" },
-	{ "A MESSAGE FROM HR", "the tall guy would like a word. he is somewhere else.", "OH NO" },
-	{ "MARBLES!", "you dropped these. all of them. everywhere.", "PICK UP" },
-	{ "RATE THIS DEATH", "how likely are you to recommend being shot to a friend?", "TEN" },
-	{ "FREE HAT", "the hat is free. the head costs extra.", "BUY HEAD" },
-}
-local SURE = { "ARE YOU SURE?", "closing ads hurts the ad's feelings.", "I'M SORRY" }
+-- busy aiming): 1-5 close them; closing one sometimes brings back a CLOSE THIS AD? (at most `sure` of them). they all
+-- go when the time is up or you die. plain words only (owner, 12 Dec 2026: no jokes in the UI)
+local COPY = { { "AD", "", "CLOSE" } }
+local SURE = { "CLOSE THIS AD?", "", "CLOSE" }
 local BARS = { Color3.fromRGB(206, 112, 150), Color3.fromRGB(96, 168, 196), Color3.fromRGB(214, 180, 90), Color3.fromRGB(120, 176, 120) }
 local SPOTS = { Vector2.new(0.5, 0.46), Vector2.new(0.26, 0.3), Vector2.new(0.74, 0.32), Vector2.new(0.3, 0.68), Vector2.new(0.72, 0.66) }
 type Ad = { slot: number, frame: Frame, sure: boolean }
@@ -1215,7 +1201,7 @@ local function onAds(m: any)
 	ads.sure = math.clamp(math.floor(tonumber(m.sure) or 0), 0, 4)
 	for i = 1, n do table.insert(ads.queue, math.random(1, #ads.queue + 1), i) end
 	ads.qT = 0
-	Hud.callout(if m.by == me.UserId then "YOUR OWN ADS" else "YOU HAVE BEEN ADVERTISED TO", 1.6)
+	if m.by == me.UserId then Hud.callout("YOUR OWN ADS", 1.6) end
 	if not adTip then
 		adTip = T.text(stage, "AdTip", "", 15, T.TEXT, T.FONT_BOLD, Enum.TextXAlignment.Center)
 		local tip = adTip :: TextLabel
@@ -1358,7 +1344,7 @@ local function onFlashed(m: any)
 	T.tween(after, math.max(1.3, secs), { Size = 0 })
 	task.delay(math.max(1.3, secs) + 0.05, function() if after.Size < 0.5 then after.Enabled = false end end)
 	local by = if type(m.by) == "number" then Players:GetPlayerByUserId(m.by) else nil
-	Hud.callout(if m.nv then "MY EYES! (THE GOGGLES MADE IT WORSE)" elseif by then "FLASHED BY " .. string.upper(by.DisplayName) else "FLASHED", 1.4)
+	Hud.callout(if m.nv then "FLASHED · WORSE IN NIGHT VISION" elseif by then "FLASHED BY " .. string.upper(by.DisplayName) else "FLASHED", 1.4)
 	shake = math.max(shake, 0.35)
 end
 local function nvflashFx(m: any)
@@ -1450,7 +1436,7 @@ local function onQuiz(m: any)
 		-- the paper: the question big, four answers on 1-4, the clock running down
 		local paper = T.plate(stage, "Exam", UDim2.new(0.5, -230, 0.5, 70), UDim2.fromOffset(460, 200))
 		paper.ZIndex = 300
-		local t1 = T.text(paper, "Title", "POP QUIZ  ·  pens up", 14, T.ACCENT, T.FONT_HEAVY); t1.Position = UDim2.fromOffset(18, 10); t1.Size = UDim2.new(1, -36, 0, 20); t1.ZIndex = 301
+		local t1 = T.text(paper, "Title", "POP QUIZ", 14, T.ACCENT, T.FONT_HEAVY); t1.Position = UDim2.fromOffset(18, 10); t1.Size = UDim2.new(1, -36, 0, 20); t1.ZIndex = 301
 		local q = T.text(paper, "Question", tostring(m.q) .. " = ?", 32, T.TEXT, T.FONT_HEAVY); q.Position = UDim2.fromOffset(18, 34); q.Size = UDim2.new(1, -120, 0, 42); q.ZIndex = 301
 		local clock = T.text(paper, "Clock", "", 28, T.TEXT, T.FONT_HEAVY, Enum.TextXAlignment.Right); clock.Position = UDim2.new(1, -110, 0, 34); clock.Size = UDim2.fromOffset(92, 42); clock.ZIndex = 301
 		for i = 0, 3 do
@@ -1465,7 +1451,6 @@ local function onQuiz(m: any)
 		end
 		e.paper = paper
 		setBusy("quiz", { 1, 2, 3, 4 })
-		Hud.callout("POP QUIZ!", 1.0)
 		-- (sitting it: off your rope)
 		local st = Body.st
 		if st and st.hook then st.hook = nil; GrappleR:FireServer("release") end
@@ -1496,9 +1481,9 @@ local function onQuizEnd(m: any)
 				Color = cs(Color3.fromRGB(255, 226, 120), Color3.fromRGB(230, 180, 60)), Size = ns(0, 0.2 * S, 1, 0), Lifetime = NR(0.5, 0.9),
 				Speed = NR(3 * S, 7 * S), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -8 * S, 0) }):Emit(40)
 		end
-		if mine then Hud.callout("GOLD STAR!  NOTHING CAN HURT YOU", 1.6) end
+		if mine then Hud.callout("CORRECT · NOTHING CAN HURT YOU", 1.6) end
 	elseif mine and not m.gone then
-		Hud.callout(if m.i == -1 then "PENS DOWN. TOO SLOW." else "WRONG.", 1.4)
+		Hud.callout(if m.i == -1 then "TOO SLOW" else "WRONG", 1.4)
 	end
 	task.delay(if mine then 0.9 else 0, function() examClose(k) end)
 end
@@ -1664,14 +1649,14 @@ local function onTicket(m: any)
 	local model = if typeof(m.model) == "Instance" then m.model else nil
 	local t = tagOn(model)
 	if t then t.ticket = os.clock() + (tonumber(m.s) or Items.SPEED.warn) end
-	if m.o == me.UserId then Hud.callout(("SLOW DOWN!  under %d km/h"):format(tonumber(m.lim) or Items.SPEED.limit), 2.0) end
+	if m.o == me.UserId then Hud.callout(("SLOW DOWN · under %d km/h"):format(tonumber(m.lim) or Items.SPEED.limit), 2.0) end
 	if m.by == me.UserId then Hud.callout(("TICKET · %d km/h"):format(tonumber(m.v) or 0), 1.0) end
 end
 local function onTicketEnd(m: any)
 	local model = if typeof(m.model) == "Instance" then m.model else nil
 	local t = model and tags[model]
 	if t then t.ticket = nil; t.untilT = 0 end
-	if m.o == me.UserId and m.ok then Hud.callout("WARNING · drive safe out there", 1.4) end
+	if m.o == me.UserId and m.ok then Hud.callout("TICKET CLEARED", 1.4) end
 end
 local function onJail(m: any)
 	local model = if typeof(m.model) == "Instance" then m.model else nil
@@ -1682,8 +1667,8 @@ local function onJail(m: any)
 	cages[model] = { model = cage, at = m.p, t0 = os.clock() }
 	Sfx.play("thwack", m.p)
 	shakeFrom(m.p, 0.8)
-	if m.o == me.UserId then Hud.callout("PULLED OVER", 1.6)
-	elseif m.by == me.UserId then Hud.callout(("BUSTED!  %d KM/H"):format(tonumber(m.v) or 0), 1.6) end
+	if m.o == me.UserId then Hud.callout("JAILED", 1.6)
+	elseif m.by == me.UserId then Hud.callout(("JAILED · %d KM/H"):format(tonumber(m.v) or 0), 1.6) end
 end
 local function onJailEnd(m: any)
 	local model = if typeof(m.model) == "Instance" then m.model else nil
@@ -2437,7 +2422,7 @@ local function onFx(m: any)
 		end
 	elseif k == "dstick" then
 		Sfx.play("quack", middleOf(if typeof(m.on) == "Instance" then m.on else nil))
-		if m.o == me.UserId then Hud.callout("QUACK! STUCK", 1.0) end
+		if m.o == me.UserId then Hud.callout("DUCK STUCK", 1.0) end
 		if m.onUid == me.UserId then Hud.callout("A DUCK IS STUCK TO YOU", 1.2) end
 	elseif k == "ads" then onAds(m)
 	elseif k == "ads!" then
@@ -2448,7 +2433,7 @@ local function onFx(m: any)
 		local r = tm and tm:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if r then confetti(r.Position + Vector3.new(0, 2.5, 0), Vector3.yAxis, 16, 5 * S) end
 		Sfx.play("click", nil, 0.9)
-		if m.o == me.UserId and m.to ~= me.UserId then Hud.callout("ADS SERVED", 1.2) end
+		if m.o == me.UserId and m.to ~= me.UserId then Hud.callout("ADS SENT", 1.2) end
 	elseif k == "flashed" then onFlashed(m)
 	elseif k == "nvflash" then nvflashFx(m)
 	elseif k == "quiz" then onQuiz(m)

@@ -157,7 +157,7 @@ local function e(id: string, kind: string, moves: { { string } }, goal: { [strin
 end
 -- FAR
 e("sniper", "FAR", { { "SCOPE", "@aim" }, { "HEADSHOT", "ALWAYS KILLS" }, { "BODY SHOT", "KNOCKS THEM FLYING" } }, { kills = 4, heads = 3 })
-e("dmr", "FAR", { { "QUICK SCOPE", "FIRE IN 0.3 S OF @aim" }, { "HEADSHOT", "ONE TO THE HEAD" } }, { kills = 6 })
+e("dmr", "FAR", { { "QUICK SCOPE", "FIRE IN 0.3 S OF @aim" }, { "HEADSHOT", "ONE KILLS" } }, { kills = 6 })
 e("lever", "FAR", { { "CRANK", "AFTER EVERY SHOT" }, { "CHAIN", "SAME TARGET, UP TO X1.45" } }, { kills = 5 })
 e("bow", "FAR", { { "DRAW", "HOLD @fire, LET GO" }, { "TIPS", "A RANDOM TIP EACH ARROW" }, { "ARC", "AIM ABOVE THE FAR ONES" } }, { hits = 5 })
 e("laser", "FAR", { { "CHARGE", "HOLD @fire, LET GO" }, { "TAP", "A SHORT WEAK BEAM" }, { "LINE UP", "ONE BEAM GOES THROUGH" } }, { kills = 5 })
@@ -165,12 +165,12 @@ e("revolver", "FAR", { { "TAP", "@fire" }, { "FAN", "HOLD @fire" }, { "BANK", "O
 -- TRACK
 e("ar", "TRACK", { { "ADS", "@aim" } }, { kills = 3 })
 e("smg", "TRACK", { { "RUN AND GUN", "MOVE WHILE YOU FIRE" } }, { kills = 3 })
-e("lmg", "TRACK", { { "BELT", "100 ROUNDS" }, { "HEAT", "THE BARREL GLOWS" }, { "SLOW AIM", "@aim" } }, { kills = 4 })
+e("lmg", "TRACK", { { "BELT", "100 ROUNDS" }, { "SLOW AIM", "@aim" } }, { kills = 4 })
 e("minigun", "TRACK", { { "SPIN UP", "HOLD @fire 0.6 S" }, { "SHOVE", "THE BULLETS PUSH" }, { "RECOIL FLY", "AIM DOWN AND HOLD" } }, { kills = 3 })
 e("burst", "TRACK", { { "BURST", "ALL 3 ON ONE" } }, { kills = 3 })
 e("redline", "TRACK", { { "LOW HP", "FIRES FASTER" } }, { kills = 3 }, { start = { hp = 40 } })
 e("pistol", "TRACK", { { "TAP", "AS FAST AS YOU CLICK" }, { "SLIDE LOCK", "@reload WHEN EMPTY" } }, { kills = 3 })
-e("akimbo", "TRACK", { { "LEFTY", "@fire" }, { "RIGHTY", "@aim" }, { "BOTH", "HOLD BOTH" } }, { kills = 3 })
+e("akimbo", "TRACK", { { "LEFT GUN", "@fire" }, { "RIGHT GUN", "@aim" }, { "BOTH", "HOLD BOTH" } }, { kills = 3 })
 e("nailgun", "TRACK", { { "PIN", "6 IN A ROW IN 1.2 S" } }, { kills = 3 })
 e("water", "TRACK", { { "SOAK", "SLOWER AND SLIPPERY" }, { "PIERCE", "THROUGH EVERYONE IN LINE" } }, { hits = 6 })
 e("taser", "TRACK", { { "STUN", "1 S" }, { "CHAIN", "THROUGH THE SOAKED" } }, { hits = 3 })
@@ -194,12 +194,12 @@ e("cart", "SPLASH", { { "RAM", "@fire" }, { "COVER", "IT GROWS" }, { "ROCKET CAR
 -- BOUNCE
 e("tennis", "BOUNCE", { { "BANK", "UP TO 7 BOUNCES" }, { "HOLD", "@fire" } }, { hits = 4 })
 e("slipper", "BOUNCE", { { "BOOMERANG", "CURVES IN, COMES BACK" } }, { hits = 4 })
-e("banana", "TRACK", { { "BONK", "THEY SLIP" }, { "PEEL", "MISSES STAY 12 S" } }, { hits = 4 })
+e("banana", "TRACK", { { "HIT", "THEY SLIP" }, { "PEEL", "MISSES STAY 12 S" } }, { hits = 4 })
 e("cards", "GROUP", { { "PICK", "@aim" }, { "PLAY", "@fire" }, { "DRAW", "@reload" } }, { hits = 4 })
 -- MELEE
 e("katana", "PARRY", { { "GUARD", "HOLD @aim" }, { "CRIT RETURN", "@fire AS BULLETS ARRIVE" }, { "SLASH WAVE", "@wave WHEN FULL" } }, { turret = 3, kills = 3 })
 e("knife", "BACKS", { { "SLASH", "@fire" }, { "STAB", "@aim" }, { "BACKSTAB", "FROM BEHIND" } }, { kills = 3 })
-e("bread", "LAUNCH", { { "HOME RUN", "@fire" }, { "POGO", "SMACK THE FLOOR" } }, { hits = 3, reach = true })
+e("bread", "LAUNCH", { { "LAUNCH", "@fire" }, { "POGO", "SMACK THE FLOOR" } }, { hits = 3, reach = true })
 e("scythe", "DASH", { { "REAP", "@fire" }, { "DASH", "@aim" }, { "RIFLE", "@form" } }, { gates = 3, kills = 3 })
 -- GADGETS
 e("medkit", "EMPTY", { { "HEAL", "@item, 45 IN 2 S" }, { "CARRY TWO", "" } }, { hp = 85 }, { start = { hp = 40 } })

@@ -187,10 +187,10 @@ local KINDS: { { string } } = {
 	{ "TOO FAR", "small" }, { "killed ", "small" }, { "PERFECT PARRY", "small" }, { "PARRY!", "small" }, { "PARRIED", "small" }, { "CRIT RETURN", "small" },
 	{ "BLOCKED", "small" }, { "CHAIN x", "small" }, { "* LINKED", "small" }, { "QUICK SCOPE", "small" },
 	{ "*: recharging", "small" }, { "REVERSED", "small" }, { "ROPE SNAPPED", "small" }, { "POP QUIZ FOR ", "small" },
-	{ "TICKET", "small" }, { "BUSTED!", "small" }, { "PHOTO TAKEN", "small" }, { "* WENT IN YOUR PHOTO", "small" },
-	{ "BUBBLED ", "small" }, { "POPPED ", "small" }, { "QUACK! STUCK", "small" }, { "NO SIGNAL", "small" },
+	{ "TICKET", "small" }, { "JAILED ·", "small" }, { "PHOTO TAKEN", "small" }, { "* WENT IN YOUR PHOTO", "small" },
+	{ "BUBBLED ", "small" }, { "POPPED ", "small" }, { "DUCK STUCK", "small" }, { "NO SIGNAL", "small" },
 	{ "BUBBLED", "big" }, -- (you, sealed in a soap bubble: the one word, up while you're in it. after "BUBBLED ", your own hit on someone)
-	{ "ADS SERVED", "small" }, { "NO PHOTO", "small" }, { "PINNED", "small" }, { "FROZEN", "small" }, -- (PINNED: your Nail Gun pinned them, weapons batch A)
+	{ "ADS SENT", "small" }, { "NO PHOTO", "small" }, { "PINNED", "small" }, { "FROZEN", "small" }, -- (PINNED: your Nail Gun pinned them, weapons batch A)
 	{ "PAUSED", "small" }, { "REWOUND", "small" }, -- (weapons batch D: the TV Remote. 12 Dec 2026: the Bowling Ball's SPARE / STRIKE went with its rework)
 	{ "CUT", "small" }, { "* m/s", "cut" }, -- (batch E: the Lasso cut by a guard; how fast you flung them)
 	-- (the classic modes, Modes.luau: a bullet earned and somebody else going out are what just happened, quietly)

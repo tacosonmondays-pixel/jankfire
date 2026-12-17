@@ -263,7 +263,7 @@ local W: { [string]: Weapon } = {
 	},
 	lmg = {
 		id = "lmg", name = "LMG", slot = "primary", kind = "hitscan", color = rgb(0xff5a1f),
-		desc = "a hundred rounds on a belt you can watch run out. slow to aim, slow to reload. the barrel glows the longer you hold it.",
+		desc = "a hundred rounds on a belt. slow to aim, slow to reload.",
 		auto = true, rate = 12, mag = 100, reload = 4.2, pellets = 1, dmg = 10, head = 1.6, spread = 0.034,
 		bloom = 0.0012, maxBloom = 0.03, kb = 0.25 * S, recoil = 0.45 * S, kick = 0.006, range = 260 * S,
 		speedMul = 0.86, adsSpeed = 0.42, heatUp = 0.24, heatDown = 0.4,
@@ -296,7 +296,7 @@ local W: { [string]: Weapon } = {
 	},
 	lever = {
 		id = "lever", name = "Lever Rifle", slot = "primary", kind = "hitscan", color = rgb(0xa58640), -- (its calm accent: the brass)
-		desc = "a lever-action you crank after every shot. keep hitting the same person and every hit stings a bit more.",
+		desc = "a lever-action you crank after every shot. keep hitting the same person and every hit does more, up to x1.45.",
 		auto = false, rate = 1 / 0.42, mag = 8, reload = 2.6, pellets = 1, dmg = 30, head = 2, spread = 0.012,
 		kb = 2 * S, kbUp = 0.5 * S, recoil = 2 * S, kick = 0.04, range = 280 * S, ramp = 0.15, rampMax = 3, chain = 0.8,
 		ads = { zoom = 1.45, spread = 0.2 }, tracer = rgb(0xffc0cc),
@@ -364,7 +364,7 @@ local W: { [string]: Weapon } = {
 	},
 	revolver = {
 		id = "revolver", name = "Revolver", slot = "secondary", kind = "hitscan", color = rgb(0xe0c070),
-		desc = "six shots, a twirl after every one. tap for a dead-accurate shot, hold to fan the hammer. bullets bounce off walls twice.",
+		desc = "six shots. tap for a dead-accurate shot, hold to fan the hammer. bullets bounce off walls twice.",
 		-- (owner, 20 Nov 2026: "nerf revolver dmg") 40 -> 33: 4 body shots to kill instead of 3 (1.2 s, was 0.8); a head is
 		-- still x2.4 (79), so a head and a body kill in 2. the fan went 24 -> 20 with it. every skin is this row. (zombies keep
 		-- the old 40: their HP is tuned to it, Zombies.luau)
@@ -475,7 +475,7 @@ local W: { [string]: Weapon } = {
 	},
 	banana = {
 		id = "banana", name = "Peel Shooter", slot = "primary", kind = "proj", proj = "peel", color = rgb(0xffe135),
-		desc = "hard bananas that bonk and make them slip. misses stay on the floor as peels for 12 s.",
+		desc = "bananas that make them slip. misses stay on the floor as peels for 12 s.",
 		-- (26 Nov 2026, flying players) 42 -> 55 m/s, a 0.45 m body sphere
 		auto = true, cd = 0.3, speed = 55 * S, grav = 18, r = 0.25 * S, hitR = 0.45 * S, dmg = 14, kb = 9 * S, bounce = 0.35, range = 200 * S,
 		snd = "banana_fire",
@@ -485,7 +485,7 @@ local W: { [string]: Weapon } = {
 	},
 	tennis = {
 		id = "tennis", name = "Tennis Ball Launcher", slot = "primary", kind = "proj", proj = "ball", color = rgb(0xd4ff3a),
-		desc = "fuzzy balls that bounce up to 7 times and hit harder every bounce, up to the 5th. hold to keep firing. bank it round a corner.",
+		desc = "tennis balls that bounce up to 7 times and hit harder every bounce, up to the 5th. hold to keep firing. bank it round a corner.",
 		-- (26 Nov 2026, flying players) 40 -> 55 m/s, a 0.3 m body sphere (the wall one stays the ball's own 0.1 m)
 		-- (owner, 12 Dec 2026: "Tennis ball launcher needs to shoot faster and maybe more bounces right now it's super weak")
 		-- 2 -> 3.6 balls a second, held down (cd 0.5 -> 0.28, auto), 20 -> 22 a hit, 5 -> 7 bounces with the bonus still
@@ -625,7 +625,7 @@ local W: { [string]: Weapon } = {
 	-- two machine pistols: left click fires lefty, right click righty; each its own 20 and its own reload (Rules.handKey)
 	akimbo = {
 		id = "akimbo", name = "Lefty & Righty", slot = "secondary", kind = "hitscan", hands = 2, color = rgb(0x00e5a0),
-		desc = "two machine pistols, one per hand. left click fires lefty, right click fires righty, hold both to fire both. they reload one at a time.",
+		desc = "two machine pistols, one per hand. left click fires the left gun, right click the right one, hold both to fire both. they reload one at a time.",
 		auto = true, rate = 9, mag = 20, reload = 1.5, pellets = 1, dmg = 6, head = 1.6, spread = 0.045, bloom = 0.003, maxBloom = 0.05,
 		kb = 0, recoil = 0.25 * S, kick = 0.012, range = 140 * S, tracer = rgb(0x7dffd0), speedMul = 1.05,
 		fx = { brass = true, shake = 0.04 }, snd = "gun_akimbo",
@@ -752,7 +752,7 @@ local W: { [string]: Weapon } = {
 	-- (weapons batch A) home runs along your aim; a swing that finds nobody but the floor or a wall pogos you off it
 	bread = {
 		id = "bread", name = "Bread", slot = "melee", kind = "melee", color = rgb(0xd9a35b),
-		desc = "a huge loaf. home runs people along your aim, and smacking the floor pogos you into the sky.",
+		desc = "a huge loaf. launches people along your aim. smack the floor to pogo off it.",
 		cd = 0.55, range = 4.2 * S, cone = 0.8, dmg = 40, kb = 38 * S, kbUp = 10 * S, hitT = 0.19, pogo = 16 * S,
 		draw = "draw_bread", hitSnd = "bread_bonk",
 		vm = { p = Vector3.new(0.3, -0.3, -0.42) * S, r = Vector3.new(0.35, 0.2, -0.25), s = 0.55 },
