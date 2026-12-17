@@ -1674,3 +1674,17 @@ six (gingerbread AR, nutcracker shotgun, midnight revolver, hoarfrost katana, sn
   case or a card shows it.
 - **Third person follows a sight change by itself:** the Loadout op "sight" rebuilds the HeldWeapon after publishing.
   A test that sets the player's `Sights` attribute directly skips that, and the third-person gun keeps its old sight.
+
+## The MIX scythe live (17 December 2026, place version 2168)
+
+- **What:** guns-exporter's MIX scythe (`tools/roblox/gun_scythe_mix.py`, 520fa1b0), both forms. `w_scythe`
+  104380018711416 and `w_scythe_rifle` 120410856038856 replace the v3 models (91699962370328, 107753595868965).
+- **The switch:** the blade folds 85 degrees about a vertical pin at the head, (-0.062, 0.02, -1.24), back along the
+  haft's left side into the keeper; the latch drops 0.01. The rows are in `Weapons` (scythe and scythe_rifle
+  `mdl.parts.form.set`, with `blade_hinge` and `latch`); `SCYTHE_TURN` is gone. The rifle's `bolt` row plays
+  `reload_scythe_rifle`'s bolt channel.
+- **MuzzleBack:** `WeaponModels.scythe` gives both forms a `MuzzleBack` spot at (0, 0, 0.213), the bore at the butt.
+- **In Play:** the switch works both ways (rifle up at about 0.13 s, the blade folded by about 0.4 s), and the reload
+  moves the bolt.
+- **Open:** in first person the rifle's heel shows as a small dark speck beside the right forearm (the old blade-stock
+  reached past the camera). `hat_spots.json` still calls the blade the stock. Third person and phone not checked.
