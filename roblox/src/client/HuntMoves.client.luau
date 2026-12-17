@@ -16,6 +16,7 @@ local UIS = game:GetService("UserInputService")
 local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntConfig")) :: any
 local Binds = require(script.Parent:WaitForChild("Binds")) :: any
 local Keys = require(script.Parent:WaitForChild("Keys")) :: any -- (27 Nov: the one input path, so the phone's buttons reach the moves)
+local Pad = require(script.Parent:WaitForChild("Pad")) :: any
 local Body = require(script.Parent:WaitForChild("Body")) :: any
 local Sfx = require(script.Parent:WaitForChild("Sfx")) :: any
 local HuntAnims = require(script.Parent:WaitForChild("HuntAnims")) :: any
@@ -258,6 +259,9 @@ local function windPose(hum: Humanoid)
 end
 Keys.began(function(io: any, gp: boolean)
 	if gp or not inMode() or menuUp() or ragOn then return end
+	-- (17 Dec: an item to put down in your hands: FIRE places it, a pad's RB and the phone's TURN turn it: HuntPlacing.client)
+	if me:GetAttribute("HuntPlace") ~= nil and (Binds.is("fire", io)
+		or (me:GetAttribute("HuntPlaceTurn") and Binds.is("grapple", io) and (Keys.fromTouch(io) or Pad.isPad(io)))) then return end
 	if me:GetAttribute("HuntBallHeld") then return end -- (29 Nov: holding the basketball, FIRE shoots it and E drops it: HuntBall.client)
 	local _, hum = body()
 	if not hum then return end

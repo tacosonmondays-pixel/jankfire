@@ -237,11 +237,11 @@ Hooks into shared code, each chained (the previous function is kept and called),
 
 | trap | cost | what it does |
 |---|---|---|
-| BEAR TRAP | 30 | placed on the floor; the gunman steps in: held 3 s, 20 dmg |
+| BEAR TRAP | 30 | held, then placed on the floor (section 17); the gunman steps in: held 3 s, 20 dmg |
 | PEPPER SPRAY | 25 | 3 puffs, a 12-stud cone: his view goes white and blurred for 3 s |
 | TASER | 40 | one shot, 18 studs: he can't move or shoot for 2 s |
 | SMOKE BOMB | 20 | a 14-stud cloud for 8 s that hides everyone in it |
-| MARBLES | 15 | a spill; whoever runs over it slips, as the Marble Shotgun's marbles do |
+| MARBLES | 15 | held, then spilled (section 17); whoever runs over it slips, as the Marble Shotgun's marbles do |
 | DECOY | 20 | footsteps that walk from where you drop it, for 10 s |
 
 - **Fight-back weapons** (search spots, after 2:00):
@@ -739,6 +739,31 @@ its own session.
   - The look's fill is lower (HubLook hunt_house).
   - Every room lamp is 1.5x brighter, reaches further, casts shadows, and has a soft fill.
   - A switch fades its room's lamps in 0.15 s, with the switch's recorded click.
+
+### Hold it first, see where it goes (the owner, 17 Dec)
+
+The owner: "the house hunt items let us hold before placing them and if you hold the trap you see like a greyed out or
+like opaque version so you know where its gonna be placed."
+
+- **Which items:** the two you put down, BEAR TRAP and MARBLES (`HuntConfig.PLACE.items`). Spray, taser, smoke, decoy,
+  bandages, medkit and prop gun still work at once: they act from your body, and nothing is set down at a spot you pick.
+- **The keys:** the item's slot (number key, tap, R3) takes it in your hand; the same again, or another slot, puts it away
+  unspent. FIRE places it: click, RT, the phone's PUNCH button (it reads PLACE). R turns a trap 45 degrees; so do a pad's
+  RB and the phone's PUSH button (it reads TURN). The moves row shows PLACE, TURN and PUT AWAY in PUNCH's place.
+- **The ghost** (client/HuntPlacing.client): a see-through grey copy at the spot, muted red where it can't go. It is made
+  on the holder's screen only and nothing about it is sent.
+- **One set of rules** (shared/HuntPlace): the ghost and the server run the same code. The client sends the spot and the
+  turn; the server works the landing out again and refuses a bad one ("noplace": the ghost flashes red, nothing spent).
+  - Looking at a floor in reach (9 studs): exactly there. Looking ahead or further: as far out along the look as it
+    fits, so you can still drop one while you run. The spot slides clear of walls.
+  - Refused: a table top, the trampoline and beds, steps and edges, something solid in the way or between you and it,
+    another placed item, a spill with no room. Also while the shared 3 s item cooldown runs.
+  - A trap lies along your look, so it fits a doorway as it is.
+  - Marbles don't roll through walls or furniture; every spill is the same throw, so the ghost shows each marble.
+- **In the hand:** everyone sees the item in your right hand (HuntItems `hold`, Roblox's own tool hold); in first person
+  copies of your hand and the item sit low on the right. A melee weapon in that hand is hidden meanwhile.
+- It is put away by itself in a hiding spot, a grab, a fall, on a fun prop, with the basketball, or when a menu opens.
+- The HIDE prompts on R wait while you hold something R turns.
 
 ## 18. The maps (the owner, 3 Dec)
 **The rule:** "Maps must have multiple rooms with props to hide in and multiple floors". The one exception is the

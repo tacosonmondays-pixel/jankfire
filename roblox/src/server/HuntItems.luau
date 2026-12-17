@@ -6,7 +6,8 @@
 --   points: HuntConfig.POINTS (a start, a trickle while alive in the hunt, more for hits and trap catches); player
 --     attribute HuntPoints
 --   traps: bought with points from the trap menu (client: G), two carried (attribute HuntItems "id:uses,id:uses"),
---     used with 1 / 2. BEAR TRAP (set on the floor, springs on the gunman), PEPPER SPRAY (a cone: his view goes white),
+--     used with 1 / 2; the two you put down (BEAR TRAP, MARBLES) are held first and placed with a click where their ghost
+--     stands (17 Dec: shared/HuntPlace). BEAR TRAP (set on the floor, springs on the gunman), PEPPER SPRAY (a cone: his view goes white),
 --     TASER (one shot: StunUntil, the game's own stun), SMOKE BOMB (a cloud), MARBLES (a spill: the game's own slip),
 --     DECOY (footsteps walking away from it)
 --   FIGHT BACK: the map's search spots open (hold F); a find goes in your right hand (attribute HuntWeapon) and your
@@ -21,6 +22,7 @@ local HC = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("Hunt
 local SH = HC.SHOP -- (29 Nov: up here, before buildTables and HuntItems.lobby use it: further down it was a nil global to them, and the lobby's tables failed with the shop on)
 local Fight = require(script.Parent:WaitForChild("Fight")) :: any
 local HuntWounds = require(script.Parent:WaitForChild("HuntWounds")) :: any -- (10 Dec: the bleeding a bandage or a medkit stops)
+local HuntPlace = require(ReplicatedStorage:WaitForChild("Jankfire"):WaitForChild("HuntPlace")) :: any -- (17 Dec: where a placed item lands, the same sums as the holder's ghost)
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 local Remote = Remotes:WaitForChild("Hunt") :: RemoteEvent
 local SlipR = Remotes:FindFirstChild("Slip") :: RemoteEvent?
@@ -33,7 +35,7 @@ local TRAP: { [string]: any } = {}
 for _, t in HC.TRAPS do TRAP[t.id] = t end
 
 type St = { points: number, items: { { id: string, uses: number, plus: boolean? } }, weapon: string?, nextAlive: number, prop: Model?,
-	picked: string?, healing: { untilT: number, rate: number }?, applying: { untilT: number, heal: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any, breakSpeed: number? }?, nextUse: number?, flash: Model?, itemCd: number? }
+	hold: { slot: number, prop: Model?, hidden: { [BasePart]: number } }?, picked: string?, healing: { untilT: number, rate: number }?, applying: { untilT: number, heal: number }?, disguise: { part: BasePart, saved: { [Instance]: number }, dist: any, breakSpeed: number? }?, nextUse: number?, flash: Model?, itemCd: number? }
 local st: { [Player]: St } = {}
 local world: { any } = {} -- (the live traps in the map: bear traps, spills, decoys, clouds)
 local spots: { BasePart } = {}
@@ -159,18 +161,21 @@ local function floorAt(p: Vector3, ignore: { Instance }): Vector3?
 	return if hit then hit.Position else nil
 end
 local USE: { [string]: (Player, BasePart, Vector3, any) -> boolean } = {}
-USE.beartrap = function(p, root, look, T)
-	local flat = Vector3.new(look.X, 0, look.Z)
-	flat = if flat.Magnitude > 1e-3 then flat.Unit else root.CFrame.LookVector
-	local at = floorAt(root.Position + flat * 4, { p.Character :: any, G.map:FindFirstChild("HuntPen") :: any })
-	if not at then return false end
+-- the items you put down (HuntConfig.PLACE): spot = HuntPlace.check's answer
+local PLACE: { [string]: (Player, any, any) -> () } = {}
+local function placed(m: Model, id: string, at: Vector3) -- (HuntPlace: nothing else goes on top of it)
+	m:SetAttribute("PlaceId", id); m:SetAttribute("PlaceAt", at)
+	CollectionService:AddTag(m, HuntPlace.TAG)
+end
+PLACE.beartrap = function(p, spot, T)
+	local at = spot.at :: Vector3
 	local f: Model, base: BasePart
 	local jaws = {}
 	local kitCF: CFrame? = nil
 	local setSrc = kitModel("hiP_beartrap")
 	if setSrc then
-		-- (the remodel's trap, set, facing the way it was thrown; hiP_beartrap_shut takes its place when it bites)
-		kitCF = CFrame.lookAt(at, at + flat)
+		-- (the remodel's trap, set, as its ghost stood; hiP_beartrap_shut takes its place when it bites)
+		kitCF = spot.cf
 		f = placeKit(setSrc, kitCF :: CFrame, "BearTrap")
 		base = f:FindFirstChildWhichIsA("BasePart", true) :: BasePart
 	else
@@ -183,10 +188,24 @@ USE.beartrap = function(p, root, look, T)
 			table.insert(jaws, { j = j, s = s })
 		end
 	end
+	placed(f, "beartrap", at)
 	f.Parent = G.map
 	table.insert(world, { kind = "beartrap", by = p, at = at, model = f, armT = os.clock() + T.arm, jaws = jaws, T = T, kitCF = kitCF })
 	sfx("marble", base, 0.6)
-	return true
+end
+PLACE.marbles = function(p, spot, T)
+	local at = spot.at :: Vector3
+	local f = Instance.new("Model"); f.Name = "Marbles"
+	local first: Part? = nil
+	for k, v in spot.balls do
+		local b = part({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.45, 0.45, 0.45), Color = HC.PLACE.ballColors[(k - 1) % #HC.PLACE.ballColors + 1],
+			CFrame = CFrame.new(v) }, f)
+		first = first or b
+	end
+	placed(f, "marbles", at)
+	f.Parent = G.map
+	table.insert(world, { kind = "marbles", by = p, at = at, model = f, untilT = os.clock() + T.time, T = T, next = 0, scored = false })
+	if first then sfx("marble", first, 0.9) end
 end
 USE.spray = function(p, root, look, T)
 	local eye = root.Position + Vector3.new(0, 1.6, 0)
@@ -224,20 +243,6 @@ USE.smoke = function(p, root, _look, T)
 	local at = floorAt(root.Position, { p.Character :: any }) or root.Position
 	Remote:FireAllClients("fx", "smoke", at, T.time, T.radius)
 	sfx("skin_smoke_censer_cloud", root, 0.8)
-	return true
-end
-USE.marbles = function(p, root, _look, T)
-	local at = floorAt(root.Position, { p.Character :: any }) or root.Position
-	local f = Instance.new("Model"); f.Name = "Marbles"
-	for _ = 1, 22 do
-		local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * T.radius
-		part({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.45, 0.45, 0.45),
-			Color = ({ Color3.fromRGB(122, 150, 176), Color3.fromRGB(176, 150, 118), Color3.fromRGB(150, 170, 140) })[math.random(3)],
-			CFrame = CFrame.new(at + Vector3.new(math.cos(a) * r, 0.22, math.sin(a) * r)) }, f)
-	end
-	f.Parent = G.map
-	table.insert(world, { kind = "marbles", by = p, at = at, model = f, untilT = os.clock() + T.time, T = T, next = 0, scored = false })
-	sfx("marble", root, 0.9)
 	return true
 end
 USE.decoy = function(p, root, look, T)
@@ -627,9 +632,50 @@ local function makeProp(id: string): Model
 	m.PrimaryPart = grip
 	return m
 end
+-- (17 Dec) an item you'll put down, in your hand till you place it or put it away: everyone sees it there (its ghost is
+-- the holder's own, HuntPlacing.client). A weapon in that hand steps aside meanwhile
+local function handful(): Model -- (the marbles have no held piece in the kit: a heap of them on the palm)
+	local m = Instance.new("Model"); m.Name = "HuntHeld"
+	local grip = part({ Name = "Grip", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.identity }, m)
+	local cols = HC.PLACE.ballColors
+	for k, v in { Vector3.new(-0.2, 0.4, -0.12), Vector3.new(0.2, 0.4, -0.12), Vector3.new(0, 0.4, 0.22), Vector3.new(0, 0.42, -0.42), Vector3.new(0, 0.72, -0.05) } do
+		part({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.4, 0.4, 0.4), Color = cols[(k - 1) % #cols + 1], CFrame = CFrame.new(v) }, m)
+	end
+	m.PrimaryPart = grip
+	return m
+end
+local function putAway(p: Player)
+	local s = st[p]
+	local h = s and s.hold
+	if not (s and h) then return end
+	s.hold = nil
+	if h.prop and h.prop.Parent then h.prop:Destroy() end
+	for d, v in h.hidden do if d.Parent then d.Transparency = v end end
+end
+local function takeInHand(p: Player, slot: number, id: string)
+	local s = st[p]
+	if not s or (s.hold and s.hold.slot == slot) then return end
+	putAway(p)
+	local ch = p.Character
+	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")) :: BasePart?
+	local h = { slot = slot, prop = nil :: Model?, hidden = {} :: { [BasePart]: number } }
+	s.hold = h
+	if not hand then return end
+	if s.flash and s.flash.Parent then s.flash:Destroy() end
+	if s.prop then
+		for _, d in s.prop:GetDescendants() do if d:IsA("BasePart") and d.Transparency < 1 then h.hidden[d] = d.Transparency; d.Transparency = 1 end end
+	end
+	local m, c0 = heldKit(id, hand)
+	if not m then m, c0 = handful(), (if hand.Name == "RightHand" then KIT_C0_R15 else KIT_C0_R6) end
+	local prop = m :: Model
+	prop.Parent = ch
+	weld(prop, hand, c0)
+	h.prop = prop
+end
 local function equip(p: Player, id: string)
 	local s = st[p]
 	if not s then return end
+	putAway(p)
 	if s.prop then s.prop:Destroy(); s.prop = nil end
 	s.weapon = id
 	local ch = p.Character
@@ -1151,6 +1197,7 @@ function HuntItems.onEnd(g: any)
 		end
 	end
 	for p, s in st do
+		putAway(p)
 		if s.disguise then HuntItems.unprop(p) end
 		if s.prop then s.prop:Destroy() end
 		st[p] = nil
@@ -1231,12 +1278,25 @@ function HuntItems.tick(g: any, dt: number)
 end
 
 -- ------------------------------------------------------------------ the client's asks
+-- an owned "+" is the same item with the upgrade's numbers over its own
+local function numbersOf(it: any): any
+	local T = TRAP[it.id]
+	local up = it.plus and SH.plus[it.id] or nil
+	if not (up and T) then return T end
+	local merged = table.clone(T)
+	for k, v in up do merged[k] = v end
+	return merged
+end
+-- ("buy", id) the trap menu; ("use", slot, look) an item that works at once; ("hold", slot | nil) one you put down, into
+-- your hand or away again (nothing spent); ("place", slot, cf) down where its ghost stands: cf = the spot and the turn,
+-- worked out again here
 function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 	if op == "loadout" then HuntItems.setLoadout(p, a); return true end
-	if op ~= "buy" and op ~= "use" then return false end
+	if op ~= "buy" and op ~= "use" and op ~= "hold" and op ~= "place" then return false end
 	local g = G
 	local s = st[p]
-	if not g or not s or (g.phase ~= "hunt" and not (op == "use" and g.phase == "hide")) then return true end
+	if op == "hold" and a == nil then putAway(p); return true end
+	if not g or not s or (g.phase ~= "hunt" and not (op ~= "buy" and g.phase == "hide")) then return true end
 	local m = g.byF[fOf(p)]
 	if not m or not m.alive or m.role ~= "hider" then return true end
 	if op == "buy" then
@@ -1247,33 +1307,54 @@ function HuntItems.handle(p: Player, op: string, a: any, b: any): boolean
 		s.points -= T.cost
 		table.insert(s.items, { id = T.id, uses = T.uses or 1 })
 		publish(p)
-	else
-		local slot = tonumber(a)
-		local it = slot and s.items[slot]
-		if not it or it.uses <= 0 then return true end -- (used: greyed on the hotbar till the next round)
-		if s.itemCd and workspace:GetServerTimeNow() < s.itemCd then return true end -- (the shared item cooldown)
-		local ch = p.Character
-		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not root then return true end
-		local look = if typeof(b) == "Vector3" and b.Magnitude > 0.1 and b.Magnitude < 2 then b.Unit else root.CFrame.LookVector
-		local fn = USE[it.id]
-		if it.id ~= "propgun" then HuntItems.unprop(p) end -- (using anything else breaks a disguise)
-		-- (an owned "+": the same item with the upgrade's numbers over its own)
-		local T0 = TRAP[it.id]
-		local up = it.plus and SH.plus[it.id] or nil
-		if up and T0 then
-			local merged = table.clone(T0)
-			for k, v in up do merged[k] = v end
-			T0 = merged
-		end
-		if fn and fn(p, root, look, T0) then
-			local T = T0
-			flashHeld(p, it.id, if (it.id == "medkit" or it.id == "bandage") and T and T.time then T.time else 0.9)
-			it.uses -= 1 -- (3 Dec: one use; it stays on the hotbar, greyed)
-			s.itemCd = workspace:GetServerTimeNow() + (HC.ITEMCD or 3)
-			publish(p)
-		end
+		return true
 	end
+	local slot = tonumber(a)
+	local it = slot and s.items[slot]
+	if not slot or not it or it.uses <= 0 then return true end -- (used: greyed on the hotbar till the next round)
+	local goesDown = PLACE[it.id] ~= nil
+	if op == "hold" then
+		if goesDown then HuntItems.unprop(p); takeInHand(p, slot, it.id) else putAway(p) end
+		return true
+	end
+	if op == "place" and not goesDown then return true end
+	local function refused(why: string) -- (the ghost stays in your hands; the screen shows it red)
+		if typeof(p) == "Instance" then Remote:FireClient(p, "noplace", why) end
+	end
+	if s.itemCd and workspace:GetServerTimeNow() < s.itemCd then -- (the shared item cooldown)
+		if op == "place" then refused("cooldown") end
+		return true
+	end
+	local ch = p.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then return true end
+	local T = numbersOf(it)
+	if goesDown then
+		local spot: any
+		if op == "place" then
+			if typeof(b) ~= "CFrame" or not (b.Position.Magnitude < 1e5) then return true end
+			local _, y = b:ToOrientation()
+			spot = HuntPlace.check(it.id, b.Position, if y == y then y else 0, root, HC.PLACE.slack)
+		else -- ("use" of one: a test bot, the Studio hook; where a look ahead would put it)
+			local look = if typeof(b) == "Vector3" and b.Magnitude > 0.1 then b else root.CFrame.LookVector
+			local eye = root.Position + Vector3.new(0, 1.6, 0)
+			spot = HuntPlace.aim(it.id, root, CFrame.lookAt(eye, eye + Vector3.new(look.X, 0, look.Z)), math.atan2(-look.Z, look.X))
+		end
+		if not spot.ok then refused(tostring(spot.why)); return true end
+		HuntItems.unprop(p)
+		putAway(p)
+		PLACE[it.id](p, spot, T)
+	else
+		local look = if typeof(b) == "Vector3" and b.Magnitude > 0.1 and b.Magnitude < 2 then b.Unit else root.CFrame.LookVector
+		putAway(p)
+		if it.id ~= "propgun" then HuntItems.unprop(p) end -- (using anything else breaks a disguise)
+		local fn = USE[it.id]
+		if not fn or not fn(p, root, look, T) then return true end
+		flashHeld(p, it.id, if (it.id == "medkit" or it.id == "bandage") and T and T.time then T.time else 0.9)
+	end
+	it.uses -= 1 -- (3 Dec: one use; it stays on the hotbar, greyed)
+	s.itemCd = workspace:GetServerTimeNow() + (HC.ITEMCD or 3)
+	publish(p)
 	return true
 end
 

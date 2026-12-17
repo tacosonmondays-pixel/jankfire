@@ -1122,6 +1122,10 @@ RunService.Heartbeat:Connect(function()
 		end
 		if not A.q then
 			local word = if hider and HUNT_WORDS[b.act] then HUNT_WORDS[b.act] else TL.label(b.rec)
+			-- (17 Dec 2026, HOUSE HUNT: an item to put down in your hands: PUNCH places it, PUSH turns it, HuntPlacing.client)
+			if hider and me:GetAttribute("HuntPlace") ~= nil then
+				if b.act == "hunt_punch" then word = "PLACE" elseif b.act == "hunt_push" and me:GetAttribute("HuntPlaceTurn") then word = "TURN" end
+			end
 			if b.face.Text ~= word then b.face.Text = word end
 		end
 		if A.q then -- (the katana's WAVE, or the Scythe's FORM in its place)

@@ -11,6 +11,9 @@
 -- Using: the number keys (not while the trap menu is open: HuntClient's HuntTrapMenu); a phone taps a slot (the row
 -- scrolls past 4); a pad taps LB to pick the next slot (a hold opens the trap menu: HuntClient) and clicks the right
 -- stick to use it (RB is PUSH and every D-pad way is taken). The server checks every use (HuntItems)
+-- (17 Dec 2026, the owner: "let us hold before placing them") an item you put down (HuntConfig.PLACE) goes in your hands
+-- first: the same press again, or another slot, puts it away unspent; HuntPlacing.client shows its ghost and places it.
+-- While you hold one the moves row starts with its keys (PLACE, TURN, PUT AWAY) in PUNCH's place
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -89,6 +92,11 @@ local lastKey = ""
 local function useSlot(i: number)
 	local s = slots[i]
 	if not s or s.weapon or s.used then return end
+	if HC.PLACE.items[s.id] then -- (into your hands, or away again: the player attribute HuntPlace = its slot)
+		me:SetAttribute("HuntPlace", if me:GetAttribute("HuntPlace") == s.n then nil else s.n)
+		return
+	end
+	me:SetAttribute("HuntPlace", nil)
 	local cam = workspace.CurrentCamera
 	Remote:FireServer("use", s.n, if cam then cam.CFrame.LookVector else nil)
 end
@@ -117,12 +125,23 @@ local function slotFrame(order: number, id: string, n: number?, plus: boolean, u
 	return s
 end
 
+-- the keys of the item in your hands: { cap, key, word } in its order; placeCap = PLACE's, dim while it can't go there
+local placeCap: Frame? = nil
+local function placeCapsOf(): { { string } }
+	local held = tonumber(me:GetAttribute("HuntPlace"))
+	if not held then return {} end
+	local pad = string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad"
+	local out = { { if pad then "RT" else keyOf("fire", "LMB"), "PLACE" } }
+	if me:GetAttribute("HuntPlaceTurn") then table.insert(out, { if pad then "RB" else "R", "TURN" }) end
+	table.insert(out, { if pad then "RS" else tostring(held), "PUT AWAY" })
+	return out
+end
 local moveCaps: { { ov: Frame, key: string } } = {}
-local function moveCap(order: number, key: string, word: string, need: string?, cd: string?)
+local function moveCap(order: number, key: string, word: string, need: string?, cd: string?): Frame
 	local inLobby = me:GetAttribute("Hunt") == "lobby"
 	local owned = need == nil or HC.ownsAttr(me, need)
 	local locked = not owned and not inLobby
-	local f = new("Frame", { Size = UDim2.fromOffset(52, 46), LayoutOrder = order, BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+	local f = new("Frame", { Size = UDim2.fromOffset(if #word > 6 then 62 else 52, 46), LayoutOrder = order, BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(28, 28, 28),
 		ClipsDescendants = true, BackgroundTransparency = if locked then 0.6 else 0.2 }, movesRow)
 	corner(f, 6)
 	if KS and KS.panel then pcall(KS.panel, f, { alpha = if locked then 0.6 else 0.3 }) end
@@ -143,6 +162,7 @@ local function moveCap(order: number, key: string, word: string, need: string?, 
 			Size = UDim2.fromOffset(24, 12), Text = "TRY", TextSize = 9, FontFace = FONT, TextColor3 = Color3.fromRGB(34, 28, 18), ZIndex = 5 }, f)
 		corner(t, 3)
 	end
+	return f
 end
 
 -- (3 Dec, main for the owner: "the main game's weapon loadout while waiting in the lobby, no damage") THE HOUSE's lobby:
@@ -197,7 +217,7 @@ end
 local function rebuild()
 	for _, c in slotsHolder:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
 	for _, c in movesRow:GetChildren() do if c:IsA("GuiObject") then c:Destroy() end end
-	slots = {}; moveCaps = {}
+	slots = {}; moveCaps = {}; placeCap = nil
 	local order = 0
 	local wpn = me:GetAttribute("HuntWeapon")
 	if type(wpn) == "string" then
@@ -226,7 +246,12 @@ local function rebuild()
 	if not touch() then
 		local SM = HC.SHOP and HC.SHOP.moves
 		local useShop = SM ~= nil and HC.shopOn()
-		moveCap(1, keyOf("fire", "LMB"), "PUNCH", if useShop then SM.punch else nil, "punch")
+		local caps = placeCapsOf()
+		for k, c in caps do
+			local f = moveCap(k - 10, c[1], c[2])
+			if k == 1 then placeCap = f end
+		end
+		if #caps == 0 then moveCap(1, keyOf("fire", "LMB"), "PUNCH", if useShop then SM.punch else nil, "punch") end
 		moveCap(2, keyOf("grapple", "E"), "PUSH", if useShop then SM.push else nil, "push")
 		moveCap(3, keyOf("superpush", "Q"), "SUPER", if useShop then SM.super else nil, "super")
 		moveCap(4, keyOf("reel", "X"), "LIE")
@@ -244,8 +269,14 @@ RunService.RenderStepped:Connect(function()
 	local key = tostring(me:GetAttribute("HuntItems")) .. "|" .. tostring(me:GetAttribute("HuntWeapon")) .. "|" .. tostring(me:GetAttribute("Hunt"))
 		.. "|" .. tostring(me:GetAttribute("HuntOwn")) .. "|" .. tostring(touch()) .. "|" .. tostring(me:GetAttribute("HuntArms"))
 		.. "|" .. tostring(string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad") .. "|" .. tostring(heldSlot())
+		.. "|" .. tostring(me:GetAttribute("HuntPlace")) .. tostring(me:GetAttribute("HuntPlaceTurn"))
 	if key ~= lastKey then lastKey = key; rebuild() end
 	local now = os.clock()
+	local held = tonumber(me:GetAttribute("HuntPlace"))
+	if placeCap then
+		local dim = if me:GetAttribute("HuntPlaceOk") then 0 else 0.6
+		for _, l in placeCap:GetChildren() do if l:IsA("TextLabel") then l.TextTransparency = dim end end
+	end
 	for _, c in moveCaps do
 		local t, len = tonumber(me:GetAttribute("HuntNext_" .. c.key)), tonumber(me:GetAttribute("HuntCdLen_" .. c.key))
 		c.ov.Size = UDim2.fromScale(1, if t and len and len > 0 then math.clamp((t - now) / len, 0, 1) else 0)
@@ -257,7 +288,7 @@ RunService.RenderStepped:Connect(function()
 	for i, s in slots do
 		s.shade.Size = UDim2.fromScale(1, if s.weapon then wk elseif s.used then 0 else k)
 		local st = s.frame:FindFirstChild("Sel") :: UIStroke?
-		local want = i == selected and UIS.GamepadEnabled and #slots > 1
+		local want = (i == selected and UIS.GamepadEnabled and #slots > 1) or (held ~= nil and s.n == held and not s.weapon)
 		if want and not st then new("UIStroke", { Name = "Sel", Color = Color3.fromRGB(236, 236, 240), Thickness = 2 }, s.frame)
 		elseif not want and st then st:Destroy() end
 	end
@@ -316,5 +347,8 @@ UIS.InputEnded:Connect(function(io: InputObject)
 	if io.KeyCode ~= Enum.KeyCode.ButtonL1 or lbAt == 0 then return end
 	local held = os.clock() - lbAt
 	lbAt = 0
-	if held < 0.35 and #slots > 0 then selected = if selected >= #slots then 1 else selected + 1 end
+	if held < 0.35 and #slots > 0 then
+		selected = if selected >= #slots then 1 else selected + 1
+		me:SetAttribute("HuntPlace", nil) -- (on to the next slot: what you held goes away, unspent)
+	end
 end)

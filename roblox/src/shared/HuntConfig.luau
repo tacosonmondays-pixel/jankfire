@@ -139,6 +139,7 @@ H.RAGDOLL = { immune = 2.0, riseTime = 1.5, riseSpeed = 2.0, riseSpeedFront = 2.
 -- walk, run, sprint, crouch and slide are the main game's. idle stays for the films' copies and the lobby's host)
 H.ANIMS = {
 	R15 = {
+		hold = 507768375, -- (17 Dec: an item held before it's placed: Roblox's own tool hold, the right arm out)
 		idle = 79402510903596, haymaker = 132438005835323, jab = 123332468233314,
 		-- (3 Dec, the Mixamo batch 09 + 09b: the shove leans in and thrusts both hands out; the old one was 73591106098734 /
 		-- R6 126115043504756. superwind: SUPER PUSH's lean-in while it winds, 0.78 s)
@@ -147,6 +148,7 @@ H.ANIMS = {
 		prone = 105714512088779, crawl = 76521923276817, -- (4 Dec: hips 1.25 higher, hunt_prone2/crawl2: the first pair lay 1.2 studs under the floor; were 106572282218129 / 87120005815767)
 	},
 	R6 = {
+		hold = 182393478,
 		idle = 131309729157109, haymaker = 109065100096930, jab = 106574595043554,
 		liedown = 108959127320577, lying = 72487779516021, shove = 75991996418158, superwind = 118358482483972, -- (R6: lying with the hips dropped: an R6 body keeps its leg height)
 		prone = 113678176623287, crawl = 109236657758723, -- (R6: its root doesn't sink; 4 Dec, hunt_prone3/crawl3, measured in a Play: the first pair lay 0.58 / 0.18 under the floor, hunt_prone2/crawl2 (106538840828316 / 130498394269280) floated 1.7 over it; were 92955897894729 / 139955420429049)
@@ -346,6 +348,19 @@ H.TRAPS = {
 	{ id = "medkit", name = "MEDKIT", cost = 40, say = "back to full health over 2.5 s, stops bleeding", heal = 100, time = 2.5, shop = false },
 	{ id = "propgun", name = "PROP GUN", cost = 40, say = "aim at furniture: become it; moving fast, attacking or a hit breaks it", range = 30, breakSpeed = 9, shop = false },
 }
+-- (17 Dec 2026, the owner: "let us hold before placing them and if you hold the trap you see like a greyed out or opaque
+-- version so you know where its gonna be placed") the items you put down: the first press takes one in your hands, a
+-- click places it where its ghost stands (shared/HuntPlace, client/HuntPlacing, HuntItems). reach = studs from you, near =
+-- no closer, up / down = how far over or under your feet (a seat is 1.5 up: nobody steps there), turn = degrees a press of R turns it, apart = between two
+-- traps, slack = what the server allows for the ping, balls = marbles in a spill. box = the piece's room (studs), mid =
+-- its middle along the piece's +X, spill = the marbles' radius (TRAPS.marbles.radius), turns = it has a facing.
+-- Everything else in TRAPS works at once, as before
+H.PLACE = { reach = 9, near = 2.2, up = 1.2, down = 6, turn = 45, apart = 4.2, slack = 3, balls = 22,
+	ballColors = { Color3.fromRGB(122, 150, 176), Color3.fromRGB(176, 150, 118), Color3.fromRGB(150, 170, 140) },
+	items = {
+		beartrap = { box = Vector3.new(6.2, 0.7, 1.9), mid = 0.9, turns = true },
+		marbles = { spill = 7 },
+	} }
 -- (10 Dec 2026, the owner after a phone play: "If you're shot in house hunt, you move slower"; "You slowly bleed out to
 -- death once a certain point unless you have bandage or medkit"; "We need animations for bandage application")
 -- server/HuntWounds + client/HuntWounds.client: a survivor runs at 1 - slowMax x the share of health gone; under
