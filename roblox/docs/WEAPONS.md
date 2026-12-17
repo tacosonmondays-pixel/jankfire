@@ -619,18 +619,30 @@ it's super weak"):
   0.75 s, Pistol 0.8 s. So it's still below the rifles straight on, and level with them off a bounce.
 - Server load: 3.6 throws a second and one fix per hard bounce; soft bounces (under 3 m/s) send nothing.
 
-**Water Pistol** (`water`), now a **primary**
-- The fastest gun in the game: **45 squirts a second** (15 shots a second, 3 squirts each), against the Minigun's 25.
-  1 damage a squirt (1.5 head), the soak as before (4 s, slow 0.72, grip 0.3), 26 m range, 180 squirts a tank (60
-  shots), 1.8 s refill.
-- **Pierce:** every squirt goes on through up to 6 people in its line to the wall. The client claims each body on the
-  line; the server allows pellets x pierce in all, no more than 3 a body (Combat `left`, Rules.hit).
-- Server load: 15 Fire messages a second (the budget is 60 a second); the 3 squirts ride in one message. The stream is
-  drawn spread over each message's 1/15 s; someone else's draws 2 of the 3.
+**Water Pistol** (`water`), a **primary** since 12 Dec; **one continuous stream** since 17 Dec 2026
+- The owner, 17 Dec: a "fast constant dmg beam" that "looks and flows like water". It replaces the 45 squirts a second.
+- Hold fire: one stream straight down the crosshair, no spread, no bloom, no ramp-up. **20 ticks a second, 3 damage
+  each, head or body: 60 a second.** 20 m range. The soak is unchanged (4 s, slow 0.72, grip 0.3).
+- The tank: 100 ticks, 5 s of stream, 300 damage on one body; it drains as you fire and the 1.8 s reload refills it.
+- **Pierce:** it goes on through up to 6 people in its line to the wall. The client claims each body on the line; the
+  server allows pellets x pierce in all, no more than 1 a body a tick (Combat `left`, Rules.hit).
+- Server load: 20 Fire messages a second (the budget is 60 a second).
+- **How it's drawn** (`stream = true` on the row; `Fx.waterStream`, client only): each tick keeps one stream up, drawn
+  fresh every frame from the nozzle to the crosshair's spot. Four Beam strands on their own curves (a blue body, two
+  streaky layers running down it, a thin stray string) waver apart and cross. It leaves the nozzle a little high and
+  falls to the target; the middle trails a fast swing. Drops break off along it; spray, drops and mist where it lands;
+  it comes apart at full range. Let go, and what's in the air runs on. Nothing stays on the floor. No flash, no tracer.
+- Other people's streams are the same thing, kept up by their Shot messages, from the gun in that hand. (Their water
+  shots used to leave bullet holes on your screen: fixed.)
+- Sound: `water_stream`, a recorded garden hose, looped while it streams (SOUNDS.md).
+- Your hits (Arsenal's Dmg handler, `tick`): 20 ticks a second would hold the body solid red, chatter the hit sound and
+  spray blood, so a tick plays one hit sound in three, flashes the body twice a second and draws no blood. The KO is as
+  ever.
 
 | gun | DPS (body) | TTK 100 HP (body) | notes |
 | --- | --- | --- | --- |
-| **Water Pistol (new)** | **45** (67 head) | **2.2 s** (1.5 s heads) | 26 m; soaks: slower, slides; pierces 6 |
+| **Water Pistol (17 Dec, stream)** | **60** (head or body) | **1.65 s** (1.63 s measured, 17 Dec) | 20 m; no spread; soaks: slower, slides; pierces 6 |
+| Water Pistol (12 Dec, squirts) | 45 (67 head) | 2.2 s (1.5 s heads) | 26 m, with spread |
 | Water Pistol (old) | 9 | ~11 s | a support gun only |
 | AR | 110 | 0.9 s | |
 | SMG | 112 | 0.88 s | |
@@ -641,17 +653,20 @@ it's super weak"):
 | Redline | 60 at full HP | 1.5 s | |
 | Pistol (secondary) | 100 | 0.8 s | |
 | Lefty & Righty (secondary) | ~108 | ~0.9 s | |
-| Soak & Shock (combo) | stream 45 + zap 18 | **~1.45 s** | two zaps (1.25 s apart) and the stream; the target is stunned ~2.5 s of it |
+| Soak & Shock (combo) | stream 60 + zap 18 | **~1.25 s** | a zap, the stream, a second zap 1.25 s later; the target is stunned for all of it |
 
-It is the slowest killer of the automatics on its own (2.2 s against about 0.9 s), so 1 damage stays 1 damage, but at
-45 a second it is a real threat in a fight that lasts, it slows and slides whoever it touches, it hits everyone in a
-corridor at once, and with the Taser it is the strongest close-range pair.
+It kills slower than every other automatic (1.65 s against about 0.9 s) and needs you to stay on target, but it never
+misses by spread, slows and slides whoever it touches, hits everyone in a corridor at once, and pairs with the Taser.
 
 **Soak & Shock** (`soakshock`): a hidden combo
 - Not a weapon you pick any more: Roster.hidden (no loadout card, no unlock row; Loadout.canHave refuses it). The Water
   Pistol moved to primary, the Taser stays secondary. **Carry both and either key (1 or 2, the wheel, a pad's next)
   draws Soak & Shock** (Weapons.comboFor / inHands; Rules.arm / equip / inLoadout on the server, Arsenal.lo on the
   client). Left click soaks, right click zaps, as before; one "COMBO: SOAK & SHOCK" note the first time a session.
+- **Which gun does what** (fixed 17 Dec): the water comes only from the Water Pistol in the left hand, in first and
+  third person (`fireGun(now, nil, 1)`: with no hand it used the pair's main gun, the Taser, and put a muzzle flash on
+  it). The Taser has no flash, tracer or gunshot: its own wires and bolt from its own muzzle, the cartridge's pop and
+  the recorded buzz (quieter on a miss). In your own eyes the bolt starts thin and widens away from you. `hand` is 1 (left) on every water shot, so everyone else sees it there too.
 - Old saves: a secondary `soakshock` becomes the Taser (keep your primary; pick the Water Pistol to have the pair). A
   Water Pistol saved as a secondary goes back to the default secondary.
 - Mastery and stats: kills count to the half that made them (water or taser); held time is split half to each.
@@ -690,7 +705,7 @@ corridor at once, and with the Taser it is the strongest close-range pair.
 | **Leaf Blower** `blower` | secondary | `#ff9a3a` | pushes people off the map. point it at the floor and you hover. |
 | **Card Deck** `cards` | secondary | `#ffffff` | a hand of 5. spades throw a fan, hearts heal, clubs blast, diamonds dash, aces teleport, jokers do whatever. |
 | **Snowball** `snowball` | secondary | `#dff4ff` | barely hurts. 4 hits freeze them solid, one more shatters them. |
-| **Water Pistol** `water` | primary | `#3fb8ff` | the fastest gun: 45 squirts a second, 1 each, through everyone in line. soaked people slip, slow down, stop burning and conduct tasers. with the Taser: Soak & Shock. |
+| **Water Pistol** `water` | primary | `#3fb8ff` | hold fire for one continuous stream: 20 ticks a second, 3 each, 20 m, through everyone in line. it soaks them: slower, slipping, fire out, and they conduct tasers. with the Taser: Soak & Shock. |
 | **Taser** `taser` | secondary | `#e8ff3a` | two darts on wires: a second of stun. wet people chain it to each other. don't fire it wet. |
 | **TV Remote** `remote` | secondary | `#ff5a8a` | left click pauses them, right click rewinds them 2 seconds. batteries not included. |
 | **Lasso** `lasso` | secondary | `#e0b070` | spin, throw, catch someone, swing them round on the rope and let go. walls hurt. |

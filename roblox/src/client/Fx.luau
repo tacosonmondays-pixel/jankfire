@@ -222,6 +222,9 @@ local TEX = {
 	mfPowder = "rbxassetid://87788195463624", -- Dust Drover: a ragged black-powder flare with grains
 	mfRing = "rbxassetid://79954695299527", -- Star Drover: a hard-light ring and a level streak
 	ink = "rbxassetid://86379501145108", -- a dry brush stroke along u (Tidecrest's tracer)
+	-- (17 Dec 2026) the Water Pistol's stream, Beam strips that tile along u (tools/roblox/vfx/water_strip.py)
+	waterrope = "rbxassetid://90454408805628", -- one ragged rope of water
+	waterbreak = "rbxassetid://114288259285026", -- the same water come apart: threads, blobs, drops
 }
 local function ns(...: number): NumberSequence
 	local a = { ... }
@@ -1330,16 +1333,6 @@ function Fx.gunShot(w: any, at: CFrame, ends: { Vector3 }, path: { any }?, fpv: 
 		end
 	end
 	if fx.spray or #ends == 0 then return end -- (the marbles are their own tracers)
-	if fx.water then -- (weapons batch A) the Water Pistol: a sagging stream, not a tracer
-		-- (12 Dec 2026) the Water Pistol's squirts come 3 to a message (45 a second): spread over the message's 1/15 s so
-		-- it reads as one stream; someone else's, 2 of the 3 drawn
-		local from = at.Position
-		for i, e in ends do
-			if not fpv and i > 2 then break end
-			if i == 1 then Fx.waterArc(from, e, fpv) else task.delay((i - 1) / 45, Fx.waterArc, from, e, fpv) end
-		end
-		return
-	end
 	if fx.nails then for _, e in ends do Fx.nailIn(at.Position, e) end end -- (the Nail Gun's nails stay in the wall)
 	local col = (if sk and sk.glow and #sk.flames > 0 then sk.glow else nil) or (if sk then sk.spec.tracer else nil) or w.tracer
 		or Color3.fromRGB(255, 240, 160)
@@ -1407,27 +1400,195 @@ function Fx.gunShot(w: any, at: CFrame, ends: { Vector3 }, path: { any }?, fpv: 
 	end
 end
 
--- (weapons batch A, 18 Nov 2026) the Water Pistol's squirt (web secondaries.js waterArc): six short segments from the
--- nozzle to where it landed, sagging in the middle (up to 0.9 m), two quiet blues, 0.13 s; drops where it lands
-local WATER_A, WATER_B = Color3.fromRGB(150, 205, 240), Color3.fromRGB(95, 170, 225)
-function Fx.waterArc(from: Vector3, to: Vector3, fpv: boolean)
-	local d = to - from
-	local L = d.Magnitude
-	if L < 0.3 then return end
-	local a = from
-	if fpv and L > 6 then a += d.Unit * 2 end -- (not a line out of your eye)
-	local sag = math.min(0.9 * S, L * 0.06)
-	local prev = a
-	for i = 1, 6 do
-		local u = i / 6
-		local p = a:Lerp(to, u) - Vector3.new(0, sag * 4 * u * (1 - u), 0)
-		Fx.tracer(prev, p, if i % 2 == 0 then WATER_A else WATER_B, (0.05 - 0.02 * u) * S, 0.13, if i == 1 and fpv then 0.15 else nil)
-		prev = p
+-- (17 Dec 2026, the owner: one continuous, constant-damage stream that "looks and flows like water") the Water Pistol's
+-- stream. every tick calls this with the same key (you, or whoever is firing); it's drawn fresh every frame from the
+-- nozzle to where it lands and runs out a moment after the last tick. four strands on their own curves, each wavering on
+-- its own so they cross over and part like water: a soft blue body, a ragged rope of water running down it, and two
+-- layers of the same water come apart into threads and drops (tools/roblox/vfx/water_strip.py), thicker to the far end.
+-- it leaves the nozzle a little high and falls to the target, its middle trails behind a fast swing, and drops break
+-- off along it. splash, spray and mist where it lands; nothing stays on the floor
+-- o: src = the nozzle now; aim = your eye and look now, with dist (how far the last tick got), or `to` (someone else's
+-- last tick's end); free = it reached its full range and hit nothing; fpv = seen from your own eyes
+do
+	local X: any = { live = {}, bound = false, runIn = 0.08, runOut = 0.15 }
+	X.strands = {
+		-- (tr: how see-through it is from the nozzle to the far end. the rope hands over to its broken-up self on the way)
+		{ tex = TEX.tracer, w = 0.8, tr = ns(0, 0.25, 0.5, 0.4, 1, 0.7), col = Color3.fromRGB(110, 180, 228), wob = 0.4, ph = 0 },
+		{ tex = TEX.waterrope, w = 1, tr = ns(0, 0, 0.5, 0, 0.9, 0.6, 1, 1), col = Color3.new(1, 1, 1), wob = 0.5, ph = 0.6, len = 6 * S, spd = 2.2 },
+		{ tex = TEX.waterbreak, w = 1.25, tr = ns(0, 1, 0.2, 0.6, 0.5, 0, 1, 0), col = Color3.new(1, 1, 1), wob = 0.8, ph = 2.2, len = 8.8 * S, spd = 1.8 },
+		{ tex = TEX.waterbreak, w = 0.8, tr = ns(0, 0.5, 0.4, 0, 1, 0), col = Color3.fromRGB(225, 242, 252), wob = 1.5, ph = 4.4, len = 6 * S, spd = 2.4 },
+	}
+	local WET = cs(Color3.fromRGB(214, 238, 252), Color3.fromRGB(150, 205, 240))
+	local function wet(n: number, size: number, speed: number, spread: number, life: number, g: number): EmPool
+		return emitters(n, { Texture = TEX.blob, LightInfluence = 0.6, LightEmission = 0.3, Color = WET,
+			Size = nsk({ { 0, size, size * 0.4 }, { 1, size * 0.5 } }), Transparency = ns(0, 0.15, 0.7, 0.35, 1, 1),
+			Lifetime = NR(life * 0.5, life), Speed = NR(speed * 0.45, speed), SpreadAngle = Vector2.new(spread, spread),
+			Acceleration = Vector3.new(0, -g * S, 0) })
 	end
-	local hit = castMap(to - d.Unit * 0.6, d.Unit * 1.2)
-	local wx = Fx.waterCross(from, to)
-	if wx then Fx.splash(wx, 0.1)
-	elseif hit then emAt(DROPS_S, hit.Position, hit.Normal):Emit(4) end
+	X.spray = wet(3, 0.02 * S, 11 * S, 7, 0.22, 10) -- off the nozzle
+	X.sprayF = wet(2, 0.004 * S, 2.6 * S, 16, 0.16, 6) -- (the same, right in front of your eyes)
+	X.off = wet(8, 0.028 * S, 7 * S, 9, 0.5, 14) -- breaking off along it
+	X.land = wet(5, 0.045 * S, 4.6 * S, 52, 0.45, 18) -- thrown back where it lands
+	X.fog = emitters(3, { Texture = TEX.smoke, LightInfluence = 0.8, LightEmission = 0.1, Color = cs(Color3.fromRGB(226, 242, 252)),
+		Size = ns(0, 0.1 * S, 1, 0.42 * S), Transparency = ns(0, 0.5, 1, 1), Lifetime = NR(0.25, 0.5),
+		Speed = NR(0.4 * S, 1.5 * S), SpreadAngle = Vector2.new(50, 50), Drag = 3, Rotation = NR(0, 360), RotSpeed = NR(-40, 40) })
+	-- an attachment at p with its X along v (a Beam leaves and arrives along its attachments' X)
+	function X.face(p: Vector3, v: Vector3): CFrame
+		local d = if v.Magnitude > 1e-4 then v.Unit else Vector3.zAxis
+		return CFrame.lookAt(p, p + d, if math.abs(d.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	function X.make(mine: boolean): any
+		local st: any = { beams = {}, born = os.clock(), lag = nil, tSpray = 0, tOff = 0, tLand = 0, tPool = 0, vol = 0 }
+		for i, d in X.strands do
+			local a0, a1, b = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+			a0.Parent, a1.Parent = host, host
+			b.Name = "Water"
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.Texture = d.tex
+			b.TextureMode = if d.len then Enum.TextureMode.Wrap else Enum.TextureMode.Stretch
+			b.TextureLength, b.TextureSpeed = d.len or 1, d.spd or 0
+			b.Color = cs(d.col)
+			b.Transparency = d.tr
+			b.LightInfluence, b.LightEmission, b.Brightness = 0.5, 0.1, 1.3
+			b.FaceCamera, b.Segments, b.ZOffset = true, 16, i * 0.02
+			b.Enabled = false
+			b.Parent = host
+			STAT.beams += 1
+			st.beams[i] = { a0 = a0, a1 = a1, b = b }
+		end
+		local lib = ReplicatedStorage:FindFirstChild("JankfireSounds")
+		local s0 = lib and lib:FindFirstChild("water_stream")
+		if s0 and s0:IsA("Sound") then
+			local s = s0:Clone()
+			s.Looped = true
+			st.base = s0.Volume
+			s.Volume = 0
+			if mine then
+				s.Parent = game:GetService("SoundService")
+			else
+				s.RollOffMode = Enum.RollOffMode.InverseTapered
+				s.RollOffMinDistance, s.RollOffMaxDistance = 8, 160
+				s.Parent = st.beams[1].a0
+			end
+			s:Play()
+			st.snd = s
+		end
+		return st
+	end
+	function X.drop(key: any, st: any)
+		X.live[key] = nil
+		for _, b in st.beams do b.b:Destroy(); b.a0:Destroy(); b.a1:Destroy() end
+		if st.snd then st.snd:Destroy() end
+	end
+	function X.step(dt: number)
+		local now = os.clock()
+		local cam = workspace.CurrentCamera
+		local eyeAt = if cam then cam.CFrame.Position else Vector3.zero
+		for key, st in X.live do
+			local o = st.o
+			if not st.off and now > st.untilT then st.off = now end
+			if not st.off then
+				local p = o.src()
+				if p then st.p = p end
+				if o.aim then
+					st.dist = if st.dist then st.dist + (o.dist - st.dist) * math.min(1, dt * 35) else o.dist
+					local eye, look = o.aim()
+					st.e = eye + look * st.dist
+				else
+					st.e = if st.e then st.e:Lerp(o.to, math.min(1, dt * 28)) else o.to
+				end
+			end
+			-- (let go: what's in the air runs on to where it was going)
+			local u0 = if st.off then (now - st.off) / X.runOut else 0
+			local u1 = math.min(1, (now - st.born) / X.runIn)
+			if st.snd then
+				st.vol = math.clamp(st.vol + (if st.off then -dt / 0.12 else dt / 0.05), 0, 1)
+				st.snd.Volume = st.base * st.vol
+			end
+			if u0 >= 1 or not st.p or not st.e then X.drop(key, st) continue end
+			local p, e = st.p :: Vector3, st.e :: Vector3
+			local D = e - p
+			local L = D.Magnitude
+			if L < 0.2 * S or u1 - u0 <= 0.02 then
+				for _, b in st.beams do b.b.Enabled = false end
+				continue
+			end
+			local d = D / L
+			local side = d:Cross(Vector3.yAxis)
+			side = if side.Magnitude > 1e-3 then side.Unit else Vector3.xAxis
+			local up = side:Cross(d)
+			-- a swing: the water further out left earlier, so the middle and far end trail behind
+			st.lag = if st.lag then st.lag:Lerp(e, math.min(1, dt * 10)) else e
+			local off = st.lag - e
+			if off.Magnitude > L * 0.2 then off = off.Unit * L * 0.2 end
+			local rise = Vector3.yAxis * (if o.fpv then math.min(0.04 * S, L * 0.002) else math.min(0.5 * S, L * 0.03)) * 4 / 3
+			local amp = math.min(0.15 * S, L * 0.01) * (if o.fpv then 0.75 else 1)
+			local w0, w1 = (if o.fpv then 0.042 else 0.07) * S, math.min(0.34, 0.1 + 0.024 * L / S) * S * (if o.fpv then 0.9 else 1)
+			local at: Vector3?, along: Vector3? = nil, nil
+			local u = 0.25 + 0.7 * math.random()
+			for i, g in X.strands do
+				local A, ph = amp * g.wob, g.ph
+				local o1 = rise + off * 0.2 + side * math.sin(now * 13 + ph) * A * 0.4 + up * math.cos(now * 10.6 + ph * 1.7) * A * 0.4
+				local o2 = rise + off * 0.7 + side * math.sin(now * 13 - 2.1 + ph) * A + up * math.cos(now * 10.6 - 1.8 + ph * 1.7) * A
+				local v0, v1 = D / 3 + o1, D / 3 - o2
+				local vm = D - v0 - v1
+				local function pos(t: number): Vector3 return p + v0 * (3 * (1 - t) ^ 2 * t) + (v0 + vm) * (3 * (1 - t) * t * t) + D * t ^ 3 end
+				local function tan(t: number): Vector3 return v0 * (1 - t) ^ 2 + vm * (2 * t * (1 - t)) + v1 * t * t end
+				local k = u1 - u0
+				local t0, t1 = tan(u0) * k, tan(u1) * k
+				local b = st.beams[i]
+				b.a0.WorldCFrame = X.face(pos(u0), t0)
+				b.a1.WorldCFrame = X.face(pos(u1), t1)
+				b.b.CurveSize0, b.b.CurveSize1 = t0.Magnitude, t1.Magnitude
+				b.b.Width0 = (w0 + (w1 - w0) * u0) * g.w
+				b.b.Width1 = (w0 + (w1 - w0) * u1) * g.w
+				b.b.Enabled = true
+				if i == 1 then at, along = pos(u), tan(u) end
+			end
+			if st.off or u1 < 1 or (eyeAt - p).Magnitude > 120 * S then continue end
+			if now >= st.tSpray then
+				st.tSpray = now + 0.05
+				if o.fpv then emit(emAt(X.sprayF, p + d * 0.1 * S, d), 1) else emit(emAt(X.spray, p, d), 2) end
+			end
+			if now >= st.tOff and at and along then
+				st.tOff = now + 0.035
+				emit(emAt(X.off, at, along), 1)
+			end
+			if now >= st.tLand then
+				st.tLand = now + 0.06
+				if o.free then -- (nothing in its way: it comes apart at the end of its reach)
+					emit(emAt(X.off, e, d), 3)
+				else
+					local hit = castMap(e - d * 0.6, d * 1.4)
+					local n = if hit then hit.Normal else -d
+					local back = (n * 1.4 + (d - 2 * d:Dot(n) * n)) -- (thrown up off the surface and on the way it was going)
+					emit(emAt(X.land, e + n * 0.08, back), 3)
+					st.fogN = (st.fogN or 0) + 1
+					if st.fogN % 2 == 0 then emit(emAt(X.fog, e + n * 0.15, n), 1) end
+				end
+			end
+			if now >= st.tPool then
+				st.tPool = now + 0.12
+				local wx = Fx.waterCross(p, e)
+				if wx then Fx.splash(wx, 0.1) end
+			end
+		end
+		if next(X.live) == nil then
+			X.bound = false
+			RunService:UnbindFromRenderStep("JankWaterStream")
+		end
+	end
+	function Fx.waterStream(key: any, o: any)
+		local st = X.live[key]
+		if st and st.off then X.drop(key, st); st = nil end
+		if not st then st = X.make(o.aim ~= nil); X.live[key] = st end
+		st.o = o
+		st.untilT = os.clock() + (if o.aim then 0.12 else 0.2)
+		if not X.bound then -- (after the camera, the viewmodel and everyone's bodies: the nozzle where it's drawn)
+			X.bound = true
+			RunService:BindToRenderStep("JankWaterStream", Enum.RenderPriority.Camera.Value + 6, X.step)
+		end
+	end
 end
 -- a few drops off someone soaked (WeaponStates.client), or a burst of them (n) as a squirt soaks them
 function Fx.drip(at: Vector3, n: number?)

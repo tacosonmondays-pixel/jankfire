@@ -99,9 +99,9 @@ add({ id = "cart", slot = "primary", name = "Shopping Cart Cannon", color = "9b5
 	stats = { { label = "DAMAGE", text = "??", bar = 0.15 }, { label = "FIRE RATE", text = "0.63/s", bar = 0.03 }, { label = "RANGE", text = "lobbed", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })
 -- (owner, 12 Dec 2026) the Water Pistol is a primary now: the fastest gun in the game, every squirt through everyone in
 -- its line. carry it with the Taser and the two pair up (Weapons.comboFor), nothing on this screen says so
-add({ id = "water", slot = "primary", name = "Water Pistol", color = "3fb8ff", live = true, gimmick = "45 squirts a second, the fastest gun in the game. every squirt goes through everyone in its line and soaks them.",
-	desc = "A big plastic squirt gun that fires faster than anything else. Each squirt does 1, but 45 a second, and every one goes on through everyone in its line. Whoever it hits is soaked for 4 seconds: they drip, slide about and run slower.",
-	stats = { { label = "DAMAGE", text = "1", bar = 0.01 }, { label = "FIRE RATE", text = "45/s", bar = 1 }, { label = "RANGE", text = "26 m", bar = 0.23 }, { label = "MAG", text = "180", bar = 1 } } })
+add({ id = "water", slot = "primary", name = "Water Pistol", color = "3fb8ff", live = true, gimmick = "hold fire for one continuous stream of water: 20 ticks a second, through everyone in its line. it soaks them.",
+	desc = "A water gun with one continuous stream, straight down your crosshair for as long as you hold fire. 3 damage a tick, 20 ticks a second, head or body, and it goes on through everyone in its line. Whoever it touches is soaked for 4 seconds: they run slower and slide.",
+	stats = { { label = "DAMAGE", text = "3", bar = 0.03 }, { label = "FIRE RATE", text = "20/s", bar = 0.9 }, { label = "RANGE", text = "20 m", bar = 0.18 }, { label = "MAG", text = "100", bar = 1 } } })
 add({ id = "marbles", slot = "secondary", name = "Marble Shotgun", color = "7fd0ff", live = true, gimmick = "a hundred marbles a shot. whatever misses stays on the floor for 9 s and trips people.",
 	desc = "A hundred glass marbles per shot. One marble does little, but point blank they all land and one shot kills. They stay on the floor after: anyone who runs over them slips (crouch-walk to cross).",
 	stats = { { label = "DAMAGE", text = "1.15 x100", bar = 0.96 }, { label = "FIRE RATE", text = "1.11/s", bar = 0.05 }, { label = "RANGE", text = "30 m", bar = 0.24 }, { label = "MAG", text = "2", bar = 0.03 } } })
@@ -162,7 +162,7 @@ add({ id = "taser", slot = "secondary", name = "Taser", color = "e8ff3a", live =
 -- mastery bar or level list shows it. carrying the Water Pistol and the Taser puts it in your hands (Weapons.comboFor)
 hidden({ id = "soakshock", slot = "secondary", name = "Soak & Shock", color = "3fb8ff", live = true, gimmick = "the water pistol and the taser together: soak them with the left, zap them with the right.",
 	desc = "The Water Pistol in your left hand, the Taser in your right. Left click soaks them; right click zaps. Soaked, they're stunned longer and the zap jumps through everyone wet.",
-	stats = { { label = "DAMAGE", text = "1 / 18", bar = 0.15 }, { label = "FIRE RATE", text = "9/s · 0.8/s", bar = 0.41 }, { label = "RANGE", text = "26 m / 9 m", bar = 0.23 }, { label = "MAG", text = "40", bar = 0.67 } } })
+	stats = { { label = "DAMAGE", text = "3 / 18", bar = 0.15 }, { label = "FIRE RATE", text = "20/s · 0.8/s", bar = 0.9 }, { label = "RANGE", text = "20 m / 9 m", bar = 0.18 }, { label = "MAG", text = "100", bar = 1 } } })
 add({ id = "remote", slot = "secondary", name = "TV Remote", color = "ff5a8a", live = true, gimmick = "left click pauses them for a moment, right click rewinds them 2 seconds.",
 	desc = "Point and click. Left click PAUSES them for a moment. Right click REWINDS them to where they were 2 seconds ago.",
 	stats = { { label = "DAMAGE", text = "??", bar = 0.15 }, { label = "FIRE RATE", text = "hold", bar = 1 }, { label = "RANGE", text = "45 m", bar = 0.3 }, { label = "MAG", text = "n/a", bar = 1 } } })

@@ -828,14 +828,25 @@ local function fireGun(now: number, fan: boolean?, hand: number?)
 	local fx = w.fx or {}
 	-- the flash (not through the scope: it hides the gun, flash and all) and the tracers, bent at a bounce, by the web's
 	-- rules for this gun (Fx.gunShot: size, flash time, tracer width and life)
-	Fx.gunShot(w, CFrame.lookAt(mz, mz + look), if F then {} else ends, path, fpv, scoped and fpv, eye) -- (fanned: the flash only; eye: where the bullets really left from, the tracer joins their line)
+	if w.stream then -- (17 Dec 2026: the Water Pistol: each shot is a tick that keeps one stream up, with its own loop of sound: no flash, no tracer)
+		local dist = (ends[1] - eye).Magnitude
+		Fx.waterStream("me", {
+			src = function(): Vector3?
+				return (if thirdPerson() then heldMuzzle(me.Character, hand) else nil) or VM.attachment("Muzzle", hand)
+			end,
+			aim = eyeAndAim, dist = dist, free = dist > w.range - 0.5, fpv = fpv,
+		})
+		table.clear(impacts); table.clear(splashes) -- (the stream splashes where it lands)
+	else
+		Fx.gunShot(w, CFrame.lookAt(mz, mz + look), if F then {} else ends, path, fpv, scoped and fpv, eye) -- (fanned: the flash only; eye: where the bullets really left from, the tracer joins their line)
+		Sfx.gun(w, Weapons.tacho(hp()), nil, VM.heat())
+	end
 	if fx.spray then
 		Fx.marbles(mz, allEnds, 1) -- no tracers: the marbles are the tracers
 	elseif fx.brass and not scoped then
 		local port = VM.attachment("Port")
 		if port and fpv then Fx.brass(CFrame.lookAt(port, port + look) * CFrame.Angles(0, 0, 0), false) end
 	end
-	Sfx.gun(w, Weapons.tacho(hp()), nil, VM.heat())
 	-- what the shots hit: holes, dust, sparks by material (marbles chip and puff, they don't punch holes)
 	local o = if fx.hole == false then { hole = false, scale = fx.scale or 1 } else nil
 	for _, im in impacts do Fx.impact(im.Position, im.Normal, im.Instance, im.Material, o) end
@@ -1200,12 +1211,23 @@ remote("Dmg").OnClientEvent:Connect(function(d: any)
 	if type(d) ~= "table" then return end
 	local at = if typeof(d.at) == "Vector3" then d.at else nil
 	local amt = if type(d.a) == "number" then d.a else 0
+	-- (17 Dec 2026) a tick of the Water Pistol's stream, 20 a second: every tick would hold the body solid red under the
+	-- water, chatter the hit sound and spray blood. so: one hit sound in three, two flashes a second, no blood (the KO as ever)
+	local ws = if type(d.w) == "string" then W[d.w] else nil
+	local tick = ws ~= nil and ws.stream == true and d.ko ~= true
+	local mg = minigun :: any
 	if d.from == me.UserId then
-		H.hit(d.hs == true, d.ks == true)
-		if d.hs then Sfx.play(if d.ko then "headshot_ko" else "headshot") else Sfx.play("hit") end
+		H.hit(d.hs == true and not tick, d.ks == true)
+		mg.wetN = if tick then (mg.wetN or 2) + 1 else 2
+		if tick then
+			if mg.wetN % 3 == 0 then Sfx.play("hit") end
+		elseif d.hs then Sfx.play(if d.ko then "headshot_ko" else "headshot") else Sfx.play("hit") end
 		if at then H.dmgNum(at, amt, d.hs == true, d.model) end
 		-- (4 Dec 2026, the owner: "When you hit someone should they turn red?" the body you hit flashes red: HitPop)
-		pcall(function() (require(script.Parent:WaitForChild("HitPop")) :: any).flash(d.model, d.hs == true) end)
+		if not tick or os.clock() > (mg.wetT or 0) then
+			if tick then mg.wetT = os.clock() + 0.5 end
+			pcall(function() (require(script.Parent:WaitForChild("HitPop")) :: any).flash(d.model, d.hs == true and not tick) end)
+		end
 	end
 	if d.to == me.UserId then
 		if d.hs then Sfx.play(if d.ko then "headshot_taken_ko" else "headshot_taken") else Sfx.play("hurt") end
@@ -1213,7 +1235,7 @@ remote("Dmg").OnClientEvent:Connect(function(d: any)
 	end
 	-- (no blood off a model this client has taken out of its world: somebody else's range Carl, TrainingDoors.client)
 	local gone = typeof(d.model) == "Instance" and not d.model:IsDescendantOf(workspace)
-	if at and not gone then Fx.blood(at, Vector3.new(math.random() - 0.5, 0.3, math.random() - 0.5).Unit, amt) end
+	if at and not gone and not tick then Fx.blood(at, Vector3.new(math.random() - 0.5, 0.3, math.random() - 0.5).Unit, amt) end
 end)
 
 remote("Kill").OnClientEvent:Connect(function(k: any)
@@ -1272,13 +1294,23 @@ remote("Shot").OnClientEvent:Connect(function(s: any)
 	local root = wpn and (wpn :: Model).PrimaryPart
 	local mz = root and root:FindFirstChild("Muzzle") :: Attachment?
 	local head = m and m:FindFirstChild("Head") :: BasePart?
-	local from = TP.muzzle(m, if s.hand == 2 then 2 elseif s.hand == 1 then 1 else nil) or (if mz then mz.WorldPosition elseif head then head.Position else nil)
+	local hand = if s.hand == 2 then 2 elseif s.hand == 1 then 1 else nil
+	local from = TP.muzzle(m, hand) or (if mz then mz.WorldPosition elseif head then head.Position else nil)
 	if not from then return end
 	local ends = {}
 	for i, e in s.ends do if typeof(e) == "Vector3" and i <= 12 then table.insert(ends, e) end end
 	local first = ends[1]
 	local sw = if type(s.w) == "string" then W[s.w] else nil
 	local sfx = (sw and sw.fx) or {}
+	if sw and sw.stream then -- (someone else's water stream: from the gun in that hand, for as long as their ticks come)
+		if first then
+			Fx.waterStream(s.by or m, {
+				src = function(): Vector3? return TP.muzzle(m, hand) or (if mz and mz.Parent then mz.WorldPosition else nil) end,
+				to = first, fpv = false, free = typeof(s.eye) == "Vector3" and (first - s.eye).Magnitude > sw.range - 0.5,
+			})
+		end
+		return
+	end
 	if first and (first - from).Magnitude > 0.1 then
 		-- their flash and tracers (a Revolver bullet bends at each bounce) by the web's rules; an unknown gun gets the
 		-- plain look (Fx.gunShot)
@@ -1494,7 +1526,8 @@ RunService:BindToRenderStep("JankfireArsenal", Enum.RenderPriority.Camera.Value 
 	if dl and hum and trigger and not Body.stunned() and not toolOut() and not menuOpen() and me:GetAttribute("MenuCursor") ~= true then
 		minigun.duoRun("left", function()
 			local n = 0
-			while now >= (nextShot[held] or 0) and n < 4 and dl.mag > 0 and dl.reloadUntil == 0 do fireGun(now); n += 1 end
+			-- (hand 1: the water comes out of the Water Pistol in the left hand. with no hand it left the pair's main gun, the Taser)
+			while now >= (nextShot[held] or 0) and n < 4 and dl.mag > 0 and dl.reloadUntil == 0 do fireGun(now, nil, 1); n += 1 end
 			if dl.mag <= 0 and dl.reloadUntil == 0 then reload() end
 		end)
 	end

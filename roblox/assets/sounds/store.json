@@ -1788,6 +1788,18 @@
     "L": -47
    }
   ],
+  "water_stream": [
+   {
+    "id": 9120591870,
+    "title": "Water Spray Metal 3 (SFX)",
+    "source": "Pro Sound Effects (Roblox licensed library)",
+    "region": [
+     0.5,
+     6.5
+    ],
+    "L": -23.7
+   }
+  ],
   "gun_nailgun": [
    {
     "id": 9117052716,
@@ -4514,6 +4526,7 @@
   "minigun_spindown": -30,
   "gun_water": -26,
   "water_soak": -28,
+  "water_stream": -29,
   "gun_nailgun": -22,
   "nail_wall": -31,
   "nail_pinned": -25,
@@ -4805,6 +4818,7 @@
  "loop": {
   "minigun_spin": true,
   "blower_loop": true,
+  "water_stream": true,
   "breath_loop": true,
   "bowl_roll": true,
   "flame_burn": true,
@@ -4835,6 +4849,10 @@
   "blower_loop": [
    8,
    200
+  ],
+  "water_stream": [
+   8,
+   160
   ],
   "breath_loop": [
    8,

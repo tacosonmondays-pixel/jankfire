@@ -13,6 +13,8 @@ local Weapons = require(Shared:WaitForChild("Weapons"))
 local Body = require(script.Parent:WaitForChild("Body"))
 local Fx = require(script.Parent:WaitForChild("Fx"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local VM = require(script.Parent:WaitForChild("Viewmodel")) :: any
+local TP = require(script.Parent:WaitForChild("ThirdPerson")) :: any
 local Remotes = ReplicatedStorage:WaitForChild("JankfireRemotes")
 
 local me = Players.LocalPlayer
@@ -89,7 +91,8 @@ static.BackgroundTransparency = 1
 static.Parent = gui
 
 -- a jagged bolt from a to b: a few short tracers bent off the line (the Taser's links and the crackle on the stunned)
-local function bolt(a: Vector3, b: Vector3, col: Color3, n: number, jag: number, wide: number, life: number)
+-- (taper: how much of its width it starts with, for one that leaves a gun right in front of your eyes)
+local function bolt(a: Vector3, b: Vector3, col: Color3, n: number, jag: number, wide: number, life: number, taper: number?)
 	local d = b - a
 	if d.Magnitude < 0.05 then return end
 	local side = d:Cross(Vector3.yAxis)
@@ -100,7 +103,7 @@ local function bolt(a: Vector3, b: Vector3, col: Color3, n: number, jag: number,
 		local u = i / n
 		local p = a + d * u
 		if i < n then p += side * (math.random() - 0.5) * 2 * jag + up * (math.random() - 0.5) * 2 * jag end
-		Fx.tracer(prev, p, col, wide, life)
+		Fx.tracer(prev, p, col, wide * (if taper then taper + (1 - taper) * u else 1), life)
 		prev = p
 	end
 end
@@ -377,15 +380,22 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 		local from = if type(first) == "table" and typeof(first[1]) == "Vector3" then first[1] :: Vector3
 			elseif typeof(f.miss) == "Vector3" then nil else nil
 		local shooter = if typeof(f.model) == "Instance" then f.model :: Instance else nil
-		local mz: Vector3? = nil
+		local mz: Vector3?, near = nil, false
 		if shooter == me.Character then
+			-- (17 Dec 2026: from the Taser's own muzzle, in your eyes or in your body's hand. it was a spot under the camera,
+			-- between the two guns of Soak & Shock)
 			local cam = workspace.CurrentCamera
-			mz = if cam then cam.CFrame.Position + cam.CFrame.LookVector * 1.5 - cam.CFrame.UpVector * 0.6 else nil
+			local root = shooter and shooter:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local third = me:GetAttribute("ThirdPerson") == true and me:GetAttribute("TPScope") ~= true
+				or (root and cam and (cam.CFrame.Position - root.Position).Magnitude > 4.5)
+			near = not third
+			mz = (if third then TP.muzzle(shooter) else VM.attachment("Muzzle"))
+				or (if cam then cam.CFrame.Position + cam.CFrame.LookVector * 1.5 - cam.CFrame.UpVector * 0.6 else nil)
 		else
 			local hw = shooter and shooter:FindFirstChild("HeldWeapon")
 			local hr = hw and (hw :: Model).PrimaryPart
 			local a = hr and hr:FindFirstChild("Muzzle")
-			mz = if a and a:IsA("Attachment") then a.WorldPosition else from
+			mz = TP.muzzle(shooter) or (if a and a:IsA("Attachment") then a.WorldPosition else from)
 		end
 		local to = if type(first) == "table" and typeof(first[2]) == "Vector3" then first[2] :: Vector3 elseif typeof(f.miss) == "Vector3" then f.miss :: Vector3 else nil
 		if mz and to then
@@ -395,10 +405,11 @@ Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
 			Fx.tracer(mz, to - side, Color3.fromRGB(40, 42, 46), 0.035, 0.75)
 		end
 		if type(first) == "table" and mz and typeof(first[2]) == "Vector3" then
-			bolt(mz, first[2] :: Vector3, Color3.fromRGB(240, 235, 120), 7, 0.35, 0.09, 0.2)
+			bolt(mz, first[2] :: Vector3, Color3.fromRGB(240, 235, 120), 9, 0.3, 0.09, 0.2, if near then 0.15 else nil)
 			Fx.impact(first[2] :: Vector3, Vector3.yAxis, nil, Enum.Material.Metal, { hole = false, scale = 0.6 })
 			Sfx.play("taser_buzz", first[2] :: Vector3, 1)
-		elseif to then
+		elseif to then -- (a miss: the bolt runs down the wires all the same, with a quieter zap)
+			if mz then bolt(mz, to, Color3.fromRGB(240, 235, 120), 8, 0.22, 0.06, 0.14, if near then 0.15 else nil); Sfx.play("taser_buzz", mz, 0.4) end
 			Fx.impact(to, Vector3.yAxis, nil, Enum.Material.Metal, { hole = false, scale = 0.4 })
 		end
 		for i = 2, #f.links do

@@ -767,5 +767,17 @@
   "sha1": "c3c0f2849b605f665edb5b82053187c1efee5678",
   "what": "impact soot mark: black, alpha from darkness, a floor Decal (fire/scorch_soot) (VFX Designer 2.0, owner-licensed; tools/roblox/vfx/impact_tex.py)",
   "uploaded": "2026-12-04 (alpha-bled)"
+ },
+ "vfx_waterrope": {
+  "id": 90454408805628,
+  "sha1": "1103828b121ab7a64ac5580aa83b9de6d9202c51",
+  "what": "the Water Pistol's stream, near half: one ragged rope of water (Beam strip, tiles along u; tools/roblox/vfx/water_strip.py)",
+  "uploaded": "2026-12-17"
+ },
+ "vfx_waterbreak": {
+  "id": 114288259285026,
+  "sha1": "55761e7e41b6c8d3c7ce6d4832e8bcd0519face3",
+  "what": "the Water Pistol's stream, far half: the same water in threads, blobs and drops (Beam strip, tiles along u; tools/roblox/vfx/water_strip.py)",
+  "uploaded": "2026-12-17"
  }
 }

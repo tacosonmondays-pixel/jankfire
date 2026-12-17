@@ -94,6 +94,7 @@ export type Weapon = {
 	hook: { turn: number, from: number, to: number }?, bank: number?, strike: { spare: number, strike: number }?,
 	-- (owner, 12 Dec 2026) the Water Pistol: every squirt goes on through up to `pierce` people in its line
 	pierce: number?,
+	stream: boolean?, -- (17 Dec 2026) one continuous stream while you hold fire, kept up by the shots as ticks (Fx.waterStream)
 	-- a row that only exists as a pair (Soak & Shock: carry both halves and they pair up on their own; it is never
 	-- picked, shown or saved as a weapon of its own: Weapons.comboFor, Roster.hidden)
 	combo: boolean?,
@@ -426,22 +427,21 @@ local W: { [string]: Weapon } = {
 			},
 		},
 	},
-	-- (weapons batch A) a plain hitscan squirt gun: 1 a squirt, but every squirt that lands soaks them (Combat soakHit)
-	-- (owner, 12 Dec 2026: "how about it has the fastest shooting speed in the game and can pierce but keep the 1 dmg but
-	-- it has to shoot fast enough to make up for that") a PRIMARY now (the Taser stays a secondary: carry both and they
-	-- pair up, Weapons.comboFor). 45 squirts a second, the fastest gun in the game (the Minigun is 25), each 1 (1.5 on the
-	-- head) and on through up to `pierce` people in its line. a message carries 3 squirts (pellets; 15 a second, so the
-	-- server and the network see a 15/s gun: Combat's pierce budget), drawn 1/45 s apart (Fx.gunShot). 45 a second on
-	-- one body (67 on the head): 100 HP in 2.2 s if every squirt lands, slowed and slipping all the while (the soak)
+	-- (weapons batch A) the Water Pistol: whoever it touches is soaked (Combat soakHit). a PRIMARY since 12 Dec 2026 (the
+	-- Taser stays a secondary: carry both and they pair up, Weapons.comboFor)
+	-- (owner, 17 Dec 2026: one fast, constant-damage stream that looks and flows like water) hold fire for a continuous
+	-- stream straight down your crosshair (no spread, no bloom): 20 ticks a second, 3 each, head or body, no ramp-up, and
+	-- on through up to `pierce` people in its line. 60 a second: 100 HP in 1.65 s if it never leaves them. the tank is
+	-- 100 ticks, 5 s of stream. short to mid range. (it was 45 squirts a second, 1 each, with spread)
 	water = {
 		id = "water", name = "Water Pistol", slot = "primary", kind = "hitscan", color = rgb(0x3fb8ff),
-		desc = "a big plastic squirt gun that fires faster than anything else. every squirt goes through everyone in its line and soaks them: they slip about and slow down for a few seconds.",
-		auto = true, rate = 15, mag = 60, reload = 1.8, pellets = 3, dmg = 1, head = 1.5, spread = 0.022, pierce = 6,
-		kb = 0.2 * S, recoil = 0, kick = 0.0012, range = 26 * S,
+		desc = "a water gun with one continuous stream: hold fire. it hurts 20 times a second, goes through everyone in its line and soaks them: they run slower and slide for 4 seconds.",
+		auto = true, stream = true, rate = 20, mag = 100, reload = 1.8, pellets = 1, dmg = 3, head = 1, spread = 0, pierce = 6,
+		kb = 0.2 * S, recoil = 0, kick = 0.0005, range = 20 * S,
 		soak = { dur = 4, slow = 0.72, grip = 0.3 },
 		ads = { zoom = 1.25, spread = 0.5 }, tracer = rgb(0x9fd8ff),
-		fx = { water = true, hole = false, shake = 0 }, snd = "gun_water",
-		recoilVM = { back = 0.8, up = 2.5, roll = 1, side = 0.2, punch = 0.01 },
+		fx = { water = true, hole = false, shake = 0 }, snd = "water_stream", -- (a loop, for as long as it streams)
+		recoilVM = { back = 0.3, up = 0.5, roll = 0.3, side = 0.1, punch = 0.001 },
 		vm = { p = Vector3.new(0.18, -0.18, -0.355) * S, r = Vector3.new(0.02, 0.08, 0), s = 0.74 },
 		mdl = {
 			lo = Vector3.new(-0.038, -0.1568, -0.29), hi = Vector3.new(0.038, 0.136, 0.1553),
