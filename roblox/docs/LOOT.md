@@ -47,6 +47,20 @@ sets, with every wrap and its odds: the notes folder's `spray-sets.md`.
   gives a spray set at random instead: `Loot.grant` -> `grantOffer` -> `LootTable.fresh`, one roll per can.
 - The owner's GIFT menu lists the Crate, the Duffel Bag and the six sets (`LootTable.SOLD`). Dev "stock" gives 5 of every
   kind, the legacy can too (for tests). Trading lists every kind (`TradeRules.KINDS` = `LootTable.KINDS`; trading is off).
+
+**The Christmas containers** (4 Dec 2026, launch pass 17 Dec; `event = "xmas"`, in `LootTable.EVENTS`, not in `SOLD`).
+Sold on the shop's CHRISTMAS tab only, while `EventConfig.XMAS` is live.
+- **Christmas Case** (`cratexmas`, Robux only): the Christmas skins, wraps and hats. `needs = "skin"`: `L.soon` stays
+  true, and the tab doesn't show the case, until at least one Christmas skin is in the place (a `SkinSets.SKINS` row with
+  `event = "xmas"` and its model in `JankfireSkins`). A skin added later joins the pool and the odds by itself.
+- `kindFirst = true` on the case: after the rarity, the roll picks the KIND evenly (skin, wrap or hat, whichever have
+  something left), then the gun, then the item. With the gun first a Christmas skin was about 1 open in 250, as every gun
+  has a rare wrap and two have a skin. `leftOf` makes one pool per kind (`pools`); the roll, `L.odds`, `L.oddsDetail` and
+  the reel all read it, and `Shop.oddsNote` says it under the odds list. Every other container has one pool, as before.
+- **Christmas Duffel Bag** (`bagxmas`): the three Christmas hats. 450 Candy Canes or Robux.
+- **Christmas Spray Can** (`sprayxmas`): the nine Christmas wraps. 300 Candy Canes or Robux.
+- The daily deals and the rotation never hold an event item, and an event single has no coin price (`Shop.eventItem`).
+
 **EXOTIC** (same day, the owner: "If theyre animated theyre exotic rarity"). Every wrap whose pattern moves is Exotic,
 the tier above Legendary: `Roster.EXOTIC` (the wraps session's list: Galaxy, Nebula, Black Hole, Koi Pond, Sakura Storm,
 Big Wave, Kintsugi, Holo Foil, Stained Glass, Lava, Aurora, Opal, Lava Lamp, Vaporwave, Tokyo Night, CRT, Circuit
