@@ -2,7 +2,7 @@
 -- THE CHRISTMAS TREE'S SWITCH (12 Dec 2026, main: "Mountain Fir Alpine as the Christmas tree in THE GRAND hub, as part
 -- of the Christmas event ... make sure it can be switched off when the event ends"). The dressed tree is a template,
 -- ServerStorage.EventDecor.XmasTree, pivoted at its spot (PolishBackup.GroveKit's G.xmasTemplate builds it: the kit's
--- MountainFirAlpine at x1.6 in the rotunda's north-east quarter, baubles, lights, a star, presents). While its event is
+-- MountainFirAlpine at x1.45 in the rotunda's north-east quarter, baubles, lights, a star, presents). While its event is
 -- live (EventConfig.live(<the template's Event attribute>), "xmas": 4 Dec 2026 to 7 Jan 2027 00:00 UTC) a copy stands
 -- in workspace.Map.Hub.Grand as XmasTree; when the event ends it goes by itself (looked at every 30 s). To take it
 -- down by hand: ServerStorage.EventDecor's attribute Off = true. Studio: the workspace attribute JankEventClock moves

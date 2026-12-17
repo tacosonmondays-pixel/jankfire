@@ -415,21 +415,21 @@ end
 
 -- ---------------------------------------------------------------- THE CHRISTMAS TREE (12 Dec 2026)
 -- Main: "Mountain Fir Alpine as the Christmas tree in THE GRAND hub, as part of the Christmas event ... make sure it can
--- be switched off when the event ends". The kit's MountainFirAlpine at x1.6 (about 34 high, 22 across) on a wooden stand
+-- be switched off when the event ends". The kit's MountainFirAlpine at x1.45 (about 33 high with its star, 20 across) on a wooden stand
 -- with a cream skirt, presents round its foot, baubles on its branch tips, a spiral of warm lights and a faceted gold
 -- star (asset G.XMAS.star, a plain mesh: scratchpad star.py). The spots below are the fir's own branch tips, measured
 -- from the kit's mesh (its outer shell by height and angle, in the kit's frame: the file's (-x, y, -z), rbxglb's
--- PRE_TURN). The spot: hub-rotunda-rework's pick, the rotunda's north-east quarter, 23.5 from the dome's centre, beside
--- the doorway-to-platform path (x1.8 is the most that fits under the crown ring and the gallery; x1.6 leaves room).
+-- PRE_TURN). The spot: hub-rotunda-rework's pick, the rotunda's north-east quarter, beside the doorway-to-platform path (nudged:
+-- see G.XMAS.at).
 -- It is a TEMPLATE: G.xmasTemplate() puts it in ServerStorage.EventDecor.XmasTree, pivoted at its spot, and the server
 -- script XmasTree.server stands a copy in workspace.Map.Hub.Grand while EventConfig.live("xmas"); it goes by itself when
 -- the event ends (7 Jan 2027 00:00 UTC), and ServerStorage.EventDecor's attribute Off = true takes it down by hand.
 --   (Edit) local G = require(game.ServerStorage.PolishBackup.GroveKit:Clone()); print(G.xmasTemplate())
 G.XMAS = {
-	-- (hub-rotunda-rework's spot -1785.5, 240, -41981.5 nudged 0.6 out from the dome's centre and the fir turned 350: its
-	-- boughs, baubles and lights then miss the crown ring (24.8 up, 11 to 20.4 from the centre) by 0.55 and the gallery's
-	-- underside (14.6 up, from 31 out) by 0.6; unturned on the spot itself its widest boughs touched the ring's edge)
-	at = CFrame.new(-1785.13, 240, -41981.03), scale = 1.6, yaw = 350, event = "xmas",
+	-- (hub-rotunda-rework's spot -1785.5, 240, -41981.5, moved 1.6 out from the dome's centre and the fir turned 120, at
+	-- x1.45: boughs, baubles and lights miss the gallery's underside (14.6 up, from 31 out) by 0.57 and the crown ring
+	-- (24.8 up, 11 to 20.4 out) by 2.2, and the stand misses the dais's step (radius 21.44) by 0.54. at x1.6 no spot clears all three)
+	at = CFrame.new(-1784.52, 240, -41980.25), scale = 1.45, yaw = 120, event = "xmas",
 	star = 72556464267038, starR = 1.35,
 	baubles = {
 		{ -4.32, 2.69, 0.39 }, { 3.79, 3.62, -4.82 }, { -0.77, 3.36, 5.05 }, { -3.13, 3.41, -4.66 },
@@ -463,12 +463,13 @@ G.XMAS = {
 	ballD = 0.84, lightD = 0.26,
 	balls = { { "8c2a2a", "SmoothPlastic", 0.12 }, { "b9964d", "Metal", 0.2 }, { "e8dfca", "SmoothPlastic", 0.08 } },
 	light = "ffd29a",
-	-- (kit units: x1.6 in the hub) the stand over the fir's root blob (radius 1.93, 0.9 high), the skirt, the presents
-	stand = { r = 2.15, h = 1.0, body = "5b4636", rail = "b5a891", soil = "5a4433", skirt = "e3d9c6", skirtR = 3.5 },
+	-- (kit units: x1.45 in the hub) the stand over the fir's root blob (radius 1.93, 0.9 high), the skirt, the presents
+	stand = { r = 2.15, h = 1.0, body = "5b4636", rail = "b5a891", soil = "5a4433", skirt = "e3d9c6", skirtR = 2.35 },
+	-- (only on the side away from the dais, whose step is half a stud from the stand)
 	presents = {
-		{ 3.0, 20, Vector3.new(1.2, 0.9, 1.2), "8c2a2a", "e8dfca" }, { 3.3, 75, Vector3.new(0.9, 1.3, 0.9), "2f4a3a", "c9a14a" },
-		{ 2.9, 140, Vector3.new(1.5, 0.7, 1.0), "e8dfca", "8c2a2a" }, { 3.4, 200, Vector3.new(1.0, 1.0, 1.0), "a8865f", "8c2a2a" },
-		{ 3.0, 255, Vector3.new(0.8, 0.6, 1.3), "2f4a3a", "e8dfca" }, { 3.3, 315, Vector3.new(1.3, 1.1, 0.9), "8c2a2a", "c9a14a" },
+		{ 3.2, 67, Vector3.new(1.2, 0.9, 1.2), "8c2a2a", "e8dfca" }, { 3.3, 109, Vector3.new(0.9, 1.3, 0.9), "2f4a3a", "c9a14a" },
+		{ 3.2, 151, Vector3.new(1.5, 0.7, 1.0), "e8dfca", "8c2a2a" }, { 3.4, 193, Vector3.new(1.0, 1.0, 1.0), "a8865f", "8c2a2a" },
+		{ 3.1, 235, Vector3.new(0.8, 0.6, 1.3), "2f4a3a", "e8dfca" }, { 3.3, 277, Vector3.new(1.3, 1.1, 0.9), "8c2a2a", "c9a14a" },
 	},
 }
 
@@ -497,12 +498,12 @@ function G.xmasTree(parent: Instance, cf: CFrame, scale: number?): Model
 	xpart(d, "Stand", Enum.PartType.Cylinder, Vector3.new(S.h, S.r * 2, S.r * 2), at * CFrame.new(0, S.h / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), S.body, Enum.Material.WoodPlanks, true)
 	xpart(d, "StandRail", Enum.PartType.Cylinder, Vector3.new(0.14, S.r * 2 + 0.16, S.r * 2 + 0.16), at * CFrame.new(0, S.h - 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)), S.rail, Enum.Material.SmoothPlastic, false)
 	xpart(d, "StandSoil", Enum.PartType.Cylinder, Vector3.new(0.14, S.r * 2 - 0.4, S.r * 2 - 0.4), at * CFrame.new(0, S.h - 0.02, 0) * CFrame.Angles(0, 0, math.rad(90)), S.soil, Enum.Material.Ground, false)
-	xpart(d, "Skirt", Enum.PartType.Cylinder, Vector3.new(0.08, S.skirtR * 2, S.skirtR * 2), at * CFrame.new(0, 0.04, 0) * CFrame.Angles(0, 0, math.rad(90)), S.skirt, Enum.Material.Fabric, false)
+	xpart(d, "Skirt", Enum.PartType.Cylinder, Vector3.new(0.12, S.skirtR * 2, S.skirtR * 2), at * CFrame.new(0, 0.06, 0) * CFrame.Angles(0, 0, math.rad(90)), S.skirt, Enum.Material.Fabric, false)
 	-- the presents: a box, two ribbons round it (the second a hair taller: no shared top face) and a bow
 	for i, g in X.presents do
 		local a = math.rad(g[2])
 		local sz: Vector3 = g[3]
-		local pcf = at * CFrame.new(g[1] * math.cos(a), 0.08 + sz.Y / 2, g[1] * math.sin(a)) * CFrame.Angles(0, -a + math.rad(15 * i), 0)
+		local pcf = at * CFrame.new(g[1] * math.cos(a), sz.Y / 2, g[1] * math.sin(a)) * CFrame.Angles(0, -a + math.rad(15 * i), 0)
 		xpart(d, "Present", nil, sz, pcf, g[4], Enum.Material.SmoothPlastic, true)
 		xpart(d, "Ribbon", nil, Vector3.new(sz.X + 0.04, sz.Y + 0.04, 0.18), pcf, g[5], Enum.Material.Fabric, false)
 		xpart(d, "Ribbon", nil, Vector3.new(0.18, sz.Y + 0.06, sz.Z + 0.04), pcf, g[5], Enum.Material.Fabric, false)
