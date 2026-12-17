@@ -511,6 +511,9 @@ kills faster than one form alone.
 in the air threw the body up at 38.4 studs/s (12.8 m/s). Q back to the scythe sent the slash. The back bore on the held
 MIX scythe was 0.69 studs from where the server starts the dash's shot. A second log-only test the same evening: the
 slash landed its 15 at 5 studs from the Stand, and the next swing 50 1.3 s later.
+- **Seen with the MIX model, 17 Dec 23:18 UTC (v2172):** a dash from 22 studs hit the Stand for 25, the latch threw
+  you back, and Q then a click fired the rifle for 45 on the body. The snapshot (Q mid-dash) doesn't come when the
+  dash reaches them first. A second dash 2 s later didn't go (a charge was still coming back).
 - **The dash hit and the boost don't meet.** A dash that hits (25) latches, and the latch springs you about 14 studs
   back (z -8181 to -8167 in 0.6 s), past the reap's 10-stud reach, while the boost window (1.23 s from the dash) runs
   out. In the test no reap followed a dash hit, boosted or not. So "dash + reap, 90 by 0.87 s" below needs a dash that
@@ -647,6 +650,9 @@ it's super weak"):
 - Other people's streams are the same thing, kept up by their Shot messages, from the gun in that hand. (Their water
   shots used to leave bullet holes on your screen: fixed.)
 - Sound: `water_stream`, a recorded garden hose, looped while it streams (SOUNDS.md).
+- Seen in Play 17 Dec (v2172, Studio drawing again): Soak & Shock in first person, third person and with the phone
+  controls (holding the touch FIRE button). The stream leaves the water gun's nozzle (the left hand in third person),
+  and a right click zaps from the Taser with no flash or tracer. Clip: WEAPON-IDEAS-17dec-water-beam-combo-final.mp4.
 - Checked in Play 17 Dec (v2171): over 2 s on the Stand, 4 flashes, lit 40 % of the time (it was solid red).
 - Your hits (Arsenal's Dmg handler, `tick`): 20 ticks a second would hold the body solid red, chatter the hit sound and
   spray blood, so a tick plays one hit sound in three, flashes the body twice a second and draws no blood. The KO is as
