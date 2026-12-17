@@ -190,7 +190,8 @@ local function slotIndex(slot: string): number return table.find(Roster.SLOTS, s
 local function keyOf(slot: string): string return if slot == "utility" then "G" else tostring(slotIndex(slot)) end
 local function onKey(slot: string): string return if slot == "utility" then "ON G" else "ON KEY " .. keyOf(slot) end
 local function hatOf(wid: string): string return GunHats.hatFor(me, wid) or "none" end
-local function skinOf(wid: string): string return GunSkins.skinFor(me, wid) or "default" end
+News.privateLooks = require(script.Parent:WaitForChild("PrivateLooks"))
+local function skinOf(wid: string): string return News.privateLooks.current(wid) or GunSkins.skinFor(me, wid) or "default" end
 -- a skin's name and rarity: the loot session's LootTable (the web game's list), if it is in the place
 -- the guns session's concepts (SkinSets.CONCEPTS) carry their working names only in their builders' notes
 -- (tools/roblox/gun_sets_cute3.py, gun_sets_ducky_art.py); the ones with none (the owner's Tripo picks) keep their ids
@@ -201,6 +202,8 @@ local CONCEPT_NAMES = {
 	ar_seraph = "Seraph Rifle (first build)", -- (a concept since 18 Nov: the Tripo one is the set's rifle)
 } :: { [string]: string }
 local function skinInfo(id: string): (string, string)
+ local private = News.privateLooks.model(id)
+ if private then return private:GetAttribute("Title"), "free" end
 	local mod = Shared:FindFirstChild("LootTable")
 	local ok, L = false, nil
 	if mod then ok, L = pcall(require, mod) end
@@ -261,7 +264,7 @@ local function previewModel(id: string, hat: string?, skin: string?, sight: stri
 	if not e or not e.live then m = crate(if e then e.color else GREY)
 	elseif e.slot == "utility" then m = (require(script.Parent:WaitForChild("GunPreview")) :: any).itemModel(id, if skin ~= "default" then skin else nil) -- (a gadget, or its skin)
 	elseif id == "shredder" then m = shredderModel(if skin ~= "default" then skin else nil)
-	else m = WeaponModels.build(id, 3, if skin ~= "default" then skin else nil) end
+	else m = WeaponModels.build(id, 3, if skin ~= "default" then skin else nil, nil, News.privateLooks.model(skin)) end
 	if not m then return nil, CFrame.identity end
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then d.Anchored = true; d.CastShadow = false end
@@ -1779,7 +1782,11 @@ local function skinCard(sid: string, order: number, wid: string, concept: boolea
 		holder:SetAttribute("Concept", true)
 		local tag = label(chip, "CONCEPT", 10, UDim2.new(1, -62, 0, 3), UDim2.fromOffset(58, 14), GREY, Enum.TextXAlignment.Right)
 		tag.FontFace = FONT_BOLD; tag.ZIndex = 8
-	elseif sid ~= "default" and News.finOf(sid) then
+	elseif News.privateLooks.model(sid) then
+  local tag = label(chip, "PRIVATE", 11, UDim2.fromOffset(6, 3), UDim2.fromOffset(62, 14), WHITE, Enum.TextXAlignment.Left)
+  tag.FontFace = FONT_BOLD
+  tag.ZIndex = 8
+ elseif sid ~= "default" and News.finOf(sid) then
 		-- (its finisher, on the card's foot: press for the full cut; a pad's pick and a tap reach it like the card)
 		local pill = new("TextButton", { Name = "Finisher", AutoButtonColor = true, BackgroundColor3 = Color3.fromRGB(18, 18, 22),
 			BackgroundTransparency = 0.1, BorderSizePixel = 0, Position = UDim2.new(0, 4, 1, -46), Size = UDim2.fromOffset(CW - 8, 19),
@@ -1830,7 +1837,9 @@ skinsRefresh = function(e: any)
 	local concepts = if okS and type(SS) == "table" and type((SS :: any).CONCEPTS) == "table" then (SS :: any).CONCEPTS else {}
 	local ownerView = (RunService:IsStudio() or (game.CreatorType == Enum.CreatorType.User and me.UserId == game.CreatorId))
 		and me:GetAttribute("PlayerView") ~= true
-	for _, sid in GunSkins.forWeapon(e.id) do
+	local private = News.privateLooks.option(e.id)
+ if ownerView and private then table.insert(ids,private) end
+ for _, sid in GunSkins.forWeapon(e.id) do
 		-- (11 Dec: a BETA skin, SkinSets' set_beta, shows only to its owners: no one else can ever get it)
 		if ownedKnown and okS and type((SS :: any).SKINS) == "table" and (SS :: any).SKINS[sid] and (SS :: any).SKINS[sid][2] == "beta"
 			and not (owned.skin and owned.skin[sid]) then continue end
@@ -1867,12 +1876,12 @@ skinsRefresh = function(e: any)
 			sName.Text = ('%s  <font color="#%s">%s</font>%s'):format(nm, rr.color:ToHex(), string.upper(rr.name),
 				if state.skinHover and state.skinHover ~= cur then '  <font color="#9ca2ac">(trying it on)</font>' else "")
 		end
-		local src = if shownId ~= "default" and e.live then News.source(shownId) else ""
+		local src = if News.privateLooks.model(shownId) then "Only you · this session" elseif shownId ~= "default" and e.live then News.source(shownId) else ""
 		News.src.Text = (if src ~= "" then src .. "  ·  " else "") .. "hover to try it on · click to wear it"
 		if News.pill then -- (11 Dec: the shown skin's name pill over the stage, LoadoutFrame)
 			if shownId == "default" then News.pill("skins", "Default", nil, "", "default") else -- (one line: the critics read "Default / Default skin" as said twice)
 				local nm2, rar2 = skinInfo(shownId)
-				News.pill("skins", nm2, rar2, (Roster.RARITY[rar2] or Roster.RARITY.common).name .. " skin" .. (if src ~= "" then "  ·  " .. src else ""), shownId)
+				News.pill("skins", nm2, rar2, if News.privateLooks.model(shownId) then "Private trial  ·  Only you this session" else (Roster.RARITY[rar2] or Roster.RARITY.common).name .. " skin" .. (if src ~= "" then "  ·  " .. src else ""), shownId)
 			end
 		end
 	end)
@@ -1906,8 +1915,19 @@ onSkin = function(sid: string)
 			end
 		end
 	end
-	local ok, why = ask("skin", e.id, sid)
-	if ok then
+	if News.privateLooks.model(sid) then
+  local removing = News.privateLooks.current(e.id) == sid
+  if News.privateLooks.choose(e.id, if removing then nil else sid) then
+   state.skinHover = nil
+   play("click")
+   say(if removing then "Back to your equipped skin." else "Private trial active. Tap again to remove.")
+   refresh()
+  end
+  return
+ end
+ local ok, why = ask("skin", e.id, sid)
+ if ok then
+  News.privateLooks.choose(e.id,nil)
 		play("click")
 		say(if sid == "default" then "default skin equipped." else ("%s: %s skin equipped."):format(string.lower(e.name), string.lower((skinInfo(sid)))))
 	else
@@ -1916,6 +1936,7 @@ onSkin = function(sid: string)
 	refresh()
 end
 me:GetAttributeChangedSignal("Skins"):Connect(function() if state.open then refresh() end end)
+News.privateLooks.changed:Connect(function() if state.open then refresh() end end)
 
 local function setTab(t: string)
 	tab = t

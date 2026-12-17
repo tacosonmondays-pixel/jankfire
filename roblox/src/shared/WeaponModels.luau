@@ -383,7 +383,7 @@ end
 
 -- build a weapon. k = studs per web metre (viewmodel: 3 x its VM scale, third person: 3 x 1.5). skin = a weapon skin's
 -- id (GunSkins: its model in ReplicatedStorage.JankfireSkins, same frame and moving pieces as the gun): drawn instead
-function WeaponModels.build(id: string, k: number, skin: string?, hand: string?): Model?
+function WeaponModels.build(id: string, k: number, skin: string?, hand: string?, localLook: Model?): Model?
 	-- (26 Nov 2026) a duo wears another weapon's model (Soak & Shock: the Taser's in the right hand; the left hand's is
 	-- its `twin`, Viewmodel / ThirdPerson)
 	local alias = ((Weapons.list :: any)[id] or {}).model
@@ -420,7 +420,7 @@ function WeaponModels.build(id: string, k: number, skin: string?, hand: string?)
 	local lib = ReplicatedStorage:FindFirstChild("JankfireWeapons")
 	local tmpl = lib and lib:FindFirstChild("w_" .. look)
 	local skins = skin and ReplicatedStorage:FindFirstChild("JankfireSkins")
-	local st = skins and skins:FindFirstChild(skin :: string)
+	local st = localLook or (skins and skins:FindFirstChild(skin :: string))
 	if st and st:IsA("Model") and st:GetAttribute("Weapon") == id then tmpl = st; m:SetAttribute("Skin", skin) end
 	local file = (WeaponModels.FILES :: any)["w_" .. id] or mdl -- (a plain gun keeps its bounds in its row)
 	-- the models are a switch (PolishBackup.WeaponImport, W.models): a kit model's box is not the web model's, so a

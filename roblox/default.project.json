@@ -194,6 +194,9 @@
       },
       "JankWater": {
         "$path": "src/server_root/JankWater.server.luau"
+      },
+      "PrivateLooks": {
+        "$path": "src/server_root/PrivateLooks"
       }
     },
     "StarterPlayer": {

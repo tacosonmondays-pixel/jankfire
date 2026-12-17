@@ -29,7 +29,8 @@
       "ShredderServer": { "$path": "src/server_root/ShredderServer.server.luau" },
       "JankImpacts": { "$path": "src/server_root/JankImpacts.server.luau" },
       "PoseRelay": { "$path": "src/server_root/PoseRelay.server.luau" },
-      "JankWater": { "$path": "src/server_root/JankWater.server.luau" }
+      "JankWater": { "$path": "src/server_root/JankWater.server.luau" },
+      "PrivateLooks": { "$path": "src/server_root/PrivateLooks" }
     },
     "ServerStorage": {
       "JankfireMeshes": { "$path": "place/ServerStorage/JankfireMeshes.rbxm" },

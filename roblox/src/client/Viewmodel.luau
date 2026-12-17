@@ -21,6 +21,7 @@ end
 
 local S = Weapons.S
 local VM = {}
+local PrivateLooks = require(script.Parent:WaitForChild("PrivateLooks"))
 VM.onEvent = nil :: ((string) -> ())?
 VM.wid = ""
 VM.skin = nil :: string? -- (the held weapon's skin, if any)
@@ -882,10 +883,10 @@ function VM.set(wid: string, kat: number)
 	adsTuck = {}
 	local w = Weapons.list[wid]
 	if not w or not w.vm then return end
-	VM.skin = GunSkins.skinFor(game:GetService("Players").LocalPlayer, wid) -- (before the size: a skin may have its own)
+	VM.skin = PrivateLooks.current(wid) or GunSkins.skinFor(game:GetService("Players").LocalPlayer, wid) -- (before the size: a skin may have its own)
 	VM.optic = GunOptics.worn(game:GetService("Players").LocalPlayer, wid, VM.skin) -- (its sight: the aimed framing reads it)
 	k = S * w.vm.s * sizeOf(wid)
-	local m = WeaponModels.build(wid, k, VM.skin)
+	local m = WeaponModels.build(wid, k, VM.skin, nil, PrivateLooks.model(VM.skin))
 	if not m or not m.PrimaryPart then return end
 	-- what the HUD draws while you aim this one (FightHud: sights take the crosshair's place, a dot sight shows a dot)
 	local ads, adsSkin = adsOf(wid)
@@ -894,6 +895,11 @@ function VM.set(wid: string, kat: number)
 	-- own (Holds ads.hide, 11 Dec 2026: the MP5's black butt pad sat right under your eye, a dark block across the
 	-- bottom of the sight picture)
 	local hideLists = {}
+ if PrivateLooks.model(VM.skin) then
+  for _,piece in m:GetChildren() do
+   if piece:IsA("BasePart") and piece:GetAttribute("TrialRelief") then table.insert(adsHide,piece) end
+  end
+ end
 	if ads and ads.hide then table.insert(hideLists, ads.hide) end
 	if adsSkin and adsSkin.hide then table.insert(hideLists, adsSkin.hide) end
 	for _, list in hideLists do
@@ -1513,6 +1519,9 @@ local function rebuildHeld()
 end
 -- a new skin: the same (another body in your hands)
 localPlayer:GetAttributeChangedSignal("Skins"):Connect(rebuildHeld)
+PrivateLooks.changed:Connect(function(wid)
+ if VM.wid == wid then rebuildHeld() end
+end)
 localPlayer:GetAttributeChangedSignal("Sights"):Connect(rebuildHeld) -- (a new sight: the optic on, the framing with it)
 localPlayer:GetAttributeChangedSignal("Hats"):Connect(function()
 	if VM.model and VM.wid ~= "" and VM.wid ~= "shredder" then
