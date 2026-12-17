@@ -62,6 +62,8 @@ GunOptics.GUNS = {
 	smg = { mount = "w_mount_smg", hide = { "sight__metal", "fsight__metal" }, skins = {
 		smg_beta = lift(0.006), smg_duckling = lift(0.007), smg_ducky_tripo = lift(0.008), smg_label = lift(0.004),
 		smg_pumpkin = lift(0.006), smg_uzi = lift(0.005),
+		-- (its mount 24 mm further back as well: between its back rope and the stock, over its own rear sight)
+		smg_evergreen = Vector3.new(0, 0.0055, 0.024),
 	}, sights = {
 		reddot = { seat = Vector3.new(0, 0.0545, 0.03), s = 1.2, aimZ = -0.107, carrier = "body" },
 		holo = { seat = Vector3.new(0, 0.0545, 0.03), s = 1.2, aimZ = -0.096, carrier = "body" },
@@ -81,7 +83,7 @@ GunOptics.GUNS = {
 		pistol_infernal = false, pistol_seraph = false,
 		pistol_beta = lift(0.0107), pistol_calc = lift(0.0105), pistol_classic = lift(0.0105), pistol_cute_a = lift(0.0107),
 		pistol_cute_b = lift(0.0107), pistol_cute_c = lift(0.0172), pistol_cute_d = lift(0.0172), pistol_duckling = lift(0.0133),
-		pistol_ducky_tripo = lift(0.017),
+		pistol_ducky_tripo = lift(0.017), pistol_candycane = lift(0.012),
 	}, sights = {
 		reddot = { model = "minidot", seat = Vector3.new(0, 0.0412, -0.001), s = 1.4, aimZ = -0.028, carrier = "slide" },
 	} },

@@ -134,6 +134,10 @@ SkinSets.SKINS = {
 	sawnoff_star = { "Warp Wheel", "epic", "sawnoff", "set_star", "mid" },
 	sniper_star = { "Star Spyglass", "epic", "sniper", "set_star", "mid" },
 	katana_star = { "Star Horseshoe", "rare", "katana", "set_star", "basic" },
+	-- the Christmas skins (12 Dec 2026, the owner: "Ship SMG and pistol"): single skins in no set. event = "xmas": they
+	-- roll only in the Christmas Case and sell only on the CHRISTMAS tab (LootTable.eventOf)
+	smg_evergreen = { "Evergreen", "rare", "smg", nil, "basic", event = "xmas" } :: any,
+	pistol_candycane = { "Candy Cane", "rare", "pistol", nil, "basic", event = "xmas" } :: any,
 } :: { [string]: { any } }
 if okBeta and type(Beta) == "table" and type(Beta.IDS) == "table" then
 	for _, id in Beta.IDS do SkinSets.SKINS[id] = { Beta.NAME[id], "beta", Beta.WEAPON[id], "set_beta" } end

@@ -164,6 +164,7 @@ D.SPOTS = {
 	["pistol@pistol_cute_c"] = { at = Vector3.new(0, 0.05, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.05091, ey3 = 0.04781 },  -- skin: its gun's spot, height measured on the skin
 	["pistol@pistol_duckling"] = { at = Vector3.new(0, 0.05, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.05113, ey3 = 0.05012 },  -- skin: its gun's spot, height measured on the skin
 	["pistol@pistol_infernal"] = { at = Vector3.new(0, 0.054, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.05421, ey3 = 0.05015 },  -- skin: its gun's spot, height measured on the skin
+	["pistol@pistol_candycane"] = { at = Vector3.new(0, 0.05169, -0.08), s = 0.62, yaw = 0, pitch = 0, ey = 0.05107, ey3 = 0.04762 },  -- Christmas skin (17 Dec 2026, by hand: its builder gun_sets_xmas_a isn't in gun_set yet): its gun's spot, height measured on the skin
 	["revolver@revolver_classic"] = { at = Vector3.new(0, 0.072, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.07198, ey3 = 0.06743 },  -- skin: its gun's spot, height measured on the skin
 	["revolver@revolver_ducky"] = { at = Vector3.new(0, 0.06938, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.06375, ey3 = 0.0576 },  -- skin: its gun's spot, height measured on the skin
 	["revolver@revolver_dust"] = { at = Vector3.new(0, 0.068, -0.05), s = 0.7, yaw = 0, pitch = 0, ey = 0.06798, ey3 = 0.06343 },  -- skin: its gun's spot, height measured on the skin
@@ -176,6 +177,7 @@ D.SPOTS = {
 	["smg@smg_duckling"] = { at = Vector3.new(0, 0.046, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04384, ey3 = 0.03796 },  -- skin: its gun's spot, height measured on the skin
 	["smg@smg_ducky_tripo"] = { at = Vector3.new(0, 0.04587, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04634, ey3 = 0.04473 },  -- skin: its gun's spot, height measured on the skin
 	["smg@smg_pumpkin"] = { at = Vector3.new(0, 0.046, -0.1), s = 0.85, yaw = 0, pitch = 0, ey = 0.04255, ey3 = 0.03608 },  -- skin: its gun's spot, height measured on the skin
+	["smg@smg_evergreen"] = { at = Vector3.new(0, 0.046, -0.11), s = 0.85, yaw = 0, pitch = 0, ey = 0.04445, ey3 = 0.03854 },  -- Christmas skin (17 Dec 2026, by hand: its builder gun_sets_xmas_c isn't in gun_set yet): on the cover between its two ropes, height measured on the skin
 	["sniper@sniper_classic"] = { at = Vector3.new(0, 0.15327, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.1468, ey3 = 0.13989 },  -- skin: its gun's spot, height measured on the skin
 	["sniper@sniper_ducky_tripo"] = { at = Vector3.new(0, 0.14325, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.13585, ey3 = 0.12666 },  -- skin: its gun's spot, height measured on the skin
 	["sniper@sniper_dust"] = { at = Vector3.new(0, 0.14508, 0.039), s = 1, yaw = 0, pitch = 0, saddle = 0.013, ey = 0.13754, ey3 = 0.12924 },  -- skin: its gun's spot, height measured on the skin
