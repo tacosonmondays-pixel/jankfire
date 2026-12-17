@@ -197,7 +197,7 @@ local function scythe(b: Builder, rifle: boolean)
 	end
 	spot(b, "Grip", Vector3.new(0, 0, 0))
 	spot(b, "Fore", Vector3.new(0, 0, -0.45))
-	spot(b, "MuzzleBack", Vector3.new(0, 0, 0.213)) -- (the bore at the butt, pointing back: the MIX scythe, both forms)
+	spot(b, "MuzzleBack", Vector3.new(0, 0, 0.198)) -- (the bore at the butt, pointing back: the MIX scythe, both forms)
 end
 BUILD.scythe = function(b) scythe(b, false) end
 -- (weapons batch D) code stand-ins until the kit models are in (guns-remodel)
