@@ -60,6 +60,10 @@ Sold on the shop's CHRISTMAS tab only, while `EventConfig.XMAS` is live.
 - **Christmas Duffel Bag** (`bagxmas`): the three Christmas hats. 450 Candy Canes or Robux.
 - **Christmas Spray Can** (`sprayxmas`): the nine Christmas wraps. 300 Candy Canes or Robux.
 - The daily deals and the rotation never hold an event item, and an event single has no coin price (`Shop.eventItem`).
+- TEST TRAP: a redeem's id is `q<userId>-<nextId>` and `Loot.grant` skips an id it has seen. Putting an old quests save
+  back with `JankQuestTest "put"` turns `nextId` back too, so the next redeem takes the canes and gives nothing (17 Dec,
+  shown by reusing a spent number). Keep the current `nextId` when you put a snapshot back. A live server can't do this: it
+  writes the save with the new number before it grants.
 
 **EXOTIC** (same day, the owner: "If theyre animated theyre exotic rarity"). Every wrap whose pattern moves is Exotic,
 the tier above Legendary: `Roster.EXOTIC` (the wraps session's list: Galaxy, Nebula, Black Hole, Koi Pond, Sakura Storm,
