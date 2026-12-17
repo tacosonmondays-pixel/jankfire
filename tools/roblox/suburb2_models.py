@@ -295,7 +295,11 @@ def fences():
     # piece run a little into its neighbour, no two sharing a face
     def in_set(b):     # (critic r1: "raised planters with black tops": street_sets drew these hedges again, tops level: z-fighting)
         return any(min(s[0], s[2]) - 0.1 <= b[0] and b[3] <= max(s[0], s[2]) + 0.1 and s[1] - 0.1 <= b[2] and b[5] <= s[3] + 0.1 for s in L.STREETSETS)
-    hs = [list(b[:6]) for b in L.SOLID if b[6] == 'hedge' and not in_set(b)]
+    # (12 Dec 2026: the eight low front hedges, 8 or 6 x 3 x 1.2, are the Grove kit's boxwood in Studio now, GroveKit's
+    # suburb list: SUBURB_GROVE=1 leaves their look out of the kit; their hit boxes stay the layout's)
+    def grove_swap(b):
+        return os.environ.get('SUBURB_GROVE') == '1' and abs(b[4] - b[1] - 3.0) < 0.01 and min(b[3] - b[0], b[5] - b[2]) < 1.3 and max(b[3] - b[0], b[5] - b[2]) in (6.0, 8.0)
+    hs = [list(b[:6]) for b in L.SOLID if b[6] == 'hedge' and not in_set(b) and not grove_swap(b)]
     for h_ in hs: h_[4] = min(h_[4], 12.0 if h_[4] > 20 else h_[4])
     def touch(a, b, e=0.3):
         return a[0] - e <= b[3] and b[0] - e <= a[3] and a[2] - e <= b[5] and b[2] - e <= a[5]

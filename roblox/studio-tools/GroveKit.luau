@@ -177,6 +177,49 @@ G.SPOTS.golf = {
 	{ "Boxwood", -56.0, 0, -38.2, 90 },
 }
 
+-- SUBURB: CUL-DE-SAC (Map.SuburbV2, origin 0, 0, 102000; WebArena.build dresses it at its end). Every spot checked
+-- offline against the layout's own hit boxes (suburb2_layout HIT_SOLID/HIT_ROT: nothing solid in a plant's box, lawn
+-- under it, no pool). The front hedges' old look is out of the kit (suburb2_models.py SUBURB_GROVE=1, the hedge patch
+-- in WebArena's W.PATCHES); their hit boxes stay the layout's, so cover is as it was: G.NOHIT drops the kit's own
+G.SPOTS.SuburbV2 = {
+	-- the eight low front hedges (8 or 6 x 3 x 1.2): boxwood one for one, at the hedge's own height (2.95 to its 3)
+	{ "Boxwood", -80.0, 0, -20.0, 0, 0.95 },
+	{ "Boxwood", 80.0, 0, -20.0, 0, 0.95 },
+	{ "Boxwood", -80.0, 0, 20.0, 0, 0.95 },
+	{ "Boxwood", 80.0, 0, 20.0, 0, 0.95 },
+	{ "Boxwood", -33.0, 0, -35.6, 0, 0.95 },
+	{ "Boxwood", 33.0, 0, -35.6, 0, 0.95 },
+	{ "Boxwood", -21.0, 0, 35.6, 0, 0.95 },
+	{ "Boxwood", 21.0, 0, 35.6, 0, 0.95 },
+	-- at their ends, low flowers (all under 2.4 high, no hit boxes): a small hydrangea and daisies at the long ones,
+	-- a hosta and daisies at the short ones; every spot mirrored, as the map is
+	{ "PinkHydrangea", -74.3, 0, -20.0, 30, 0.6 },
+	{ "PinkHydrangea", 74.3, 0, -20.0, 150, 0.6 },
+	{ "Daisies", -85.5, 0, -20.0, 90 },
+	{ "Daisies", 85.5, 0, -20.0, 90 },
+	{ "PinkHydrangea", -74.3, 0, 20.0, 200, 0.6 },
+	{ "PinkHydrangea", 74.3, 0, 20.0, 340, 0.6 },
+	{ "Daisies", -85.5, 0, 20.0, 270 },
+	{ "Daisies", 85.5, 0, 20.0, 270 },
+	{ "Hosta", -28.0, 0, -35.6, 0 },
+	{ "Hosta", 28.0, 0, -35.6, 180 },
+	{ "Daisies", -37.5, 0, -35.6, 90 },
+	{ "Daisies", 37.5, 0, -35.6, 90 },
+	{ "Hosta", -16.0, 0, 35.6, 180 },
+	{ "Hosta", 16.0, 0, 35.6, 0 },
+	{ "Daisies", -25.5, 0, 35.6, 270 },
+	{ "Daisies", 25.5, 0, 35.6, 270 },
+	-- two autumn maples in the north yards and two silver birches in the south yards' far corners, one of each per side
+	-- (their trunks keep the kit's hit box: thin cover, like the map's own trees)
+	{ "AutumnMaple", -120.0, 0, -70.0, 20 },
+	{ "AutumnMaple", 120.0, 0, -70.0, 160 },
+	{ "SilverBirch", -140.0, 0, 95.0, 60, 1.2 },
+	{ "SilverBirch", 140.0, 0, 95.0, 120, 1.2 },
+}
+
+-- a spot list's plants that keep the place's own hit boxes instead of the kit's (the kit's "Hit" boxes are dropped)
+G.NOHIT = { SuburbV2 = { Boxwood = true, PinkHydrangea = true } }
+
 -- a spot list's tint: the MeshParts' Color multiplies the kit's vertex colours (white = the upload as it is). The golf
 -- hall's warm lamps lifted the quiet greens to lime against its cream walls: a8a89c settles them (12 Dec, tint test)
 G.TINT = { golf = "a8a89c" }
@@ -263,7 +306,13 @@ function G.dress(folder: Instance, key: string, site: CFrame): (number, number)
 	local beds = G.BEDS[key]
 	for _, s in spots do
 		local cf = site * CFrame.new(s[2], s[3] + onBed(beds, s), s[4]) * CFrame.Angles(0, math.rad(s[5] or 0), 0)
-		if G.place(f, s[1], cf, s[6]) then n += 1 end
+		local m = G.place(f, s[1], cf, s[6])
+		if m then
+			n += 1
+			if G.NOHIT[key] and G.NOHIT[key][s[1]] then
+				for _, d in m:GetDescendants() do if d.Name == "Hit" then d:Destroy() end end
+			end
+		end
 	end
 	local tint = G.TINT[key]
 	if tint then
@@ -362,6 +411,149 @@ function G.dressLot(scenery: Instance, tg: Instance): (number, number)
 	local tris = G.count(f)
 	f:SetAttribute("Tris", tris)
 	return n, tris
+end
+
+-- ---------------------------------------------------------------- THE CHRISTMAS TREE (12 Dec 2026)
+-- Main: "Mountain Fir Alpine as the Christmas tree in THE GRAND hub, as part of the Christmas event ... make sure it can
+-- be switched off when the event ends". The kit's MountainFirAlpine at x1.6 (about 34 high, 22 across) on a wooden stand
+-- with a cream skirt, presents round its foot, baubles on its branch tips, a spiral of warm lights and a faceted gold
+-- star (asset G.XMAS.star, a plain mesh: scratchpad star.py). The spots below are the fir's own branch tips, measured
+-- from the kit's mesh (its outer shell by height and angle, in the kit's frame: the file's (-x, y, -z), rbxglb's
+-- PRE_TURN). The spot: hub-rotunda-rework's pick, the rotunda's north-east quarter, 23.5 from the dome's centre, beside
+-- the doorway-to-platform path (x1.8 is the most that fits under the crown ring and the gallery; x1.6 leaves room).
+-- It is a TEMPLATE: G.xmasTemplate() puts it in ServerStorage.EventDecor.XmasTree, pivoted at its spot, and the server
+-- script XmasTree.server stands a copy in workspace.Map.Hub.Grand while EventConfig.live("xmas"); it goes by itself when
+-- the event ends (7 Jan 2027 00:00 UTC), and ServerStorage.EventDecor's attribute Off = true takes it down by hand.
+--   (Edit) local G = require(game.ServerStorage.PolishBackup.GroveKit:Clone()); print(G.xmasTemplate())
+G.XMAS = {
+	-- (hub-rotunda-rework's spot -1785.5, 240, -41981.5 nudged 0.6 out from the dome's centre and the fir turned 350: its
+	-- boughs, baubles and lights then miss the crown ring (24.8 up, 11 to 20.4 from the centre) by 0.55 and the gallery's
+	-- underside (14.6 up, from 31 out) by 0.6; unturned on the spot itself its widest boughs touched the ring's edge)
+	at = CFrame.new(-1785.13, 240, -41981.03), scale = 1.6, yaw = 350, event = "xmas",
+	star = 72556464267038, starR = 1.15,
+	baubles = {
+		{ -4.23, 2.67, -0.0 }, { 4.45, 3.6, -4.08 }, { -0.44, 3.34, 4.99 }, { -3.36, 3.39, -4.38 },
+		{ 6.49, 3.75, 1.14 }, { -4.9, 5.21, 3.12 }, { 1.34, 4.81, -5.02 }, { 2.6, 4.81, 4.99 },
+		{ -5.52, 4.73, -2.01 }, { 5.5, 4.87, -2.28 }, { -2.26, 7.27, 4.85 }, { -1.47, 7.34, -4.65 },
+		{ 3.85, 7.53, 2.22 }, { -4.42, 7.16, 0.98 }, { 2.7, 9.37, -3.85 }, { 0.43, 9.1, 3.27 },
+		{ -3.96, 9.17, -3.33 }, { 3.42, 9.92, -0.15 }, { -2.15, 11.81, 2.15 }, { 0.15, 11.66, -3.47 },
+		{ 2.3, 11.32, 2.74 }, { -2.08, 13.66, -0.27 }, { 1.99, 14.35, -1.39 }, { -0.53, 13.6, 2.41 },
+		{ -0.81, 16.08, -1.4 }, { 1.76, 16.13, 0.56 }, { -1.27, 17.63, 0.59 },
+	},
+	lights = {
+		{ -4.42, 2.9, -0.0 }, { -3.8, 3.23, -1.75 }, { -3.71, 3.55, -4.33 }, { -1.17, 3.88, -4.12 },
+		{ 0.86, 4.21, -5.51 }, { 3.05, 4.54, -4.61 }, { 5.22, 4.86, -3.23 }, { 6.01, 5.19, -0.74 },
+		{ 5.29, 5.52, 1.68 }, { 3.55, 5.85, 3.24 }, { 2.02, 6.17, 4.77 }, { -0.15, 6.5, 4.89 },
+		{ -2.27, 6.83, 4.55 }, { -4.01, 7.16, 3.22 }, { -4.57, 7.48, 1.15 }, { -4.06, 7.81, -0.76 },
+		{ -3.01, 8.14, -2.13 }, { -2.49, 8.47, -4.32 }, { -0.37, 8.79, -4.01 }, { 1.63, 9.12, -4.62 },
+		{ 3.31, 9.45, -3.41 }, { 3.93, 9.78, -1.52 }, { 3.41, 10.1, 0.21 }, { 3.33, 10.43, 1.79 },
+		{ 2.36, 10.76, 3.13 }, { 0.6, 11.09, 2.72 }, { -0.82, 11.41, 3.74 }, { -2.34, 11.74, 3.1 },
+		{ -2.75, 12.07, 1.48 }, { -3.42, 12.4, 0.21 }, { -2.8, 12.72, -1.08 }, { -1.67, 13.05, -1.72 },
+		{ -1.0, 13.38, -2.83 }, { 0.31, 13.71, -3.39 }, { 1.52, 14.03, -2.63 }, { 1.73, 14.36, -1.22 },
+		{ 2.81, 14.69, -0.53 }, { 2.67, 15.02, 0.67 }, { 1.96, 15.34, 1.58 }, { 0.98, 15.67, 1.96 },
+		{ 0.06, 16.0, 2.04 }, { -0.52, 16.33, 1.23 }, { -1.09, 16.65, 0.99 }, { -1.31, 16.98, 0.42 },
+		{ -1.67, 17.31, -0.21 }, { -1.23, 17.64, -0.76 }, { -0.76, 17.96, -1.15 }, { -0.23, 18.29, -1.49 },
+		{ 0.41, 18.62, -1.44 }, { 0.53, 18.95, -0.62 }, { 0.64, 19.27, -0.3 }, { 0.28, 19.6, 0.0 },
+	},
+	top = { -0.06, 21.3, -0.13 },
+	ballD = 0.84, lightD = 0.26,
+	balls = { { "8c2a2a", "SmoothPlastic", 0.12 }, { "b9964d", "Metal", 0.2 }, { "e8dfca", "SmoothPlastic", 0.08 } },
+	light = "ffd29a",
+	-- (kit units: x1.6 in the hub) the stand over the fir's root blob (radius 1.93, 0.9 high), the skirt, the presents
+	stand = { r = 2.15, h = 1.0, body = "5b4636", rail = "b5a891", skirt = "e3d9c6", skirtR = 3.5 },
+	presents = {
+		{ 3.0, 20, Vector3.new(1.2, 0.9, 1.2), "8c2a2a", "e8dfca" }, { 3.3, 75, Vector3.new(0.9, 1.3, 0.9), "2f4a3a", "c9a14a" },
+		{ 2.9, 140, Vector3.new(1.5, 0.7, 1.0), "e8dfca", "8c2a2a" }, { 3.4, 200, Vector3.new(1.0, 1.0, 1.0), "a8865f", "8c2a2a" },
+		{ 3.0, 255, Vector3.new(0.8, 0.6, 1.3), "2f4a3a", "e8dfca" }, { 3.3, 315, Vector3.new(1.3, 1.1, 0.9), "8c2a2a", "c9a14a" },
+	},
+}
+
+local function xpart(parent: Instance, name: string, shape: Enum.PartType?, size: Vector3, cf: CFrame, hexc: string, mat: Enum.Material, solid: boolean): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	if shape then p.Shape = shape end
+	p.Size = size; p.CFrame = cf; p.Color = Color3.fromHex(hexc); p.Material = mat
+	p.Anchored = true; p.CanCollide = solid; p.CanQuery = solid; p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+-- the dressed tree as one Model at cf (the fir's ground centre), built at the kit's size and then scaled as one
+function G.xmasTree(parent: Instance, cf: CFrame, scale: number?): Model
+	local X = G.XMAS
+	local m = Instance.new("Model")
+	m.Name = "XmasTree"
+	local at = CFrame.new(0, 0, 0)
+	local fir = G.place(m, "MountainFirAlpine", at)
+	assert(fir, "GroveKit: no MountainFirAlpine (G.import first)")
+	local d = Instance.new("Folder"); d.Name = "Decor"; d.Parent = m
+	-- the stand, the rail round its top, the skirt on the floor
+	local S = X.stand
+	xpart(d, "Stand", Enum.PartType.Cylinder, Vector3.new(S.h, S.r * 2, S.r * 2), at * CFrame.new(0, S.h / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), S.body, Enum.Material.WoodPlanks, true)
+	xpart(d, "StandRail", Enum.PartType.Cylinder, Vector3.new(0.14, S.r * 2 + 0.16, S.r * 2 + 0.16), at * CFrame.new(0, S.h - 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)), S.rail, Enum.Material.SmoothPlastic, false)
+	xpart(d, "Skirt", Enum.PartType.Cylinder, Vector3.new(0.08, S.skirtR * 2, S.skirtR * 2), at * CFrame.new(0, 0.04, 0) * CFrame.Angles(0, 0, math.rad(90)), S.skirt, Enum.Material.Fabric, false)
+	-- the presents: a box, two ribbons round it (the second a hair taller: no shared top face) and a bow
+	for i, g in X.presents do
+		local a = math.rad(g[2])
+		local sz: Vector3 = g[3]
+		local pcf = at * CFrame.new(g[1] * math.cos(a), 0.08 + sz.Y / 2, g[1] * math.sin(a)) * CFrame.Angles(0, -a + math.rad(15 * i), 0)
+		xpart(d, "Present", nil, sz, pcf, g[4], Enum.Material.SmoothPlastic, true)
+		xpart(d, "Ribbon", nil, Vector3.new(sz.X + 0.04, sz.Y + 0.04, 0.18), pcf, g[5], Enum.Material.Fabric, false)
+		xpart(d, "Ribbon", nil, Vector3.new(0.18, sz.Y + 0.06, sz.Z + 0.04), pcf, g[5], Enum.Material.Fabric, false)
+		for k = -1, 1, 2 do
+			xpart(d, "Bow", nil, Vector3.new(0.42, 0.14, 0.2), pcf * CFrame.new(0.17 * k, sz.Y / 2 + 0.1, 0) * CFrame.Angles(0, 0, math.rad(-28 * k)), g[5], Enum.Material.Fabric, false)
+		end
+	end
+	-- the baubles on the branch tips, three looks in turn
+	for i, b in X.baubles do
+		local look = X.balls[(i - 1) % #X.balls + 1]
+		local p = xpart(d, "Bauble", Enum.PartType.Ball, Vector3.one * X.ballD, at * CFrame.new(b[1], b[2], b[3]), look[1], Enum.Material[look[2]], false)
+		p.Reflectance = look[3]; p.CastShadow = false
+	end
+	-- the lights: a spiral on the tips
+	for _, l in X.lights do
+		local p = xpart(d, "Light", Enum.PartType.Ball, Vector3.one * X.lightD, at * CFrame.new(l[1], l[2], l[3]), X.light, Enum.Material.Neon, false)
+		p.CastShadow = false
+	end
+	-- the star on the top
+	local ok, box = pcall(function() return game:GetService("InsertService"):LoadAsset(X.star) end)
+	assert(ok and box, "GroveKit: the star (asset " .. X.star .. ") didn't load: " .. tostring(box))
+	local star = box:FindFirstChildWhichIsA("MeshPart", true)
+	assert(star, "GroveKit: no MeshPart in the star asset")
+	local k = X.starR * 2 / math.max(star.Size.X, star.Size.Y)
+	star.Size = star.Size * k
+	star.Name = "Star"; star.Material = Enum.Material.Metal; star.Color = Color3.fromHex("c9a14a"); star.Reflectance = 0.15
+	star.Anchored = true; star.CanCollide = false; star.CanQuery = false; star.CanTouch = false; star.CastShadow = false
+	star.CFrame = at * CFrame.new(X.top[1], X.top[2] + X.starR * 0.7, X.top[3])
+	star.Parent = d
+	box:Destroy()
+	m.WorldPivot = at
+	m:PivotTo(cf * CFrame.Angles(0, math.rad(X.yaw), 0))
+	local sc = scale or X.scale
+	if math.abs(sc - 1) > 1e-3 then m:ScaleTo(sc) end
+	-- the glow (after the scale, so the ranges are the hub's): one warm light in the crown, one at the star
+	local glow = Instance.new("PointLight"); glow.Color = Color3.fromHex(X.light); glow.Brightness = 0.7; glow.Range = 16; glow.Shadows = false
+	local core = Instance.new("Part"); core.Name = "Glow"; core.Transparency = 1; core.Size = Vector3.one
+	core.Anchored = true; core.CanCollide = false; core.CanQuery = false; core.CanTouch = false
+	core.CFrame = cf * CFrame.new(0, 9 * sc, 0); core.Parent = d; glow.Parent = core
+	local sl = Instance.new("PointLight"); sl.Color = Color3.fromHex("ffe2a8"); sl.Brightness = 0.9; sl.Range = 10; sl.Shadows = false; sl.Parent = star
+	m:SetAttribute("Event", X.event)
+	m.Parent = parent
+	return m
+end
+
+-- the template the event switch uses: ServerStorage.EventDecor.XmasTree (replaced), at its spot
+function G.xmasTemplate(): string
+	local SS = game:GetService("ServerStorage")
+	local f = SS:FindFirstChild("EventDecor")
+	if not f then f = Instance.new("Folder"); f.Name = "EventDecor"; f.Parent = SS end
+	local old = f:FindFirstChild("XmasTree")
+	if old then old:Destroy() end
+	local m = G.xmasTree(f, G.XMAS.at, G.XMAS.scale)
+	local n = 0
+	for _, x in m:GetDescendants() do if x:IsA("BasePart") then n += 1 end end
+	return ("XmasTree template: %d parts, %d baubles, %d lights, at %s x%.1f"):format(n, #G.XMAS.baubles, #G.XMAS.lights, tostring(G.XMAS.at.Position), G.XMAS.scale)
 end
 
 -- the kit sheet: hedges, pots, shrubs and groundcover in a front row, the five trees behind

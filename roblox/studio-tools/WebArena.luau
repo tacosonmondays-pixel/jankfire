@@ -34,7 +34,7 @@ W.ASSETS = { Crate = 89096180387869, Platform = 96303120157194, Bazaar = 1119400
 -- patch kits (W.swap) that W.import lays over the whole kit, in order, so a re-import keeps them (27 Nov 2026, the
 -- vehicles pass: the web game's own vehicles, tools/roblox/vehicle_port.py; each map's builder makes them as it is)
 W.PATCHES = {
-	SuburbV2 = { 127876767792697 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base
+	SuburbV2 = { 127876767792697, 93648266835669 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base; then sb_hedge without the eight low front hedges (12 Dec 2026, suburb2_models.py SUBURB_GROVE=1: GroveKit's boxwood stands there, the layout's hit boxes kept)
 	Skatepark = { 73558851357359 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: one-piece props, leaf-card foliage) laid over the base
 	Forest = { 134882761153735 }, -- the whole kit (4 Dec 2026, the batch 4 prop audit: needle-card conifers, one-piece props; the car patch inside it) laid over the base; before: Forest = { 72657617402178 }, -- (3 Dec: the car at its own proportions, CAR_SCALE 1.0, no squash; 29 Nov bake 105023242305646) -- fo_road, fo_glow, fo_props: the broken-down car, the detailed bake (car_detail forestcar: its body's 4 maps come from ForestLayout's surfaces), the bay without the old engine dressing (29 Nov; bake r1 75600470715873; the web sedan port r2 78529694275600, r1 84423293100435)
 	Platform = { 138019850593383 }, -- the whole kit (3 Dec 2026, the batch 4 prop audit: one-piece props) laid over the base; before: Platform = { 110309237312393 }, -- pf_quarters, pf_boats: the lifeboats in Rivals' toy dress (toy_vehicles.lifeboat, 29 Nov) on chunky davits (the web lifeboat r2 100377921529718, r1 71711339249899)
@@ -591,6 +591,17 @@ function W.build(name: string): string
 			p.Parent = back
 			nb += 1
 		end end end
+	end
+	-- (12 Dec 2026) the Grove kit's plants, for an arena with a spot list (GroveKit's G.SPOTS.<name>: SUBURB v2's boxwood
+	-- front hedges, flowers and yard trees), when the kit is in the place
+	local SS = game:GetService("ServerStorage")
+	local gm, glib = SS:FindFirstChild("PolishBackup") and SS.PolishBackup:FindFirstChild("GroveKit"), SS:FindFirstChild("JankfireMeshes")
+	if gm and glib and glib:FindFirstChild("Grove") then
+		local okG, errG = pcall(function()
+			local G = require(gm:Clone()) :: any
+			if G.SPOTS[name] then G.dress(root, name, at) end
+		end)
+		if not okG then warn("GroveKit " .. name .. ": " .. tostring(errG)) end
 	end
 	local zmText = if zmNote then "; " .. zmNote else ""
 	if nm == 0 then return "built " .. name .. (if L.blockout then " as a BLOCKOUT (no kit)" else " WITHOUT its kit (run W.import first)") .. zmText end
