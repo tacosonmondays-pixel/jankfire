@@ -217,8 +217,9 @@ import gun_batch_c
 BUILD.update(gun_batch_c.BUILD)
 # the scythe in two forms (18 Nov 2026): w_scythe (melee) and w_scythe_rifle from one builder, the same two moving
 # nodes (blade, scope) in both; replaces batch C's scythe (tools/roblox/gun_scythe.py)
-import gun_scythe
-BUILD.update(gun_scythe.BUILD)
+# (17 Dec 2026) the MIX look: tools/roblox/gun_scythe_mix.py (v3, gun_scythe.py, can still be built on its own)
+import gun_scythe_mix
+BUILD.update(gun_scythe_mix.BUILD)
 # batch D (18 Nov 2026): bowling launcher + ball, TV remote, house slipper + its throw (gun_batch_d.py); recurve bow +
 # arrow, balance scales (gun_batch_d2.py). Batch E: shopping cart cannon + the cart (gun_batch_e.py); card deck + a
 # card, lasso + its loop (gun_batch_e2.py). Each is loaded once its file exists

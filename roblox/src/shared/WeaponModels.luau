@@ -164,9 +164,9 @@ BUILD.bread = function(b)
 	spot(b, "Grip", Vector3.new(0, 0.002, 0.12))
 end
 -- (the Scythe, 18 Nov 2026) a code stand-in until its kit model is in (guns-remodel): a long dark haft, a grip wrap and
--- a broad curved blade out to the side at the top, the edge facing forward. its rifle form (scythe_rifle) is the same
--- pieces with two moved: the blade slides down the haft to behind the grip and turns on its edge as the stock, the
--- scope comes up out of the haft; the teal collar is the muzzle. the turn of each is the scythe row's (Weapons
+-- a broad curved blade out to the side at the top. its rifle form (scythe_rifle) is the same pieces with two moved
+-- (the kit model, 17 Dec: the blade folds back along the haft's left side, the scope comes up out of the haft; the
+-- brake is the muzzle). the turn of each is the scythe row's (Weapons
 -- mdl.parts.form.set: the kit model's numbers), which GunParts also eases across in the switch
 local function scythe(b: Builder, rifle: boolean)
 	cylZ(b, "haft", 0.022, 1.5, 0x3a3d45, 0, 0, -0.55)
@@ -197,6 +197,7 @@ local function scythe(b: Builder, rifle: boolean)
 	end
 	spot(b, "Grip", Vector3.new(0, 0, 0))
 	spot(b, "Fore", Vector3.new(0, 0, -0.45))
+	spot(b, "MuzzleBack", Vector3.new(0, 0, 0.213)) -- (the bore at the butt, pointing back: the MIX scythe, both forms)
 end
 BUILD.scythe = function(b) scythe(b, false) end
 -- (weapons batch D) code stand-ins until the kit models are in (guns-remodel)

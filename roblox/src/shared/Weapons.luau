@@ -133,11 +133,6 @@ local function rgb(hex: number): Color3
 	return Color3.fromRGB(bit32.rshift(hex, 16) % 256, bit32.rshift(hex, 8) % 256, hex % 256)
 end
 
--- the Scythe's blade, scythe -> rifle (guns-remodel's kit, c0716af; file metres, the model's own space): 120 degrees
--- about (-1, 1, 1) and down the haft, from its root at the collar (0.012, 0.02, -1.218) to the heel slot (0, 0.012,
--- 0.114). the kit bakes every turn into the meshes, so this can't be measured off the two models: it is written here
-local SCYTHE_TURN = CFrame.new(0.02, 1.23, 0.126, 0, -1, 0, 0, 0, 1, -1, 0, 0)
-
 local W: { [string]: Weapon } = {
 	redline = {
 		id = "redline", name = "Redline", slot = "primary", kind = "hitscan", color = rgb(0xff3b3b),
@@ -787,12 +782,17 @@ local W: { [string]: Weapon } = {
 		vm = { p = Vector3.new(0.22, -0.25, -0.44) * S, r = Vector3.new(0.3, 0.15, -0.2), s = 0.6 },
 		-- (GunParts: the blade and scope move across in a switch, each about its own root `at`; cf = this form -> the
 		-- other. no file bounds here: the kit model brings its own)
+		-- (17 Dec 2026, the MIX scythe, gun_scythe_mix.py) the blade folds 85 degrees about a vertical pin at the head,
+		-- (-0.062, 0.02, -1.24), back along the haft's left side; the latch pin drops 0.01 as it opens. the kit bakes
+		-- every turn into the meshes, so the turns are written here (file metres, the model's own space)
 		mdl = { parts = { form = { set = {
-			blade = { cf = SCYTHE_TURN, at = Vector3.new(0.012, 0.02, -1.218) },
+			blade = { cf = CFrame.new(1.17869, 0, -1.19369, 0.08716, 0, 0.99619, 0, 1, 0, -0.99619, 0, 0.08716), at = Vector3.new(-0.062, 0.02, -1.24) },
+			blade_hinge = { cf = CFrame.new(1.17869, 0, -1.19369, 0.08716, 0, 0.99619, 0, 1, 0, -0.99619, 0, 0.08716), at = Vector3.new(-0.062, 0.02, -1.24) },
+			latch = { cf = CFrame.new(0, 0.01, 0), at = Vector3.new(-0.0855, 0.058, -1.24) },
 			scope = { cf = CFrame.new(0, 0.0645, 0), at = Vector3.new(0, 0.013, -0.24) },
 		} } } } :: any,
 	},
-	-- the Scythe's second form: the blade slides back down the haft and turns under it as the stock, the collar is the
+	-- the Scythe's second form: the blade folds back along the haft's left side into the keeper, the brake is the
 	-- muzzle and a short scope comes up. no one-shot headshot, no big shove: under the Sniper at range
 	scythe_rifle = {
 		id = "scythe_rifle", name = "Scythe", slot = "melee", kind = "hitscan", color = rgb(0x3ee6c8), formOf = "scythe",
@@ -814,10 +814,13 @@ local W: { [string]: Weapon } = {
 		draw = "form_scythe",
 		recoilVM = { back = 2.5, up = 9, roll = 1.6, side = 0.2, punch = 0.06 },
 		vm = { p = Vector3.new(0.2, -0.22, -0.4) * S, r = Vector3.new(0, 0.03, 0), s = 0.5 },
+		-- (the bolt: reload_scythe_rifle's bolt channel; its handle is on the left, so the lift is negative)
 		mdl = { parts = { form = { set = {
-			blade = { cf = SCYTHE_TURN:Inverse(), at = Vector3.new(0, 0.012, 0.114) },
+			blade = { cf = CFrame.new(-1.29188, 0, -1.07016, 0.08716, 0, -0.99619, 0, 1, 0, 0.99619, 0, 0.08716), at = Vector3.new(-0.062, 0.02, -1.24) },
+			blade_hinge = { cf = CFrame.new(-1.29188, 0, -1.07016, 0.08716, 0, -0.99619, 0, 1, 0, 0.99619, 0, 0.08716), at = Vector3.new(-0.062, 0.02, -1.24) },
+			latch = { cf = CFrame.new(0, -0.01, 0), at = Vector3.new(-0.0855, 0.068, -1.24) },
 			scope = { cf = CFrame.new(0, -0.0645, 0), at = Vector3.new(0, 0.0775, -0.24) },
-		} } } } :: any,
+		} }, bolt = { at = Vector3.new(-0.024, 0.004, -0.198), lift = -0.87, travel = 0.075 } } } :: any,
 	},
 	-- (weapons batch A) point blank, barely hurts: shoves them straight away from you and they slip
 	slapper = {
