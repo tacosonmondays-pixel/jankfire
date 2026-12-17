@@ -167,7 +167,7 @@ local XMAS_RED = Color3.fromRGB(200, 44, 52)
 -- Christmas wraps and hats, at the rarity weights; needs = "skin": it stays hidden (L.soon) till at least one Christmas
 -- skin is in the place. a later skin row with event = "xmas" joins it, odds and all, with no other change)
 L.CONTAINERS.cratexmas = { name = "Christmas Case", plural = "Christmas Cases", set = "Christmas", label = "Christmas Case",
-	desc = "Christmas weapon skins, wraps and hats", types = { "skin", "wrap", "hat" }, needs = "skin", base = "crate", event = "xmas", band = XMAS_RED }
+	desc = "Christmas weapon skins, wraps and hats", types = { "skin", "wrap", "hat" }, needs = "skin", kindFirst = true, base = "crate", event = "xmas", band = XMAS_RED }
 L.CONTAINERS.bagxmas = { name = "Christmas Duffel Bag", plural = "Christmas Duffel Bags", set = "Christmas", label = "Christmas Duffel Bag",
 	desc = "Christmas hats", types = { "hat", "effect", "kill", "emote", "grapple" }, base = "bag", event = "xmas", band = XMAS_RED }
 L.CONTAINERS.sprayxmas = { name = "Christmas Spray Can", plural = "Christmas Spray Cans", set = "Christmas Set", label = "Christmas Spray Can",
@@ -651,12 +651,22 @@ end
 
 -- what is left to win, by rarity: for each rarity, the guns that still have something of it and per gun the cosmetics
 -- left for it. owned: { [type]: { [key]: true } }
-type Left = { [string]: { guns: { string }, by: { [string]: { Item } }, n: number, total: number } }
+-- (17 Dec 2026) pools: a container with kindFirst picks the KIND evenly (skin / wrap / hat) once the rarity is rolled, then
+-- the gun, then the item, so the Christmas Case's two skins aren't lost among a wrap for every gun (with the gun first a
+-- skin was about 1 open in 250). one pool per kind with something left; any other container has one pool, the whole rarity
+type Pool = { type: string?, guns: { string }, by: { [string]: { Item } } }
+type Left = { [string]: { guns: { string }, by: { [string]: { Item } }, n: number, total: number, pools: { Pool } } }
 local function leftOf(kind: string, owned: { [string]: { [string]: boolean } }?): Left
 	local out: Left = {}
+	local con = L.CONTAINERS[kind]
+	local split = con ~= nil and (con :: any).kindFirst == true
 	for _, i in L.cosmetics(kind) do
 		local r = out[i.rarity]
-		if not r then r = { guns = {}, by = {}, n = 0, total = 0 }; out[i.rarity] = r end
+		if not r then
+			r = { guns = {}, by = {}, n = 0, total = 0, pools = {} }
+			if not split then r.pools[1] = r :: any end
+			out[i.rarity] = r
+		end
 		local s = owned and owned[i.type]
 		for _, w in gunsOf(i) do
 			r.total += 1
@@ -664,6 +674,14 @@ local function leftOf(kind: string, owned: { [string]: { [string]: boolean } }?)
 				if not r.by[w] then r.by[w] = {}; table.insert(r.guns, w) end
 				table.insert(r.by[w], i)
 				r.n += 1
+				if split then
+					local pool: Pool? = nil
+					for _, q in r.pools do if q.type == i.type then pool = q; break end end
+					if not pool then pool = { type = i.type, guns = {}, by = {} }; table.insert(r.pools, pool :: Pool) end
+					local q = pool :: Pool
+					if not q.by[w] then q.by[w] = {}; table.insert(q.guns, w) end
+					table.insert(q.by[w], i)
+				end
 			end
 		end
 	end
@@ -698,9 +716,11 @@ function L.odds(kind: string, owned: { [string]: { [string]: boolean } }?): Odds
 		local x = left[i.rarity]
 		local s = owned and owned[i.type]
 		local chance, on, gs = 0, 0, gunsOf(i)
+		local pool: Pool? = nil
+		if x then for _, q in x.pools do if q.type == nil or q.type == i.type then pool = q; break end end end
 		for _, w in gs do
 			if s and s[L.key(i.type, i.id, w)] then on += 1
-			elseif x and #x.guns > 0 and x.by[w] then chance += (pr[i.rarity] or 0) / #x.guns / #x.by[w] end
+			elseif x and pool and #pool.guns > 0 and pool.by[w] then chance += (pr[i.rarity] or 0) / #x.pools / #pool.guns / #pool.by[w] end
 		end
 		table.insert(out.items, { type = i.type, id = i.id, name = i.name, rarity = i.rarity, chance = chance,
 			owned = on == #gs, ownedOn = on, guns = #gs })
@@ -723,14 +743,16 @@ function L.oddsDetail(kind: string, owned: { [string]: { [string]: boolean } }?)
 		local x = left[r]
 		if x and x.n > 0 then
 			local pr = L.RARITY[r].weight / sum
-			local guns = table.clone(x.guns)
-			table.sort(guns)
-			for _, w in guns do
-				local list = x.by[w]
-				local names = {}
-				for _, i in list do table.insert(names, i.name) end
-				table.sort(names)
-				table.insert(out, { rarity = r, name = L.RARITY[r].name, gun = w, each = pr / #x.guns / #list, items = names })
+			for _, q in x.pools do
+				local guns = table.clone(q.guns)
+				table.sort(guns)
+				for _, w in guns do
+					local list = q.by[w]
+					local names = {}
+					for _, i in list do table.insert(names, i.name) end
+					table.sort(names)
+					table.insert(out, { rarity = r, name = L.RARITY[r].name, gun = w, each = pr / #x.pools / #q.guns / #list, items = names })
+				end
 			end
 		end
 	end
@@ -757,7 +779,8 @@ function L.roll(kind: string, owned: { [string]: { [string]: boolean } }?, rng: 
 			if x <= 0 then pick = r; break end
 		end
 	end
-	local lr = left[pick :: string]
+	local pools = left[pick :: string].pools
+	local lr = pools[if #pools > 1 then rng:NextInteger(1, #pools) else 1]
 	local w = lr.guns[rng:NextInteger(1, #lr.guns)]
 	local list = lr.by[w]
 	return pairOf(list[rng:NextInteger(1, #list)], w), nil
@@ -769,6 +792,7 @@ L.STRIP = 52
 L.STRIP_QUICK = 26 -- (a batch's reels are short: ten of them run one after another)
 function L.strip(kind: string, prize: Item, rng: Random, len: number?): ({ Item }, number)
 	local N = len or L.STRIP
+	local kindFirst = L.CONTAINERS[kind] ~= nil and (L.CONTAINERS[kind] :: any).kindFirst == true
 	local by: { [string]: { Item } } = {}
 	for _, i in L.cosmetics(kind) do by[i.rarity] = by[i.rarity] or {}; table.insert(by[i.rarity], i) end
 	local total = 0
@@ -785,6 +809,14 @@ function L.strip(kind: string, prize: Item, rng: Random, len: number?): ({ Item 
 				if by[r] then pick = r; x -= L.RARITY[r].weight; if x <= 0 then break end end
 			end
 			local list = by[pick]
+			if kindFirst then -- (the reel shows each kind as often as the roll gives it)
+				local kinds = {}
+				for _, i in list do if not table.find(kinds, i.type) then table.insert(kinds, i.type) end end
+				local k = kinds[rng:NextInteger(1, #kinds)]
+				local of = {}
+				for _, i in list do if i.type == k then table.insert(of, i) end end
+				list = of
+			end
 			local i = list[rng:NextInteger(1, #list)]
 			local gs = gunsOf(i)
 			table.insert(out, pairOf(i, gs[rng:NextInteger(1, #gs)]))

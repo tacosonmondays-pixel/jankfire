@@ -1119,6 +1119,12 @@ function Shop.oddsDetail(containerId: string, owned: any?): { any }?
 	local ok, d = pcall(LootTable.oddsDetail, containerId, owned)
 	return if ok and type(d) == "table" then d else nil
 end
+-- how a roll goes after the rarity, under the odds list (a container with kindFirst picks the kind first)
+function Shop.oddsNote(containerId: string): string
+	local c = LootTable and LootTable.CONTAINERS and LootTable.CONTAINERS[containerId]
+	local kinds = if c and (c :: any).kindFirst then "then a skin, a wrap or a hat (picked evenly), " else ""
+	return "a rarity by these chances, " .. kinds .. "then the gun is picked evenly, then an item for it. never one you already own, so the odds change as you collect."
+end
 -- nothing in this container is on roblox yet
 function Shop.soon(containerId: string): boolean
 	return LootTable ~= nil and type(LootTable.soon) == "function" and LootTable.soon(containerId) == true

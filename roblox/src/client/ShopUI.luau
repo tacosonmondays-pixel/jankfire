@@ -2361,7 +2361,7 @@ function ShopUI.odds(cid: string)
 		local note = txt(UI.oddsList, "Probabilities are rounded; the total of the displayed individual probabilities may not equal 100%.", 11, T.MUTED)
 		note.TextWrapped = true; note.Size = UDim2.new(1, -6, 0, 30); note.LayoutOrder = 9999; note.ZIndex = 32
 	end
-	local ft = txt(UI.oddsList, "a rarity by these chances, then the gun is picked evenly, then an item for it. never one you already own, so the odds change as you collect.", 12, T.MUTED)
+	local ft = txt(UI.oddsList, Shop.oddsNote(cid), 12, T.MUTED)
 	ft.TextWrapped = true; ft.TextTruncate = Enum.TextTruncate.None; ft.AutomaticSize = Enum.AutomaticSize.Y
 	ft.Size = UDim2.new(1, -6, 0, 0); ft.LayoutOrder = 500; ft.ZIndex = 32
 	UI.odds.Visible = true
