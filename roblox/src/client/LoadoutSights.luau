@@ -195,7 +195,7 @@ function M.build(ctx: any): any
 	local none = ctx.label(body, "", 16, UDim2.fromOffset(12, 48), UDim2.new(1, -24, 0, 132), ctx.GREY, Enum.TextXAlignment.Center)
 	none.BackgroundColor3 = ctx.PANEL; none.BackgroundTransparency = 0; none.ZIndex = 10; none.Visible = false; none.Active = true
 
-	type Card = { s: Sight, chip: TextButton, st: UIStroke, tick: TextLabel, lock: Frame, holder: Frame }
+	type Card = { s: Sight, chip: TextButton, st: UIStroke, tick: TextLabel, lock: Frame, dim: Frame, holder: Frame }
 	local cards: { Card } = {}
 	local builtFor = ""
 	local COLOR = { iron = "grey", reddot = "blue", holo = "epic" }
@@ -224,7 +224,9 @@ function M.build(ctx: any): any
 	end
 	local function build(wid: string, id: string): (Model?, { BasePart })
 		local skin = ctx.skinOf(wid)
-		local ok, m = pcall(ctx.WeaponModels.build, wid, 3, if skin ~= "default" then skin else nil)
+		-- (the owner's private look, PrivateLooks, has its own model: passed on as LoadoutUI's previewModel does)
+		local look = News.privateLooks and News.privateLooks.model(skin)
+		local ok, m = pcall(ctx.WeaponModels.build, wid, 3, if skin ~= "default" then skin else nil, nil, look)
 		if not ok or not m then return nil, {} end
 		local before: { [Instance]: boolean } = {}
 		for _, d in m:GetDescendants() do before[d] = true end
@@ -307,6 +309,13 @@ function M.build(ctx: any): any
 
 	local hover: string? = nil
 	local onPick: (string) -> () = function() end
+	-- (the tiles show the gun as worn, so a new skin or wrap redraws them; and a skin with no place for an optic)
+	local function keyOf(wid: string): string
+		return wid .. "|" .. ctx.skinOf(wid) .. "|" .. table.concat({ ctx.wrapOf(wid) }, "/")
+	end
+	local function skinIrons(wid: string, id: string): boolean
+		return id ~= "iron" and S.fitsBase(wid, id) and not S.fits(wid, id)
+	end
 	local function rebuild(wid: string, list: { Sight })
 		for _, c in cards do c.holder:Destroy() end
 		table.clear(cards)
@@ -333,6 +342,11 @@ function M.build(ctx: any): any
 			nm.Name = "TileName"; nm.ZIndex = 10
 			News.KS.tileName(nm, 18)
 			local lk = ctx.lockOver(chip, 8)
+			-- (greyed while the worn skin can't take this optic: that skin keeps its irons. no padlock: nothing to unlock)
+			local dim = Instance.new("Frame")
+			dim.Name = "SkinIrons"; dim.BackgroundColor3 = Color3.new(0, 0, 0); dim.BackgroundTransparency = 0.28; dim.BorderSizePixel = 0
+			dim.Size = UDim2.fromScale(1, 1); dim.ZIndex = 8; dim.Visible = false; dim.Parent = chip
+			local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(0, 8); dc.Parent = dim
 			-- (under the pointer, or a controller's pick: tried on the big gun; click to put it on)
 			local function try(on: boolean)
 				if on then hover = s.id elseif hover == s.id then hover = nil else return end
@@ -343,9 +357,9 @@ function M.build(ctx: any): any
 			chip.SelectionGained:Connect(function() try(true) end)
 			chip.SelectionLost:Connect(function() try(false) end)
 			chip.MouseButton1Click:Connect(function() onPick(s.id) end)
-			table.insert(cards, { s = s, chip = chip, st = st, tick = tick, lock = lk, holder = h })
+			table.insert(cards, { s = s, chip = chip, st = st, tick = tick, lock = lk, dim = dim, holder = h })
 		end
-		builtFor = wid
+		builtFor = keyOf(wid)
 	end
 
 	local strip = { holder = holder }
@@ -360,14 +374,18 @@ function M.build(ctx: any): any
 			val.Text = ""
 			return
 		end
-		if builtFor ~= e.id then rebuild(e.id, list) end
+		if builtFor ~= keyOf(e.id) then rebuild(e.id, list) end
 		local worn = S.worn(e.id)
 		local lv = levelOf(e.id)
 		local tr = ctx.trying()
 		local wornS: Sight? = nil
 		local hoverS: Sight? = nil
+		local irons = false
 		for _, c in cards do
 			local on = c.s.id == worn
+			local blocked = skinIrons(e.id, c.s.id)
+			c.dim.Visible = blocked
+			irons = irons or blocked
 			if on then wornS = c.s end
 			if c.s.id == hover then hoverS = c.s end
 			c.tick.Visible = on
@@ -387,11 +405,11 @@ function M.build(ctx: any): any
 			c.st.Thickness = if on then 3 else 1
 		end
 		local first = list[1]
-		local s = hoverS or wornS or first
-		local note = if hoverS and hoverS ~= wornS then "(trying it on)"
-			elseif wornS and S.worn(e.id) ~= S.shows(e.id) and S.fitsBase(e.id, wornS.id) then "(not on this skin)" else nil
+		local s = hoverS or (if wornS and skinIrons(e.id, wornS.id) then first else wornS) or first -- (what the gun shows)
+		local note = if irons then "(irons only on this skin)" elseif hoverS and hoverS ~= wornS then "(trying it on)" else nil
 		val.Text = s.name .. (if note then '  <font color="#9ca2ac">' .. note .. "</font>" else "")
-		if News.pill then News.pill("sights", s.name, if s == first then nil else "free", s.name .. " sight", s.id) end
+		-- (the pill's line is what shows under the header: the frame hides this strip's own val label)
+		if News.pill then News.pill("sights", s.name, if s == first then nil else "free", if irons then "Irons only on this skin" else s.name .. " sight", s.id) end
 	end
 	onPick = function(id: string)
 		local e = focus
@@ -401,6 +419,11 @@ function M.build(ctx: any): any
 		for _, s in list do
 			if s.id == id then
 				if s.id == S.worn(e.id) then return end
+				if skinIrons(e.id, s.id) then
+					ctx.play("empty")
+					ctx.say("This skin keeps its iron sights.", ctx.RED)
+					return
+				end
 				if locked(e.id, s, levelOf(e.id)) and not ctx.trying() then
 					ctx.play("empty")
 					ctx.say(string.format("%s unlocks at %s mastery level %d.", s.name, e.name, s.level), ctx.RED)
