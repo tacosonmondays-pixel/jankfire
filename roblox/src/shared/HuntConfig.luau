@@ -218,7 +218,11 @@ H.ROUND = {
 	minPlayers = 2, lobby = 20, hide = 18, hunt = 240, fightBack = 120, results = 6, -- (hide = the gunman's intro: 18 s since the owner's look-round and slow push in, 27 Nov)
 	gunmanHp = 250, hiderHp = 100,
 	-- where a round's copy of its map goes: SITE + (GAP * k, 0, 0) for game k = 0, 1, 2
-	site = Vector3.new(0, 300, -96000), gap = 7000,
+	-- (17 Dec 2026, the owner: "the shakey guns are back in house hunt") near the world's origin: the house stood at z -90000
+	-- and the rounds at -96000, where a part's and the camera's place only exist in steps of 1/128 stud, so a gun a stud
+	-- or two from the eye shook by several pixels whenever you moved. keep |x| and |z| under 8192 for anything with a gun
+	-- in front of the camera
+	site = Vector3.new(3600, 300, 1500), gap = 7000,
 	-- the gunman waits out the hide in a sealed dark room this far over the copy's pivot
 	pen = Vector3.new(0, 140, 0),
 }

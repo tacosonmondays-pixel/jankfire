@@ -25,7 +25,7 @@ OUT_DIR = K.ARGS[0] if K.ARGS else os.path.join(K.HERE, 'out_hunthouse')
 PREVIEW = K.ARGS[1] if len(K.ARGS) > 1 else None
 LAYOUT = os.path.normpath(os.path.join(K.HERE, '..', '..', 'roblox', 'studio-tools', 'HuntHouseLayout.luau'))
 INFO = dict(name='HuntHouse', title='THE HOUSE', look='hunt_house', mapId='hunthouse', kit='hunthouse',
-            origin=(0, 300, -90000), killY=-120, centreX=0, maxTeam=0,
+            origin=(-3600, 300, 1500), killY=-120, centreX=0, maxTeam=0,   # (17 Dec: near the world's origin, or first-person guns shake)
             about='the lobby of HOLDOUT (tools/roblox/hunt_house_layout.py; roblox/docs/HUNT.md)')
 
 # ================================================================ colours (the textured ones are unique hexes: WebArena
@@ -975,7 +975,7 @@ def hunt_luau():
     return '\n'.join(o) + '\n'
 
 def write():
-    solid = [b[:6] + mat_of(b[6]) for b in L.SOLID]
+    solid = [b[:6] + mat_of(b[6]) for b in L.SOLID if b[6] != 'furn_itemtables']   # (17 Dec: the item tables' footprint is for the checks; each table drawn has its own box, HuntItems.tableBox)
     tilt = [t[:12] + mat_of(t[12]) + (t[13], t[14]) for t in L.TILT]
     for (rid, x, y, z, b, rng, col) in []: pass
     spawns = [(s[0], s[1] + 0.1, s[2]) for s in L.SPAWNS]

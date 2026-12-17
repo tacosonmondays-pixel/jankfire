@@ -757,6 +757,13 @@ local function lockBadge(at: BasePart, price: number)
 	bb.Parent = at
 end
 -- the pick tables at T into folder: live = a round's hide (TAKE), else the lobby's (shown, locked till a round's hide)
+-- (17 Dec 2026, the owner: "the tables are there just invisible") each drawn table carries its own hit box. The house had one
+-- 46-stud box for the whole row baked in, so every round, which has no tables since 29 Nov, kept an invisible wall there
+local function tableBox(at: CFrame, ts: number, into: Instance)
+	local b = part({ Name = "TableBox", Size = Vector3.new(10, 3.58, 4.4) * ts, Transparency = 1, CanCollide = true, CanQuery = true,
+		CFrame = at * CFrame.new(0, 1.79 * ts, 0) }, into)
+	b:SetAttribute("Mat", "furniture")
+end
 local function buildTables(T: CFrame, folder: Instance, live: boolean)
 	-- (the house kit's chunky table and items: hunt_intro_models.py's hiT_ pieces in the intro kit; else plain parts)
 	local kit = ReplicatedStorage:FindFirstChild(HC.INTRO and HC.INTRO.kit or "")
@@ -788,6 +795,7 @@ local function buildTables(T: CFrame, folder: Instance, live: boolean)
 		local km = kitPiece("hiT_table", at, TS)
 		if km then
 			km.Name = "PickTable" .. k
+			tableBox(at, TS, folder)
 		else
 			top = 3.0
 			part({ Size = Vector3.new(7, 0.6, 3.4), CFrame = at * CFrame.new(0, 2.7, 0), Color = Color3.fromRGB(150, 128, 104), CanCollide = true }, folder).Name = "PickTable" .. k
@@ -893,6 +901,7 @@ function HuntItems.lobby(house: Model): string
 			local m = placeKit(src, at, "MovesTable")
 			for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Size *= TS; d.CFrame = at * (CFrame.new(at:ToObjectSpace(d.CFrame).Position * TS) * at:ToObjectSpace(d.CFrame).Rotation) end end
 			m.Parent = folder
+			tableBox(at, TS, folder)
 		end
 		local ids = { SH.moves.push, SH.moves.super, SH.moves.punch }
 		for k, mid in ids do

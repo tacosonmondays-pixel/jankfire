@@ -3,7 +3,7 @@
 -- the kit "hunthouse" (the meshes the same script made).
 return {
 	name = "HuntHouse", title = "THE HOUSE", look = "hunt_house", mapId = "hunthouse", kit = "hunthouse",
-	origin = Vector3.new(0, 300, -90000),
+	origin = Vector3.new(-3600, 300, 1500),
 	killY = -120, centreX = 0, maxTeam = 0,
 	-- the hit boxes' looks: { Roblox material (impacts), colour (impacts), web material }
 	mats = { { "Glass", "b8d4dc", "glass" }, { "Brick", "7f5446", "brick" }, { "SmoothPlastic", "c4baa6", "plaster" }, { "WoodPlanks", "e4dfd3", "wood" }, { "Concrete", "7a7d80", "concrete" }, { "WoodPlanks", "b39a7c", "wood" }, { "Concrete", "97948d", "concrete" }, { "SmoothPlastic", "f2efe8", "plaster" }, { "Slate", "cfc6b5", "stone" }, { "Concrete", "cfc6b5", "stone" }, { "Grass", "6f8a55", "grass" }, { "Pavement", "b3a897", "pavers" }, { "WoodPlanks", "ad9476", "wood" }, { "SmoothPlastic", "ffffff", "none" }, { "WoodPlanks", "b8b1a3", "furniture" }, { "Fabric", "b8b1a3", "furniture" }, { "SmoothPlastic", "b8b1a3", "furniture" }, { "Slate", "6a6e74", "roof" } },
@@ -430,7 +430,6 @@ return {
 {31,0,-62.75,37,4.2,-59.25,17},
 {23,2.25,-53,29,2.8,-47,17},
 {25.6,0,-50.4,26.4,2.25,-49.6,17},
-{37,-1.5,-79,83,1.1,-73,17},
 {52,-1.5,-120,56,12.5,-116,17},
 {1.6,-1.5,-110,2.6,11,-102,17},
 {21.4,-1.5,-110,22.4,11,-102,17},

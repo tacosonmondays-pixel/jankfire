@@ -27,7 +27,7 @@ pcall(function() Sfx = require(script.Parent:WaitForChild("Sfx", 5) :: ModuleScr
 local Remote = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Hunt") :: RemoteEvent
 local me = Players.LocalPlayer
 
-local SET_AT = CFrame.new(0, 4000, 84000) -- (the room's spot: far off every map; client-only parts)
+local SET_AT = CFrame.new(3600, 3000, 1500) -- (the room's spot without an outside spot: high over the rounds; client-only parts)
 local BEAT = 18 -- (HC.INTRO.beats are written for an 18 s hide and scale to the real one)
 
 -- the room's light: near black, the screen does the rest (a client-side look, only while the room is up)

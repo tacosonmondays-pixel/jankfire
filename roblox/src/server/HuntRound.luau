@@ -67,6 +67,7 @@ local function pickMap(want: string?): any
 	for _, m in HC.MAPS do if map and map:FindFirstChild(m.source) and (want == nil or m.id == want) then table.insert(ok, m) end end
 	return if #ok > 0 then ok[math.random(#ok)] else nil
 end
+local WORLD_AT = { "Closed", "Open", "Bowl", "Home", "Peek" } -- (HuntBuild's attributes that hold a place in the world)
 local function copyMap(def: any, k: number): Model?
 	-- (3 Dec, join-load: rotation arenas wait in ServerStorage.ArenaStore in a running server; Map keeps an empty stub)
 	local okAS, AS = pcall(require, script.Parent:WaitForChild("ArenaStore", 5))
@@ -81,7 +82,18 @@ local function copyMap(def: any, k: number): Model?
 	end
 	for _, a in { "Enabled", "ZombiesMap" } do m:SetAttribute(a, nil) end
 	m:SetAttribute("HuntCopy", true)
+	local was = m:GetPivot()
 	m:PivotTo(CFrame.new(RD.site + Vector3.new(RD.gap * k, 0, 0)))
+	-- (17 Dec) the world places kept in attributes come along: without it a round's garage door, sink water and ball went
+	-- to the lobby house (the garage stood open in every round)
+	local by = m:GetPivot() * was:Inverse()
+	for _, d in m:GetDescendants() do
+		for _, n in WORLD_AT do
+			local v = d:GetAttribute(n)
+			if typeof(v) == "CFrame" and (v.Position - was.Position).Magnitude < 1000 then d:SetAttribute(n, by * v)
+			elseif typeof(v) == "Vector3" and (v - was.Position).Magnitude < 1000 then d:SetAttribute(n, by * v) end
+		end
+	end
 	m.Parent = workspace
 	if def.wire then
 		local ok, r = pcall(function() return require(script.Parent:WaitForChild("HuntProps")).wire(m) end)

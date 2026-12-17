@@ -234,6 +234,12 @@ RunService:BindToRenderStep("JankHuntMoveFx", Enum.RenderPriority.Last.Value + 2
 			if p and p:IsA("BasePart") then p.LocalTransparencyModifier = 0 end
 		end
 	end
+end)
+-- (17 Dec 2026: the camera's kick and shake used to run up there, after the gun was already placed at Camera + 2, so the gun
+-- slid against the view for their length; camera movers go before it, at Camera + 1)
+RunService:BindToRenderStep("JankHuntMoveCam", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+	local cam = workspace.CurrentCamera
+	if not (cam and me.Character) then return end
 	if kick > 0 then
 		kickT += dt
 		local a = math.clamp(kickT / 0.2, 0, 1)

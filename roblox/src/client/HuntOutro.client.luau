@@ -26,7 +26,7 @@ local HuntDust = require(script.Parent:WaitForChild("HuntDust")) :: any -- (the 
 local Remote = ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Hunt") :: RemoteEvent
 local me = Players.LocalPlayer
 
-local OUT_AT = CFrame.new(300, 4000, 84000) -- (the room's spot: next to the intro's, far off every map; client-only)
+local OUT_AT = CFrame.new(3600, 4000, 1500) -- (the room's spot: high over the rounds; client-only. 17 Dec: was z 84000, where close shots shook)
 local PINK = Color3.fromRGB(255, 176, 204) -- (the break-up's cubes: HuntFx)
 
 if not HubLook.looks.hunt_intro_dark then -- (HuntIntro defines it; the same dark room, in case it hasn't run)

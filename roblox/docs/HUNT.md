@@ -45,12 +45,18 @@ so a rename is a one-line change. The mode was called HOLDOUT until 27 Nov, when
 
 | what | where |
 |---|---|
-| the lobby, THE HOUSE | `workspace.Map.HuntHouse`, origin **(0, 300, -90000)** |
+| the lobby, THE HOUSE | `workspace.Map.HuntHouse`, origin **(-3600, 300, 1500)** (17 Dec; was z -90000) |
 | the round maps (sources) | `workspace.Map.<Name>` (an existing map) plus a marker set `ServerStorage.HuntMaps.<Name>` |
-| a round's copy of its map | **(7000·k, 300, -96000)**, k = 0, 1, 2 (destroyed after the round) |
+| a round's copy of its map | **(3600 + 7000·k, 300, 1500)**, k = 0, 1, 2 (destroyed after the round) |
 
-- Why there: every map in the place sits on the x = 0 line between z -78000 (the newest school) and +102000 (Suburb v2),
-  and match copies go out along x at ±7000 from their own arena's z. Nothing is at z < -84000 (scanned 26 Nov).
+- Why there (17 Dec, the owner: "the shakey guns are back in house hunt"): near the world's origin, with nothing else within
+  about 9,000 studs (scanned 17 Dec). Until then the house stood at z -90000 and the rounds at -96000, where positions only
+  exist in steps of 1/128 stud: a gun a stud or two from the eye shook by several pixels (p90 3.39 px, training 1.13; now
+  1.05 to 1.39). Keep |x| and |z| under 8192 for any place with a gun in front of the camera.
+- A round's copy moves its attributes that hold a world place too (HuntRound `WORLD_AT`: the garage door's Closed / Open, a
+  sink's Bowl, a ball's Home, a hiding spot's Peek). A new one goes in that list.
+- The item tables on the back lawn are drawn in the lobby only, so each carries its own hit box (HuntItems `tableBox`); none
+  is baked into the house.
 - Why y 300: outside a match, Matches voids anyone 60 studs under the hub's Origin (y 240), so the lobby must stand over
   y 180.
 - Every uploaded kit stays inside ±1,000 studs of its own origin (the 2,048-stud upload shrink, memory
@@ -809,8 +815,8 @@ clear + a 1-stud slab).
 - HuntBuild makes the Hunt.Decoys markers; HuntDecoys puts out 40-65% of each pool every round.
 
 **5. The kit:** `tools/roblox/<map>_models.py`.
-- `INFO`: a unique name, kit, and origin far from every other map (THE HOUSE is at z -90000, THE BIG HOUSE at -97000;
-  pick another and check Map). Keep the kit inside +-1000 studs.
+- `INFO`: a unique name, kit, and origin clear of every other map but with |x| and |z| under 8192 (THE HOUSE is at (-3600, 300, 1500),
+  THE BIG HOUSE at (0, 300, 6000), rounds at (3600, 300, 1500); further out, first-person guns shake). Keep the kit inside +-1000 studs.
 - Build with `blender -b --factory-startup -P tools/roblox/<map>_models.py -- <out> [<preview dir>] --name=<kit>`.
   Builds run one at a time: parallel ones race on the layout file. Names never end in a digit (the exporters refuse).
 - Upload with open_cloud_invoke POST /assets/v1/assets (Model, creator 2833796200), then poll the operation.

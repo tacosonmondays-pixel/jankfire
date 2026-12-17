@@ -22,7 +22,7 @@ OUT_DIR = K.ARGS[0] if K.ARGS else os.path.join(K.HERE, 'out_hunthouse2')
 PREVIEW = K.ARGS[1] if len(K.ARGS) > 1 else None
 LAYOUT = os.path.normpath(os.path.join(K.HERE, '..', '..', 'roblox', 'studio-tools', 'HuntHouse2Layout.luau'))
 INFO = dict(name='HuntHouse2', title='THE BIG HOUSE', look='hunt_house', mapId='hunthouse2', kit='hunthouse2',
-            origin=(0, 300, -97000), killY=-140, centreX=0, maxTeam=0,
+            origin=(0, 300, 6000), killY=-140, centreX=0, maxTeam=0,
             about='HOUSE HUNT\'s second house (tools/roblox/hunt_house2_layout.py; roblox/docs/HUNT.md section 17)')
 
 # ================================================================ colours (THE HOUSE's: the same pictures by colour)
