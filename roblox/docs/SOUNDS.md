@@ -741,7 +741,7 @@ others. Two new `store.json` fields, handled by `store_sounds.mjs`: `loop` (the 
 | `minigun_spin` | the barrels spinning | same recording, 0.8–2.8, **Looped** | 0.12 | steady part of the whine. Play it by cloning the library Sound: `Sfx.play`'s copy is destroyed after 6 s |
 | `minigun_spindown` | 0.9 s | same recording, 3.0–3.9 (the motor stopping) | 0.12 | |
 | `gun_water` | one squirt at 9/s | 9119518756 / 9119519807 / 9119519818 Spray Bottle 1 / 2 / 4, ~0.15 s each | 1.3 | carries 8–200 studs (`roll`) |
-| `water_stream` | the Water Pistol's stream since 17 Dec 2026 (`gun_water` is no longer played) | 9120591870 Water Spray Metal 3 (a garden hose, waving about), **Looped** | 0.5 (set) | cloned by `Fx.waterStream`: 2D for you, from the nozzle for others, 8–160 |
+| `water_stream` | the Water Pistol's stream since 17 Dec 2026 (`gun_water` is no longer played) | 9120591870 Water Spray Metal 3 (a garden hose, waving about), **Looped** | 0.23 | cloned by `Fx.waterStream`: 2D for you, from the nozzle for others, 8–160 |
 | `water_soak` | the soaked person | 9117946641 / 9117947974 Puddle Stomps Small Water Splashes 3 / 18, whole | 6 (set) | quiet recordings, so Volume set by hand; carries 6–120 |
 | `gun_nailgun` | one shot at 11/s | 9117052716 / 9117051336 / 9117052397 Nail Gun Pneumatic Air Bursts 4 / 7 / 1, one burst each (~0.12 s) | 0.96 | |
 | `nail_wall` | a nail into the wall, quiet | 9119579178 Staple Gun 1, 0.13–0.4 | 0.23 | carries 6–150 |

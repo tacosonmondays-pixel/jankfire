@@ -472,7 +472,7 @@ stay as they were.
 
 | move | what it does | numbers |
 |---|---|---|
-| **recoil dash** (right click, scythe form) | the dash is fired: one round goes out the back (a tracer to the first wall, the flash, its impact there, the rifle's own recorded shot), and the dasher's view punches in a little. The shot is for show and the push: it hurts nobody | the dash itself is unchanged: 12 m in 0.28 s, 2 charges, a Scythe kill refunds one |
+| **recoil dash** (right click, scythe form) | the dash is fired: one round goes out the back (a tracer to the first wall, the flash, its impact there, the rifle's own recorded shot; since 17 Dec it leaves the MIX scythe's real bore at the butt, `MuzzleBack`, as others and your third person see it), and the dasher's view punches in a little. The shot is for show and the push: it hurts nobody | the dash itself is unchanged: 12 m in 0.28 s, 2 charges, a Scythe kill refunds one |
 | **recoil jump** (rifle form, in the air) | a shot aimed down, or at a surface close by, throws you the other way, and stops a fall first. It spends a dash charge; with none left the shot gives just its own small shove. One jump per shot | 13 m/s against the shot: straight down lifts you 3.25 m (a jump is 1.6 m); both charges 6.5 m; a shot 45° down-back carries you about 6 m on |
 | **snapshot** (Q mid-dash) | the dash ends at once and the rifle fires one real round along your look (its ammo, rate and damage, half the hip spread) | the round 0.12 s after the Q; 45 body / 81 head; again after 4 s |
 | **slash** (Q back to the scythe) | the blade snaps out through a short wide cut in front; a katana guard facing it parries it like a swing | 15 damage 0.12 s after the Q, 2.6 m, 63° either side; again after 4 s; the first swing waits 0.6 s from the Q (a plain switch: 0.3 s) |
@@ -505,6 +505,12 @@ kills faster than one form alone.
 | dash | 12 m in 0.28 s, two charges (6 s each), one up-dash per ground touch (as before) |
 | recoil jump | 13 m/s against the shot; 3.25 m straight up from a fall; 2 charges = 6.5 m; shares the dash's charges |
 | both together | at most two charge moves before a 6 s wait for the next |
+
+**Checked in Play, 17 Dec (place v2171, log only: Studio's 3D view drew white, so no pictures yet):** the dash fired
+(a pad's LT works for it too) and Q mid-dash gave the snapshot, 81 on the Stand's head. A recoil jump shot straight down
+in the air threw the body up at 38.4 studs/s (12.8 m/s). Q back to the scythe sent the slash. The back bore on the held
+MIX scythe was 0.69 studs from where the server starts the dash's shot. Not seen yet: the slash landing its 15 and a
+boosted reap (both swung out of reach in this test).
 
 ## Batch D on Roblox, 18 Nov 2026
 
@@ -635,6 +641,7 @@ it's super weak"):
 - Other people's streams are the same thing, kept up by their Shot messages, from the gun in that hand. (Their water
   shots used to leave bullet holes on your screen: fixed.)
 - Sound: `water_stream`, a recorded garden hose, looped while it streams (SOUNDS.md).
+- Checked in Play 17 Dec (v2171): over 2 s on the Stand, 4 flashes, lit 40 % of the time (it was solid red).
 - Your hits (Arsenal's Dmg handler, `tick`): 20 ticks a second would hold the body solid red, chatter the hit sound and
   spray blood, so a tick plays one hit sound in three, flashes the body twice a second and draws no blood. The KO is as
   ever.

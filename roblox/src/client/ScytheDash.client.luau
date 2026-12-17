@@ -150,13 +150,30 @@ local AnimeFx = require(script.Parent:WaitForChild("AnimeFx")) :: any
 --   scyslash   the switch back to the scythe cuts (Combat Late.slash): the slash card across their front, the swing and,
 --              when it hit, the hit sound
 --   swing bo   a boosted reap (a swing just after a recoil move): a twinkle on the swinger and, for them, a small punch
+-- (17 Dec 2026) the MIX scythe has a real bore at the butt (WeaponModels' MuzzleBack, guns-remodel): the dash's shot
+-- leaves it, off the scythe in their hands as everyone sees it, and off yours in third person. in your own eyes the butt
+-- is down under the view and the shot goes out behind you, so yours starts behind you as before
+local function backBore(f: any): Vector3?
+	if f.by == me.UserId then
+		local cam = workspace.CurrentCamera
+		local ch = me.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not (cam and root and (cam.CFrame.Position - root.Position).Magnitude > 4.5) then return nil end
+	end
+	local ok, r = pcall(TP.rigFor, f.model)
+	local mz = if ok and r then r.muzzle else nil
+	local mb = mz and mz.Parent and mz.Parent:FindFirstChild("MuzzleBack")
+	return if mb and mb:IsA("Attachment") then mb.WorldPosition else nil
+end
 local function scyGun(f: any)
 	local mine = f.by == me.UserId
 	if f.k == "scyrecoil" then
 		local a, b = f.a, f.b
 		if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" or (b - a).Magnitude < 0.5 then return end
-		local back = (b - a).Unit
-		local from = a + back * 1.2 -- (behind the hands, where the haft's butt points as you go)
+		local from = a + (b - a).Unit * 1.2 -- (behind the hands, where the haft's butt points as you go)
+		local bore = backBore(f)
+		if bore and (bore - a).Magnitude < 12 and (b - bore).Magnitude > 0.5 then from = bore end
+		local back = (b - from).Unit
 		pcall(Fx.muzzle, CFrame.lookAt(from, from + back), true, false, nil)
 		Fx.tracer(from, b, TEAL, 0.1 * S, 0.22)
 		Fx.tracer(from, b, Color3.new(1, 1, 1), 0.035 * S, 0.16)
