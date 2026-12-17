@@ -1409,7 +1409,7 @@ local function range(B)
 		lbl("Name" .. pl[1], pl[3], 0.06, 0.12 + i * 0.15, 0.3, 0.12, P[pl[4]], Enum.FontWeight.Heavy)
 		lbl("Row" .. pl[1], "free", 0.38, 0.12 + i * 0.15, 0.56, 0.12, P.pale, Enum.FontWeight.Bold)
 	end
-	lbl("Line", "stand on a plate. 25 cardboard men. he won't shoot back.", 0.06, 0.78, 0.88, 0.18, P.grey, Enum.FontWeight.SemiBold)
+	lbl("Line", "stand on a plate to start · 25 targets each", 0.06, 0.78, 0.88, 0.18, P.grey, Enum.FontWeight.SemiBold)
 	g.Line.TextWrapped = true
 	g.Parent = board
 	-- the Carls' spots (each looks at the plates) on the row plinths, a foot-mark at each, the distance at each row

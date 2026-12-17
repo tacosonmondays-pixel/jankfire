@@ -407,7 +407,7 @@ function M.build(ctx: any): any
 					return
 				end
 				local ok, why = S.equip(e.id, id)
-				if ok then ctx.play("click") else ctx.play("empty"); ctx.say(why or "that didn't work.", ctx.RED) end
+				if ok then ctx.play("click") else ctx.play("empty"); ctx.say(why or "couldn't equip it.", ctx.RED) end
 				break
 			end
 		end

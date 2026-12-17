@@ -1606,7 +1606,7 @@ local function tagStep()
 	for m, t in tags do
 		if t.ticket and n < t.ticket then
 			local left = t.ticket - n
-			t.label.Text = ("SLOW DOWN!  %.1f"):format(left)
+			t.label.Text = ("SLOW DOWN  %.1f"):format(left)
 			t.label.TextColor3 = if math.floor(n * 6) % 2 == 0 then Color3.fromRGB(235, 77, 75) else Color3.fromRGB(96, 150, 255)
 		elseif n < t.untilT then
 			-- (the reading)

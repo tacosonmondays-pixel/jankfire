@@ -250,7 +250,7 @@ do
 	pair(sh, function(s) return cy(4.6, 2.0, 1.8 * s, -0.4, 0.8, "Y", "secondary") end)
 	pair(sh, function(s) return cy(1.4, 2.2, 1.8 * s, -3.2, 0.8, "Y", "frame") end)
 	pair(sh, function(s) return cy(0.2, 1.8, 1.8 * s, -3.95, 0.8, "Y", "emissive") end)
-	add({ id = "B_H", kind = "BOOSTER", family = "heavy", name = "HEAVY ROCKET PACK", desc = "Heavy pack. Strong thrust for heavy frames, hungry for energy.",
+	add({ id = "B_H", kind = "BOOSTER", family = "heavy", name = "HEAVY ROCKET PACK", desc = "Heavy pack. Strong thrust for heavy frames, high energy cost.",
 		stats = { weight = 1100, en = 140, boost = 84, qb = 186, thrust = 240, up = 46, upAcc = 100, drain = 110, upDrain = 260, qbCost = 210, qbHeat = 12 },
 		segs = { Backpack = { size = V(5.6, 4.6, 2.6), ch = "frame", mount = C(0, 0, -1.3), shells = sh,
 			spots = { Nozzle1 = nozzle(1.8, -4.0, 0.8), Nozzle2 = nozzle(-1.8, -4.0, 0.8) } } } })

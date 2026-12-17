@@ -3,15 +3,14 @@
 --   the prompt on Trisangle ("VipDailyPrompt", tagged): its words are set here for this player only: "Daily reward" when
 --   it's ready, "Back in 7h 12m" once today's is taken, "VIP daily reward" for a player who isn't VIP.
 --   the server's word (JankfireRemotes.VipDaily):
---     won    -> Trisangle says one word over her head ("Here."), then the reveal: LootOpening.reward (the loot
+--     won    -> the reveal: LootOpening.reward (the loot
 --               session's, its reel and prize style) when it has one, else a plain reel here in the shop's look
---     later  -> "Tomorrow." from her and a callout with the time left
+--     later  -> a callout with the time left
 --     notvip -> the shop opened straight onto the VIP tile (BACK closes it)
 --     error  -> a callout
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
-local TextChatService = game:GetService("TextChatService")
 local UIS = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Jankfire")
@@ -42,21 +41,6 @@ CollectionService:GetInstanceAddedSignal(TAG):Connect(function(pr) if pr:IsA("Pr
 me:GetAttributeChangedSignal("VipDailyNext"):Connect(all)
 me:GetAttributeChangedSignal("VIP"):Connect(all)
 task.spawn(function() while true do all(); task.wait(20) end end)
-
--- ---------------------------------------------------------------- Trisangle's one word
-local function say(text: string)
-	for _, pr in CollectionService:GetTagged(TAG) do
-		-- (the prompt sits on her avatar once the hub has moved it there, else on her seat beside the avatar)
-		local m = pr:FindFirstAncestorOfClass("Model")
-		if not (m and m:FindFirstChild("Head")) then
-			local spot = pr.Parent
-			local who = spot and spot:GetAttribute("Who")
-			m = spot and spot.Parent and spot.Parent:FindFirstChild("Regular_" .. tostring(who)) :: any
-		end
-		local head = m and m:FindFirstChild("Head")
-		if head then pcall(function() TextChatService:DisplayBubble(head :: BasePart, text) end); return end
-	end
-end
 
 -- ---------------------------------------------------------------- the plain reveal (until LootOpening.reward)
 local function rarityColor(r: string): Color3
@@ -152,10 +136,8 @@ if Remote then
 	Remote.OnClientEvent:Connect(function(msg: any)
 		if type(msg) ~= "table" then return end
 		if msg.t == "won" then
-			say("Here.")
 			task.spawn(reveal, msg)
 		elseif msg.t == "later" then
-			say("Tomorrow.")
 			Hud.callout("BACK IN " .. string.upper(left(tonumber(msg.at) or now())), 1.6)
 		elseif msg.t == "notvip" then
 			local m = script.Parent:FindFirstChild("ShopUI")

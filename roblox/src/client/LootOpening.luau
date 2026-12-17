@@ -1100,7 +1100,7 @@ end
 local function equipItem(item: any): (boolean, string?)
 	local lo = Remotes:FindFirstChild("Loadout") :: RemoteFunction?
 	local wid = gunOf(item)
-	if not lo or not wid then return false, "can't go on anything yet" end
+	if not lo or not wid then return false, "can't be equipped yet" end
 	local ok, r = pcall(function()
 		if item.type == "wrap" then
 			local _, mode = WeaponModels.wrapFor(me, wid :: string)
@@ -1526,7 +1526,7 @@ local function runMany(R: Run): string
 	if res.short then
 		local note = new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, 62 + 92 * ui.b),
 			Size = UDim2.fromOffset(1000, 24), FontFace = T.FONT, TextSize = 17, TextColor3 = T.SOFT, ZIndex = 6,
-			Text = "that was everything left in them for you" }, grid)
+			Text = "you own everything in these" }, grid)
 		new("UIScale", { Scale = ui.b }, note)
 	end
 	local again = R.opts.again ~= false and (type(R.opts.canAgain) ~= "function" or R.opts.canAgain() ~= false)
@@ -1995,7 +1995,7 @@ local function run(R: Run): string
 	ui.rKind.TextColor3 = col
 	ui.rName.Text = string.upper(prize.name or prize.id or "")
 	local we = wid and Roster.byId[wid]
-	ui.rOn.Text = if prize.type == "skin" then "a new look for your " .. (if we then we.name else "weapon")
+	ui.rOn.Text = if prize.type == "skin" then "for your " .. (if we then we.name else "weapon")
 		elseif LootTable.cardLook(prize.type) then "for your player card"
 		elseif we and prize.weapon then "for your " .. we.name .. " only" elseif we then "shown on your " .. we.name else ""
 	local can = canEquip(prize)
@@ -2248,7 +2248,7 @@ local function rewardRun(R: Run, spec: any, prize: any, items: { any }, stop: nu
 	ui.rName.Text = string.upper(prize.name or prize.id or "")
 	local wid = gunOf(prize)
 	local we = wid and Roster.byId[wid]
-	ui.rOn.Text = if prize.type == "skin" and we then "a new look for your " .. we.name
+	ui.rOn.Text = if prize.type == "skin" and we then "for your " .. we.name
 		elseif we and prize.weapon then "for your " .. we.name .. " only"
 		elseif LootTable.cardLook(prize.type) then "for your player card" else ""
 	local can = canEquip(prize)

@@ -1407,7 +1407,7 @@ function Money.coinBuy(wid: string)
 	Money.arm = nil
 	local res = Money.ask("brass", wid)
 	if res.ok then play("ting"); ShopUI.toast(string.upper(o.name) .. " IS YOURS")
-	else play("empty"); ShopUI.toast(string.upper(tostring(res.why or "that didn't work"))) end
+	else play("empty"); ShopUI.toast(string.upper(tostring(res.why or "couldn't buy it"))) end
 	ShopUI.fillWeapons()
 end
 function ShopUI.fillWeapons()
@@ -1525,7 +1525,7 @@ function Money.earlyBuy(wid: string, price: number)
 	Money.arm = nil
 	local res = Money.ask("early", wid)
 	if res.ok then play("ting"); ShopUI.toast(string.upper(Shop.weaponName(wid)) .. " IS YOURS FOR GOOD")
-	else play("empty"); ShopUI.toast(string.upper(tostring(res.why or "that didn't work"))) end
+	else play("empty"); ShopUI.toast(string.upper(tostring(res.why or "couldn't buy it"))) end
 	ShopUI.fillWeapons()
 end
 function ShopUI.fillCoins()
@@ -2551,7 +2551,7 @@ function Money.showPick()
 	local all = true
 	for _, id in ids do if not Till.owns("skin", id, nil) then all = false end end
 	Money.panel("PICK YOUR " .. ((Shop.PICK_WORDS :: any)[first.kind] or "SKIN"),
-		if all then "you have every one of these: take the coins instead" else "from your coin pack. one of these, yours to keep",
+		if all then "you have every one of these: take the coins instead" else "from your coin pack. pick one",
 		Vector2.new(if S.compact then 150 else 170, if S.compact then 168 else 190), false)
 	local cards = {}
 	for i, id in ids do
@@ -2590,7 +2590,7 @@ function Money.takePick()
 	S.busy = true
 	local res = Money.ask("pick", pid, skin)
 	S.busy = false
-	if not res.ok then Hud.callout(string.upper(tostring(res.why or "that didn't work")), 1.6); return end
+	if not res.ok then Hud.callout(string.upper(tostring(res.why or "couldn't add it")), 1.6); return end
 	play("ting")
 	Money.unpanel()
 	Till.refresh()
@@ -2661,7 +2661,7 @@ function Money.findName()
 	local res = Money.giftAsk("find", name)
 	S.busy = false
 	UI.pFindBtn.set("FIND", true)
-	if not res.ok then Hud.callout(string.upper(tostring(res.why or "no one called that")), 1.6); return end
+	if not res.ok then Hud.callout(string.upper(tostring(res.why or "player not found")), 1.6); return end
 	for _, r2 in UI.pList:GetChildren() do if r2:IsA("GuiObject") and r2.LayoutOrder == 0 then r2:Destroy() end end
 	local _, pick = Money.giftRow(res.id, tostring(res.display or res.name), tostring(res.name), 0)
 	pick()
@@ -2869,7 +2869,7 @@ function ShopUI.openBox(cid: string, n: number?)
 		end
 		if not async then
 			fetch()
-			if not res.ok then Hud.callout(string.upper(res.why or "it won't open"), 1.6); break end
+			if not res.ok then Hud.callout(string.upper(res.why or "couldn't open it"), 1.6); break end
 		end
 		-- the shop steps aside (screen, blur and tint) while the opening plays (it takes the camera and the screen)
 		local was = { gui.Enabled, back.Enabled, UI.blur.Enabled, UI.tint.Enabled }
@@ -2888,7 +2888,7 @@ function ShopUI.openBox(cid: string, n: number?)
 		if async and (type(res) ~= "table" or res.ok ~= true) then
 			-- (the server said no while it dropped, or it never started: the shop comes back, with why)
 			gui.Enabled, back.Enabled, UI.blur.Enabled, UI.tint.Enabled = was[1], was[2], was[3], was[4]
-			local why = if type(res) == "table" and type(res.why) == "string" then res.why elseif how == "busy" then "an opening is already playing" else "it won't open here"
+			local why = if type(res) == "table" and type(res.why) == "string" then res.why elseif how == "busy" then "an opening is already playing" else "couldn't open it here"
 			Hud.callout(string.upper(why), 1.6)
 			break
 		end

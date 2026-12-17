@@ -727,7 +727,7 @@ function News.payEarly(e: any)
 	if ok and type(res) == "table" and res.ok then
 		play("ting"); say(string.lower(e.name) .. " is yours for good. equip it.")
 	else
-		play("empty"); say(if ok and type(res) == "table" and type(res.why) == "string" then res.why else "that didn't work.", RED)
+		play("empty"); say(if ok and type(res) == "table" and type(res.why) == "string" then res.why else "couldn't buy it.", RED)
 	end
 	refresh()
 end
@@ -769,7 +769,7 @@ function News.payBrass(e: any)
 	if ok and type(res) == "table" and res.ok then
 		play("ting"); say(string.lower(e.name) .. " is yours. equip it.")
 	else
-		play("empty"); say(if ok and type(res) == "table" and type(res.why) == "string" then res.why else "that didn't work.", RED)
+		play("empty"); say(if ok and type(res) == "table" and type(res.why) == "string" then res.why else "couldn't buy it.", RED)
 	end
 	refresh()
 end
@@ -856,7 +856,7 @@ function News.buyBundle(t: any)
 	if ok and type(res) == "table" and res.ok then
 		play("ting"); say("the bundle is yours. its weapons are unlocked for good.")
 	else
-		play("empty"); say(if ok and type(res) == "table" and type(res.why) == "string" then res.why else "that didn't work.", RED)
+		play("empty"); say(if ok and type(res) == "table" and type(res.why) == "string" then res.why else "couldn't buy it.", RED)
 	end
 	refresh()
 	for _, x in News.bTiles do task.spawn(News.quoteBundle, x) end
@@ -1555,11 +1555,11 @@ equipBtn.face.MouseButton1Click:Connect(function()
 	if ok then
 		state.slot = e.slot
 		play("ting")
-		say(if e.slot == "utility" then ("%s on G. close this to grab it."):format(string.lower(e.name))
-			else News.fmt("%s on key %d. close this to grab it.", string.lower(e.name), slotIndex(e.slot)))
+		say(if e.slot == "utility" then ("%s equipped on G."):format(string.lower(e.name))
+			else News.fmt("%s equipped on key %d.", string.lower(e.name), slotIndex(e.slot)))
 	else
 		play("empty")
-		say(why or "that didn't work.", RED)
+		say(why or "couldn't equip it.", RED)
 	end
 	refresh()
 end)
@@ -1578,9 +1578,9 @@ onSwatch = function(wr)
 	local ok, why = ask("wrap", e.id, wr.id, md)
 	if ok then
 		play("click")
-		say(if wr.id == "default" then "factory paint." else ("%s, wrapped in %s."):format(string.lower(e.name), wr.name))
+		say(if wr.id == "default" then "default paint equipped." else ("%s: %s wrap equipped."):format(string.lower(e.name), wr.name))
 	else
-		play("empty"); say(why or "that didn't work.", RED)
+		play("empty"); say(why or "couldn't equip it.", RED)
 	end
 	refresh()
 end
@@ -1594,7 +1594,7 @@ for md, b in modeBtns do
 		if not e or not e.live then return end
 		local wid = wrapOf(e.id)
 		local ok, why = ask("wrap", e.id, wid, md)
-		if ok then play("click") else say(why or "that didn't work.", RED) end
+		if ok then play("click") else say(why or "couldn't equip it.", RED) end
 		refresh()
 	end)
 end
@@ -1909,9 +1909,9 @@ onSkin = function(sid: string)
 	local ok, why = ask("skin", e.id, sid)
 	if ok then
 		play("click")
-		say(if sid == "default" then "back to the plain one." else ("%s, now as the %s."):format(string.lower(e.name), string.lower((skinInfo(sid)))))
+		say(if sid == "default" then "default skin equipped." else ("%s: %s skin equipped."):format(string.lower(e.name), string.lower((skinInfo(sid)))))
 	else
-		play("empty"); say(why or "that didn't work.", RED)
+		play("empty"); say(why or "couldn't equip it.", RED)
 	end
 	refresh()
 end
@@ -2102,9 +2102,9 @@ onHat = function(hid: string)
 	local ok, why = ask("hat", e.id, hid)
 	if ok then
 		play("click")
-		say(if hid == "none" then "hat off." else ("%s, now in a %s."):format(string.lower(e.name), string.lower(GunHats.HATS[hid].name)))
+		say(if hid == "none" then "hat removed." else ("%s: %s equipped."):format(string.lower(e.name), string.lower(GunHats.HATS[hid].name)))
 	else
-		play("empty"); say(why or "that didn't work.", RED)
+		play("empty"); say(why or "couldn't equip it.", RED)
 	end
 	refresh()
 end
@@ -2267,7 +2267,7 @@ setOpen = function(v: boolean)
 		-- in the hub, the new picks go in now
 		task.spawn(function()
 			local ok, why = ask("arm")
-			if ok and why == "armed" then Hud.callout("LOCKED IN", 0.9) end
+			if ok and why == "armed" then Hud.callout("LOADOUT SAVED", 0.9) end
 		end)
 	end
 end

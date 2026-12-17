@@ -929,7 +929,7 @@ function M.build(C: any, X: any)
 		local y = TOP
 		local sh = if k then px(56) else px(64)
 		local _, right = strip(sc, "HOUSE HUNT", 0, y, W, sh, px(26))
-		words(right, "yours to keep  ·  Robux or coins", px(17), K.MUTED, M.SANS, 1)
+		words(right, "Robux or coins", px(17), K.MUTED, M.SANS, 1)
 		y += sh + px(24)
 		for _, hnd in X.huntMounts or {} do pcall(hnd.destroy) end
 		if X.huntMounts then table.clear(X.huntMounts) end
@@ -1201,7 +1201,7 @@ function M.build(C: any, X: any)
 		y += hh2 + px(44)
 		end
 		if #skins > 0 then
-			y = heading(sc, "CHRISTMAS SKINS", "each one on its own  ·  they're in the case too", y)
+			y = heading(sc, "CHRISTMAS SKINS", "sold separately", y)
 			local per = if k then 3 else 4
 			local g2 = px(14)
 			local tw = (W - (per - 1) * g2) / per
@@ -1289,7 +1289,7 @@ function M.build(C: any, X: any)
 		end
 
 		-- how canes are earned, and today's event quests
-		y = heading(sc, "EARN CANDY CANES", "while the event is on", y)
+		y = heading(sc, "EARN CANDY CANES", "", y)
 		local ph = if k then px(300) else px(330)
 		local panel = new("Frame", { Name = "Earn", BorderSizePixel = 0, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(W, ph) }, sc)
 		corner(panel, px(20))
@@ -1493,7 +1493,7 @@ function M.build(C: any, X: any)
 	-- ShopBundles' CRATES headings ("CRATES AND BAGS", "SPRAY SETS"): the mock's heading. returns the y under it
 	function X.v3head(parent: Instance, text: string, y: number, _w: number): number
 		local u = string.upper(text)
-		if u == "CRATES AND BAGS" then return heading(parent, "CRATES", "one random thing each", y, "shop") end
+		if u == "CRATES AND BAGS" then return heading(parent, "CRATES", "one random item each", y, "shop") end
 		if u == "SPRAY SETS" then return heading(parent, "SPRAY SETS", "a wrap from each set", y) end
 		return heading(parent, u, "", y)
 	end

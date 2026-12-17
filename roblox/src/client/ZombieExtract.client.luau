@@ -51,7 +51,7 @@ oTitle.Position = UDim2.fromOffset(14, 8); oTitle.Size = UDim2.fromOffset(200, 2
 local oTime = T.text(offer, "Time", "", 16, T.SOFT, T.FONT_BOLD, Enum.TextXAlignment.Right)
 oTime.Position = UDim2.new(1, -94, 0, 10); oTime.Size = UDim2.fromOffset(80, 20)
 T.key(offer, "Y", UDim2.fromOffset(14, 38))
-local oCall = T.text(offer, "Call", "CALL IT", 14, T.TEXT, T.FONT_BOLD)
+local oCall = T.text(offer, "Call", "EXTRACT", 14, T.TEXT, T.FONT_BOLD)
 oCall.Position = UDim2.fromOffset(44, 38); oCall.Size = UDim2.fromOffset(240, 22)
 local oVotes = T.text(offer, "Votes", "", 14, T.MUTED, T.FONT_BOLD, Enum.TextXAlignment.Right)
 oVotes.Position = UDim2.new(1, -214, 0, 38); oVotes.Size = UDim2.fromOffset(200, 22)
@@ -290,7 +290,7 @@ end
 -- XP rolling over a level, what dropped landing one by one (the best last and biggest, the real 3D models), a new title
 -- stamped in, the stats on one line; OPEN (a container: home, then it opens there), EQUIP (a wrap: on your primary),
 -- DROP ODDS and BACK TO LOBBY. A tap skips to the end
-local WHY = { share = "Not enough of the squad's fight", up = "Down for too long", active = "Not active enough", round = "Too early", error = "Something broke" }
+local WHY = { share = "Not enough of the squad's fight", up = "Down for too long", active = "Not active enough", round = "Too early", error = "Server error" }
 local okRv, Reveal = pcall(require, script.Parent:WaitForChild("ZombieReveal"))
 -- (4 Dec 2026) MenuCursor keeps LoadoutOpen up only while a registered screen or a Finishing flag holds it (0.5 s, then
 -- it takes it down): the reveal registers itself, so the mouse stays free for its buttons and the camera watchdog

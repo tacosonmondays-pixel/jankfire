@@ -56,7 +56,7 @@ local LAV = Color3.fromRGB(226, 226, 230) -- (11 Dec: the purple goes, the owner
 local PURPLE = { Color3.fromRGB(255, 92, 92), Color3.fromRGB(226, 36, 44), Color3.fromRGB(198, 16, 24) } -- (the PLAY red now)
 local GOLD = { Color3.fromRGB(255, 243, 192), Color3.fromRGB(255, 233, 150), Color3.fromRGB(206, 140, 34) }
 local WHY = { share = "not enough of the squad's fight", up = "down for too long", active = "not active enough",
-	round = "too early", bot = "", error = "something broke" }
+	round = "too early", bot = "", error = "server error" }
 local CONTAINER_RARITY = { spray = "common", bag = "rare", crate = "epic" } :: { [string]: string }
 local RARITY_ORDER = { free = 0, common = 1, rare = 2, epic = 3, legendary = 4, exotic = 5 } :: { [string]: number }
 
