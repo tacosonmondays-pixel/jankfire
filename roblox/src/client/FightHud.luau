@@ -73,17 +73,66 @@ for _, d in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vecto
 end
 
 local markTok = 0
+-- (17 Dec 2026, from the owner's clip: the marker only switched on and off, and a kill looked like any hit. a hit now pops
+-- (x1.35 to x1 in 0.07 s); a kill you made throws the ticks outward, thicker, and they fade in 0.3 s)
+local markTweens: { Tween } = {}
+local killAt = -math.huge
+local function markPlay(o: Instance, secs: number, goal: any)
+	local tw = TweenService:Create(o, TweenInfo.new(secs, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+	table.insert(markTweens, tw)
+	tw:Play()
+end
+local function markReset(thick: number)
+	for _, tw in markTweens do tw:Cancel() end
+	table.clear(markTweens)
+	for _, t in ticks do
+		t.BackgroundTransparency = 0; t.Size = UDim2.new(0, thick, 0.36, 0)
+		local st = t:FindFirstChildOfClass("UIStroke")
+		if st then st.Transparency = 0.4 end
+	end
+end
 -- (ks: a kick-shot, 4 Dec 2026 grapple combat: your gun hit on someone your drop kick just sent flying, gold and a size up)
 function H.hit(head: boolean, ks: boolean?)
 	if Settings.get("hud.hits") == false then return end -- (Settings > HUD: HIT MARKERS)
+	for _, t in ticks do t.BackgroundColor3 = if head then T.DANGER elseif ks then T.ACCENT else WHITE end
+	if os.clock() - killAt < 0.1 then return end -- (the same shot's other pellets: the kill's burst plays on)
 	markTok += 1
 	local my = markTok
 	local s = (if head then 34 else 26) + (if ks then 6 else 0)
-	marker.Size = UDim2.fromOffset(s, s)
-	for _, t in ticks do t.BackgroundColor3 = if head then T.DANGER elseif ks then T.ACCENT else WHITE end
+	markReset(2)
+	marker.Size = UDim2.fromOffset(s * 1.35, s * 1.35)
+	markPlay(marker, 0.07, { Size = UDim2.fromOffset(s, s) })
 	marker.Visible = true
 	task.delay(0.18, function() if my == markTok then marker.Visible = false end end)
 end
+-- your kill: the ticks keep the hit's colour (the hit comes first) and fly out
+function H.killMark()
+	if Settings.get("hud.hits") == false then return end
+	killAt = os.clock()
+	markTok += 1
+	local my = markTok
+	markReset(3)
+	marker.Size = UDim2.fromOffset(28, 28)
+	markPlay(marker, 0.24, { Size = UDim2.fromOffset(64, 64) })
+	marker.Visible = true
+	task.delay(0.1, function()
+		if my ~= markTok then return end
+		for _, t in ticks do
+			markPlay(t, 0.2, { BackgroundTransparency = 1 })
+			local st = t:FindFirstChildOfClass("UIStroke")
+			if st then markPlay(st, 0.2, { Transparency = 1 }) end
+		end
+	end)
+	task.delay(0.31, function() if my == markTok then marker.Visible = false end end)
+end
+task.spawn(function()
+	local rs = ReplicatedStorage:WaitForChild("JankfireRemotes", 60)
+	local ev = rs and rs:WaitForChild("Kill", 60)
+	if not (ev and ev:IsA("RemoteEvent")) then return end
+	ev.OnClientEvent:Connect(function(k: any)
+		if type(k) == "table" and k.kid == me.UserId and k.vid ~= me.UserId and k.w ~= "void" then H.killMark() end
+	end)
+end)
 
 -- the parry ring: full while the guard is open, draining over the cooldown, a blink when it's ready again
 function H.parryRing(state: string, k: number)
@@ -754,15 +803,28 @@ end
 lens:GetPropertyChangedSignal("AbsoluteSize"):Connect(softFit)
 softFit()
 local scopeKind = ""
+-- (17 Dec 2026, from the owner's clip: the scope opens like an iris as it comes up, the lens from half its size to full in
+-- 0.14 s, where it used to be there all at once. the reticle's middle is on the target from the first frame, so a
+-- quick-scope loses nothing; coming down is at once, as before)
+local opening: Tween? = nil
 function H.scope(on: boolean, kind: string?)
+	local came = on and not scope.Visible
 	if scope.Visible ~= on then scope.Visible = on end
 	kind = kind or "full"
+	local full = if kind == "short" then 0.88 else 0.96 -- (the lens open, a share of the screen's height)
 	if on and kind ~= scopeKind then
 		scopeKind = kind
 		local short = kind == "short"
-		lens.Size = if short then UDim2.fromScale(0.88, 0.88) else UDim2.fromScale(0.96, 0.96)
 		duplex.Visible = not short
 		marks.Visible = short
+		if not came then lens.Size = UDim2.fromScale(full, full) end
+	end
+	if came then
+		if opening then opening:Cancel() end
+		lens.Size = UDim2.fromScale(full * 0.5, full * 0.5)
+		local tw = TweenService:Create(lens, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(full, full) })
+		opening = tw
+		tw:Play()
 	end
 end
 

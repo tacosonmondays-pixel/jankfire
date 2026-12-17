@@ -37,7 +37,7 @@ F.VIP_ONLY = "vip"
 -- kill effects: id, name, rarity, seconds, the one colour it carries (tiles and the equip screen's chip). the web game's
 -- twelve (ids, names, rarities as cosmetics.js has them) and the five built from the Rivals research, by rarity
 local KILLS = {
-	{ "none", "Gibs", "free", 0, Color3.fromRGB(150, 156, 166) }, -- (the body falls apart, as it always has: no blood)
+	{ "none", "Gibs", "free", 1.05, Color3.fromRGB(150, 156, 166) }, -- (the body flies apart: no blood. the pop over it: KillFx, 17 Dec)
 	{ "confetti", "Confetti", "free", 1.3, Color3.fromRGB(236, 196, 96) },
 	{ "dissolve", "Dissolve", "free", 1.3, Color3.fromRGB(214, 224, 236) },
 	{ "grave", "Tombstone", "common", 1.5, Color3.fromRGB(132, 136, 142) },

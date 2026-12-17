@@ -872,7 +872,8 @@ local function previewLoop()
 							d.AssemblyLinearVelocity = Vector3.new(math.random() * 8 - 4, math.random() * 6, math.random() * 8 - 4)
 						end
 					end
-					task.wait(1.6)
+					KillFx.play(m, id, { preview = true }) -- (the pop over the flying pieces, as in a match)
+					task.wait(1.9)
 				else
 					KillFx.play(m, id, { preview = true })
 					task.wait((Flair.info("kill", id).dur or 1) + 0.9)

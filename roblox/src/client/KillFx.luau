@@ -754,7 +754,52 @@ local function burstAt(r: Run, at: CFrame, size: Vector3): Part
 	return part(r, size, at)
 end
 
--- GIBS ("none", free): the body falls apart as it always has. nothing to draw
+-- GIBS ("none", free, what everybody starts with): the body flies apart with the hit, as it always has (Fight.died throws
+-- the pieces; the server freezes nothing for this one). 17 Dec 2026, from the owner's clip ("reference for animations
+-- gameplay and vfx"): most kills in the game had no beat of their own, the pieces just lay about for 3 s. so over the
+-- flying pieces: white for two frames, our hit red (HitPop's) by 0.14 s, burnt out to charcoal by 0.45 s with a puff of
+-- pale dust and a few chips, the pieces gone one after another by 1 s. HIT FLASH off in the settings: no white and no
+-- red, only the burn and the dust
+local GIB_WHITE, GIB_RED, GIB_CHAR = Color3.fromRGB(255, 250, 246), Color3.fromRGB(236, 54, 50), Color3.fromRGB(46, 43, 48)
+STEP.none = function(r, t, dt)
+	local s = r.s
+	if not s.h then
+		s.flash = K.setting("gfx.hitFlash", true) ~= false
+		-- (the killing hit's own red flash makes way: two Highlights on one body and Roblox draws only one)
+		local hp = script.Parent:FindFirstChild("HitPop")
+		if hp and not r.preview then pcall(function() (require(hp) :: any).clear(r.m) end) end
+		s.h = highlight(r, if s.flash then GIB_WHITE else GIB_CHAR, GIB_WHITE)
+		local ep = burstAt(r, r.cf, Vector3.new(r.width * 0.7, r.size.Y * 0.6, r.width * 0.5))
+		emitter(r, ep, {
+			Texture = TEX.dust, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			FlipbookFramerate = NumberRange.new(16 / 0.6), Color = cs(Color3.fromRGB(222, 219, 212)), LightInfluence = 0.6, LightEmission = 0.12,
+			Size = ns(0, 1.1, 0.4, 2, 1, 2.5), Transparency = ns(0, 0.35, 0.5, 0.6, 1, 1), Lifetime = NumberRange.new(0.4, 0.6),
+			Speed = NumberRange.new(2, 5), Drag = 3, SpreadAngle = Vector2.new(180, 180), Rotation = NumberRange.new(0, 360),
+			Acceleration = Vector3.new(0, 1.5, 0),
+		}):Emit(many(8))
+		emitter(r, ep, {
+			Texture = TEX.chips, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
+			FlipbookStartRandom = true, Color = cs(Color3.fromRGB(196, 190, 184)), LightInfluence = 0.8,
+			Size = ns(0, 0.26, 0.7, 0.2, 1, 0), Transparency = ns(0, 0, 0.7, 0.1, 1, 1), Lifetime = NumberRange.new(0.35, 0.6),
+			Speed = NumberRange.new(9, 17), Drag = 2, SpreadAngle = Vector2.new(180, 180), Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-400, 400), Acceleration = Vector3.new(0, -46, 0),
+		}):Emit(many(12))
+	end
+	local h = s.h :: Highlight
+	local out = smooth((t - 0.5) / 0.45) -- (the whole body's fade; the pieces go one after another inside it)
+	if s.flash then
+		local red, char = smooth((t - 0.035) / 0.1), smooth((t - 0.16) / 0.3)
+		h.FillColor = GIB_WHITE:Lerp(GIB_RED, red):Lerp(GIB_CHAR, char)
+		h.FillTransparency = lerp(lerp(0, 0.22, red), 1, out * out)
+		h.OutlineTransparency = lerp(0, 1, smooth((t - 0.05) / 0.22))
+	else
+		h.FillTransparency = lerp(lerp(1, 0.3, smooth(t / 0.25)), 1, out * out)
+	end
+	for i, p in r.parts do
+		local a = smooth((t - 0.5 - 0.2 * ((i * 0.618) % 1)) / 0.25)
+		if a > 0 then fade(r, p, a) end
+	end
+end
 
 -- CONFETTI (free): a white pop, then the body bursts into paper confetti that flutters down. quiet paper colours, one amber
 STEP.confetti = function(r, t, dt)
@@ -1226,6 +1271,9 @@ function K.play(m: Model, id: string, opts: { preview: boolean?, from: Vector3?,
 	local cf, size = m:GetBoundingBox()
 	local cam = (opts and opts.camera) or workspace.CurrentCamera
 	local preview = opts ~= nil and opts.preview == true
+	-- (the default, with others' effects off or far away: the pieces just fly, as they did before it had a pop. the rest
+	-- hide the body there, because the server froze it)
+	if id == "none" and not preview and ((opts and opts.quiet) or (cam and (cam.CFrame.Position - cf.Position).Magnitude > FAR)) then return nil end
 	local r: Run = {
 		m = m, id = id, t = 0, dur = item.dur, parts = {}, objs = {}, emitters = {}, hl = nil,
 		y0 = math.huge, y1 = -math.huge, centre = cf.Position, size = size, width = math.clamp(math.max(size.X, size.Z), 1.4, 4),

@@ -15,7 +15,7 @@ Rivals finisher, emote, name or menu layout is reproduced.
 | Who sees it? | everyone | everyone (FlairKill to every client) |
 | How long? | 2-4 s readable part | 1.5 s at most (the owner's brief), body-sized |
 | Equip | one per weapon | one per player: the web game's own rule (`shared/cosmetics.js`: "one per player, not per weapon") |
-| Default death | ragdoll | the body falls apart, as before ("Default", the web's "Gibs") |
+| Default death | ragdoll | the body flies apart with the hit ("Default", the web's "Gibs"), with a short pop since 17 Dec (below) |
 | Emote key | hold T (D-pad right) | hold T (D-pad right), 8-slot wheel; a phone button |
 | Emotes mid-match | yes; third-person camera; enemies behind walls hidden | yes, the same: third-person camera, enemies you couldn't see are hidden from you while you emote |
 | Cooldown | none found | 2 s (spam guard) |
@@ -31,7 +31,7 @@ built from the Rivals research beside them. Free: Gibs, Confetti, Dissolve; the 
 
 | id | name | rarity | s | what plays |
 |---|---|---|---|---|
-| none | Gibs | free | - | the body falls apart, as it always has (no blood) |
+| none | Gibs | free | 1.05 | the body flies apart with the hit (no blood): white for two frames, red, then charcoal, a puff of pale dust and chips; the pieces are gone by 1 s |
 | confetti | Confetti | free | 1.3 | a white pop, then paper confetti (cream, amber, slate, clay) flutters down |
 | dissolve | Dissolve | free | 1.3 | washes pale, comes apart from the feet up into fine motes that drift up |
 | grave | Tombstone | common | 1.5 | the body sinks into the floor as a plain stone marker (no words) rises where it stood, then both go |
@@ -51,6 +51,18 @@ built from the Rivals research beside them. Free: Gibs, Confetti, Dissolve; the 
 
 All drawn from the VFX pipeline's approved sprites (glow, sparkle, chips, dust 4x4, lumps 4x4, spark, ring, tracer,
 feather) and plain client parts (stone, notes, cubes, balloons, chickens, the duck): no new uploads. Particle `Size` is half the width (VFX-PIPELINE.md).
+
+### Gibs, the default's pop (17 Dec)
+
+From the owner's gameplay clip ("reference for animations gameplay and vfx"; the study is `clip-study-12dec.md` in the
+session notes). Everybody starts with Gibs, and it had no beat of its own: the pieces lay about for about 3 s.
+- **The server freezes nothing.** `FlairServer.onKill` sends `FlairKill { fx = "none" }` and the pieces keep the throw
+  `Fight.died` gave them. Every other effect freezes the body first.
+- **The client draws over the flying pieces** (`KillFx` `STEP.none`): a Highlight goes white (2 frames), `HitPop`'s red by
+  0.14 s, charcoal by 0.45 s; 8 dust puffs and 12 chips at the body; the pieces fade one after another from 0.5 s.
+- The killing hit's own red flash is ended first (`HitPop.clear`): with two Highlights on a body Roblox draws one.
+- HIT FLASH off in the settings: no white and no red. OTHERS' KILL EFFECTS off, or over 320 studs away: no pop, the pieces
+  fly and lie as they used to.
 
 ### Ember, rebuilt in the VFX practice loop (20 Nov, place v1171)
 

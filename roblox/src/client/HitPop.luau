@@ -69,6 +69,14 @@ function HP.flash(model: Instance?, crit: boolean?)
 	end)
 end
 
+-- the body died and the death's own pop takes over (KillFx, 17 Dec 2026): its flash ends now
+function HP.clear(model: Instance?)
+	local en = if model then lit[model] else nil
+	if not en then return end
+	en.tok += 1
+	if en.h.Enabled then en.h.Enabled = false; litN = math.max(0, litN - 1) end
+end
+
 -- ---------------------------------------------------------------- the numbers
 type Pop = { att: Attachment, bb: BillboardGui, box: Frame, scale: UIScale, total: number, crit: boolean, last: number, tok: number, side: Vector3 }
 local pops: { [Instance]: Pop } = setmetatable({}, { __mode = "k" }) :: any

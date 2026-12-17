@@ -267,9 +267,13 @@ local function onKill(info: any)
 	if not kp.Parent or kp:GetAttribute("Zone") == "hub" then return end
 	if kp:GetAttribute("Hunt") ~= nil then return end -- (HOUSE HUNT: deaths are the cube break-up only, HUNT.md section 6)
 	local id = worn(kp)
-	if id == "none" then return end
 	local m = Fight.model(v)
 	if not m or not m.Parent then return end
+	if id == "none" then
+		-- (17 Dec 2026: the default has a pop too. nothing is frozen: the pieces fly as Fight.died threw them)
+		KillEvent:FireAllClients({ m = m, fx = "none", k = kp.UserId })
+		return
+	end
 	local kr = kp.Character and kp.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	playOn(m, id, kp.UserId, kr and kr.Position) -- (where the killer stood: Blast Zone throws the body away from them)
 end
