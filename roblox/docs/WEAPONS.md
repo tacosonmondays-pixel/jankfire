@@ -514,6 +514,8 @@ slash landed its 15 at 5 studs from the Stand, and the next swing 50 1.3 s later
 - **Seen with the MIX model, 17 Dec 23:18 UTC (v2172):** a dash from 22 studs hit the Stand for 25, the latch threw
   you back, and Q then a click fired the rifle for 45 on the body. The snapshot (Q mid-dash) doesn't come when the
   dash reaches them first. A second dash 2 s later didn't go (a charge was still coming back).
+  In third person (23:21 UTC) the dash and the snapshot both fired (the rifle's rounds went 3 to 2), but the snapshot
+  missed the Stand from about 30 studs, twice.
 - **The dash hit and the boost don't meet.** A dash that hits (25) latches, and the latch springs you about 14 studs
   back (z -8181 to -8167 in 0.6 s), past the reap's 10-stud reach, while the boost window (1.23 s from the dash) runs
   out. In the test no reap followed a dash hit, boosted or not. So "dash + reap, 90 by 0.87 s" below needs a dash that
@@ -570,6 +572,10 @@ wriggle-free, and a katana guard cutting the rope.
 
 The owner, 12 Dec 2026: shopping carts that can't be ridden but grow, a rocket cart when aimed up; a better bowling
 ball; the Water Pistol as the fastest gun in the game, piercing; Water + Taser as a hidden combo.
+
+**Seen in Play 17 Dec 23:21 UTC (place v2172):** the rocket cart, fired more than 30 degrees up from 34 studs, homed
+onto the Stand and went off for 26. The bowling ball hit the Stand's body for 85, shattered, and its 5 mini grenades
+popped (13 and 12 on the Stand). Clip: WEAPON-IDEAS-17dec-cart-air-shot-bowling-shatter.mp4.
 
 **Shopping Cart Cannon** (`cart`; CartServer.server, WeaponProj.server "cartrocket", ProjClient)
 - No riding any more: the F hop-in, its key (Binds `ride`), its hint and CartRide.client are gone. (Body.ride and the
