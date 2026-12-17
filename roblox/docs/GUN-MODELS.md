@@ -1649,3 +1649,28 @@ and part contract as before, so no game code changed for them. The realistic bui
   (`RenderPriority.Last` + 100) and frame `Character.TPGun`, or it fights the shoulder camera frame by frame. The
   range teleport (-40, 247, -8100) can drop you into the void if it runs before the training hall has loaded:
   wait a couple of seconds after the character appears. Guns are hidden in the hub zone.
+
+## The Christmas skins (17 Dec 2026, v2156)
+
+Two singles shipped on the owner's word ("Ship SMG and pistol"), below the 8+ critic bar by that decision; the other
+six (gingerbread AR, nutcracker shotgun, midnight revolver, hoarfrost katana, snowman knife, gift box sniper) wait for
+8+ from three critics.
+
+| Skin | Asset | Atlas picture | Built by |
+|---|---|---|---|
+| `smg_evergreen` "Evergreen", rare | 78864073175219 | 73342566892146 | `gun_sets_xmas_c.py` (the 4 Dec take), `atlas_clean.py` |
+| `pistol_candycane` "Candy Cane", rare | 137157135906429 | 104066530260760 | `gun_sets_xmas_a.py` (the 4 Dec take, re-baked), `atlas_clean.py` |
+
+- **Event skins:** a `SkinSets.SKINS` row with `event = "xmas"` and no set. `LootTable.eventOf` reads it: they roll only
+  in the Christmas Case and sell only on the CHRISTMAS tab.
+- **`atlas_clean.py`** fills a baked atlas's unused grey with the nearest paint before upload. On the SMG two rope loops
+  stood out of the grey like a figure 8, which the content rules forbid. It also takes off the bake's bright specks and
+  adds a black disc where a bore showed the pale slide behind it (the pistol).
+- **Sights:** the SMG's optic sits 24 mm further back than on the plain gun, between the rear rope and the stock
+  (`GunOptics` `smg_evergreen`); the pistol's mini dot is 12 mm up, on the stripes.
+- **Hats:** both `GunHatData` rows were added by hand. `gun_set.py` doesn't register `gun_sets_xmas_a` / `_c` yet, so a
+  regeneration of that file drops them: add the modules to its SKINS tuple first.
+- **First draw is black** for a moment while a client fetches the atlas picture: preload a skin's TextureIDs before a
+  case or a card shows it.
+- **Third person follows a sight change by itself:** the Loadout op "sight" rebuilds the HeldWeapon after publishing.
+  A test that sets the player's `Sights` attribute directly skips that, and the third-person gun keeps its old sight.
