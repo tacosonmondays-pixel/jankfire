@@ -494,7 +494,7 @@ kills faster than one form alone.
 | time to kill (100 HP) | before | now |
 |---|---|---|
 | two reaps | 1.19 s | 1.19 s |
-| dash + reap | 75 by 0.87 s, kill at 1.82 s | 90 by 0.87 s (boosted), kill at 1.82 s |
+| dash + reap | 75 by 0.87 s, kill at 1.82 s | 90 by 0.87 s (boosted) on paper; not seen in Play: a dash hit latches you out of reach (above) |
 | rifle body + Q + reap | 95 by 0.89 s | slash: 110 at 1.19 s; no slash (on cooldown): 95 by 0.89 s |
 | rifle head + Q + reap | kill at 1.04 s | 96 by 0.47 s with the slash, kill at 1.19 s; on cooldown: 1.04 s |
 | dash, then rifle headshot | 106 at 1.23 s | snapshot 81 by ~0.25 s, next round 1.25 s |
@@ -509,8 +509,14 @@ kills faster than one form alone.
 **Checked in Play, 17 Dec (place v2171, log only: Studio's 3D view drew white, so no pictures yet):** the dash fired
 (a pad's LT works for it too) and Q mid-dash gave the snapshot, 81 on the Stand's head. A recoil jump shot straight down
 in the air threw the body up at 38.4 studs/s (12.8 m/s). Q back to the scythe sent the slash. The back bore on the held
-MIX scythe was 0.69 studs from where the server starts the dash's shot. Not seen yet: the slash landing its 15 and a
-boosted reap (both swung out of reach in this test).
+MIX scythe was 0.69 studs from where the server starts the dash's shot. A second log-only test the same evening: the
+slash landed its 15 at 5 studs from the Stand, and the next swing 50 1.3 s later.
+- **The dash hit and the boost don't meet.** A dash that hits (25) latches, and the latch springs you about 14 studs
+  back (z -8181 to -8167 in 0.6 s), past the reap's 10-stud reach, while the boost window (1.23 s from the dash) runs
+  out. In the test no reap followed a dash hit, boosted or not. So "dash + reap, 90 by 0.87 s" below needs a dash that
+  stops short of them without touching (then the boosted reap, 65) or a recoil jump; it was never seen in Play.
+- **A swing clicked during the dash or its 0.35 s recovery is lost:** the client starts the 0.95 s swing cooldown and
+  the server turns the swing down. Not changed yet (it wants a Play check of its own).
 
 ## Batch D on Roblox, 18 Nov 2026
 
