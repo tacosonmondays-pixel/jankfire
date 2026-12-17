@@ -70,7 +70,8 @@ AXIS_R = AXIS_S + SCOPE_UP
 FOOT_S = -0.0365                            # the scope mounts' feet (scythe)
 FLOOR = FOOT_S - 0.002                      # the channel's floor
 SF, SE = -0.383, -0.072                     # the scope's objective and eyepiece faces
-BACK_Z = 0.213                              # the back muzzle's face
+BACK_Z = 0.198                              # the back muzzle's face (r21: 15 mm in from 0.213, so in the rifle's
+#                                             first-person hold nothing reaches through the right forearm's face)
 HAT = ((0.0, 0.03, 0.122), 0.09)            # the hat seat on the heel's top (v3's)
 
 # the blade's outline in the scythe pose (x, z) at y Y0: its back, the outer curve (forward, -z), and its ground edge, the
@@ -305,23 +306,24 @@ def rear(g):
     add(g, 'wrap_wzN__rubber', lathe(gp, sides=36))
     add(g, 'heel_wzN__metal', lathe([(0.057, 0), (0.057, 0.025), (0.0585, 0.0285), (0.0705, 0.0285), (0.072, 0.025),
                                      (0.074, 0.025), (0.074, 0)], sides=36))
-    hl = slab(C([(0.07, 0.03, 0.003), (0.158, 0.03, 0.02), (0.191, -0.006, 0, 's'), (0.199, -0.058, 0.018),
-                 (0.186, -0.097, 0.016), (0.13, -0.074, 0, 's'), (0.07, -0.042, 0.012)]), 'zy', -0.031, 0.031)
-    pads = [slab(slot8(0.099, 0.177, -0.044, 0.016, 0.01), 'zy', *sorted((s * 0.0245, s * 0.05))) for s in (1, -1)]
+    # (r21: the butt's back 11-12 mm in and its top-back corner rounder, for the rifle's first-person hold)
+    hl = slab(C([(0.07, 0.03, 0.003), (0.152, 0.03, 0.024), (0.18, -0.006, 0, 's'), (0.187, -0.058, 0.022),
+                 (0.175, -0.097, 0.016), (0.125, -0.074, 0, 's'), (0.07, -0.042, 0.012)]), 'zy', -0.031, 0.031)
+    pads = [slab(slot8(0.097, 0.167, -0.044, 0.016, 0.01), 'zy', *sorted((s * 0.0245, s * 0.05))) for s in (1, -1)]
     add(g, 'heel_wzN__dark', hs([hl], cuts=pads, bevel=0.0055, segs=2, cb=0.0012))
     for s in (1, -1):         # (a rubber pad in each panel, its face 1 mm under the side)
-        pad = slab(slot8(0.1, 0.176, -0.043, 0.015, 0.0095), 'zy', *sorted((s * 0.0235, s * 0.03)))
+        pad = slab(slot8(0.098, 0.166, -0.043, 0.015, 0.0095), 'zy', *sorted((s * 0.0235, s * 0.03)))
         add(g, 'heel_wzN__rubber', hs([pad], bevel=0.0018))
     # the back muzzle: a steel collar where it leaves the butt, its neck and a small dark brake like the front one (two
     # rings, a slot between them) round a bore 9.5 mm deep, its face at BACK_Z
-    add(g, 'heel_wzN__metal', lathe([(0.166, 0), (0.166, 0.0262), (0.1905, 0.0262), (0.193, 0.0237), (0.193, 0)], sides=44))
-    add(g, 'heel_wzN__void', lathe([(0.19, 0), (0.19, 0.0145), (0.2035, 0.0145), (0.2035, 0)], sides=44))
+    add(g, 'heel_wzN__metal', lathe([(0.151, 0), (0.151, 0.0262), (0.1755, 0.0262), (0.178, 0.0237), (0.178, 0)], sides=44))
+    add(g, 'heel_wzN__void', lathe([(0.175, 0), (0.175, 0.0145), (0.1885, 0.0145), (0.1885, 0)], sides=44))
     ro, ri = 0.0205, 0.0135
-    for prof in ([(0.1965, ri), (0.1965, ro), (0.2005, ro), (0.2005, ri)],
-                 [(0.2045, ri - 0.0015), (0.2045, ro), (BACK_Z - 0.003, ro), (BACK_Z, ro - 0.003), (BACK_Z, ri - 0.0015)]):
+    for prof in ([(0.1815, ri), (0.1815, ro), (0.1855, ro), (0.1855, ri)],
+                 [(0.1895, ri - 0.0015), (0.1895, ro), (BACK_Z - 0.003, ro), (BACK_Z, ro - 0.003), (BACK_Z, ri - 0.0015)]):
         add(g, 'heel_wzN__dark', lathe(prof, sides=44, closed=True))
-    add(g, 'heel_wzN__dark', slab(C(rect(-0.0055, 0.0055, 0.0125, 0.0195, 0.001)), 'xy', 0.19, 0.208))
-    add(g, 'heel_wzN__dark', slab(C(rect(-0.0055, 0.0055, -0.0195, -0.0125, 0.001)), 'xy', 0.19, 0.208))
+    add(g, 'heel_wzN__dark', slab(C(rect(-0.0055, 0.0055, 0.0125, 0.0195, 0.001)), 'xy', 0.175, 0.193))
+    add(g, 'heel_wzN__dark', slab(C(rect(-0.0055, 0.0055, -0.0195, -0.0125, 0.001)), 'xy', 0.175, 0.193))
 
 
 # ================================================================================================= the moving parts
