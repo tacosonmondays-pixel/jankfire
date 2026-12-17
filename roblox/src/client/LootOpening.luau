@@ -410,8 +410,10 @@ local function modelPicture(parent: GuiObject, m: Model?, fixedR: number?)
 	for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true end end
 	m.Parent = vp
 	local cf, size = m:GetBoundingBox()
-	-- (fixedR: every gun seen from one distance; one bigger than that is seen whole)
-	local r = if fixedR then math.max(fixedR, size.Magnitude / 2 * 0.92) else size.Magnitude / 2
+	-- (fixedR: a small gun stays smaller than a big one, halfway between one distance for all and filling the card: at one
+	-- distance a pistol was 15 pixels of a 114 pixel card, 17 Dec. one bigger than that is seen whole)
+	local own = size.Magnitude / 2
+	local r = if fixedR then math.max(math.sqrt(fixedR * own), own * 0.92) else own
 	local dir = (Vector3.new(0.8, 0.5, -1)).Unit
 	cam.CFrame = CFrame.lookAt(cf.Position + dir * (r / math.tan(math.rad(15)) * 1.05), cf.Position)
 end

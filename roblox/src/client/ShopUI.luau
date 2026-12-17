@@ -2728,8 +2728,8 @@ function ShopUI.ask(id: string, pay: string?)
 	local width = 460
 	UI.cItems.Visible = false
 	if o.type == "container" then
-		UI.cBody.Text = if n > 1 then n .. " " .. string.lower(o.name) .. "s, opened right away: each one item for one gun (picked evenly), never the same twice, at these odds:"
-			else "one " .. string.lower(o.name) .. ", opened right away: one item for one gun (picked evenly), at these odds:"
+		UI.cBody.Text = if n > 1 then n .. " " .. string.lower(o.name) .. "s, opened right away: each one item for one gun, never the same twice, at these odds:"
+			else "one " .. string.lower(o.name) .. ", opened right away: one item for one gun, at these odds:"
 		canGo = ShopUI.oddsRows(UI.cOdds, o.id, 41, rh) or free -- (never charge for a random item without its odds)
 		local oh = 0 -- (each row's own height: the table's header is shorter than a rarity line)
 		for _, c in UI.cOdds:GetChildren() do if c:IsA("GuiObject") then oh += c.Size.Y.Offset + 4 end end
