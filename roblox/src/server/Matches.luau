@@ -725,8 +725,8 @@ local function checkRound(m: Match)
 	callAll(m, if how == "kill" then name .. " TAKES THE ROUND"
 		elseif how == "damage" then ("%s · %s DID MORE DAMAGE"):format(head, name)
 		elseif how == "hp" then ("%s · %s HAS MORE HP"):format(head, name)
-		elseif shot then ("DEAD EVEN · COIN FLIP · %s"):format(name)
-		else ("NOBODY SHOT · COIN FLIP · %s"):format(name), 2.2)
+		elseif shot then ("TIED · COIN FLIP · %s"):format(name)
+		else ("NO DAMAGE · COIN FLIP · %s"):format(name), 2.2)
 	task.delay(Matches.BETWEEN, function() if m.on and m.phase == "between" then startRound(m) end end)
 end
 

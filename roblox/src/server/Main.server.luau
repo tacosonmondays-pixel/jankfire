@@ -562,7 +562,7 @@ RunService.Heartbeat:Connect(function()
 		if pos.Y < killY then
 			hum.Health = 0
 			dropRope(i)
-			CalloutRemote:FireClient(p, "INTO THE SMOG", 1.5)
+			CalloutRemote:FireClient(p, "OUT OF BOUNDS", 1.5)
 			continue
 		end
 		-- (the teleport check is AntiCheat.server.luau's now, with the fly, noclip and speed checks: a server teleport

@@ -214,7 +214,7 @@ function Purchases.huntBuyCoins(p: Player, id: any): any
 	local h = id :: string
 	if Purchases.huntOwns(p, h) then return { ok = false, why = "you have it already" } end
 	local Q = quests()
-	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "the wallet isn't open" } end
+	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "coins aren't available right now" } end
 	if (tonumber(p:GetAttribute("Brass")) or 0) < price then return { ok = false, why = "not enough coins" } end
 	if s.busy then return { ok = false, why = "one at a time" } end
 	s.busy = true
@@ -366,7 +366,7 @@ function Purchases.pick(p: Player, pid: any, skin: any): any
 	local s = st[p]
 	local d = dataOf(p)
 	if not s or not d then return { ok = false, why = "still loading" } end
-	if type(pid) ~= "string" or type(skin) ~= "string" then return { ok = false, why = "nope" } end
+	if type(pid) ~= "string" or type(skin) ~= "string" then return { ok = false, why = "something broke. try again" } end
 	local e = type(d.extras) == "table" and d.extras[pid] or nil
 	if type(e) ~= "table" or e.pick ~= "pick" or type(e.kind) ~= "string" then return { ok = false, why = "nothing to pick" } end
 	if e.got then publishPicks(p); return { ok = true, got = e.got, already = true } end
@@ -405,11 +405,11 @@ function Purchases.buyWithBrass(p: Player, wid: any): any
 	if not forSale(wid) then return { ok = false, why = "that isn't for sale" } end
 	local w = wid :: string
 	if d.weapons[w] then return { ok = false, why = "you have it already" } end
-	if Unlocks.robuxFree() then return { ok = false, why = "it's free for now: keep your coins" } end
+	if Unlocks.robuxFree() then return { ok = false, why = "it's free for now" } end
 	local price = tonumber((Shop.MONEY.weapons :: any)[w].coins) or 0
 	if price <= 0 then return { ok = false, why = "that isn't for sale for coins" } end
 	local Q = quests()
-	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "the wallet isn't open" } end
+	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "coins aren't available right now" } end
 	if (tonumber(p:GetAttribute("Brass")) or 0) < price then return { ok = false, why = "not enough coins" } end
 	if s.busy then return { ok = false, why = "one at a time" } end
 	s.busy = true
@@ -452,7 +452,7 @@ function Purchases.buyEarly(p: Player, wid: any): any
 	if d.weapons[w] then return { ok = false, why = "you have it already" } end
 	if Unlocks.forPlayer(p, w) then return { ok = false, why = "it's open for you already" } end
 	local Q = quests()
-	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "the wallet isn't open" } end
+	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "coins aren't available right now" } end
 	if (tonumber(p:GetAttribute("Brass")) or 0) < price then return { ok = false, why = "not enough coins" } end
 	if s.busy then return { ok = false, why = "one at a time" } end
 	s.busy = true
@@ -498,7 +498,7 @@ function Purchases.weaponBundle(p: Player, bid: any, buy: boolean): any
 	if not buy then return { ok = true, price = price, full = full, weapons = weapons } end
 	if price <= 0 then return { ok = false, why = "you have all of it already" } end
 	local Q = quests()
-	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "the wallet isn't open" } end
+	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "coins aren't available right now" } end
 	if (tonumber(p:GetAttribute("Brass")) or 0) < price then return { ok = false, why = "not enough coins" } end
 	if s.busy then return { ok = false, why = "one at a time" } end
 	s.busy = true
@@ -534,7 +534,7 @@ function Purchases.buyWithCoins(p: Player, offerId: any, n: any): any
 	local d = dataOf(p)
 	if not s or not d then return { ok = false, why = "your purchases are still loading" } end
 	if not Shop.coinsOnly() then return { ok = false, why = "that's sold for robux" } end
-	if type(offerId) ~= "string" then return { ok = false, why = "nope" } end
+	if type(offerId) ~= "string" then return { ok = false, why = "something broke. try again" } end
 	local price: number? = nil
 	local count = 1
 	local missing: number? = nil
@@ -571,7 +571,7 @@ function Purchases.buyWithCoins(p: Player, offerId: any, n: any): any
 	end
 	if not price or price <= 0 then return { ok = false, why = "that isn't for sale for coins" } end
 	local Q = quests()
-	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "the wallet isn't open" } end
+	if not Q or type(Q.spendBrass) ~= "function" then return { ok = false, why = "coins aren't available right now" } end
 	if (tonumber(p:GetAttribute("Brass")) or 0) < price then return { ok = false, why = "not enough coins" } end
 	if s.busy then return { ok = false, why = "one at a time" } end
 	s.busy = true
@@ -672,7 +672,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 	elseif op == "wbundle" then
 		return Purchases.weaponBundle(p, a, true)
 	elseif op == "dev" then
-		if not isDev(p) then return { ok = false, why = "nope" } end
+		if not isDev(p) then return { ok = false, why = "something broke. try again" } end
 		local d = dataOf(p)
 		if a == "extras" and d then return { ok = true, extras = d.extras, order = d.extrasOrder } end
 		if a == "forgetExtras" and d then
@@ -690,7 +690,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 		end
 		return { ok = false, why = "forget <weapon>" }
 	end
-	return { ok = false, why = "nope" }
+	return { ok = false, why = "something broke. try again" }
 end
 
 local function load(p: Player)

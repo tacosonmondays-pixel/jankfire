@@ -706,7 +706,7 @@ local function redeem(s: State, kind: unknown, cur: unknown): any
 		ev = evOf(d)
 	end
 	if not price then return { ok = false, why = "no such container" } end
-	if cur ~= "tix" and cur ~= "brass" and cur ~= "canes" then return { ok = false, why = "nope" } end
+	if cur ~= "tix" and cur ~= "brass" and cur ~= "canes" then return { ok = false, why = "something broke. try again" } end
 	-- (coins can be bought with Robux, so a container redeemed with them is a paid random item: refused where Roblox's
 	-- policy keeps the player from those, before anything is spent. tickets are only earned. the shop session, 18 Nov)
 	if cur == "brass" and Loot.restricted(p) then return { ok = false, why = "not available where you are" } end
@@ -736,7 +736,7 @@ local function redeem(s: State, kind: unknown, cur: unknown): any
 	s.busy = false
 	publish(s)
 	if prof.state == "cloud" then task.spawn(Profiles.save, store, prof) end
-	if not granted then return { ok = false, why = if saved then "the shop couldn't hand it over. try again" else "couldn't save. try again" } end
+	if not granted then return { ok = false, why = if saved then "couldn't give it. try again" else "couldn't save. try again" } end
 	return { ok = true, kind = kind, id = id, stock = stockOf(p), state = stateFor(s) }
 end
 
@@ -824,7 +824,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 	elseif op == "redeem" then
 		return redeem(s, a, b)
 	end
-	return { ok = false, why = "nope" }
+	return { ok = false, why = "something broke. try again" }
 end
 
 Remote.OnServerInvoke = function(p: Player, op: unknown, a: unknown, b: unknown)

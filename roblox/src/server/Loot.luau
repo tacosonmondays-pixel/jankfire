@@ -415,8 +415,8 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 	if not s then return { ok = false, why = "still loading" } end
 	if not spend(s) then return { ok = false, why = "slow down" } end
 	if op == "inventory" then return inventory(p, s) end
-	if not s.ready or not s.prof then return { ok = false, why = "your stuff is still loading" } end
-	if s.prof.state == "lost" then return { ok = false, why = "your stuff opened in another server" } end
+	if not s.ready or not s.prof then return { ok = false, why = "your items are still loading" } end
+	if s.prof.state == "lost" then return { ok = false, why = "your items opened in another server" } end
 	local d = s.prof.data
 
 	if op == "buy" or op == "claim" then
@@ -436,7 +436,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 			-- (paid: the shop's prompt and receipt, ShopReceipts.server.luau -> Loot.grant)
 			return { ok = false, why = "that one costs robux now" }
 		end
-		if not Config.LOOT_FREE and (o.robux or 0) > 0 then return { ok = false, why = "the shop is shut" } end
+		if not Config.LOOT_FREE and (o.robux or 0) > 0 then return { ok = false, why = "the shop is closed" } end
 		if o.type ~= "container" and c and type(c.contents) == "function" then
 			-- (a weapon mastery camo is never for sale: it comes from levelling its gun)
 			for _, it in c.contents(o) do
@@ -510,7 +510,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 	elseif op == "seen" then
 		-- ("seen", type, { keys }): the loadout showed these NEW ones, or you picked one: no NEW dot on them from now on.
 		-- nothing else changes, so LootOwned stays (no client asks again); written with the next save
-		if type(a) ~= "string" or type(b) ~= "table" then return { ok = false, why = "nope" } end
+		if type(a) ~= "string" or type(b) ~= "table" then return { ok = false, why = "something broke. try again" } end
 		local f = if type(d.fresh) == "table" then d.fresh[a] else nil
 		local n = 0
 		if type(f) == "table" then
@@ -527,14 +527,14 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 
 	elseif op == "setting" then
 		-- ("setting", "showOpenings", on): others see your openings or not (Settings [P]); saved with your things
-		if a ~= "showOpenings" or type(b) ~= "boolean" then return { ok = false, why = "nope" } end
+		if a ~= "showOpenings" or type(b) ~= "boolean" then return { ok = false, why = "something broke. try again" } end
 		d.settings = if type(d.settings) == "table" then d.settings else {}
 		d.settings.showOpenings = b
 		touch(p, s, 5)
 		return { ok = true, showOpenings = b }
 
 	elseif op == "dev" then
-		if not isDev(p) then return { ok = false, why = "nope" } end
+		if not isDev(p) then return { ok = false, why = "something broke. try again" } end
 		if a == "unlock" then
 			-- (wear anything, this session only: nothing is saved, and containers still roll on what you really own)
 			s.devAll = true
@@ -608,7 +608,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown): any
 		touch(p, s, 2)
 		return inventory(p, s)
 	end
-	return { ok = false, why = "nope" }
+	return { ok = false, why = "something broke. try again" }
 end
 
 Remote.OnServerInvoke = function(p: Player, op: unknown, a: unknown, b: unknown)
@@ -906,7 +906,7 @@ local function added(p: Player)
 	everyWraps(s) -- (a shop bundle's wraps on every gun, new guns too: 18 Nov)
 	s.ready = true
 	prof.onLost.Event:Connect(function()
-		if p.Parent then p:Kick("your JANKFIRE stuff was opened in another server. rejoin to carry on") end
+		if p.Parent then p:Kick("your JANKFIRE save was opened in another server. rejoin to carry on") end
 	end)
 	s.rev += 1
 	publish(p)

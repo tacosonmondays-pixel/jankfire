@@ -134,7 +134,7 @@ ZM.R.upHold, ZM.R.fxGap = 1.2, 0.35
 ZM.COLAS = {
 	jank = { name = "ARMOR", price = 2500, color = Color3.fromHex("ff5a3a"), desc = "Claws hit you half as hard. You heal faster." },
 	getup = { name = "SELF REVIVE", price = 1500, color = Color3.fromHex("ff4fd8"), desc = "Go down and you get back up by yourself, once.", self = 4 },
-	legday = { name = "RUN SPEED", price = 2000, color = Color3.fromHex("4fd8ff"), desc = "You run faster.", speed = 1.12 },
+	legday = { name = "RUN SPEED", price = 2000, color = Color3.fromHex("4fd8ff"), desc = "You run 12% faster.", speed = 1.12 },
 	pockets = { name = "MORE AMMO", price = 3000, color = Color3.fromHex("ffe14d"), desc = "Every gun holds half again as much ammo.", ammo = 1.5 },
 	thirdhand = { name = "THIRD GUN", price = 4000, color = Color3.fromHex("7dff4f"), desc = "Carry three guns.", guns = 3 },
 } :: { [string]: any }
@@ -151,13 +151,13 @@ ZM.UPFX = {
 ZM.UPFX_ORDER = { "zap", "toast", "frost", "boing", "tips" }
 -- the Cheat Machine (needs the power): pay, it rolls one of these. team ones are for everyone, the rest for whoever paid
 ZM.MODS = {
-	oneshot = { name = "ONE-HIT KILLS", desc = "Every hit kills.", dur = 15, team = true, color = Color3.fromHex("ff3030") },
-	taxfraud = { name = "DOUBLE CREDITS", desc = "Double credits.", dur = 30, team = true, color = Color3.fromHex("7dff4f") },
-	bottomless = { name = "NO RELOADS", desc = "No reloads, no running out.", dur = 20, team = false, color = Color3.fromHex("ffe14d") },
+	oneshot = { name = "ONE-HIT KILLS", desc = "For everyone.", dur = 15, team = true, color = Color3.fromHex("ff3030") },
+	taxfraud = { name = "DOUBLE CREDITS", desc = "For everyone.", dur = 30, team = true, color = Color3.fromHex("7dff4f") },
+	bottomless = { name = "NO RELOADS", desc = "", dur = 20, team = false, color = Color3.fromHex("ffe14d") },
 	zoomies = { name = "RUN FASTER", desc = "You run 40% faster.", dur = 25, team = false, color = Color3.fromHex("4fd8ff"), speed = 1.4 },
-	brainfreeze = { name = "SLOW ZOMBIES", desc = "Zombies move slowly.", dur = 15, team = true, color = Color3.fromHex("bfefff") },
+	brainfreeze = { name = "SLOW ZOMBIES", desc = "For everyone.", dur = 15, team = true, color = Color3.fromHex("bfefff") },
 	bighead = { name = "BIG HEADS", desc = "Zombie heads are huge. Every kill counts as a headshot.", dur = 25, team = true, color = Color3.fromHex("ffb347") },
-	vampire = { name = "HITS HEAL", desc = "Your hits heal you.", dur = 20, team = false, color = Color3.fromHex("c01040") },
+	vampire = { name = "HITS HEAL", desc = "", dur = 20, team = false, color = Color3.fromHex("c01040") },
 	bouncy = { name = "HITS LAUNCH", desc = "Every hit sends them flying.", dur = 20, team = true, color = Color3.fromHex("ff4fd8") },
 } :: { [string]: any }
 ZM.MOD_ORDER = { "oneshot", "taxfraud", "bottomless", "zoomies", "brainfreeze", "bighead", "vampire", "bouncy" }

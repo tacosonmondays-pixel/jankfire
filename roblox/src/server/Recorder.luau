@@ -156,8 +156,8 @@ local function candidate(s: Session, k: Fighter, v: Fighter, w: string, hs: bool
 	local score = multi * 10 + math.min(6, metres / 15) + (if w == "void" then 5 else 0) + (if hs then 3 else 0) + math.random()
 	local best = s.best
 	if best and best.score >= score then return end
-	local label = if multi >= 5 then "RAMPAGE" elseif multi == 4 then "QUAD KILL" elseif multi == 3 then "TRIPLE KILL"
-		elseif multi == 2 then "DOUBLE KILL" elseif w == "void" then "INTO THE SMOG" elseif metres > 40 then ("%d M SHOT"):format(math.floor(metres))
+	local label = if multi >= 5 then ("%d KILLS"):format(multi) elseif multi == 4 then "QUAD KILL" elseif multi == 3 then "TRIPLE KILL"
+		elseif multi == 2 then "DOUBLE KILL" elseif w == "void" then "OFF THE MAP" elseif metres > 40 then ("%d M SHOT"):format(math.floor(metres))
 		elseif hs then "HEADSHOT" else "KILL"
 	s.best = { score = score, label = label, focus = s.slot[k], name = k.name, t0 = math.max(log[1] - Recorder.POTM.before, t - 8),
 		t1 = t + Recorder.POTM.after, kills = multi }

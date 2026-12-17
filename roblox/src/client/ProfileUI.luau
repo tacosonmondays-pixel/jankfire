@@ -350,7 +350,7 @@ local function privatePlate(parent: Instance, y: number, W: number): number
 	lock(f, W / 2, 34, 30, T.MUTED)
 	local a = txt(f, "STATS HIDDEN", 16, T.TEXT, T.FONT_TITLE, Enum.TextXAlignment.Center)
 	at(a, 0, 62, W, 20)
-	local b = txt(f, "this player keeps their numbers to themselves", 13, T.MUTED, T.FONT, Enum.TextXAlignment.Center)
+	local b = txt(f, "this player hides their stats", 13, T.MUTED, T.FONT, Enum.TextXAlignment.Center)
 	at(b, 0, 86, W, 18)
 	return y + 120
 end

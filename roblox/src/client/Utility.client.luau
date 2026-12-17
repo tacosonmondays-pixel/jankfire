@@ -1483,7 +1483,7 @@ local function onQuizEnd(m: any)
 		end
 		if mine then Hud.callout("CORRECT · NOTHING CAN HURT YOU", 1.6) end
 	elseif mine and not m.gone then
-		Hud.callout(if m.i == -1 then "TOO SLOW" else "WRONG", 1.4)
+		Hud.callout(if m.i == -1 then "TIME UP" else "WRONG", 1.4)
 	end
 	task.delay(if mine then 0.9 else 0, function() examClose(k) end)
 end

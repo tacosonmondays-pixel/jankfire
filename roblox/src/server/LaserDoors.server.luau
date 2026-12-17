@@ -121,7 +121,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			local rel = pz.CFrame:PointToObjectSpace(root.Position)
 			if math.abs(rel.X) <= pz.Size.X / 2 and math.abs(rel.Z) <= pz.Size.Z / 2 and rel.Y > -pz.Size.Y / 2 - 60 then
 				local s = pick(doors:FindFirstChild("PlaygroundArrive"))
-				if s then hop(p, ch, root, s, "WHOOPS. AGAIN.") end
+				if s then hop(p, ch, root, s, "BACK TO THE START") end
 				continue
 			end
 		end

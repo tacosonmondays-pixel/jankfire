@@ -552,11 +552,11 @@ local function esc(s: string): string return (s:gsub("&", "&amp;"):gsub("<", "&l
 function H.dead(text: string?)
 	deathText.Visible = text ~= nil
 	if not text then deathText.Text = ""; return end
-	-- the words are Arsenal's and are not changed: "killed by NAME  (WEAPON)", "NAME knocked you into the smog  (WEAPON)"
+	-- the words are Arsenal's and are not changed: "killed by NAME  (WEAPON)", "NAME knocked you off the map  (WEAPON)"
 	local function quiet(s: string): string return ('<font color="%s" size="15">%s</font>'):format(T.hex(T.MUTED), esc(s)) end
 	local who, wpn = string.match(text, "^killed by (.-)  %((.+)%)$")
 	if who then deathText.Text = quiet("killed by") .. "   " .. esc(who) .. "   " .. quiet(wpn); return end
-	local who2, how, wpn2 = string.match(text, "^(.-) (knocked you into the smog)  %((.+)%)$")
+	local who2, how, wpn2 = string.match(text, "^(.-) (knocked you off the map)  %((.+)%)$")
 	if who2 then deathText.Text = esc(who2) .. "   " .. quiet(how) .. "   " .. quiet(wpn2); return end
 	deathText.Text = esc(text)
 end
@@ -611,7 +611,7 @@ function H.endScreen(winner: string?, iWon: boolean, board: { { any } }, nextIn:
 	endTok += 1
 	local my = endTok
 	for _, c in endList:GetChildren() do if c:IsA("Frame") then c:Destroy() end end
-	endTitle.Text = if iWon then "YOU WIN" elseif winner then string.upper(winner .. " wins") else "NOBODY WINS (no kills, no glory)"
+	endTitle.Text = if iWon then "YOU WIN" elseif winner then string.upper(winner .. " wins") else "NOBODY WINS"
 	endTitle.TextColor3 = if iWon then T.ACCENT else T.TEXT
 	endScore.Text = lastScore
 	endDev.Visible = me:GetAttribute("MatchDev") ~= nil

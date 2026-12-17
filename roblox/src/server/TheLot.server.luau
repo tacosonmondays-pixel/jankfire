@@ -527,7 +527,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	-- everyone's own clock: out of time, their gold Carls stand up again (their screen buzzes)
 	for _, h in hunts do
 		if not h.done and h.endsAt > 0 and now >= h.endsAt then
-			if h.p then say(h.p, "TOO SLOW. THE GOLD ONES ARE BACK", 2) end
+			if h.p then say(h.p, "TIME UP · THE GOLD ONES ARE BACK", 2) end
 			resetHunt(h)
 		end
 	end

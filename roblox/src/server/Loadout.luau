@@ -504,7 +504,7 @@ local function notOwned(t: string, id: string): string
 	if LootTable.exclusive(t, id) then return "it comes from the VIP daily reward" end
 	if LootTable.vipOnly(t, id) then return "it comes with VIP" end
 	if t == "skin" then
-		if LootTable.concept(id) then return "that one's still a concept" end
+		if LootTable.concept(id) then return "that skin isn't out yet" end
 		local sm = Shared:FindFirstChild("SkinSets")
 		local okS, S = false, nil
 		if sm and sm:IsA("ModuleScript") then okS, S = pcall(require, sm) end
@@ -551,7 +551,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if free then publish(p) else changed(p) end
 	end
 	if op == "pick" then
-		if type(a) ~= "string" or not table.find(Roster.SLOTS, a) or type(b) ~= "string" then return false, "nope" end
+		if type(a) ~= "string" or not table.find(Roster.SLOTS, a) or type(b) ~= "string" then return false, "something broke. try again" end
 		local e = Roster.byId[b]
 		if not e or e.slot ~= a then return false, "wrong slot" end
 		-- (the owner's dev menu, DevArms set by OwnerDev.server, still arms a coming-soon weapon in the try layer for tests)
@@ -578,7 +578,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if not free and inWindow(p) then rearmInHub(p) end -- (the window: in your hands now; dead, at the next round's spawn)
 		return true, nil
 	elseif op == "wrap" then
-		if type(a) ~= "string" or type(b) ~= "string" or type(c) ~= "string" then return false, "nope" end
+		if type(a) ~= "string" or type(b) ~= "string" or type(c) ~= "string" then return false, "something broke. try again" end
 		local e = Roster.byId[a]
 		if not e or not e.live then return false, "that weapon isn't on roblox yet" end
 		if not Roster.wrapById[b] or not table.find(Roster.MODES, c) then return false, "that wrap doesn't exist" end
@@ -591,10 +591,10 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if a == "shredder" and f then syncTools(p, f) end
 		return true, nil
 	elseif op == "hat" then
-		if type(a) ~= "string" or type(b) ~= "string" then return false, "nope" end
+		if type(a) ~= "string" or type(b) ~= "string" then return false, "something broke. try again" end
 		local e = Roster.byId[a]
 		if not e or not e.live then return false, "that weapon isn't on roblox yet" end
-		if e.slot == "utility" then return false, "items don't wear hats" end
+		if e.slot == "utility" then return false, "items can't have hats" end
 		if not GunHats.valid(b) then return false, "that hat doesn't exist" end
 		if b ~= "none" and not free and not Loot.owns(p, "hat", b, a) then return false, notOwned("hat", b) end
 		local was = L.hats[a]
@@ -611,7 +611,7 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 	elseif op == "sight" then
 		-- (12 Dec 2026, swappable sights) a per-gun look: iron, red dot or holo; opened by weapon mastery with that gun,
 		-- never sold. same zoom and aim as the iron (Shared.GunOptics)
-		if type(a) ~= "string" or type(b) ~= "string" then return false, "nope" end
+		if type(a) ~= "string" or type(b) ~= "string" then return false, "something broke. try again" end
 		if not GunOptics.has(a) then return false, "that weapon has no sight slot" end
 		if not GunOptics.valid(a, b) then return false, "that sight doesn't go on this weapon" end
 		if not free and not GunOptics.owns(p, a, b) then
@@ -627,14 +627,14 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if f and f.alive and f.held == a then Fight.showWeapon(f) end
 		return true, nil
 	elseif op == "skin" then
-		if type(a) ~= "string" or type(b) ~= "string" then return false, "nope" end
+		if type(a) ~= "string" or type(b) ~= "string" then return false, "something broke. try again" end
 		local e = Roster.byId[a]
 		if not e or not e.live then return false, "that weapon isn't on roblox yet" end
 		-- (the gadgets take wraps and skins since 18 Nov; hats stay on guns)
 		if b ~= "default" then
 			if not GunSkins.valid(a, b) then return false, "that skin isn't here yet" end
 			if free then
-				if concept(b) then return false, "that one's still a concept" end
+				if concept(b) then return false, "that skin isn't out yet" end
 			elseif not ownsSkin(p, b) then
 				return false, notOwned("skin", b)
 			end
@@ -651,12 +651,12 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		return true, nil
 	elseif op == "unlockall" then
 		-- (the owner and Studio: every weapon open, or back to your level to see the locks)
-		if not (RunService:IsStudio() or p.UserId == game.CreatorId) then return false, "nope" end
+		if not (RunService:IsStudio() or p.UserId == game.CreatorId) then return false, "something broke. try again" end
 		p:SetAttribute("UnlockAll", if a == true then true else nil)
 		return true, nil
 	elseif op == "arm" then
 		local f = Fight and Fight.byPlayer[p]
-		if not f then return false, "nope" end
+		if not f then return false, "something broke. try again" end
 		if free then return true, if tryArm(p) then "armed" else "same" end
 		local nxt = list(d)
 		local cur = Rules.loadoutOf(f)
@@ -664,16 +664,16 @@ local function handle(p: Player, op: unknown, a: unknown, b: unknown, c: unknown
 		if rearmInHub(p) then return true, "armed" end
 		return true, "next spawn"
 	end
-	return false, "nope"
+	return false, "something broke. try again"
 end
 
 Remote.OnServerInvoke = function(p: Player, op: unknown, a: unknown, b: unknown, c: unknown)
 	if not spend(p) then return { ok = false, why = "slow down" } end
-	-- (a bad request must never break the handler: anything that throws is a plain "nope")
+	-- (a bad request must never break the handler: anything that throws is a plain "something broke. try again")
 	local fine, ok, why = pcall(handle, p, op, a, b, c)
 	if not fine then
 		warn("[Loadout] request failed: " .. tostring(ok))
-		return { ok = false, why = "nope" }
+		return { ok = false, why = "something broke. try again" }
 	end
 	return { ok = ok, why = why }
 end

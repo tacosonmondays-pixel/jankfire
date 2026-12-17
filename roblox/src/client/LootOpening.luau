@@ -1330,7 +1330,7 @@ local function runMany(R: Run): string
 	local res = R.res
 	if type(res) ~= "table" or res.ok ~= true or type(res.prizes) ~= "table" or #res.prizes < 1 then
 		-- (the server said no, or never answered: they go, and the shop says why)
-		R.refused = if type(res) == "table" then res else { ok = false, why = "the till didn't answer. try again" }
+		R.refused = if type(res) == "table" then res else { ok = false, why = "the shop didn't answer. try again" }
 		local ms = {}
 		for _, b in boxes do table.insert(ms, b.m) end
 		fadeOut(ms, 0.25)
@@ -1863,7 +1863,7 @@ local function run(R: Run): string
 	local res = R.res
 	if type(res) ~= "table" or res.ok ~= true or type(res.prize or res.item) ~= "table" then
 		-- (the server said no, or never answered: the container goes, and the shop says why)
-		R.refused = if type(res) == "table" then res else { ok = false, why = "the till didn't answer. try again" }
+		R.refused = if type(res) == "table" then res else { ok = false, why = "the shop didn't answer. try again" }
 		fadeOut({ box }, 0.25)
 		return "refused"
 	end
@@ -2144,7 +2144,7 @@ function Opening.play(kind: string, res: any, opts: any?): string
 		task.spawn(function()
 			local okA, r = pcall(ask)
 			Timing.mark("reply")
-			R.res = if okA and type(r) == "table" then r else { ok = false, why = "couldn't reach the till." }
+			R.res = if okA and type(r) == "table" then r else { ok = false, why = "couldn't reach the shop." }
 			prep(R)
 		end)
 	else

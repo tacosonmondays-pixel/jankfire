@@ -230,18 +230,18 @@ local function handle(p: Player, op: unknown, a: unknown): any
 	if (lastAsk[p] or 0) > now - 0.4 then return { ok = false, why = "slow down" } end
 	lastAsk[p] = now
 	local d = today(p)
-	if not d then return { ok = false, why = "your stuff is still loading" } end
+	if not d then return { ok = false, why = "your items are still loading" } end
 	if op == "get" then return view(p, d) end
 	if op == "buy" then
 		local x = find(d, a)
 		if not x then return { ok = false, why = "that's not one of today's deals" } end
-		if x.bought then return { ok = false, why = "you've had that deal" } end
+		if x.bought then return { ok = false, why = "you already bought that deal" } end
 		if Loot.owns(p, "skin", x.skin) then return { ok = false, why = "you have it already" } end
-		if not Shop.free() then return { ok = false, why = if Shop.ROBUX then "buy it with robux" else "the shop is shut" } end
-		if not Deals.grant(p, x.skin) then return { ok = false, why = "couldn't hand it over. try again" } end
+		if not Shop.free() then return { ok = false, why = if Shop.ROBUX then "buy it with robux" else "the shop is closed" } end
+		if not Deals.grant(p, x.skin) then return { ok = false, why = "couldn't give it. try again" } end
 		return { ok = true }
 	end
-	return { ok = false, why = "nope" }
+	return { ok = false, why = "something broke. try again" }
 end
 
 local function joined(p: Player)

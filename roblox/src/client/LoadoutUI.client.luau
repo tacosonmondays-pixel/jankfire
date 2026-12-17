@@ -1951,7 +1951,7 @@ hatsRefresh = function(e: any)
 		end
 	end)
 	noHats.Visible = not e.live or e.slot == "utility"
-	noHats.Text = if e.slot == "utility" then "items don't wear hats." else "not on roblox yet."
+	noHats.Text = if e.slot == "utility" then "items can't have hats." else "not on roblox yet."
 	for _, c in hatCards do
 		News.guard("hat tile " .. tostring(c.id), function()
 			local on = c.id == cur

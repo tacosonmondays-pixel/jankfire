@@ -476,7 +476,7 @@ local function scoreKill(m: any, ks: Seat?, vs: Seat, w: string, via: string?)
 		end
 		if real and W[w] and W[w].kind == "melee" and vs.rung > 1 then
 			vs.rung -= 1
-			callTo(vs, "HUMILIATED", 1.4)
+			callTo(vs, "DOWN A RUNG", 1.4)
 		end
 		if vs.f then vs.f.forced = { ms.ladder[vs.rung] } end
 	elseif k == "oitc" then

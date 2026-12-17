@@ -128,7 +128,7 @@ local found: { [Player]: { [number]: number } } = {} -- (the buyer's "find" answ
 local lastFind: { [Player]: number } = {}
 function Gifts.check(buyer: Player, to: any): (boolean, string?)
 	if not Shop.giftsOn() then return false, "gifts aren't on yet" end
-	if type(to) ~= "number" or to ~= math.floor(to) or to <= 0 then return false, "who to?" end
+	if type(to) ~= "number" or to ~= math.floor(to) or to <= 0 then return false, "pick a player" end
 	if to == buyer.UserId then return false, "that's you" end
 	if Players:GetPlayerByUserId(to) then return true, nil end
 	local f = found[buyer]
@@ -325,13 +325,13 @@ Remote.OnServerInvoke = function(p: Player, op: unknown, a: unknown, b: unknown)
 			if not Shop.giftsOn() then return { ok = false, why = "gifts aren't on yet" } end
 			return find(p, a)
 		elseif op == "dev" and a == "box" then
-			if not isDev(p) then return { ok = false, why = "nope" } end
+			if not isDev(p) then return { ok = false, why = "something broke. try again" } end
 			local s = box
 			if not s then return { ok = false, why = "no store" } end
 			local okG, v = pcall(function() return (s :: DataStore):GetAsync("u" .. p.UserId) end)
 			return { ok = okG, box = if okG then v else nil }
 		end
-		return { ok = false, why = "nope" }
+		return { ok = false, why = "something broke. try again" }
 	end)
 	if not ok then warn("[jankfire] gifts: " .. tostring(res)); return { ok = false, why = "something broke. try again" } end
 	return res

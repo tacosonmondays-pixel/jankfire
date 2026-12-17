@@ -1221,7 +1221,7 @@ remote("Kill").OnClientEvent:Connect(function(k: any)
 	local wid = if k.w == "void" and type(k.via) == "string" then k.via else k.w
 	local victim = tostring(k.v)
 	if not k.dummy then
-		H.feed(if type(k.k) == "string" then k.k else nil, wid, victim, if k.w == "void" then "into the smog" else nil, k.mk)
+		H.feed(if type(k.k) == "string" then k.k else nil, wid, victim, if k.w == "void" then "off the map" else nil, k.mk)
 	end
 	if k.kid == me.UserId then
 		Sfx.play("kill")
@@ -1238,7 +1238,7 @@ remote("Kill").OnClientEvent:Connect(function(k: any)
 		local item = Items.list[wid]
 		local wn = if W[wid] then W[wid].name elseif item then item.name else wid
 		local killer = if type(k.k) == "string" then k.k else nil
-		H.dead(if k.w == "void" then (if killer then ("%s knocked you into the smog  (%s)"):format(killer, wn) else "you fell into the smog")
+		H.dead(if k.w == "void" then (if killer then ("%s knocked you off the map  (%s)"):format(killer, wn) else "you fell off the map")
 			elseif killer then ("killed by %s  (%s)"):format(killer, wn) else "you died")
 	end
 end)

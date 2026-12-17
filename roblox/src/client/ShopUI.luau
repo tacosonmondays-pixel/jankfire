@@ -78,10 +78,10 @@ function Till.remote(): RemoteFunction?
 end
 function Till.ask(op: string, ...: any): any
 	local r = Till.remote()
-	if not r then return { ok = false, why = "the till isn't open yet. try again in a bit." } end
+	if not r then return { ok = false, why = "the shop isn't open yet. try again later." } end
 	local args = table.pack(...)
 	local ok, res = pcall(function() return r:InvokeServer(op, table.unpack(args, 1, args.n)) end)
-	if not ok then return { ok = false, why = "couldn't reach the till." } end
+	if not ok then return { ok = false, why = "couldn't reach the shop." } end
 	if type(res) ~= "table" then return { ok = res == true, why = if type(res) == "string" then res else nil } end
 	return res
 end
@@ -1361,7 +1361,7 @@ end
 function Money.ask(op: string, a: any?, b: any?): any
 	local f = ReplicatedStorage:FindFirstChild("JankfireRemotes")
 	local r = f and f:FindFirstChild("Purchases")
-	if not (r and r:IsA("RemoteFunction")) then return { ok = false, why = "the till isn't open yet" } end
+	if not (r and r:IsA("RemoteFunction")) then return { ok = false, why = "the shop isn't open yet" } end
 	local ok, res = pcall(function() return (r :: RemoteFunction):InvokeServer(op, a, b) end)
 	if not ok or type(res) ~= "table" then return { ok = false, why = "couldn't reach the shop" } end
 	return res
@@ -1382,7 +1382,7 @@ function ShopUI.coinTill(o: any, n: number?): boolean
 	S.busy = true
 	local res = Money.ask("coins", o.id, n)
 	S.busy = false
-	if not res.ok then Hud.callout(string.upper(tostring(res.why or "the shop said no")), 1.6); return false end
+	if not res.ok then Hud.callout(string.upper(tostring(res.why or "couldn't buy it")), 1.6); return false end
 	play("click")
 	Till.refresh()
 	if o.type == "container" then ShopUI.openBox(o.id, n or 1); return true end
@@ -1701,7 +1701,7 @@ function ShopUI.askDeal(skin: string)
 	-- (the coins-only shop: the confirm panel, then the coins till)
 	local coinsD = Shop.coinsOnly() and not Shop.free()
 	if not Shop.free() and not coinsD then
-		if not Shop.ROBUX then Hud.callout("THE SHOP IS SHUT", 1); return end
+		if not Shop.ROBUX then Hud.callout("THE SHOP IS CLOSED", 1); return end
 		local f = ReplicatedStorage:FindFirstChild("JankfireRemotes")
 		local r = f and f:FindFirstChild("ShopBuy")
 		if r and r:IsA("RemoteEvent") then play("click"); r:FireServer("deal:" .. skin) end
@@ -1736,7 +1736,7 @@ function ShopUI.commitDeal(skin: string)
 	S.busy = true
 	local res = Deal.ask("buy", skin)
 	S.busy = false
-	if not res.ok then Hud.callout(string.upper(tostring(res.why or "the shop said no")), 1.6); return end
+	if not res.ok then Hud.callout(string.upper(tostring(res.why or "couldn't buy it")), 1.6); return end
 	play("click")
 	local d = Deal.find(skin)
 	if d then d.bought = true end
@@ -2786,7 +2786,7 @@ function ShopUI.commit()
 	local res = if o.type == "container" and n > 1 then Till.ask("buy", id, n) else Till.ask("buy", id)
 	S.busy = false
 	if not res.ok then
-		Hud.callout(string.upper(res.why or "the till said no"), 1.6)
+		Hud.callout(string.upper(res.why or "couldn't buy it"), 1.6)
 		return
 	end
 	play("click")

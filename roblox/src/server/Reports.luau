@@ -211,7 +211,7 @@ end
 -- ------------------------------------------------------------------ a player reports someone
 local function send(p: Player, who: unknown, why: unknown, ctx: unknown): any
 	local uid = validUid(who)
-	if not uid then return { ok = false, why = "who?" } end
+	if not uid then return { ok = false, why = "pick a player" } end
 	if type(why) ~= "string" or not Reports.REASONS[why] then return { ok = false, why = "pick a reason" } end
 	local c = if type(ctx) == "string" and CTX[ctx] then ctx else "other"
 	if uid == p.UserId then return { ok = false, why = "that's you" } end
@@ -221,7 +221,7 @@ local function send(p: Player, who: unknown, why: unknown, ctx: unknown): any
 	local mine = sent[p] or {}
 	sent[p] = mine
 	while #mine > 0 and os.clock() - mine[1] > 600 do table.remove(mine, 1) end
-	if #mine >= Reports.PER_10MIN then return { ok = false, why = "you've sent a few already: try again in a while" } end
+	if #mine >= Reports.PER_10MIN then return { ok = false, why = "too many reports: try again later" } end
 	local dk = p.UserId .. ":" .. uid
 	if dedup[dk] and os.time() - dedup[dk] < Reports.DEDUP_HOURS * 3600 then return { ok = true, again = true } end
 	-- (a day's limit across servers: the index knows)
@@ -229,7 +229,7 @@ local function send(p: Player, who: unknown, why: unknown, ctx: unknown): any
 	if type(idx) == "table" then
 		local n = 0
 		for _, e in idx do if type(e) == "table" and e.by == p.UserId and os.time() - (e.t or 0) < 86400 then n += 1 end end
-		if n >= Reports.PER_DAY then return { ok = false, why = "that's enough reports for today" } end
+		if n >= Reports.PER_DAY then return { ok = false, why = "daily report limit reached" } end
 	end
 	table.insert(mine, os.clock())
 	dedup[dk] = os.time()
