@@ -35,6 +35,7 @@ local _ = Players
 local SCY = (W :: any).scythe.dash -- (the charges are the Scythe's: they count on through its rifle form)
 local MAX_PITCH, DEAD_PITCH = math.rad(55), math.rad(7) -- (the dash up or down: at most, and near level counts as level)
 local upUsed: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (an up-dash since you last touched ground)
+local recoilUsed: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any -- (the shot the last recoil jump came from)
 
 -- ------------------------------------------------------------------ the charges (server time)
 type Charge = { n: number, t0: number? } -- left; when the one coming back started (nil = full)
@@ -86,10 +87,45 @@ Fight.onKill(function(info: Rules.KillInfo)
 	note({ k = "refund", by = k.name, v = info.v.name, w = info.w, n = c.n, t = snow() })
 end)
 
-;(DashR :: RemoteEvent).OnServerEvent:Connect(function(p: Player, look: unknown)
+-- ------------------------------------------------------------------ the recoil jump (12 Dec 2026, the scythe-gun)
+-- the rifle form fired in the air, aimed down or at a surface close by: the shot throws you the other way (Body stops a
+-- fall first: Knock "scythe_recoil"). the server judges it from its own record of the shot (Rules.fire's lastShot, the
+-- Fire remote comes first), the air under you and its own cast along the look; one jump per shot, and it spends a dash
+-- charge, so it never flies for free. a swing soon after is boosted (Combat's SwingR reads scyBoostUntil)
+local function recoilJump(p: Player, f: Rules.Fighter, look: Vector3)
+	local wid = f.held
+	local R = (W[wid] :: any) and (W[wid] :: any).recoilJump
+	if not R then return end
+	local n = now()
+	if n < f.staggerUntil or Rules.transforming(f, n) then return end
+	local last = f.lastShot[wid]
+	if not last or n - last > 0.35 or recoilUsed[f] == last then return end
+	local hum = Fight.hum(f)
+	if not hum or hum.FloorMaterial ~= Enum.Material.Air then return end
+	local lk = look.Unit
+	if lk.Y > R.down then
+		local eye = Fight.eye(f)
+		if not eye or not Fight.castMap(eye, lk, R.near) then return end -- (not down, and no surface close along the look)
+	end
+	local c = chargeOf(f)
+	if c.n <= 0 then return end
+	recoilUsed[f] = last
+	local sn = snow()
+	c.n -= 1
+	if c.t0 == nil then c.t0 = sn end
+	publish(f, c)
+	p:SetAttribute("ACGrace", n + 0.9) -- (the anti-cheat: this throw is the server's say)
+	Fight.knock(f, -lk * R.kick, "scythe_recoil")
+	;(f :: any).scyBoostUntil = n + R.boost
+	note({ k = "recoil", by = f.name, look = lk, n = c.n, t = sn })
+end
+
+;(DashR :: RemoteEvent).OnServerEvent:Connect(function(p: Player, look: unknown, kind: unknown)
 	if (p:GetAttribute("Zone") == "hub" and p:GetAttribute("DevArms") ~= true) or typeof(look) ~= "Vector3" then return end
 	local f = Fight.byPlayer[p]
 	if not f or not f.alive then return end
+	if (look :: Vector3).Magnitude ~= (look :: Vector3).Magnitude or (look :: Vector3).Magnitude < 0.2 then return end
+	if kind == "recoil" then recoilJump(p, f, look :: Vector3); return end
 	local wid = f.held
 	local w = W[wid] :: any
 	local D = w and w.dash
@@ -141,6 +177,16 @@ end)
 	p:SetAttribute("DashV", dir * (len / D.time))
 	p:SetAttribute("DashUntil", workspace:GetServerTimeNow() + D.time)
 	FxR:FireAllClients({ k = "dash", model = Fight.model(f), a = from, b = to })
+	-- (12 Dec 2026, the scythe-gun) the dash is fired: one round out the back, to the first wall (everyone sees the
+	-- tracer and the flash and hears the shot: ScytheDash.client). a swing just after it ends is boosted
+	if D.shot then
+		local o = from + Vector3.new(0, 0.4, 0)
+		local back = -dir
+		local bh = Fight.castMap(o, back, D.shot.range)
+		local e = if bh then bh.Position else o + back * D.shot.range
+		FxR:FireAllClients({ k = "scyrecoil", model = Fight.model(f), by = p.UserId, a = o, b = e, nrm = if bh then bh.Normal else nil })
+	end
+	if w.boost then (f :: any).scyBoostUntil = n + D.time + D.recover + w.boost.win end
 	-- (the owner, 18 Nov 2026: "if you make any contact while dashing it auto latches and does that kick back") the dash
 	-- feels for contact the whole way: every server frame, the stretch of the server's path you covered since the last
 	-- one is checked against every enemy body (within D.width of it across, under 4 studs up or down), even one that
@@ -183,6 +229,7 @@ end)
 		if dealt > 0 then require(script.Parent:WaitForChild("ScytheCombo")).step(f, t, "dash") end -- (the combo's dash step)
 	end
 	local function sweep(): boolean
+		if f.held ~= wid then return true end -- (12 Dec 2026: turned into the rifle mid-dash, the snapshot: the dash is over)
 		local el = now() - n
 		local at = from + dir * (len * math.clamp(el / D.time, 0, 1))
 		local seg = at - prev

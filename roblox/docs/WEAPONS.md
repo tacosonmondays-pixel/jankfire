@@ -442,9 +442,9 @@ remotes from one script, because the 2 s windows are shorter than the test tools
 
 | | |
 |---|---|
-| switch time | 0.45 s: no swing, dash, shot or reload |
-| rifle's first shot | 0.15 s after that (0.6 s after the key) |
-| refused | within 0.6 s of a swing's click, 0.35 s of a shot, during a dash or its recovery, while staggered or stunned, mid-switch |
+| switch time | 0.3 s since 25 Nov (was 0.45 s): no swing, dash, shot or reload |
+| rifle's first shot | 0.1 s after that (0.4 s after the key; was 0.15 and 0.6) |
+| refused | within 0.6 s of a swing's click, 0.35 s of a shot, during a dash's recovery, while staggered or stunned, mid-switch. During the dash itself it's the snapshot since 12 Dec (below) |
 | reload | switching cancels it; each form keeps its own ammo for the life |
 | dash | only in the scythe form; its charges keep coming back through switches, and a rifle kill refunds one too |
 | the look | the blade slides down the haft behind the grip and turns on its edge as the stock, a scope comes up out of the haft, the teal collar is the muzzle (GunParts eases the pieces across; everyone sees it via the FormT attribute) |
@@ -464,6 +464,47 @@ remotes from one script, because the 2 s windows are shorter than the test tools
 | Scythe rifle | 1.0 s | 2.0 s |
 | Katana | 1.12 s | 1.12 s |
 | Sniper | 0 s | 0.91 s |
+
+**The scythe-gun since 12 Dec 2026** (the owner: *"fix the current scythe gun using those mechanics"*, about two
+scythe-gun pictures they sent: a scythe that is a gun at the same time, the gun driving the moves; only the idea was
+taken, nothing of either design). Five changes; the swing, the latch, the combo finisher and both forms' plain numbers
+stay as they were.
+
+| move | what it does | numbers |
+|---|---|---|
+| **recoil dash** (right click, scythe form) | the dash is fired: one round goes out the back (a tracer to the first wall, the flash, its impact there, the rifle's own recorded shot), and the dasher's view punches in a little. The shot is for show and the push: it hurts nobody | the dash itself is unchanged: 12 m in 0.28 s, 2 charges, a Scythe kill refunds one |
+| **recoil jump** (rifle form, in the air) | a shot aimed down, or at a surface close by, throws you the other way, and stops a fall first. It spends a dash charge; with none left the shot gives just its own small shove. One jump per shot | 13 m/s against the shot: straight down lifts you 3.25 m (a jump is 1.6 m); both charges 6.5 m; a shot 45° down-back carries you about 6 m on |
+| **snapshot** (Q mid-dash) | the dash ends at once and the rifle fires one real round along your look (its ammo, rate and damage, half the hip spread) | the round 0.12 s after the Q; 45 body / 81 head; again after 4 s |
+| **slash** (Q back to the scythe) | the blade snaps out through a short wide cut in front; a katana guard facing it parries it like a swing | 15 damage 0.12 s after the Q, 2.6 m, 63° either side; again after 4 s; the first swing waits 0.6 s from the Q (a plain switch: 0.3 s) |
+| **boosted reap** | a swing started just after a recoil move hits harder; a twinkle shows on the swinger | x1.3 (65), within 0.6 s of the dash's recovery ending or 1.0 s of a recoil jump |
+| **the machine** | the switch slides (Slide Lock 1) and then locks home with a heavy bolt's clack (Machine Gun Bolt 2, the Redline's charge-home take) as it ends; everyone near hears both now | Pro Sound Effects recordings already in the place |
+
+**Why these numbers.** The rule from 18 Nov stands: each form a little under its specialist, and the switch never
+kills faster than one form alone.
+- **The slash is 15 so a rifle headshot (81) and the slash leave them on 4.** At 30 the two would have killed at 0.47 s.
+- **The first swing after a slash waits 0.6 s** so a body shot (45), the slash (15) and a reap (50) kill at 1.19 s, the
+  Scythe's own two-swing time. Without the wait that combo was 0.89 s, under the Katana's 1.12 s.
+- **The boost makes the dash combo matter without making it a one-shot.** A dash hit (25) and a boosted reap (65) are 90
+  by 0.87 s: a kill on anyone already down 10, otherwise the next swing (1.82 s) finishes it, as before.
+- **The snapshot is the rifle's own round, on a cooldown.** A dash then a snapshot headshot is 81 by about 0.25 s; the
+  rifle's next round comes 1 s later (1.25 s), level with the old dash-then-headshot route (1.23 s).
+- **The recoil jump costs a dash charge**, so the scythe form's dash and the rifle's air moves share one pool: two moves
+  every 12 s, plus a refund per Scythe kill. No infinite flying.
+
+| time to kill (100 HP) | before | now |
+|---|---|---|
+| two reaps | 1.19 s | 1.19 s |
+| dash + reap | 75 by 0.87 s, kill at 1.82 s | 90 by 0.87 s (boosted), kill at 1.82 s |
+| rifle body + Q + reap | 95 by 0.89 s | slash: 110 at 1.19 s; no slash (on cooldown): 95 by 0.89 s |
+| rifle head + Q + reap | kill at 1.04 s | 96 by 0.47 s with the slash, kill at 1.19 s; on cooldown: 1.04 s |
+| dash, then rifle headshot | 106 at 1.23 s | snapshot 81 by ~0.25 s, next round 1.25 s |
+| Katana / Sniper | 1.12 s / 0 s head | unchanged |
+
+| mobility | |
+|---|---|
+| dash | 12 m in 0.28 s, two charges (6 s each), one up-dash per ground touch (as before) |
+| recoil jump | 13 m/s against the shot; 3.25 m straight up from a fall; 2 charges = 6.5 m; shares the dash's charges |
+| both together | at most two charge moves before a 6 s wait for the next |
 
 ## Batch D on Roblox, 18 Nov 2026
 

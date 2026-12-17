@@ -356,12 +356,23 @@ end)
 -- ------------------------------------------------------------------ the remotes
 -- a swap. a second swap inside 0.15 s waits its turn instead of being lost (so client and server agree what's held)
 local wantW: { [Player]: string } = {}
-local function tryEquip(p: Player, wid: string)
+-- (12 Dec 2026, the scythe-gun's transform attacks: filled in below the hitscan, Late.snap / Late.slash)
+local Late: { snap: (Player, Fighter, string, Vector3, any) -> (), slash: (Player, Fighter, string, Vector3, any) -> () } = {} :: any
+local function tryEquip(p: Player, wid: string, look: Vector3?)
 	local f = Fight.byPlayer[p]
 	if not f or wantW[p] ~= wid then return end
 	local before = f.held
+	-- the Scythe turned into its rifle mid-dash (Q): the dash ends and the rifle snaps off a round (form.snap). the
+	-- dash's no-switch hold (castUntil) is lifted for it, put back if the switch is refused anyway
+	local G = W[before] and W[before].form
+	local fa: any = f
+	local snapOk = G ~= nil and G.to == wid and G.snap ~= nil and look ~= nil and now() >= (fa.scySnapT or 0)
+		and type(p:GetAttribute("DashUntil")) == "number" and (p:GetAttribute("DashUntil") :: number) > workspace:GetServerTimeNow()
+	local cu = f.castUntil
+	if snapOk then f.castUntil = nil end
 	local why = Rules.equip(f, wid, now())
-	if why == "too fast" then task.delay(0.16, tryEquip, p, wid); return end
+	if snapOk and why ~= nil then f.castUntil = cu; snapOk = false end
+	if why == "too fast" then task.delay(0.16, tryEquip, p, wid, look); return end
 	-- (a Scythe switch refused, mid-swing or mid-shot: your client already turned it, so it's told what you hold)
 	local hw = W[f.held]
 	if why ~= nil and hw and hw.form and hw.form.to == wid then EquipR:FireClient(p, f.held) end
@@ -373,13 +384,20 @@ local function tryEquip(p: Player, wid: string)
 		Fight.showWeapon(f)
 		require(script.Parent:WaitForChild("ScytheCombo")).equipped(f) -- (off the scythe: its combo is over)
 		FxR:FireAllClients({ k = "equip", model = Fight.model(f), w = f.held })
+		-- (12 Dec 2026) the transform attacks: the snapshot (mid-dash, to the rifle) or the slash (back to the scythe)
+		if bw and bw.form and bw.form.to == f.held and look then
+			if snapOk then Late.snap(p, f, f.held, look, (G :: any).snap)
+			elseif bw.form.slash and now() >= (fa.scySlashT or 0) then Late.slash(p, f, f.held, look, bw.form.slash) end
+		end
 	end
 end
-EquipR.OnServerEvent:Connect(function(p: Player, wid: unknown)
+EquipR.OnServerEvent:Connect(function(p: Player, wid: unknown, look: unknown)
 	if not spend(p) then return end
 	if type(wid) ~= "string" or not W[wid] then return end
 	wantW[p] = wid
-	tryEquip(p, wid)
+	-- (look: where you aimed as you pressed Q, for the Scythe's transform attacks; a unit vector or nothing)
+	local lk: Vector3? = if finiteV(look) and (look :: Vector3).Magnitude > 0.5 and (look :: Vector3).Magnitude < 1.5 then (look :: Vector3).Unit else nil
+	tryEquip(p, wid, lk)
 end)
 Players.PlayerRemoving:Connect(function(p) wantW[p] = nil end)
 
@@ -416,7 +434,7 @@ local function seenAt(t: Fighter, lag: number): { CFrame }
 	end
 	return out
 end
-local function serverShot(p: Player, f: Fighter, wid: string, eye: Vector3, d: Vector3, mul: number)
+local function serverShot(p: Player, f: Fighter, wid: string, eye: Vector3, d: Vector3, mul: number, snap: boolean?)
 	local w = W[wid]
 	local ok, ping = pcall(function() return p:GetNetworkPing() end)
 	local lag = math.clamp((if ok and type(ping) == "number" then ping else 0.1) + 0.08, 0.05, Fight.LAG)
@@ -456,7 +474,8 @@ local function serverShot(p: Player, f: Fighter, wid: string, eye: Vector3, d: V
 	end
 	local e = from + d * best
 	for _, o in Players:GetPlayers() do
-		ShotR:FireClient(o, { by = p.UserId, model = p.Character, w = wid, ends = { e }, path = path, fan = if o == p then true else nil, eye = eye }) -- (eye: the tracer joins the bullet's real line, Fx.gunShot)
+		ShotR:FireClient(o, { by = p.UserId, model = p.Character, w = wid, ends = { e }, path = path, fan = if o == p then true else nil, eye = eye, -- (eye: the tracer joins the bullet's real line, Fx.gunShot)
+			snap = if o == p and snap then true else nil }) -- (snap: the Scythe's snapshot, which your own client didn't fire: its flash and sound too)
 	end
 	Fight.shotFx(f, wid, { e }) -- (the match recorder keeps it for killcams and replays)
 	local t = who
@@ -468,6 +487,72 @@ local function serverShot(p: Player, f: Fighter, wid: string, eye: Vector3, d: V
 	})
 	if hwhy then return end
 	applyHitscan(f, t, wid, n, hh, from, { mul = mul })
+end
+
+-- (12 Dec 2026, the owner: "fix the current scythe gun using those mechanics") the Scythe's transform attacks
+-- the snapshot: the rifle a moment after a mid-dash switch fires one real round along the look you pressed Q with (its
+-- ammo, its rate, its damage; a little spread). nothing if the mag is empty or the rate says not yet
+local function weaponsFree(p: Player): boolean return p:GetAttribute("Zone") == "hub" and p:GetAttribute("DevArms") ~= true end -- (the hub: no attacks)
+Late.snap = function(p: Player, f: Fighter, wid: string, look: Vector3, S2: any)
+	if weaponsFree(p) then return end
+	local fa: any = f
+	fa.scySnapT = now() + S2.cd
+	p:SetAttribute("ScySnapT", workspace:GetServerTimeNow() + S2.cd)
+	-- the switch is quicker than a plain one: the round goes at S2.time (Rules.fire waits out formUntil + fireDelay)
+	local fd = (W[wid].form and W[wid].form.fireDelay) or 0
+	f.formUntil = now() + S2.time - fd
+	p:SetAttribute("DashUntil", workspace:GetServerTimeNow()) -- (the dash ends here: your client stops running it)
+	task.delay(S2.time, function()
+		if not f.alive or f.held ~= wid then return end
+		local seye = Fight.eye(f)
+		if not seye then return end
+		local why, mul = Rules.fire(f, wid, now(), seye, seye, false, false, nil)
+		if why then ammoSync(p, f, wid, why); return end
+		Fight.shot(f, Weapons.base(wid))
+		serverShot(p, f, wid, seye, Hitbox.spreadDir(look, S2.spread, fanRng:NextNumber(), fanRng:NextNumber()), mul, true)
+		ammoSync(p, f, wid)
+	end)
+end
+-- the slash: back to the scythe, the blade snaps out through a short wide cut S2.at s in: everyone in front within
+-- S2.range and S2.cone of the look takes S2.dmg and a small shove; a katana guard facing it parries it like a swing
+Late.slash = function(p: Player, f: Fighter, wid: string, look: Vector3, S2: any)
+	if weaponsFree(p) then return end
+	local fa: any = f
+	fa.scySlashT = now() + S2.cd
+	p:SetAttribute("ScySlashT", workspace:GetServerTimeNow() + S2.cd)
+	f.formUntil = math.max(f.formUntil or 0, now() + S2.lock) -- (the first swing after the slash waits S2.lock from the Q)
+	task.delay(S2.at, function()
+		if not f.alive or f.held ~= wid then return end
+		local eye, fr = Fight.eye(f), Fight.root(f)
+		if not eye or not fr then return end
+		local n = 0
+		for _, t in Fight.all do
+			if t == f or not t.alive or not Fight.allow(f, t) then continue end
+			if t.onlyFor ~= nil and t.onlyFor ~= p then continue end
+			local tr = Fight.root(t)
+			if not tr then continue end
+			local to = Melee.bodyPoint(eye, look, Hitbox.feet(tr.Position)) - eye
+			if to.Magnitude > S2.range then continue end
+			if to.Magnitude > 0.5 then
+				if math.acos(math.clamp(look:Dot(to.Unit), -1, 1)) > S2.cone then continue end
+				if Fight.castMap(eye, to.Unit, to.Magnitude) ~= nil and not Fight.sees(eye, t) then continue end
+			end
+			local pr = Rules.parryAt(t, fr.Position - tr.Position, Fight.facing(t), now())
+			if pr > 0 then
+				local shove = Rules.stagger(f, fr.Position - tr.Position, pr == 2, now())
+				Fight.knock(f, shove, "parry")
+				Rules.tagged(f, t, "parry", now())
+				FxR:FireAllClients({ k = "parry", model = Fight.model(t), by = uid(t), att = uid(f), pf = pr == 2, kind = "melee", st = f.staggerUntil - now(), from = tr.Position })
+				Katana.charge(t, f, if pr == 2 then EDGE.meleePerfect else EDGE.melee)
+				callout(t, if pr == 2 then "PERFECT PARRY!" else "PARRY!", 0.9)
+				callout(f, "PARRIED", 0.8)
+				continue
+			end
+			local done = Fight.hurt(t, S2.dmg, f, wid, false, look * S2.kb + Vector3.new(0, S2.kbUp, 0), tr.Position)
+			if done > 0 then n += 1 end
+		end
+		FxR:FireAllClients({ k = "scyslash", model = Fight.model(f), by = p.UserId, a = eye, look = look, n = n })
+	end)
 end
 
 -- one trigger pull: (weapon, eye, pellet end points (<= 12, the tracers + where the marbles go), hits per victim)
@@ -593,10 +678,19 @@ SwingR.OnServerEvent:Connect(function(p: Player, wid: unknown, heavy: unknown, y
 		fa.reelHit = nil
 	end
 	Fight.shot(f, wid)
+	-- (12 Dec 2026, the scythe-gun) a swing started just after a recoil move (the dash's shot, a recoil jump) is boosted:
+	-- it hits x boost.dmg (MeleeR). the window is the server's, opened by ScytheDash.server
+	local bo = false
+	local bu = fa.scyBoostUntil
+	if heavy ~= true and W[wid].boost and f.swing and type(bu) == "number" and now() <= bu then
+		bo = true
+		;(f.swing :: any).boost = true
+		fa.scyBoostUntil = nil
+	end
 	-- (the Scythe: the server's own count of its swing chain, ScytheLatch; everyone else's copy plays that link)
 	local link = if heavy == true then nil else require(script.Parent:WaitForChild("ScytheLatch")).swing(f, wid, now())
 	if link then require(script.Parent:WaitForChild("ScytheCombo")).swung(f, W[wid].hitT or 0.24) end -- (the combo: a swing that touches nobody ends it)
-	FxR:FireAllClients({ k = "swing", model = Fight.model(f), w = wid, by = p.UserId, h = if heavy == true then true else nil,
+	FxR:FireAllClients({ k = "swing", model = Fight.model(f), w = wid, by = p.UserId, h = if heavy == true then true else nil, bo = if bo then true else nil,
 		clip = if heavy == true then "stab_" .. wid elseif link then "swing_" .. wid .. (if link > 1 then tostring(link) else "") else nil }) -- (clip: the stab or the chain's link others see, ThirdPerson.luau)
 	Fight.shotFx(f, wid, nil, "swing")
 end)
@@ -665,6 +759,7 @@ MeleeR.OnServerEvent:Connect(function(p: Player, wid: unknown, look: unknown, ta
 		local hv = if sw and sw.heavy then w.heavy else nil
 		local dmg = if hv then hv.dmg else w.dmg
 		if sw and (sw :: any).bonus and not hv then dmg *= Melee.REEL_HIT.dmg end -- (26 Nov 2026: reeled in, the first swing)
+		if sw and (sw :: any).boost and w.boost and not hv then dmg *= w.boost.dmg end -- (12 Dec 2026: the scythe-gun's boosted reap)
 		if w.verdict then dmg *= Verdict.mult(f, t) end -- (the Scales of Justice: as hard as they deserve, Verdict.luau)
 		local hs = false
 		local face = Fight.facing(t)

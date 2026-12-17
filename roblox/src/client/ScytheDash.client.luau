@@ -141,7 +141,65 @@ local function ring(at: Vector3, life: number)
 	end)
 end
 local punchT = -math.huge
+local punchDeg = 9 -- (the finisher's 9 degrees; the scythe-gun's own kicks punch less)
+local AnimeFx = require(script.Parent:WaitForChild("AnimeFx")) :: any
+-- ------------------------------------------------------------------ the scythe-gun (12 Dec 2026)
+-- (the owner: "fix the current scythe gun using those mechanics") everyone sees the gun drive the moves:
+--   scyrecoil  the dash's shot out the back (ScytheDash.server): flash and tracer from behind the hands to the first wall,
+--              its impact there, the rifle's own recorded shot; the dasher's view punches in a little and the blade jolts
+--   scyslash   the switch back to the scythe cuts (Combat Late.slash): the slash card across their front, the swing and,
+--              when it hit, the hit sound
+--   swing bo   a boosted reap (a swing just after a recoil move): a twinkle on the swinger and, for them, a small punch
+local function scyGun(f: any)
+	local mine = f.by == me.UserId
+	if f.k == "scyrecoil" then
+		local a, b = f.a, f.b
+		if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" or (b - a).Magnitude < 0.5 then return end
+		local back = (b - a).Unit
+		local from = a + back * 1.2 -- (behind the hands, where the haft's butt points as you go)
+		pcall(Fx.muzzle, CFrame.lookAt(from, from + back), true, false, nil)
+		Fx.tracer(from, b, TEAL, 0.1 * S, 0.22)
+		Fx.tracer(from, b, Color3.new(1, 1, 1), 0.035 * S, 0.16)
+		if typeof(f.nrm) == "Vector3" then pcall(Fx.impact, b, f.nrm) end
+		pcall(Sfx.play, "gun_scythe", if mine then nil else from, if mine then 1.1 else 1.4)
+		if mine then
+			punchT, punchDeg = os.clock(), 4
+			pcall(VM.kick, W.scythe_rifle.recoilVM, 0.7, false, 1, 1)
+		end
+	elseif f.k == "scyslash" then
+		local lk = f.look
+		local m = f.model
+		local root = if typeof(m) == "Instance" then m:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if typeof(lk) ~= "Vector3" or not root then return end
+		pcall(AnimeFx.bodySlash, root, lk, true, W.scythe_rifle.form.slash.range, TEAL)
+		pcall(Sfx.play, W.scythe.swingSnd or "swing", if mine then nil else root.Position, 1.2, 1.15)
+		if type(f.n) == "number" and f.n > 0 then pcall(Sfx.play, W.scythe.hitSnd or "hit", if mine then nil else root.Position, 1) end
+		if mine then punchT, punchDeg = os.clock(), 3 end
+	elseif f.k == "swing" and f.bo == true then
+		local m = f.model
+		local root = if typeof(m) == "Instance" then m:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if root then pcall(AnimeFx.twinkle, root.Position + root.CFrame.LookVector * 2.5 + Vector3.new(0, 1.5, 0), 3, TEAL) end
+		if mine then punchT, punchDeg = os.clock(), 3 end
+	end
+end
+-- the switch is a machine for everyone: anyone else's Scythe turning (their FormT, Combat) slides and then locks home
+-- with the bolt's clack where they stand (yours plays from Arsenal)
+local function watchForm(p: Player)
+	if p == me then return end
+	p:GetAttributeChangedSignal("FormT"):Connect(function()
+		local ch = p.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not r then return end
+		pcall(Sfx.play, "scythe_form", r.Position, 1)
+		task.delay(W.scythe.form.time, function()
+			if r.Parent then pcall(Sfx.play, "rl_charge_home", r.Position, 0.9) end
+		end)
+	end)
+end
+for _, p in Players:GetPlayers() do watchForm(p) end
+Players.PlayerAdded:Connect(watchForm)
 ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Fx").OnClientEvent:Connect(function(f: any)
+	if type(f) == "table" and (f.k == "scyrecoil" or f.k == "scyslash" or (f.k == "swing" and f.bo == true)) then scyGun(f); return end
 	if type(f) ~= "table" or f.k ~= "scyfin" then return end
 	local a, b = f.a, f.b
 	if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then return end
@@ -164,7 +222,7 @@ ReplicatedStorage:WaitForChild("JankfireRemotes"):WaitForChild("Fx").OnClientEve
 	pcall(Sfx.play, "gun_scythe", if mine then nil else from, 1.6)
 	if mine then
 		VM.hitStop = 0.12
-		punchT = os.clock()
+		punchT, punchDeg = os.clock(), 9
 	end
 end)
 -- the shooter's punch-in: 9 degrees in at once, eased back out over 0.35 s; and a small kick up of the view, on top of
@@ -176,7 +234,7 @@ RunService:BindToRenderStep("ScyFinKick", Enum.RenderPriority.Camera.Value + 2, 
 		return
 	end
 	local e = (1 - u) ^ 2
-	me:SetAttribute("ScyPunch", 9 * e)
+	me:SetAttribute("ScyPunch", punchDeg * e)
 	local cam = workspace.CurrentCamera
-	cam.CFrame = cam.CFrame * CFrame.Angles(0.035 * e * math.sin(math.min(1, u * 4) * math.pi), 0, 0)
+	cam.CFrame = cam.CFrame * CFrame.Angles(0.035 * (punchDeg / 9) * e * math.sin(math.min(1, u * 4) * math.pi), 0, 0)
 end)

@@ -40,7 +40,11 @@ export type Weapon = {
 	-- the Scythe's right click (ScytheDash.server): a flat dash of dist studs in time s, `charges` of them, each coming
 	-- back cd s after the last started (one at a time, like Tracer's Blink; a Scythe kill gives one back at once), then
 	-- recover s with no swing, guard or dash; the first enemy on its path (within width) takes dmg and a shove
-	dash: { dist: number, time: number, cd: number, charges: number?, recover: number, dmg: number, kb: number, kbUp: number, width: number }?,
+	dash: { dist: number, time: number, cd: number, charges: number?, recover: number, dmg: number, kb: number, kbUp: number, width: number,
+		shot: { range: number }? }?,
+	-- (12 Dec 2026, the scythe-gun) a swing started within win s of a recoil move hits x dmg; the rifle's recoil jump
+	boost: { win: number, dmg: number }?,
+	recoilJump: { kick: number, down: number, near: number, boost: number }?,
 	-- (the Scythe, ScytheLatch.luau) a hit latches: the blade holds them for t s (no shove yet: a hit-stop beat), then
 	-- you spring back (back studs/s away from them, backUp up) and they go back a little (push, pushUp), each cut short
 	-- by a wall behind. the chain's last link (chain: the finisher) pushes x finisher. kb / kbUp aren't used for its hits
@@ -50,7 +54,11 @@ export type Weapon = {
 	-- (no swing, dash, shot or reload meanwhile), the gun's first shot `fireDelay` s after that; not within `swingLock` s
 	-- of a swing's click or `shotLock` s of a shot. formOf: this row is the second form of that loadout weapon (it shares
 	-- its slot, unlock, stats and kill credit, Weapons.base)
-	form: { to: string, time: number, fireDelay: number, swingLock: number, shotLock: number }?,
+	form: { to: string, time: number, fireDelay: number, swingLock: number, shotLock: number,
+		-- (12 Dec 2026, the scythe-gun's transform attacks: ScytheDash.server / Combat tryEquip) snap = the switch to the
+		-- rifle mid-dash fires one round; slash = the switch back to the scythe cuts
+		snap: { time: number, spread: number, cd: number }?,
+		slash: { at: number, dmg: number, range: number, cone: number, kb: number, kbUp: number, cd: number, lock: number }? }?,
 	formOf: string?,
 	-- weapons batch C, the projectiles (kind "proj", WeaponProj.server flies them): proj = "rocket" | "peel" | "ball" |
 	-- "snow" | "blood", speed / grav (studs/s, /s^2), r (studs), life (s); the rocket's radius and selfKb, the ball's
@@ -759,12 +767,21 @@ local W: { [string]: Weapon } = {
 		id = "scythe", name = "Scythe", slot = "melee", kind = "melee", color = rgb(0x3ee6c8),
 		desc = "a slow, wide overhead reap that kills in two. right click dashes you forward and cuts the first one in your way. q turns it into a rifle.",
 		cd = 0.95, range = 3.3 * S, cone = 0.95, dmg = 50, kb = 18 * S, kbUp = 6 * S, hitT = 0.24, speedMul = 0.95,
-		dash = { dist = 12 * S, time = 0.28, cd = 6, charges = 2, recover = 0.35, dmg = 25, kb = 18 * S, kbUp = 4 * S, width = 1.4 * S },
+		dash = { dist = 12 * S, time = 0.28, cd = 6, charges = 2, recover = 0.35, dmg = 25, kb = 18 * S, kbUp = 4 * S, width = 1.4 * S,
+			-- (12 Dec 2026, the owner: "fix the current scythe gun using those mechanics": a scythe that is a gun at the same
+			-- time, the gun driving the moves) the dash is fired: one round out the back (a tracer to the first wall within
+			-- `range`, the flash, the rifle's own shot) kicks you along it. for show and the push: it hurts nobody
+			shot = { range = 60 * S } },
+		-- a swing started within `win` s of a recoil move ending (the dash's shot, the rifle's recoil jump) hits x dmg
+		boost = { win = 0.6, dmg = 1.3 },
 		-- (the owner, 18 Nov 2026: "when you scythe it should latch on and send you back! and send them back a bit too")
 		latch = { t = 0.15, back = 8.5 * S, backUp = 5 * S, push = 6 * S, pushUp = 3 * S, finisher = 1.5, chain = 4, dummy = 3 },
 		-- (owner, 25 Nov 2026: "can you make the scythe switch a little faster?") 0.45 -> 0.3 s each way, the first shot after
 		-- 0.1 s more (was 0.15)
-		form = { to = "scythe_rifle", time = 0.3, fireDelay = 0.1, swingLock = 0.6, shotLock = 0.35 },
+		-- (12 Dec 2026) snap: Q mid-dash ends the dash and the rifle fires one round along your look `time` s later (its
+		-- own shot, ammo and rate; `spread` rad, half the hip's), then not again for `cd` s
+		form = { to = "scythe_rifle", time = 0.3, fireDelay = 0.1, swingLock = 0.6, shotLock = 0.35,
+			snap = { time = 0.12, spread = 0.03, cd = 4 } },
 		draw = "draw_scythe", hitSnd = "scythe_hit", swingSnd = "scythe_swing",
 		recoilVM = { back = 0.6, up = 2, roll = 1.2, side = 0.3, punch = 0.012 },
 		vm = { p = Vector3.new(0.22, -0.25, -0.44) * S, r = Vector3.new(0.3, 0.15, -0.2), s = 0.6 },
@@ -784,7 +801,16 @@ local W: { [string]: Weapon } = {
 		kb = 30 * S, kbUp = 8 * S, recoil = 10 * S, kick = 0.06, range = 400 * S,
 		ads = { zoom = 3, spread = 0, scope = true }, tracer = rgb(0x3ee6c8), thick = 0.07 * S,
 		fx = { big = true, shake = 0.4 }, snd = "gun_scythe",
-		form = { to = "scythe", time = 0.3, fireDelay = 0.1, swingLock = 0.6, shotLock = 0.35 },
+		-- (12 Dec 2026) slash: Q back to the scythe snaps the blade out through a short wide cut `at` s in (`dmg`, `range`,
+		-- `cone` rad half-angle; a katana guard parries it), then not again for `cd` s. the first swing after it waits
+		-- `lock` s from the Q (a plain switch: 0.3), so shot + slash + reap kills at 1.19 s, not under the Katana's 1.12.
+		-- 15: a rifle headshot (81) and the slash leave them on 4, so the switch never kills faster than a form alone
+		form = { to = "scythe", time = 0.3, fireDelay = 0.1, swingLock = 0.6, shotLock = 0.35,
+			slash = { at = 0.12, dmg = 15, range = 2.6 * S, cone = 1.1, kb = 8 * S, kbUp = 3 * S, cd = 4, lock = 0.6 } },
+		-- (12 Dec 2026) the recoil jump: a shot in the air aimed `down` (sine of the pitch) or more, or at a surface within
+		-- `near`, throws you `kick` the other way, stopping a fall first. it spends one of the scythe's dash charges (none
+		-- left: just the shot's own small shove); a swing within `boost` s of it is boosted (scythe.boost)
+		recoilJump = { kick = 13 * S, down = -0.57, near = 4 * S, boost = 1.0 },
 		draw = "form_scythe",
 		recoilVM = { back = 2.5, up = 9, roll = 1.6, side = 0.2, punch = 0.06 },
 		vm = { p = Vector3.new(0.2, -0.22, -0.4) * S, r = Vector3.new(0, 0.03, 0), s = 0.5 },

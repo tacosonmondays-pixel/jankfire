@@ -480,7 +480,7 @@ local function equipShredder()
 	Sfx.play("click")
 end
 
-local function equip(wid: string)
+local function equip(wid: string, look: Vector3?)
 	if me:GetAttribute("Rig") ~= nil then return end -- (the Overdrive Rig: no weapon swaps while suited up)
 	if wid == "shredder" then equipShredder(); return end
 	if wid == held and VM.model then return end
@@ -495,7 +495,7 @@ local function equip(wid: string)
 	if Binds.toggles("aim") then aimHeld = false end -- (a toggled aim doesn't carry over to the next weapon)
 	VM.set(wid, kat())
 	table.clear(smearPts)
-	EquipR:FireServer(wid)
+	EquipR:FireServer(wid, look) -- (look: the Scythe's Q, for its transform attacks: Combat tryEquip)
 	Sfx.play("click")
 	-- (12 Dec 2026) the first time a hidden combo comes out this session: its name, once
 	if W[wid].combo and not minigun.comboSeen then
@@ -506,23 +506,74 @@ end
 
 -- the key "form" (Q) with the Scythe out: it turns into its rifle, or back (Rules.equip checks the same: not mid-swing,
 -- mid-shot, mid-dash or mid-switch). the blade and scope move across (GunParts), nothing fires or swings till it's done
+-- (12 Dec 2026, the scythe-gun) mid-dash Q is the snapshot (form.snap): the server ends the dash and fires one round
+-- (Combat Late.snap: the tracer comes back through the Shot remote), not again till ScySnapT. the look goes with every
+-- switch: the way back to the scythe slashes along it (form.slash, Combat Late.slash)
 function minigun.form(now: number)
 	local w = W[held]
 	local F = w and w.form
-	if not F or not W[F.to] or Body.stunned() or Body.dashing() then return end
+	if not F or not W[F.to] or Body.stunned() then return end
+	local snap = false
+	if Body.dashing() then
+		local st = me:GetAttribute("ScySnapT")
+		if not F.snap or (type(st) == "number" and workspace:GetServerTimeNow() < st) then return end
+		snap = true
+	end
 	if now < minigun.formUntil or now < staggerUntil or pending then return end
 	if now - lastSwing < F.swingLock or now - minigun.shotT < F.shotLock then return end
-	minigun.formUntil = now + F.time
+	local ft = if snap and F.snap then F.snap.time else F.time
+	minigun.formUntil = now + ft
 	minigun.lastForm[w.formOf or held] = F.to
 	minigun.parts.myFormT = now
-	equip(F.to)
+	equip(F.to, camera.CFrame.LookVector)
 	VM.play("form_scythe")
 	Sfx.play("scythe_form") -- (a metal slide and the lock: the sound session's, v816)
+	-- (12 Dec 2026, the scythe-gun: the switch reads as a machine) the blade or the stock locks home with a heavy bolt's
+	-- clack as the switch ends (Pro Sound Effects "Machine Gun Bolt 2", the Redline's charge-home take)
+	local to = F.to
+	task.delay(ft, function() if held == to then Sfx.play("rl_charge_home", nil, 0.85) end end)
 	if W[F.to].kind == "hitscan" then
-		nextShot[F.to] = math.max(nextShot[F.to] or 0, now + F.time + F.fireDelay)
+		-- (after a snapshot the next shot waits out the rifle's own rate from it)
+		local rate = W[F.to].rate
+		nextShot[F.to] = math.max(nextShot[F.to] or 0, now + ft + (if snap and rate then 1 / rate else F.fireDelay))
 	else
-		nextSwing = math.max(nextSwing, now + F.time)
+		-- (a slash coming: the first swing waits its lock, as the server does: Combat Late.slash)
+		local sl, st = F.slash, me:GetAttribute("ScySlashT")
+		local slashing = sl ~= nil and not (type(st) == "number" and workspace:GetServerTimeNow() < st)
+		nextSwing = math.max(nextSwing, now + (if slashing and sl then sl.lock else F.time))
 	end
+end
+-- the Scythe's dash charges as the server counts them (DashN, DashT0: ScytheDash.server), for the recoil jump's guess
+function minigun.scytheCharges(): number
+	local D = W.scythe and W.scythe.dash
+	if not D then return 0 end
+	local mx = D.charges or 1
+	local n = tonumber(me:GetAttribute("DashN")) or mx
+	local t0 = tonumber(me:GetAttribute("DashT0")) or 0
+	if t0 <= 0 or n >= mx then return math.min(n, mx) end
+	local sn = workspace:GetServerTimeNow()
+	while n < mx and sn - t0 >= D.cd do n += 1; t0 += D.cd end
+	return n
+end
+-- (12 Dec 2026, the scythe-gun) the rifle's recoil jump: fired in the air aimed down, or at a surface close by, with a
+-- dash charge left: the server throws you the other way (ScytheDash.server recoilJump, Knock "scythe_recoil") instead of
+-- the shot's own small shove. true = asked for it (so the plain shove is skipped)
+function minigun.recoilJump(w: any, eye: Vector3, look: Vector3): boolean
+	local R = w.recoilJump
+	if not R then return false end
+	local _, hum = myChar()
+	if not hum or hum.FloorMaterial ~= Enum.Material.Air or minigun.scytheCharges() <= 0 then return false end
+	if look.Y > R.down then
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { me.Character :: Instance, camera }
+		local hit = workspace:Raycast(eye, look * R.near, rp)
+		if not hit then return false end
+	end
+	local r = Remotes:FindFirstChild("Dash")
+	if not r or not r:IsA("RemoteEvent") then return false end
+	r:FireServer(look, "recoil")
+	return true
 end
 
 local function reload(hand: number?): boolean
@@ -753,7 +804,7 @@ local function fireGun(now: number, fan: boolean?, hand: number?)
 	FireR:FireServer(held, eye, ends, list, opt)
 	-- your own feel: shove, climb, bloom, the gun kicks, flash, brass, tracer / marbles, sound
 	local km = if F then F.kick else 1
-	Body.push(-look * (w.recoil or 0) * km)
+	if not minigun.recoilJump(w, eye, look) then Body.push(-look * (w.recoil or 0) * km) end -- (the Scythe's rifle: a recoil jump instead)
 	local fl = VM.feel(held, w) -- (how hard this kind of gun kicks: the climb, its upward tilt, the view punch)
 	-- (this shot's own rate: the Redline's climbs to 22 a second as your HP drops. past 10 a second each shot kicks
 	-- that much less, so a faster spray doesn't climb or tilt faster: the owner, 18 Nov 2026, "fix recoil on redline")
@@ -1204,7 +1255,13 @@ remote("Shot").OnClientEvent:Connect(function(s: any)
 		if type(s.path) == "table" then for i, b in s.path do if typeof(b) == "Vector3" and i <= 2 then table.insert(bp, b) end end end
 		local fpv = not thirdPerson()
 		local fm = (if fpv then nil else heldMuzzle(me.Character)) or VM.attachment("Muzzle") or (eyeAndAim())
-		if ((bp[1] or fe) - fm).Magnitude > 0.1 then Fx.gunShot(fw, CFrame.lookAt(fm, bp[1] or fe), { fe }, if #bp > 0 then bp else nil, fpv, true, if typeof(s.eye) == "Vector3" then s.eye else nil) end
+		if ((bp[1] or fe) - fm).Magnitude > 0.1 then Fx.gunShot(fw, CFrame.lookAt(fm, bp[1] or fe), { fe }, if #bp > 0 then bp else nil, fpv, s.snap ~= true, if typeof(s.eye) == "Vector3" then s.eye else nil) end
+		if s.snap == true then -- (12 Dec 2026: the Scythe's snapshot, fired by the server: its flash went with the tracer, its kick and sound here)
+			Sfx.gun(fw, 0)
+			VM.kick(fw.recoilVM, 1, false, 1, 1)
+			VM.shot(fw)
+			TP.fired(s.w, false)
+		end
 		local prev = fm
 		for _, b in bp do Fx.shotEnds(prev, { b }, true); Sfx.play("ricochet", b, 0.6); prev = b end
 		Fx.shotEnds(prev, { fe }, false)

@@ -172,12 +172,20 @@ function Body.slipClamp(st: Movement.State)
 end
 
 -- the server's knockback (studs/s)
-Remotes:WaitForChild("Knock").OnClientEvent:Connect(function(v: unknown)
+Remotes:WaitForChild("Knock").OnClientEvent:Connect(function(v: unknown, wid: unknown)
 	if typeof(v) ~= "Vector3" or v.Magnitude > 2000 or v.Magnitude ~= v.Magnitude then return end
 	-- (19 Nov 2026, the fling fix) on your back on marbles nothing holds you: a knock lands SLIP.knock at most (the
 	-- server caps it too, Fight.knock)
 	local kc = Weapons.SLIP.knock
 	if Body.slipping() and v.Magnitude > kc then v = v.Unit * kc end
+	-- (12 Dec 2026, the Scythe rifle's recoil jump) a throw upward stops your fall first, so a shot down always lifts you
+	if wid == "scythe_recoil" and v.Y > 0 then
+		local _, root = alive()
+		if root and root.AssemblyLinearVelocity.Y < 0 then
+			local lv = root.AssemblyLinearVelocity
+			Body.throw(Vector3.new(lv.X, 0, lv.Z))
+		end
+	end
 	Body.push(v)
 	if Body.onKnock then Body.onKnock(v) end
 end)
