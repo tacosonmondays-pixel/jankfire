@@ -33,6 +33,9 @@ how (17 Nov 2026, the shopkeeper's and the hub regulars' mocap idles):
   (10 Dec 2026, the karambit's attacks) --mirror: the whole body mirrored across its own middle (Roblox x), left and
   right swapped, so a lead-hand (left) punch is thrown with the right hand: a part's world turn W'(p) = X W(p~) X with
   X = diag(-1, 1, 1) and p~ its other side (the arms' rest turns RZ(+-90) mirror into each other), the hips' x negated.
+  (19 Dec 2026, stiff R6 limbs) --r6 --free: an R6 arm or leg moves off its joint as well as turning on it, so its end
+  lands where the mocap's hand or foot is (see FREE below). --free-k 0.65 how far the block takes the forearm's or the
+  shin's turn; --free-max 0.7 the most it slides, in studs (a leg's lift off the floor comes on top, 0.6 at most).
   (11 Dec 2026, the free packs: Quaternius' Universal Animation Library 1/2 (CC0) and Kevin Iglesias' Human Soldier /
   Melee FREE) --rig mixamo|quaternius|kevin (found from the bone names when left out): each R15 part follows that
   rig's own bone (pelvis / upperarm_l... ; B-hips / B-upperArm.L...), the UpperTorso all their spine bones averaged.
@@ -162,6 +165,17 @@ if R6:
     _left = Matrix(((0, 0, -1), (0, 1, 0), (1, 0, 0)))  # Left Shoulder, Left Hip
     RC = { 'Torso': _root, 'Head': _root, 'Right Arm': _right, 'Right Leg': _right, 'Left Arm': _left, 'Left Leg': _left }
     if '--hip' not in argv: HIP = 2.0
+# (19 Dec 2026, the owner: stiff R6 limbs) --free: an R6 arm or leg MOVES as well as turns. the block stands for the
+# forearm or the shin: turned FREE_K of the way from the upper bone to the lower one, then slid off its joint so its end
+# lands where the mocap's hand or foot is. a straight limb stays on its joint; --free-max caps the slide, in studs. the
+# Torso leans from the hips, not about its own middle, so a lean doesn't drag the feet back. without --free: as before
+FREE = R6 and '--free' in argv
+FREE_K = float(opt('--free-k', '0.65'))
+FREE_MAX = float(opt('--free-max', '0.7'))
+LIMBS = { 'Left Arm': ('LeftArm', 'LeftForeArm', 'LeftHand', 1.5), 'Right Arm': ('RightArm', 'RightForeArm', 'RightHand', 1.5),
+          'Left Leg': ('LeftUpLeg', 'LeftLeg', 'LeftFoot', 2.0), 'Right Leg': ('RightUpLeg', 'RightLeg', 'RightFoot', 2.0) }  # (the bones; joint to end, studs)
+if FREE:
+    PARTS = [(p, (b[0], b[1], FREE_K) if p in LIMBS else b, par, Q) for p, b, par, Q in PARTS]
 
 def rot3(m4):
     m = m4.to_3x3()
@@ -223,6 +237,17 @@ scale = HIP / mix_hip
 
 frames = list(range(f0, f1 + 1, EVERY))
 raw = []  # per frame: { part: world rotation (Roblox) }, hips offset (Roblox, studs)
+slides = []  # (--free) per frame: { limb: its slide off the joint, in the Torso's space }
+def limb_slides(W, f):
+    def at(b): return (MWF @ arm.pose.bones[bn(b)].head) if JS is None else Vector(JS['frames'][f]['head'][b])
+    S = {}
+    for part, (a, b, c, L) in LIMBS.items():
+        u, l = M @ (at(b) - at(a)), M @ (at(c) - at(b))
+        # (the end part: a hand adds about half a forearm's length again, an ankle a tenth of the shin)
+        l = l * (1.45 if 'Arm' in part else 1.1)
+        n = u.length + l.length
+        S[part] = W['Torso'].transposed() @ ((u + l) * (L / n) - W[part] @ Vector((0, -L, 0)))
+    return S
 for f in frames:
     if JS is None: bpy.context.scene.frame_set(f); MWF = mwf()
     W = { 'HumanoidRootPart': Matrix.Identity(3) }
@@ -241,6 +266,11 @@ for f in frames:
         W[part] = M @ turn_of(bone) @ M.transposed() @ Q
     h = MWF @ arm.pose.bones[bn('Hips')].head if JS is None else Vector(JS['frames'][f]['head']['Hips'])
     off = M @ (h - hips_rest) * scale
+    if FREE:
+        S = limb_slides(W, f)
+        off = off + W['Torso'] @ Vector((0, 1, 0)) - Vector((0, 1, 0))
+        if MIRROR: S = { k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right'): Vector((-v.x, v.y, v.z)) for k, v in S.items() }
+        slides.append(S)
     if MIRROR:
         sw = lambda k: k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
         W = { p: MX @ W[sw(p)] @ MX for p in W }
@@ -259,7 +289,7 @@ def same(a, b, pos=True):
     return (not pos) or (a[1] - b[1]).length < 0.02
 looped_already = len(raw) > 2 and same(raw[0], raw[-1], pos=KEEP_DRIFT)
 if LOOP and looped_already:
-    raw = raw[:-1]; frames = frames[:-1]
+    raw = raw[:-1]; frames = frames[:-1]; slides = slides[:-1]
 poses = [(joint_poses(W), off) for W, off in raw]
 # (11 Dec 2026, the knives' third person) --damp Part:k,Part:k scales those joints' turns by k (a slerp from the rest:
 # UpperTorso:0.6 keeps a knife slash's waist from bowing the body, and its head hit box, as far as the mocap swings)
@@ -310,6 +340,21 @@ if LOOP and not looped_already and BLEND > 0 and len(poses) > BLEND + 2:
         a = a * a * (3 - 2 * a)
         rots = { p: poses[i][0][p].to_quaternion().slerp(first[0][p].to_quaternion(), a).to_matrix() for p in poses[i][0] }
         poses[i] = (rots, poses[i][1].lerp(first[1], a))
+        if FREE: slides[i] = { p: slides[i][p].lerp(slides[0][p], a) for p in slides[i] }
+if FREE:  # (the cap, eased in so a limb never stops dead against it)
+    soft = lambda d: d if d < FREE_MAX * 0.6 else FREE_MAX * (0.6 + 0.4 * math.tanh((d / FREE_MAX - 0.6) / 0.4))
+    slides = [{ p: (v * (soft(v.length) / v.length) if v.length > 1e-6 else v) for p, v in S.items() } for S in slides]
+    # (the soles stay on the floor, 3 studs under the root: a tilted leg block is lifted until its lowest corner is back
+    # up, its top going into the Torso. not when the game lowers the body itself: --no-rise, --hips-y)
+    if '--no-rise' not in argv and '--hips-y' not in argv:
+        for (rots, hips), S in zip(poses, slides):
+            T = RC['Torso'] @ rots['Torso'] @ RC['Torso'].transposed()
+            for p, x in (('Left Leg', -1), ('Right Leg', 1)):
+                R = RC[p] @ rots[p] @ RC[p].transposed()
+                c = Vector((x, -1, 0)) + S[p]
+                low = min((hips + T @ (c + R @ Vector((a - 0.5 * x, -2, b)))).y for a in (-0.5, 0.5) for b in (-0.5, 0.5))
+                if low < -3.05: S[p] = S[p] + T.transposed() @ Vector((0, min(-3.05 - low, 0.6), 0))
+    for (rots, _), S in zip(poses, slides): rots['slide'] = S
 
 # ---------------------------------------------------------------- the .rbxmx
 ref = [0]
@@ -327,7 +372,7 @@ LEGS = { 'LeftUpperLeg', 'RightUpperLeg' }
 def pose_xml(part, rots, hips):
     R = Matrix.Identity(3) if part == 'HumanoidRootPart' or part in UNKEYED else rots[part]
     if R6:
-        pos = RC['Torso'].transposed() @ hips if part == 'Torso' else Vector((0, 0, 0))
+        pos = RC['Torso'].transposed() @ hips if part == 'Torso' else RC[part].transposed() @ rots['slide'][part] if FREE and part in LIMBS else Vector((0, 0, 0))
     else:
         pos = hips if part == 'LowerTorso' and not UPPER else Vector((0, 0, 0))
     kids = ''.join(pose_xml(c, rots, hips) for c in TREE.get(part, []) if not (UPPER and c in LEGS) and not (HEAD_ONLY and c not in HEAD_PATH) and not (NO_ARMS and c in ARMS))
@@ -368,9 +413,12 @@ if binary:
 turn = {}
 for rots, _ in poses:
     for p, R in rots.items():
+        if p == 'slide': continue
         turn[p] = max(turn.get(p, 0), math.degrees(R.to_quaternion().angle))
 xs = [o.x for _, o in poses]; ys = [o.y for _, o in poses]; zs = [o.z for _, o in poses]
 summary = { 'name': NAME, 'rig': RIG, 'action': act.name if JS is None else None, 'keyframes': len(items), 'length': round(length, 3), 'fps': fps, 'looped_already': looped_already,
             'scale_studs_per_m': round(scale, 3), 'hips_sway_studs': { 'x': [round(min(xs), 3), round(max(xs), 3)], 'y': [round(min(ys), 3), round(max(ys), 3)], 'z': [round(min(zs), 3), round(max(zs), 3)] },
             'largest_turn_deg': { p: round(v, 1) for p, v in sorted(turn.items(), key=lambda kv: -kv[1]) } }
+if FREE:
+    summary['largest_slide_studs'] = { p: round(max(S[p].length for S in slides), 2) for p in LIMBS }
 print('MIXAMO_R15 ' + json.dumps(summary))
