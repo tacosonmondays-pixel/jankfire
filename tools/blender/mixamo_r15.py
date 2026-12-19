@@ -36,6 +36,9 @@ how (17 Nov 2026, the shopkeeper's and the hub regulars' mocap idles):
   (19 Dec 2026, stiff R6 limbs) --r6 --free: an R6 arm or leg moves off its joint as well as turning on it, so its end
   lands where the mocap's hand or foot is (see FREE below). --free-k 0.65 how far the block takes the forearm's or the
   shin's turn; --free-max 0.7 the most it slides, in studs (a leg's lift off the floor comes on top, 0.6 at most).
+  without --r6, --free does it for R15: the chest, the head and the shoulders move off their joints the way the mocap's
+  do (a spine bends along its length, a shoulder rises and reaches; turns alone lose 0.06-0.13 studs on average over 241
+  clips, up to 0.7). --free-gain 1 scales it; --free-max is 0.35 here. elbows, knees and feet stay jointed.
   (11 Dec 2026, the free packs: Quaternius' Universal Animation Library 1/2 (CC0) and Kevin Iglesias' Human Soldier /
   Melee FREE) --rig mixamo|quaternius|kevin (found from the bone names when left out): each R15 part follows that
   rig's own bone (pelvis / upperarm_l... ; B-hips / B-upperArm.L...), the UpperTorso all their spine bones averaged.
@@ -119,10 +122,10 @@ def _sides(d):
             out[k] = v
     return out
 RIGS = {
-    'quaternius': _sides({ 'Hips': 'pelvis', 'Spine': 'spine_01', 'Spine1': 'spine_02', 'Spine2': 'spine_03', 'Head': 'Head',
+    'quaternius': _sides({ 'Hips': 'pelvis', 'Spine': 'spine_01', 'Spine1': 'spine_02', 'Spine2': 'spine_03', 'Neck': 'neck_01', 'Head': 'Head',
                            'L:Arm': 'upperarm_%s%.0s', 'L:ForeArm': 'lowerarm_%s%.0s', 'L:Hand': 'hand_%s%.0s',
                            'L:UpLeg': 'thigh_%s%.0s', 'L:Leg': 'calf_%s%.0s', 'L:Foot': 'foot_%s%.0s' }),
-    'kevin': _sides({ 'Hips': 'B-hips', 'Spine1': 'B-spine', 'Spine2': 'B-chest', 'Head': 'B-head',
+    'kevin': _sides({ 'Hips': 'B-hips', 'Spine1': 'B-spine', 'Spine2': 'B-chest', 'Neck': 'B-neck', 'Head': 'B-head',
                       'L:Arm': 'B-upperArm.%.0s%s', 'L:ForeArm': 'B-forearm.%.0s%s', 'L:Hand': 'B-hand.%.0s%s',
                       'L:UpLeg': 'B-thigh.%.0s%s', 'L:Leg': 'B-shin.%.0s%s', 'L:Foot': 'B-foot.%.0s%s' }),
 }
@@ -169,12 +172,13 @@ if R6:
 # forearm or the shin: turned FREE_K of the way from the upper bone to the lower one, then slid off its joint so its end
 # lands where the mocap's hand or foot is. a straight limb stays on its joint; --free-max caps the slide, in studs. the
 # Torso leans from the hips, not about its own middle, so a lean doesn't drag the feet back. without --free: as before
-FREE = R6 and '--free' in argv
+FREE = '--free' in argv
 FREE_K = float(opt('--free-k', '0.65'))
-FREE_MAX = float(opt('--free-max', '0.7'))
+FREE_MAX = float(opt('--free-max', '0.7' if R6 else '0.35'))
+FREE_GAIN = float(opt('--free-gain', '1'))  # (R15)
 LIMBS = { 'Left Arm': ('LeftArm', 'LeftForeArm', 'LeftHand', 1.5), 'Right Arm': ('RightArm', 'RightForeArm', 'RightHand', 1.5),
           'Left Leg': ('LeftUpLeg', 'LeftLeg', 'LeftFoot', 2.0), 'Right Leg': ('RightUpLeg', 'RightLeg', 'RightFoot', 2.0) }  # (the bones; joint to end, studs)
-if FREE:
+if FREE and R6:
     PARTS = [(p, (b[0], b[1], FREE_K) if p in LIMBS else b, par, Q) for p, b, par, Q in PARTS]
 
 def rot3(m4):
@@ -248,6 +252,19 @@ def limb_slides(W, f):
         n = u.length + l.length
         S[part] = W['Torso'].transposed() @ ((u + l) * (L / n) - W[part] @ Vector((0, -L, 0)))
     return S
+SLID = LIMBS if R6 else ('UpperTorso', 'Head', 'LeftUpperArm', 'RightUpperArm')
+def body_slides(W, f):  # (R15) { part: its joint's move, in its parent's space }: where the mocap has it, less where a turn alone puts it
+    def at(b): return M @ ((MWF @ arm.pose.bones[bn(b)].head) if JS is None else Vector(JS['frames'][f]['head'][b]))
+    def r0(b): return M @ ((mw @ arm.data.bones[bn(b)].head_local) if JS is None else Vector(JS['rest'][b]['head']))
+    H, C = W['LowerTorso'].transposed(), W['UpperTorso'].transposed()
+    low = 'Spine' if RIG == 'mixamo' or 'Spine' in RIGS[RIG] else 'Spine1'
+    ks = 1.6 / (r0('Neck') - r0(low)).length  # (an R15 chest, waist to neck)
+    S = { 'UpperTorso': (H @ (at('Neck') - at(low)) - H @ W['UpperTorso'] @ (r0('Neck') - r0(low))) * ks,
+          'Head': (C @ (at('Head') - at('Neck')) - (r0('Head') - r0('Neck'))) * ks }
+    for s in ('Left', 'Right'):
+        arm_len = (r0(s + 'ForeArm') - r0(s + 'Arm')).length + (r0(s + 'Hand') - r0(s + 'ForeArm')).length
+        S[s + 'UpperArm'] = (C @ (at(s + 'Arm') - at('Neck')) - (r0(s + 'Arm') - r0('Neck'))) * (1.488 / arm_len)
+    return { p: v * FREE_GAIN for p, v in S.items() }
 for f in frames:
     if JS is None: bpy.context.scene.frame_set(f); MWF = mwf()
     W = { 'HumanoidRootPart': Matrix.Identity(3) }
@@ -267,8 +284,8 @@ for f in frames:
     h = MWF @ arm.pose.bones[bn('Hips')].head if JS is None else Vector(JS['frames'][f]['head']['Hips'])
     off = M @ (h - hips_rest) * scale
     if FREE:
-        S = limb_slides(W, f)
-        off = off + W['Torso'] @ Vector((0, 1, 0)) - Vector((0, 1, 0))
+        S = limb_slides(W, f) if R6 else body_slides(W, f)
+        if R6: off = off + W['Torso'] @ Vector((0, 1, 0)) - Vector((0, 1, 0))
         if MIRROR: S = { k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right'): Vector((-v.x, v.y, v.z)) for k, v in S.items() }
         slides.append(S)
     if MIRROR:
@@ -346,7 +363,7 @@ if FREE:  # (the cap, eased in so a limb never stops dead against it)
     slides = [{ p: (v * (soft(v.length) / v.length) if v.length > 1e-6 else v) for p, v in S.items() } for S in slides]
     # (the soles stay on the floor, 3 studs under the root: a tilted leg block is lifted until its lowest corner is back
     # up, its top going into the Torso. not when the game lowers the body itself: --no-rise, --hips-y)
-    if '--no-rise' not in argv and '--hips-y' not in argv:
+    if R6 and '--no-rise' not in argv and '--hips-y' not in argv:
         for (rots, hips), S in zip(poses, slides):
             T = RC['Torso'] @ rots['Torso'] @ RC['Torso'].transposed()
             for p, x in (('Left Leg', -1), ('Right Leg', 1)):
@@ -372,9 +389,9 @@ LEGS = { 'LeftUpperLeg', 'RightUpperLeg' }
 def pose_xml(part, rots, hips):
     R = Matrix.Identity(3) if part == 'HumanoidRootPart' or part in UNKEYED else rots[part]
     if R6:
-        pos = RC['Torso'].transposed() @ hips if part == 'Torso' else RC[part].transposed() @ rots['slide'][part] if FREE and part in LIMBS else Vector((0, 0, 0))
+        pos = RC['Torso'].transposed() @ hips if part == 'Torso' else RC[part].transposed() @ rots['slide'][part] if FREE and part in SLID else Vector((0, 0, 0))
     else:
-        pos = hips if part == 'LowerTorso' and not UPPER else Vector((0, 0, 0))
+        pos = hips if part == 'LowerTorso' and not UPPER else rots['slide'][part] if FREE and part in SLID and part not in UNKEYED else Vector((0, 0, 0))
     kids = ''.join(pose_xml(c, rots, hips) for c in TREE.get(part, []) if not (UPPER and c in LEGS) and not (HEAD_ONLY and c not in HEAD_PATH) and not (NO_ARMS and c in ARMS))
     wt = 0 if part in UNKEYED else 1
     return ('<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string>%s<float name="Weight">%d</float>'
@@ -420,5 +437,5 @@ summary = { 'name': NAME, 'rig': RIG, 'action': act.name if JS is None else None
             'scale_studs_per_m': round(scale, 3), 'hips_sway_studs': { 'x': [round(min(xs), 3), round(max(xs), 3)], 'y': [round(min(ys), 3), round(max(ys), 3)], 'z': [round(min(zs), 3), round(max(zs), 3)] },
             'largest_turn_deg': { p: round(v, 1) for p, v in sorted(turn.items(), key=lambda kv: -kv[1]) } }
 if FREE:
-    summary['largest_slide_studs'] = { p: round(max(S[p].length for S in slides), 2) for p in LIMBS }
+    summary['largest_slide_studs'] = { p: round(max(S[p].length for S in slides), 2) for p in SLID }
 print('MIXAMO_R15 ' + json.dumps(summary))

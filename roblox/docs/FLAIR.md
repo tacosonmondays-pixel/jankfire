@@ -403,6 +403,9 @@ The owner: "Also we added allllllthe emotes right do it". **116 emotes now:** 95
   - `tools/blender/mixamo_r15.py --r6` retargets to R6 in Blender (R6 joints use RC frames; `--hip 2`).
   - Use `--r6 --free` for new R6 clips (19 Dec 2026): the limbs move off their joints as well as turning, so hands and
     feet land where the mocap has them. The live emotes were made without it and look stiffer.
+  - Use `--free` (without `--r6`) for new R15 clips too: the chest, head and shoulders move off their joints as the
+    mocap's do. Elbows, knees and feet stay jointed. `--free-gain` scales it. Positions show on AnimationConstraint
+    bodies (checked in Studio, 19 Dec 2026). The live R15 clips were made without it.
   - `tools/blender/merge_r15_r6.py` merges the R15 and R6 trees under one HumanoidRootPart pose per keyframe. It pairs
     keyframes by nearest time. Checked in Studio on both rigs: worst joint 0.05°.
   - `Flair.EMOTE_R6` lists them, and `F.emoteAnim(id, r6)` picks the take.
